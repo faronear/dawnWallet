@@ -712,6 +712,8 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
+				// Debug 包用独立 bundle id（.test 后缀）：与正式版并存、沙盒数据/Keychain 隔离
+				PRODUCT_BUNDLE_IDENTIFIER = faronear.dawn.test;
 				PROVISIONING_PROFILE_SPECIFIER = "";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;

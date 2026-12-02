@@ -29,7 +29,7 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Einz 需要使用麦克风录制语音消息、进行语音通话，并加密发送给对方。</string>
+	<string>DAWN Wallet 需要使用麦克风录制语音消息、进行语音通话，并加密发送给对方。</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>

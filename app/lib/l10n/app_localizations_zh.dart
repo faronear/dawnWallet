@@ -1478,7 +1478,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get voiceCallEndedFailed => '通话连接失败';
 
   @override
-  String get voiceCallForegroundOnly => '只有双方都打开 Einz 时才能接通';
+  String get voiceCallForegroundOnly => '只有双方都打开 DAWN Wallet 时才能接通';
 
   @override
   String voiceCallRecordDuration(String duration) {

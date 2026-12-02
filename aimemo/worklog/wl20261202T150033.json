@@ -1,0 +1,22 @@
+{
+  "utc": "20261202T150033Z",
+  "time": "2026-12-02 23:00+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "阶段0品牌改造完成",
+      "detail": [
+        "bundle id 全平台 cc.tic.einz → faronear.dawn（iOS/macOS pbxproj、AppInfo.xcconfig、entitlements keychain group、android build.gradle.kts、MainActivity 包路径迁移 kotlin/faronear/dawn）",
+        "应用名 Einz → DAWN Wallet（iOS/Android label、macOS PRODUCT_NAME、main.dart title）",
+        "权限文案 Einz 清零（iOS/macOS Info.plist）",
+        "main.dart 主题换 DAWN navy 系：seed 电蓝 0xFF2E6BFF，薰衣草/青强调，冷白表面，启动渐变 navy→电蓝",
+        "图标三平台替换 design/dawn-wallet-icon.png（iOS 15 尺寸/macOS 7 尺寸/Android 5 mipmap，sips 重缩注意 @2x 解析坑）",
+        "l10n arb 去 Einz 化并 gen-l10n 再生成",
+        "flutter analyze 0 issues；flutter test 419 全过（1 skip 既有）"
+      ]
+    }
+  ]
+}

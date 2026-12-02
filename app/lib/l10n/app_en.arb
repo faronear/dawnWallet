@@ -35,7 +35,7 @@
   "upgradeCoolingDownload": "Download update",
   "upgradeCoolingLater": "Later",
   "wizardJoinPassphraseRequired": "Enter the shared passphrase",
-  "wizardStartTitle": "Einz",
+  "wizardStartTitle": "DAWN Wallet",
   "wizardDetectTitle": "Checking server status…",
   "wizardDetectHint": "Auto-detects if this is the first device",
   "wizardDetectFailed": "Cannot reach server — retrying…",
@@ -112,7 +112,7 @@
   "welcomeDialogTitleCreate": "All set!",
   "welcomeDialogTitleJoin": "All set!",
   "welcomeDialogMessage": "Your space is ready, end-to-end encrypted for total privacy. Enter now and start chatting!",
-  "welcomeDialogStart": "Enter Einz",
+  "welcomeDialogStart": "Enter DAWN Wallet",
   "setupPageKeyGenFailed": "❌ Key generation failed: {error}",
   "@setupPageKeyGenFailed": {
     "placeholders": {
@@ -121,8 +121,8 @@
       }
     }
   },
-  "setupEntryTitle": "Einz wizard",
-  "setupEntryHint": "Einz is the secret realm where you and your selected companions chat and share in your own spaces, away from the world. You can create a new one from the ground up, or join an existing one by invitation.",
+  "setupEntryTitle": "DAWN Wallet wizard",
+  "setupEntryHint": "DAWN Wallet keeps your digital assets in your own hands. Create a new wallet from scratch, or restore an existing one with your recovery phrase.",
   "setupEntryCreate": "Create",
   "setupEntryJoin": "Join",
   "setupEntryDemo": "Take a look around first",
@@ -204,7 +204,7 @@
   },
   "chatPageLocaleSwitched": "Switched to {label}",
   "chatPageSetLockTitle": "Set PIN",
-  "chatPageSetLockHintNoPin": "Once set, Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.",
+  "chatPageSetLockHintNoPin": "Once set, DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.",
   "chatPageSetLockRowVerify": "Verify",
   "chatPageSetLockRowSet": "Set",
   "chatPageSetLockNewPinLabel": "New PIN or leave blank",
@@ -240,7 +240,7 @@
   "@chatPageSetLockNothingChanged": {
     "description": "Inline error when the change-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified"
   },
-  "chatPageSetLockDone": "PIN set. Einz will lock itself everytime after inactivity of {duration}.",
+  "chatPageSetLockDone": "PIN set. DAWN Wallet will lock itself everytime after inactivity of {duration}.",
   "@chatPageSetLockDone": {
     "description": "Top notice after PIN is set (duration = auto-lock delay, e.g. \"5 minutes\")",
     "placeholders": {
@@ -277,7 +277,7 @@
       }
     }
   },
-  "chatPageTitleBrand": "My Einz",
+  "chatPageTitleBrand": "My Wallet",
   "chatPageMenuChangePassphrase": "Change shared passphrase",
   "chatPageMenuMyProfile": "My profile",
   "chatPageAvatarUploaded": "✅ My avatar updated",
@@ -340,7 +340,7 @@
     }
   },
   "chatPageExitTitle": "Quit app?",
-  "chatPageExitMessage": "Exits Einz on this device.",
+  "chatPageExitMessage": "Exits DAWN Wallet on this device.",
   "chatPageEmailSubmit": "Submit",
   "chatPageRenamingSubmit": "Save",
   "chatPageChangePassphraseTitle": "Change passphrase",
@@ -787,7 +787,7 @@
     }
   },
   "burnAxisOffLabel": "Off",
-  "lockPageTitle": "My Einz",
+  "lockPageTitle": "My Wallet",
   "lockPagePinPrompt": "Enter PIN to unlock",
   "lockPageLockedSeconds": "Locked for {seconds}s",
   "@lockPageLockedSeconds": {
@@ -819,9 +819,9 @@
   "@lockPageForgotPinHint": {
     "description": "Hint shown on the lock screen only while frozen after repeated wrong attempts: the recovery path when the PIN is forgotten (reinstall + rejoin with an invite code and the shared passphrase)"
   },
-  "chatPageMenuAbout": "About Einz",
-  "aboutPageTitle": "About Einz",
-  "aboutIntro": "Einz is the secret realm where you and your selected companions chat and share in your own spaces, away from the world. Everything stays under your control —- end-to-end encrypted, no account, no trace. Even Einz itself cannot peek at the content, fully safeguarding your privacy.",
+  "chatPageMenuAbout": "About DAWN Wallet",
+  "aboutPageTitle": "About DAWN Wallet",
+  "aboutIntro": "DAWN Wallet is a minimal home for your digital assets. Everything stays under your control —- your keys, your coins, no account, no trace.",
   "aboutVersionLabel": "Version",
   "aboutDownloadLabel": "Download",
   "aboutServerLabel": "Server",
@@ -886,10 +886,10 @@
   "resetEntrancePinHint": "Enter this device's PIN",
   "resetEntranceServerResidualHint": "⚠️ Local data erased, but retiring it on the server failed; the others may still see this device",
   "spaceListHint": "Tap another space to switch to it",
-  "spaceListTitle": "My Einz spaces",
+  "spaceListTitle": "My Wallets",
   "spaceListEmpty": "No spaces joined yet",
   "spaceListAdd": "Add another space",
-  "spaceListSwitch": "My Einz spaces",
+  "spaceListSwitch": "My Wallets",
   "promptLockCodeTitle": "Enter your PIN",
   "promptLockCodeHint": "Verify this device's lock screen code first",
   "leaveSpaceConfirm": "Destroy",
@@ -1016,7 +1016,7 @@
   "@voiceCallEndedFailed": {
     "description": "Voice call UI / 语音通话界面文案"
   },
-  "voiceCallForegroundOnly": "Calls connect only while both sides have Einz open",
+  "voiceCallForegroundOnly": "Calls connect only while both sides have DAWN Wallet open",
   "@voiceCallForegroundOnly": {
     "description": "Hint under the ringing UI: no background incoming calls, so both sides must be in foreground / 振铃界面下方提示：不做后台呼入，双方都要在前台"
   },

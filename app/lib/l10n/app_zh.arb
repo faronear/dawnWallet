@@ -968,7 +968,7 @@
   "@voiceCallEndedFailed": {
     "description": "Voice call UI / 语音通话界面文案"
   },
-  "voiceCallForegroundOnly": "只有双方都打开 Einz 时才能接通",
+  "voiceCallForegroundOnly": "只有双方都打开 DAWN Wallet 时才能接通",
   "@voiceCallForegroundOnly": {
     "description": "Hint under the ringing UI: no background incoming calls, so both sides must be in foreground / 振铃界面下方提示：不做后台呼入，双方都要在前台"
   },

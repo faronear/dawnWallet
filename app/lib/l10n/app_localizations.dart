@@ -209,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardStartTitle.
   ///
   /// In en, this message translates to:
-  /// **'Einz'**
+  /// **'DAWN Wallet'**
   String get wizardStartTitle;
 
   /// No description provided for @wizardDetectTitle.
@@ -461,7 +461,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeDialogStart.
   ///
   /// In en, this message translates to:
-  /// **'Enter Einz'**
+  /// **'Enter DAWN Wallet'**
   String get welcomeDialogStart;
 
   /// No description provided for @setupPageKeyGenFailed.
@@ -473,13 +473,13 @@ abstract class AppLocalizations {
   /// No description provided for @setupEntryTitle.
   ///
   /// In en, this message translates to:
-  /// **'Einz wizard'**
+  /// **'DAWN Wallet wizard'**
   String get setupEntryTitle;
 
   /// No description provided for @setupEntryHint.
   ///
   /// In en, this message translates to:
-  /// **'Einz is the secret realm where you and your selected companions chat and share in your own spaces, away from the world. You can create a new one from the ground up, or join an existing one by invitation.'**
+  /// **'DAWN Wallet keeps your digital assets in your own hands. Create a new wallet from scratch, or restore an existing one with your recovery phrase.'**
   String get setupEntryHint;
 
   /// No description provided for @setupEntryCreate.
@@ -707,7 +707,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockHintNoPin.
   ///
   /// In en, this message translates to:
-  /// **'Once set, Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.'**
+  /// **'Once set, DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.'**
   String get chatPageSetLockHintNoPin;
 
   /// No description provided for @chatPageSetLockRowVerify.
@@ -803,7 +803,7 @@ abstract class AppLocalizations {
   /// Top notice after PIN is set (duration = auto-lock delay, e.g. "5 minutes")
   ///
   /// In en, this message translates to:
-  /// **'PIN set. Einz will lock itself everytime after inactivity of {duration}.'**
+  /// **'PIN set. DAWN Wallet will lock itself everytime after inactivity of {duration}.'**
   String chatPageSetLockDone(String duration);
 
   /// No description provided for @chatPageSetLockCleared.
@@ -893,7 +893,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageTitleBrand.
   ///
   /// In en, this message translates to:
-  /// **'My Einz'**
+  /// **'My Wallet'**
   String get chatPageTitleBrand;
 
   /// No description provided for @chatPageMenuChangePassphrase.
@@ -1061,7 +1061,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageExitMessage.
   ///
   /// In en, this message translates to:
-  /// **'Exits Einz on this device.'**
+  /// **'Exits DAWN Wallet on this device.'**
   String get chatPageExitMessage;
 
   /// No description provided for @chatPageEmailSubmit.
@@ -2177,7 +2177,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockPageTitle.
   ///
   /// In en, this message translates to:
-  /// **'My Einz'**
+  /// **'My Wallet'**
   String get lockPageTitle;
 
   /// No description provided for @lockPagePinPrompt.
@@ -2225,19 +2225,19 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageMenuAbout.
   ///
   /// In en, this message translates to:
-  /// **'About Einz'**
+  /// **'About DAWN Wallet'**
   String get chatPageMenuAbout;
 
   /// No description provided for @aboutPageTitle.
   ///
   /// In en, this message translates to:
-  /// **'About Einz'**
+  /// **'About DAWN Wallet'**
   String get aboutPageTitle;
 
   /// No description provided for @aboutIntro.
   ///
   /// In en, this message translates to:
-  /// **'Einz is the secret realm where you and your selected companions chat and share in your own spaces, away from the world. Everything stays under your control —- end-to-end encrypted, no account, no trace. Even Einz itself cannot peek at the content, fully safeguarding your privacy.'**
+  /// **'DAWN Wallet is a minimal home for your digital assets. Everything stays under your control —- your keys, your coins, no account, no trace.'**
   String get aboutIntro;
 
   /// No description provided for @aboutVersionLabel.
@@ -2441,7 +2441,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceListTitle.
   ///
   /// In en, this message translates to:
-  /// **'My Einz spaces'**
+  /// **'My Wallets'**
   String get spaceListTitle;
 
   /// No description provided for @spaceListEmpty.
@@ -2459,7 +2459,7 @@ abstract class AppLocalizations {
   /// No description provided for @spaceListSwitch.
   ///
   /// In en, this message translates to:
-  /// **'My Einz spaces'**
+  /// **'My Wallets'**
   String get spaceListSwitch;
 
   /// No description provided for @promptLockCodeTitle.
@@ -2669,7 +2669,7 @@ abstract class AppLocalizations {
   /// Hint under the ringing UI: no background incoming calls, so both sides must be in foreground / 振铃界面下方提示：不做后台呼入，双方都要在前台
   ///
   /// In en, this message translates to:
-  /// **'Calls connect only while both sides have Einz open'**
+  /// **'Calls connect only while both sides have DAWN Wallet open'**
   String get voiceCallForegroundOnly;
 
   /// Call record line in the chat flow, with mm:ss duration / 聊天流里的通话记录行，带 mm:ss 时长

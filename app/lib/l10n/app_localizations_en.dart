@@ -68,7 +68,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardJoinPassphraseRequired => 'Enter the shared passphrase';
 
   @override
-  String get wizardStartTitle => 'Einz';
+  String get wizardStartTitle => 'DAWN Wallet';
 
   @override
   String get wizardDetectTitle => 'Checking server status…';
@@ -223,7 +223,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your space is ready, end-to-end encrypted for total privacy. Enter now and start chatting!';
 
   @override
-  String get welcomeDialogStart => 'Enter Einz';
+  String get welcomeDialogStart => 'Enter DAWN Wallet';
 
   @override
   String setupPageKeyGenFailed(String error) {
@@ -231,11 +231,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get setupEntryTitle => 'Einz wizard';
+  String get setupEntryTitle => 'DAWN Wallet wizard';
 
   @override
   String get setupEntryHint =>
-      'Einz is the secret realm where you and your selected companions chat and share in your own spaces, away from the world. You can create a new one from the ground up, or join an existing one by invitation.';
+      'DAWN Wallet keeps your digital assets in your own hands. Create a new wallet from scratch, or restore an existing one with your recovery phrase.';
 
   @override
   String get setupEntryCreate => 'Create';
@@ -372,7 +372,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatPageSetLockHintNoPin =>
-      'Once set, Einz will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.';
+      'Once set, DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.';
 
   @override
   String get chatPageSetLockRowVerify => 'Verify';
@@ -426,7 +426,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String chatPageSetLockDone(String duration) {
-    return 'PIN set. Einz will lock itself everytime after inactivity of $duration.';
+    return 'PIN set. DAWN Wallet will lock itself everytime after inactivity of $duration.';
   }
 
   @override
@@ -479,7 +479,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageTitleBrand => 'My Einz';
+  String get chatPageTitleBrand => 'My Wallet';
 
   @override
   String get chatPageMenuChangePassphrase => 'Change shared passphrase';
@@ -577,7 +577,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageExitTitle => 'Quit app?';
 
   @override
-  String get chatPageExitMessage => 'Exits Einz on this device.';
+  String get chatPageExitMessage => 'Exits DAWN Wallet on this device.';
 
   @override
   String get chatPageEmailSubmit => 'Submit';
@@ -1274,7 +1274,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get burnAxisOffLabel => 'Off';
 
   @override
-  String get lockPageTitle => 'My Einz';
+  String get lockPageTitle => 'My Wallet';
 
   @override
   String get lockPagePinPrompt => 'Enter PIN to unlock';
@@ -1306,14 +1306,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Forgot your PIN? You can uninstall and reinstall the app, then rejoin your spaces with an invite code and the shared passphrase.';
 
   @override
-  String get chatPageMenuAbout => 'About Einz';
+  String get chatPageMenuAbout => 'About DAWN Wallet';
 
   @override
-  String get aboutPageTitle => 'About Einz';
+  String get aboutPageTitle => 'About DAWN Wallet';
 
   @override
   String get aboutIntro =>
-      'Einz is the secret realm where you and your selected companions chat and share in your own spaces, away from the world. Everything stays under your control —- end-to-end encrypted, no account, no trace. Even Einz itself cannot peek at the content, fully safeguarding your privacy.';
+      'DAWN Wallet is a minimal home for your digital assets. Everything stays under your control —- your keys, your coins, no account, no trace.';
 
   @override
   String get aboutVersionLabel => 'Version';
@@ -1428,7 +1428,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceListHint => 'Tap another space to switch to it';
 
   @override
-  String get spaceListTitle => 'My Einz spaces';
+  String get spaceListTitle => 'My Wallets';
 
   @override
   String get spaceListEmpty => 'No spaces joined yet';
@@ -1437,7 +1437,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceListAdd => 'Add another space';
 
   @override
-  String get spaceListSwitch => 'My Einz spaces';
+  String get spaceListSwitch => 'My Wallets';
 
   @override
   String get promptLockCodeTitle => 'Enter your PIN';
@@ -1557,7 +1557,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceCallForegroundOnly =>
-      'Calls connect only while both sides have Einz open';
+      'Calls connect only while both sides have DAWN Wallet open';
 
   @override
   String voiceCallRecordDuration(String duration) {

@@ -99,55 +99,55 @@ class _EinzAppState extends State<EinzApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Einz',
+      title: 'DAWN Wallet',
       // 关掉 Flutter 默认的 DEBUG 角标（右上角斜条）：该角标只是 debug 模式
       // 提示，正式 App Store 截图/提审不允许出现（有被拒先例）；
       // debug 与正式包的其他差异（性能、断言）不受影响。
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          // 新 Logo（粉蓝图标）里的天蓝作种子：派生 primary 保持深蓝，交互对比达标
-          seedColor: const Color(0xFF3BAFFD),
+          // DAWN 品牌电蓝（图标冷光系）作种子：navy 深底 + 冷色高光（design/ 品牌规范）
+          seedColor: const Color(0xFF2E6BFF),
           brightness: Brightness.light,
         ).copyWith(
-          // 粉蓝主色调：叠加 Logo 的粉系强调 + 浅粉表面，主操作色仍为深蓝
-          secondary: const Color(0xFFD6529C), // 粉强调（图标粉环同系）
+          // DAWN 冷光主色调：电蓝 primary + 薰衣草/青强调，navy 系表面
+          secondary: const Color(0xFF8B7CF6), // 薰衣草强调
           onSecondary: Colors.white,
-          secondaryContainer: const Color(0xFFFDD6ED), // 图标浅粉底
-          onSecondaryContainer: const Color(0xFF6E2050),
-          tertiary: const Color(0xFF2271F7), // 图标深蓝
+          secondaryContainer: const Color(0xFFE5E1FA), // 薰衣草浅容器
+          onSecondaryContainer: const Color(0xFF2A2354),
+          tertiary: const Color(0xFF00C2D1), // 青强调（亮缘高光同系）
           onTertiary: Colors.white,
-          tertiaryContainer: const Color(0xFFDCE9F8),
-          onTertiaryContainer: const Color(0xFF0B2C54),
-          surface: const Color(0xFFFFF8FB), // 浅粉白基调表面
+          tertiaryContainer: const Color(0xFFD8F3F6),
+          onTertiaryContainer: const Color(0xFF0A2E33),
+          surface: const Color(0xFFF7F8FC), // 冷白基调表面
           surfaceContainerLowest: const Color(0xFFFFFFFF),
-          surfaceContainerLow: const Color(0xFFFFF4F9),
-          surfaceContainer: const Color(0xFFFEF0F6),
-          surfaceContainerHigh: const Color(0xFFFCEBF2),
-          surfaceContainerHighest: const Color(0xFFFAE4EE),
+          surfaceContainerLow: const Color(0xFFF3F5FA),
+          surfaceContainer: const Color(0xFFEEF1F8),
+          surfaceContainerHigh: const Color(0xFFE8EBF4),
+          surfaceContainerHighest: const Color(0xFFE1E5F0),
         ),
-        scaffoldBackgroundColor: const Color(0xFFFFF5FA), // 浅粉白纸感背景（图标浅粉底同系）
+        scaffoldBackgroundColor: const Color(0xFFF7F8FC), // 冷白纸感背景（navy 系亮面）
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFFFF5FA),
+          backgroundColor: Color(0xFFF7F8FC),
           elevation: 0,
           centerTitle: false,
           titleTextStyle: TextStyle(
-              fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF33415A)),
+              fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF1E2A44)),
         ),
         inputDecorationTheme: InputDecorationTheme(
-          labelStyle: const TextStyle(fontSize: 16, color: Color(0xFF5C6B82)),
+          labelStyle: const TextStyle(fontSize: 16, color: Color(0xFF5A6580)),
           // hint（未输入时框内文字）用比 label 更淡的同色系灰蓝，与正文/已输入
           // 文字明确区分（merge 顺序在 baseStyle 之后，只改色不覆盖各框的字号）
-          hintStyle: const TextStyle(color: Color(0xFFA3AEC0)),
+          hintStyle: const TextStyle(color: Color(0xFFA6AEC4)),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFE9D5E0)), // 浅粉描边（粉蓝）
+            borderSide: const BorderSide(color: Color(0xFFDCE0EC)), // 冷灰描边
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFF3BAFFD), width: 1.6), // 图标天蓝
+            borderSide: const BorderSide(color: Color(0xFF2E6BFF), width: 1.6), // 电蓝焦点
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
@@ -472,7 +472,7 @@ class _StartupGateState extends State<StartupGate> {
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [Color(0xFF3BAFFD), Color(0xFFD6529C)],
+              colors: [Color(0xFF0A1F3C), Color(0xFF2E6BFF)], // DAWN navy → 电蓝
             ),
           ),
           child: SafeArea(

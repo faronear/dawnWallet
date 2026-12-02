@@ -1,4 +1,4 @@
-package cc.tic.einz
+package faronear.dawn
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine

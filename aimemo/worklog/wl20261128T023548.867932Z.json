@@ -1,0 +1,18 @@
+{
+  "utc": "20261128T023548.867932Z",
+  "time": "2026-11-28 10:35+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "聊天页 TAB 不进气泡消息：消息流整体退出焦点遍历",
+      "detail": [
+        "老板反馈：聊天界面按 TAB 会进入气泡消息里（气泡内 SelectableText 等可聚焦控件被 Tab 停住，打断 胶囊→输入框 的导航）。",
+        "修法：消息列表 ListView.builder 外套 ExcludeFocus——整个消息流退出焦点遍历；指针交互（点气泡/链接/播放键）不受影响。状态条胶囊 → 输入框 的 Tab 路径不再被打断。",
+        "验证：analyze 干净 + chat_page_menu_test 47 用例全过 + flutter build macos --debug 成功。按要求只提交不推送。"
+      ]
+    }
+  ]
+}

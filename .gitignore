@@ -1,0 +1,151 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+# how to include another gitignore? 
+#   https://stackoverflow.com/questions/7005142/can-i-include-other-gitignore-file-in-a-gitignore-file-like-include-in-c-li
+#   https://github.com/github/gitignore
+#   https://github.com/SlideWave/gitignore-include?tab=readme-ov-file#examples
+#   https://gitignore.io
+
+### .gitignore_global ###
+
+# Self defined pattern to ignore
+?*.gitignore
+?*.gitignore/
+?*.gitignore.*
+?*.gitignore.*/
+*.gitomit
+*.gitomit/
+*.gitomit.*
+*.gitomit.*/
+*.nogit
+*.nogit/
+*.nogit.*
+*.nogit.*/
+# 保留
+!.gitignore
+!.gitignore.*
+!.gitkeep
+
+# 通用
+.svn/
+.deploy_git/
+.idea/
+.sass-cache/
+.wrangler/
+/test/unit/coverage/
+/test/e2e/reports/
+node_modules/
+*.aab
+*.apk
+*.ipa
+*.rar
+*.tgz
+*.zip
+*.min.js
+*.min.css
+*.min.html
+*.iml
+*.njsproj
+*.ntvs*
+*.sw*
+# 上一条 *.sw* 本意是 vim 交换文件(.swp/.swo)，但它同样匹配 .swift，
+# 导致 macos/Runner 的 Swift 源码一直被静默忽略、从未入库（新克隆无法编译
+# macOS）。这里显式放行 macOS Runner 源码；ios/Flutter/ephemeral 下的
+# 生成物仍保持忽略。
+!app/macos/Runner/*.swift
+!app/macos/RunnerTests/*.swift
+# www 介绍站的 logoslogan.png 生成脚本（Swift/AppKit，对标参照站的 .psd 源文件），
+# 同样被上面的 *.sw* 误伤——显式放行，换机器靠它重新出图。
+!www/images/theme/*.swift
+*.sln
+*.suo
+.gitattributes
+.umi
+.umi-production
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+yarn.lock
+selenium-debug.log
+Thumbs.db
+thumbs.db
+_desktop.ini
+
+# seafile 临时文件
+._*
+.$*
+
+# office 暂存文件
+~$*
+
+# 用户shell配置脚本
+.bashrc_custom
+
+# 苹果系统临时文件
+.DS_Store
+
+# 安卓缓存文件夹
+.thumbnails
+
+# local env files
+.env
+.env.local
+.env.*.local
+
+### .gitignore.local.txt ###
+
+# --- Node ---
+node_modules/
+dist/
+*.tsbuildinfo
+
+# --- Dart / Flutter ---
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+
+# --- 数据库与数据 ---
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+server/data/
+# 模型目录（固定二进制资产，非用户数据；不进 data/ 用户数据目录——老板
+# 2026-10-22 定）：2026-10-27 由 server/models 改名为 server/models.nogit，
+# 由上方全局 `*.nogit` 规则覆盖（名字即约定，不再单列一条）。
+# whisper.cpp 的源码/构建/模型都在 models.nogit/whisper.cpp/ 下，
+# 模型文件在其 models/ 子目录（whisper.cpp 官方下载脚本的落点）；整个目录 836MB+。
+
+# --- 密钥与配置（禁止提交） ---
+.env
+cli/localConfig.json
+server/config/serverConfig.json
+*.pem
+*.key
+!docs/**/*.key
+
+# --- 构建产物 ---
+*.apk
+*.ipa
+*.aab
+
+# --- 系统 ---
+.DS_Store
+.atomcode/
+
+# --- Python（e2e 探针脚本产生的缓存） ---
+__pycache__/
+*.pyc
+
+Caddyfile
+
+turnserver.*.conf
+# --- 语音转写模型（sense-voice-small int8 ~239MB，二进制不进 git）---
+# 模型由 scripts/fetchVoiceModel.sh 在构建前拉取，随 App 打包分发；
+# 忽略目录**内容**而非目录本身（git 否定规则救不回已排除目录里的文件），
+# 保住 .gitkeep——否则新克隆缺目录，pubspec 声明资产会直接构建失败
+# （"unable to find directory entry"）。
+app/assets/voice_model/*
+!app/assets/voice_model/.gitkeep

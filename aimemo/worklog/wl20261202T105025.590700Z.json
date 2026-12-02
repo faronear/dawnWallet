@@ -1,0 +1,21 @@
+{
+  "utc": "20261202T105025.590700Z",
+  "time": "2026-12-02 18:50+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "语言选项删掉「跟随系统」档",
+      "detail": [
+        "老板决策：弹层里 system 选项无意义，删掉；但首启（无存档）仍按系统语言定默认：zh→zh，其他→en",
+        "locale_settings.dart：kLocaleOptions 只剩 zh/en；新增 defaultLocalePref()（PlatformDispatcher 系统语言映射）；load() 兜底改用它；resolve() 去掉 system 分支；localeNotifier 初始值改为 defaultLocalePref()",
+        "main.dart：_initLocale 不再有 pref=='system' 分支，直接 Locale(pref)；注释同步",
+        "chat/lock/setup 三处 _showLocalePicker 选项遍历 kLocaleOptions 自动只剩两项，仅同步注释",
+        "存量用户存了 'system' 的会被 load() 合法性检查归到 defaultLocalePref()——系统中文的人无感，系统非中文的人从中文变英文",
+        "验证：flutter analyze 无问题；test/locale_switch_test.dart 通过"
+      ]
+    }
+  ]
+}

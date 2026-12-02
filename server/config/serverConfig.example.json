@@ -1,0 +1,9 @@
+{
+  "maxSpaces": 0,
+  "maxEntrancesPerSpace": 0,
+  "maxMembersPerSpace": 0,
+  "coldAppVersion": "xxxx.xxxx.xx",
+  "hotAppVersion": "xxxx.xxxx.xx",
+  "appDownloadUrl": "可忽略，默认用前台硬编码地址 https://github.com/faronear/einz/releases/tag/latest 或者在这里覆盖 ",
+  "dataStore": "不能热加载，数据库只在server启动时打开"
+}

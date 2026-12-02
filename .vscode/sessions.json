@@ -1,0 +1,70 @@
+{
+  "$schema": "https://cdn.statically.io/gh/nguyenngoclongdev/cdn/main/schema/v11/terminal-keeper.json",
+  "theme": "tribe",
+  "active": "einz",
+  "activateOnStartup": true,
+  "keepExistingTerminals": true,
+  "sessions": {
+    "einz": [
+      {
+        "name": "codebuddy",
+        "autoExecuteCommands": true,
+        "commands": [
+          "cd ~/einz && codebuddy -c -y"
+        ]
+      },
+      {
+        "name": "atomcode",
+        "autoExecuteCommands": true,
+        "commands": [
+          "cd ~/einz && atomcode -c -y"
+        ]
+      },
+      {
+        "name": "终端",
+        "autoExecuteCommands": true,
+        "commands": [
+          "cd ~/einz"
+        ]
+      },
+      {
+        "name": "本机server",
+        "autoExecuteCommands": true,
+        "commands": [
+          "cd ~/einz && npm run server-run-dev"
+        ]
+      },
+      {
+        "name": "tui--本机",
+        "autoExecuteCommands": true,
+        "commands": [
+          "cd ~/einz && npm run tui-cli"
+        ]
+      },
+      {
+        "name": "MacOS--本机",
+        "autoExecuteCommands": true,
+        "commands": [
+          "cd ~/einz",
+          "npm run app-mac-run"
+        ]
+      },
+      {
+        "name": "安卓--本机",
+        "autoExecuteCommands": true,
+        "commands": [
+          "cd ~/einz",
+          "if [ $(hostname) = 'DoomBase' ]; then npm run app-apk-boot2run --mode=local; else exit; fi;"
+        ]
+      },
+      {
+        "name": "苹果--本机",
+        "autoExecuteCommands": true,
+        "commands": [
+          "cd ~/einz",
+          "if [ $(hostname) = 'DoomBase' ]; then npm run app-ios-boot && npm run app-ios-run; else exit; fi;"
+        ]
+      }
+    ]
+  }
+}

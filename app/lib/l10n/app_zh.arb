@@ -1,0 +1,1016 @@
+{
+  "@@locale": "zh",
+  "cancel": "取消",
+  "ok": "确定",
+  "send": "发送",
+  "confirm": "确认",
+  "delete": "删除",
+  "settings": "设置",
+  "settingsScopeAll": "应用于本机所有秘境",
+  "settingsScopeAllDone": "已应用到本机所有秘境",
+  "close": "关闭",
+  "setupPageNeedPassphrase": "请设置共享口令",
+  "upgradeFrozenTitle": "必须升级",
+  "upgradeFrozenBody": "您的应用版本 {current} 已经过期，最低需要 {min}。升级后才能继续使用。",
+  "@upgradeFrozenBody": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "upgradeFrozenDownload": "下载新版本",
+  "upgradeCoolingTitle": "建议升级",
+  "upgradeCoolingBody": "您的应用版本即将过期，目前最新版本为 {latest}，建议您抽空升级。",
+  "@upgradeCoolingBody": {
+    "placeholders": {
+      "latest": {
+        "type": "String"
+      }
+    }
+  },
+  "upgradeCoolingDownload": "下载新版本",
+  "upgradeCoolingLater": "以后再说",
+  "wizardJoinPassphraseRequired": "请输入共享口令进行验证",
+  "wizardStartTitle": "秘境",
+  "wizardDetectTitle": "正在检测服务器状态…",
+  "wizardDetectHint": "自动判断是否全秘境里的首台设备",
+  "wizardDetectFailed": "暂时无法连接服务器，正在自动重试…",
+  "wizardProbeConnecting": "正在连接 {server}…",
+  "@wizardProbeConnecting": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "wizardMyNameLabel": "名字",
+  "wizardNameRequired": "请填写我的名字",
+  "wizardNameInvalidError": "名字只能用中文字、英文字母、数字、下划线(_)、中划线(-)和表情符。",
+  "wizardNameTooLongError": "名字最多 {max} 个字符",
+  "@wizardNameTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "wizardMyGenderLabel": "性别",
+  "wizardGenderMale": "男",
+  "wizardGenderFemale": "女",
+  "wizardGenderRequired": "请选择性别",
+  "wizardAppBarCreate": "创建秘境",
+  "wizardAppBarJoin": "加入秘境",
+  "wizardNext": "下一步",
+  "wizardBack": "上一步",
+  "wizardDone": "完成",
+  "wizardTitleName": "关于我",
+  "wizardTitleSpaceKind": "秘境类型",
+  "wizardSpaceKindHint": "这个秘境里将有几个人？",
+  "wizardSpaceKindDuo": "双人秘境",
+  "wizardSpaceKindDuoDesc": "仅限两人，永远没有其他人。",
+  "wizardSpaceKindGroup": "群组秘境",
+  "wizardSpaceKindGroupDesc": "多人群组，每个成员都可以添加新人。",
+  "wizardSpaceKindRequired": "请选择秘境类型",
+  "wizardSpaceLimit": "秘境数量已达上限（服务器 maxSpaces 限制），暂不能新建秘境",
+  "wizardTitlePassphrase": "设置共享口令",
+  "wizardJoinPassphraseTitle": "验证共享口令",
+  "wizardEnrollExists": "该服务器已有秘境（由另一台设备创建）。请改用“加入”向导，凭对方提供的一次性授权码加入。",
+  "wizardEnrollGoJoin": "改用“加入”向导",
+  "wizardEnrollFailed": "❌ 登记失败: {error}",
+  "@wizardEnrollFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "wizardPassphraseHint": "共享口令是打开秘境的唯一钥匙，由你和同伴共同保管。务必牢记、严禁泄漏给秘境之外的任何人！",
+  "wizardPassphraseMinLengthHint": "至少 8 位",
+  "wizardPassphraseTooShort": "口令不得少于 8 位",
+  "wizardPassphraseConfirmHint": "再输一次以确认",
+  "wizardPassphraseMismatch": "两次输入的口令不一致",
+  "wizardJoinPassphraseHint": "共享口令是打开秘境的唯一钥匙，由你和同伴共同保管。不知道口令？询问你的秘境同伴。",
+  "wizardJoinPassphraseWrong": "口令错误！请询问你的秘境同伴获取正确的口令。",
+  "welcomeDialogTitleCreate": "一切就绪！",
+  "welcomeDialogTitleJoin": "一切就绪！",
+  "welcomeDialogMessage": "你的秘境已开启，端到端加密，确保绝对隐私。进入秘境，开始聊天吧！",
+  "welcomeDialogStart": "进入秘境",
+  "setupPageKeyGenFailed": "❌ 密钥生成失败: {error}",
+  "@setupPageKeyGenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "setupEntryTitle": "秘境向导",
+  "setupEntryHint": "秘境是一个秘密王国，你和伙伴在自己的领地里尽情聊天分享，与世隔绝。你可以从零创建，或受邀加入。",
+  "setupEntryCreate": "创建秘境",
+  "setupEntryJoin": "加入秘境",
+  "setupEntryDemo": "先看看演示",
+  "setupEntryLegacyServer": "服务器版本过低，请升级后再使用",
+  "setupTokenAppTooOld": "本机 App 版本过旧，已无法使用（{code}）。请更新 App 后重试",
+  "setupTokenRateLimited": "请求太频繁：请 {seconds} 秒后再试",
+  "@setupTokenRateLimited": {
+    "placeholders": {
+      "seconds": {
+        "type": "String"
+      }
+    }
+  },
+  "setupTokenRateLimitedNoWait": "请求太频繁，请稍后再试（这不是授权码本身的问题）",
+  "@setupTokenAppTooOld": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "setupTokenTitle": "验证授权码",
+  "setupTokenHint": "授权本机绑定到秘境。24 小时内一次性有效。",
+  "setupTokenInputHint": "授权码",
+  "setupTokenNeedInput": "请填写授权码",
+  "setupTokenInvalid": "授权码无效",
+  "setupTokenExpired": "授权码已过期",
+  "setupTokenUsed": "授权码已被使用",
+  "setupTokenSpaceAlreadyAdded": "本机已经绑定了这个秘境，无法再次绑定",
+  "setupTokenOtherServer": "该邀请链接来自 {other}，本机连的是 {current}，不能混用",
+  "@setupTokenOtherServer": {
+    "placeholders": {
+      "other": {
+        "type": "String"
+      },
+      "current": {
+        "type": "String"
+      }
+    }
+  },
+  "setupPageInitFailed": "初始化失败，正在自动重试…",
+  "@setupPageInitFailed": {
+    "description": "启动初始化（本地数据库/服务器探测）异常时的友好提示，不展示技术细节（如 SqliteException），自动重试中"
+  },
+  "startupInitFailed": "启动初始化失败，配置未丢失，请重试",
+  "startupInitRetry": "重试",
+  "startupInitClearData": "清空本机数据并重来",
+  "@startupInitClearData": {
+    "description": "启动失败页的逃生口：清空本机全部本地数据并回到入网向导"
+  },
+  "startupInitClearDataTitle": "清空本机数据？",
+  "startupInitClearDataMessage": "这会清空本机全部本地数据（秘境、消息、附件、锁屏码与密钥），并回到入网向导。仅在反复重试仍失败时使用——不可恢复。",
+  "startupInitClearedRestart": "本机数据已清空。请完全退出并重新打开 App。",
+  "setupPageScanInvite": "扫码填入授权码",
+  "setupPageScannerHint": "把授权码二维码对准取景框",
+  "setupPageNoEscrow": "❌ 服务器上找不到共享口令的密保箱，无法凭口令加入。请尝试其他方式。",
+  "setupPageEscrowFailed": "❌ 共享口令验证失败。请询问你的同伴。",
+  "@setupPageEscrowFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "setupJoinEntranceLimitReached": "该秘境的设备数量已达服务器上限，无法再添加新设备。",
+  "setPinDialogSetPin": "启用",
+  "setPinDialogPinTooShort": "PIN 至少 6 位数字",
+  "setPinDialogPinDigitsOnly": "PIN 只能是数字",
+  "setPinDialogOldWrong": "当前锁屏码错误",
+  "verifyPinRequired": "请输入锁屏码以验证",
+  "verifyPinWrong": "锁屏码错误",
+  "setPinDialogSetupFailed": "设置失败: {error}",
+  "@setPinDialogSetupFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageLocaleSwitched": "已切换：{label}",
+  "chatPageSetLockTitle": "设置锁屏码",
+  "chatPageSetLockHintNoPin": "设置后，每次离开一定时间后就自动锁屏，然后必须解锁才能进入秘境。",
+  "chatPageSetLockRowVerify": "验证",
+  "chatPageSetLockRowSet": "设置",
+  "chatPageSetLockNewPinLabel": "新 PIN 或者留空不填",
+  "chatPageSetLockNewPinLabelNoPin": "新 PIN（至少 6 位数字）",
+  "chatPageSetLockSubmitChange": "更改",
+  "chatPageSetLockDurationLabel": "自动锁屏每当离开",
+  "chatPageSetLockTabChange": "更改锁屏码",
+  "chatPageSetLockClearButton": "清除锁屏码",
+  "lockDurationSecs": "{n} 秒",
+  "@lockDurationSecs": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "lockDurationMin": "{n} 分钟",
+  "@lockDurationMin": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPageSetLockOldLabel": "当前锁屏码",
+  "chatPageSetLockOldRequired": "请先输入当前锁屏码",
+  "chatPageSetLockSameAsOld": "新锁屏码不能与当前锁屏码相同",
+  "chatPageSetLockPinRequired": "请输入新 PIN",
+  "@chatPageSetLockPinRequired": {
+    "description": "未设锁屏码时两框全空点「启用」的红字提示"
+  },
+  "chatPageSetLockNothingChanged": "你没有做任何修改",
+  "@chatPageSetLockNothingChanged": {
+    "description": "已设锁屏码的更改弹窗里，PIN 和自动锁屏时长都没动就点「更改」的红字提示"
+  },
+  "chatPageSetLockDone": "锁屏码已设置，每次离开 {duration} 后自动锁屏。",
+  "@chatPageSetLockDone": {
+    "description": "初设/更改锁屏码成功后的顶部提示（duration=自动锁屏时长，如「5 分钟」）",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageSetLockCleared": "已清除锁屏码，其他人拿到这台设备就能进入秘境。",
+  "chatPageLockClearConfirm": "清除",
+  "chatPageInviteDialogTitleInvite": "邀请",
+  "chatPageInviteDialogTitleAttachSelf": "添加我的新设备",
+  "chatPageInviteDialogTitleReinvite": "重新邀请",
+  "chatPageInviteJoinLink": "邀请",
+  "chatPageInviteRegenerate": "重新生成",
+  "chatPageInviteDialogHintAttachSelf": "授权我的其他设备绑定到本秘境。24 小时内一次性有效。",
+  "chatPageInviteDialogHintInvite": "把以下授权码发给受邀人，凭它加入本秘境。24 小时内一次性有效。",
+  "chatPageInviteDialogHintReinvite": "把以下授权码发给“{name}”，凭它重新加入本秘境。24 小时内一次性有效。",
+  "chatPageInviteDialogReinviteFallbackName": "对方",
+  "@chatPageInviteDialogHintReinvite": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageInviteLinkCopied": "邀请链接已复制",
+  "chatPageInviteCodeCopied": "授权码已复制",
+  "chatPageInviteFailed": "授权码生成失败: {error}",
+  "@chatPageInviteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageTitleBrand": "我的秘境",
+  "chatPageMenuChangePassphrase": "修改共享口令",
+  "chatPageMenuMyProfile": "我的资料",
+  "chatPageAvatarUploaded": "✅ 我的头像已更新",
+  "chatPageAvatarTooLarge": "图片过大（最大 2MB）",
+  "chatPageAvatarFailed": "头像上传失败: {error}",
+  "@chatPageAvatarFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageNameUnset": "未设置",
+  "chatPageMenuExit": "退出本应用",
+  "chatPageMsgMoreActions": "更多操作",
+  "chatPageRenameNameTitle": "我的名字",
+  "chatPageRenameNameLabel": "名字",
+  "chatPageGroupNameTitle": "群组名称",
+  "chatPageGroupNameLabel": "名称",
+  "chatPageGenderLabel": "性别",
+  "chatPageRenameEntranceTitle": "当前设备",
+  "chatPageRenameEntranceHint": "修改当前设备名称，不超过32字符",
+  "chatPageRenameEntranceEmptyError": "请填写设备名称",
+  "chatPageRenameEntranceInvalidError": "只能用中文字、英文字母、数字、下划线(_)、中划线(-)",
+  "chatPageRenameEntranceTooLongError": "最多 {max} 个字符",
+  "@chatPageRenameEntranceTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPageRenameMyselfEmptyError": "请填写名字",
+  "chatPageRenameNameInvalidError": "只能用中文字、英文字母、数字、下划线(_)、中划线(-)和表情符",
+  "chatPageRenameNameTooLongError": "最多 {max} 个字符",
+  "@chatPageRenameNameTooLongError": {
+    "placeholders": {
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPageRenameSameAsPeerError": "不能与同伴同名，请换个名字",
+  "chatPageCopy": "复制",
+  "chatPageCopiedText": "已复制: {text}",
+  "@chatPageCopiedText": {
+    "placeholders": {
+      "text": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageEdit": "编辑",
+  "chatPageRenameFailed": "修改失败: {error}",
+  "@chatPageRenameFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageExitTitle": "退出本应用？",
+  "chatPageExitMessage": "即将关闭本应用。",
+  "chatPageEmailSubmit": "提交",
+  "chatPageRenamingSubmit": "保存",
+  "chatPageChangePassphraseTitle": "修改共享口令",
+  "chatPageChangePassphraseSubmit": "修改",
+  "chatPageChangePassphraseOldLabel": "当前口令",
+  "chatPageChangePassphraseNewLabel": "新口令",
+  "chatPageChangePassphraseConfirmLabel": "确认新口令",
+  "chatPagePassphraseRevealTip": "查看明文（3 秒后自动变回暗码）",
+  "chatPageChangePassphraseMismatch": "两次输入的新口令不一致",
+  "chatPageChangePassphraseSame": "新口令不能与当前口令相同",
+  "chatPageChangePassphraseOldRequired": "请先输入当前口令",
+  "chatPageChangePassphraseOldWrong": "当前口令错误",
+  "chatPageChangePassphraseDone": "✅ 共享口令已修改（请告知同伴，以后必须使用新口令）",
+  "chatPageChangePassphraseFailed": "修改口令失败: {error}",
+  "@chatPageChangePassphraseFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageEscrowRotatedNotice": "同伴已更换共享口令，以后必须使用新口令",
+  "chatPageMenuLocaleLabel": "界面语言",
+  "chatPageMenuAttachmentStorage": "附件存储",
+  "chatPageMenuMoreSettings": "更多设置",
+  "chatPageMoreSettingsTitle": "更多设置",
+  "chatPageMoreSettingsStorage": "附件存储",
+  "chatPageMoreSettingsTombstone": "消息留痕",
+  "chatPageAttachmentStorageNote": "图片、视频、音频、文件等附件存放在哪里？",
+  "chatPageAttachmentStorageSecured": "远程托管",
+  "chatPageAttachmentStorageSecuredDesc": "每次打开都重新下载并解密，本机不留明文副本，更私密。",
+  "chatPageAttachmentStorageStored": "本地保存",
+  "chatPageAttachmentStorageStoredDesc": "第一次下载时保存明文副本，以后本机可直接打开，更方便。",
+  "chatPageAttachmentStorageSubmit": "启用",
+  "chatPageAttachmentStorageWarnClear": "切到“远程托管”会立即删除本机已留存的附件明文。真的要切换吗？",
+  "chatPageMenuStyleLabel": "界面主题",
+  "chatPageUiStylePlain": "素雅纯色",
+  "chatPageUiStylePlainDesc": "浅粉纯色背景，清淡优雅",
+  "chatPageUiStyleGradient": "渐变粉蓝",
+  "chatPageUiStyleGradientDesc": "粉蓝渐变背景，深情典雅",
+  "chatPageMenuBurnLabel": "阅后即焚",
+  "chatPageMenuEntranceList": "我的设备",
+  "wizardJoinInviteHint": "被“{name}”邀请加入秘境",
+  "wizardJoinInviteHintNoName": "被邀请加入秘境",
+  "wizardJoinAttachHint": "新增一台“{name}”的设备",
+  "wizardJoinReinviteHint": "“{name}”重新邀请“{target}”加入秘境",
+  "wizardJoinReinviteHintNoName": "重新邀请“{target}”加入秘境",
+  "@wizardJoinReinviteHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "@wizardJoinReinviteHintNoName": {
+    "placeholders": {
+      "target": {
+        "type": "String"
+      }
+    }
+  },
+  "@wizardJoinInviteHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@wizardJoinInviteHintNoName": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@wizardJoinAttachHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageMembersTitle": "{mode, select, duo{我的同伴} group{群组同伴} other{我的秘境}}",
+  "@chatPageMembersTitle": {
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageMembersUnnamed": "未命名",
+  "chatPageMembersInvite": "邀请",
+  "chatPageMembersReinvite": "重新邀请",
+  "chatPageMemberProfileTitle": "群组同伴",
+  "chatPageReinvitePassphraseTitle": "验证共享口令",
+  "chatPageReinvitePassphraseHint": "验证后，即可重新邀请“{name}”",
+  "@chatPageReinvitePassphraseHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPagePassphraseFieldHint": "共享口令",
+  "chatPagePassphraseVerify": "验证",
+  "chatPagePassphraseWrong": "口令错误",
+  "chatPagePassphraseEmpty": "请输入共享口令",
+  "chatPagePassphraseVerifyFailed": "验证失败，请重试",
+  "chatPageMembersInviteNew": "邀请新同伴",
+  "chatPageMembersFullWithMax": "成员已满（{current}/{max}）",
+  "chatPageEntranceListFailed": "无法获取设备列表。",
+  "chatPageEntranceScopeHint": "可授权多台设备绑定到当前秘境。",
+  "chatPageEntranceListThisDevice": "当前设备名称",
+  "chatPageEntranceListNew": "添加我的新设备",
+  "chatPagePinLabel": "锁屏码",
+  "chatPagePinMenuValue": "{duration}",
+  "chatPageNotifyLabel": "新消息通知",
+  "chatPageNotifyTitle": "新消息通知",
+  "chatPageNotifyHint": "你长时间不在线时，如果有新消息，你的邮箱会收到一封提醒。",
+  "chatPageNotifyEmailLabel": "邮箱",
+  "chatPageNotifyEmptyError": "先填一个邮箱地址",
+  "chatPageNotifyInvalidError": "邮箱地址格式不对",
+  "chatPageNotifyOnValue": "已开启",
+  "chatPageNotifyPendingValue": "待确认",
+  "chatPageNotifyOffValue": "已关闭",
+  "chatPageNotifyStatePending": "一封确认邮件已发往您的邮箱，点击邮件里的链接即可生效。",
+  "chatPageNotifySent": "确认邮件已发往 {email}，点邮件里的链接就生效了。",
+  "@chatPageNotifySent": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageNotifyDone": "已开启：有新消息又长时间不在线时，会往 {email} 发提醒。",
+  "@chatPageNotifyDone": {
+    "placeholders": {
+      "email": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageNotifyRemoved": "已停止邮件提醒。",
+  "chatPageNotifyStop": "停用",
+  "chatPageNotifyFailed": "设置失败：{error}",
+  "@chatPageNotifyFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "@chatPageLocaleSwitched": {
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageBurnHeading": "阅后即焚",
+  "chatPageBurnNote": "倒计时自动删除已阅读的新消息",
+  "chatPageTombstoneHeading": "消息留痕",
+  "chatPageTombstoneNote": "是否显示已删除/已焚毁/已撤回的消息？",
+  "chatPageTombstoneKeep": "占位留痕",
+  "chatPageTombstoneKeepDesc": "显示为时间和状态条，正文隐藏，不打破消息流水",
+  "chatPageTombstoneHide": "彻底消失",
+  "chatPageTombstoneHideDesc": "完全不再显示，从消息流中彻底消失",
+  "chatPageTombstoneSubmit": "启用",
+  "chatPageBurnFailed": "设置失败",
+  "chatPageBurnAllOff": "已关闭阅后即焚，新消息将不再自动焚毁",
+  "chatPageBurnAllAfter": "新的消息将在 {duration} 后焚毁",
+  "chatPageBurnOneOff": "已关闭这个消息的延时即焚",
+  "chatPageBurnOneAfter": "这个消息将在 {duration} 后焚毁",
+  "@chatPageBurnOneAfter": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "@chatPageBurnAllAfter": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageActionDelete": "立刻删除",
+  "chatPageActionRecall": "撤回",
+  "chatPageRecallConfirmTitle": "撤回消息？",
+  "chatPageRecallConfirmBody": "一旦撤回，对方就不会收到这条消息。确定撤回这条消息吗？",
+  "chatPageRecallConfirmOk": "撤回",
+  "chatPageRecallBlocked": "对方已接收，无法撤回",
+  "chatPageRecallFailed": "撤回失败，请稍后重试",
+  "chatPageQuoteGoneNotice": "被引用消息已不存在",
+  "chatPageActionQuote": "引用",
+  "chatPageActionSave": "保存",
+  "chatPageAttachmentSaved": "已保存。",
+  "chatPageFileSaveFailed": "保存失败: {error}",
+  "chatPageActionBurn": "延时即焚",
+  "chatPageDeleteConfirmTitle": "删除消息？",
+  "chatPageDeleteConfirmMessage": "删除仅在本机生效（你的和同伴的其他设备都不受影响），且无法恢复。确定删除这条消息吗？",
+  "chatPageDeleteCancel": "取消",
+  "chatPageDeleteConfirmOk": "删除",
+  "chatPagePasteSendImageTitle": "发送这张图片？",
+  "chatPagePasteSendVideoTitle": "{count, plural, one {发送这个视频？} other {发送这 {count} 个视频？}}",
+  "@chatPagePasteSendVideoTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPagePasteSendAudioTitle": "{count, plural, one {发送这个音频？} other {发送这 {count} 个音频？}}",
+  "@chatPagePasteSendAudioTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPagePasteSendFilesTitle": "{count, plural, one {发送这个文件？} other {发送这 {count} 个文件？}}",
+  "@chatPagePasteSendFilesTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPagePasteEmpty": "剪贴板是空的",
+  "chatPageSendFailed": "发送失败: {error}",
+  "@chatPageSendFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageMsgFailedTap": "点击重发",
+  "chatPageMsgsUnsent": "等待同步中… {count} 条消息待发送，网络恢复后自动重发",
+  "@chatPageMsgsUnsent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatPageEntranceUnrecognized": "本机未被服务器识别。仅可查看本地历史，不能同步消息。",
+  "chatPageMsgsSyncing": "等待同步中… 暂时无法收发，仅可查看本地消息",
+  "chatPageMsgResending": "重发中…",
+  "chatPageMsgSpeedingUp": "加速中…",
+  "chatPageVoiceStartFailed": "录音启动失败: {error}",
+  "@chatPageVoiceStartFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageVoiceFailed": "录音失败: {error}",
+  "@chatPageVoiceFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageVoicePermissionDenied": "麦克风权限被拒绝，请到系统设置里开启。",
+  "chatPageVoiceEmpty": "录音内容为空，已丢弃。",
+  "chatPageLongPressToRecord": "点按或长按开始录音",
+  "chatPageTapToStopRecord": "点按结束录音",
+  "chatPageLongPressToTranscribe": "长按转文字",
+  "chatPageInputHint": "输入消息…",
+  "chatPageAudioMetaMissing": "音频附件元数据缺失",
+  "chatPageAudioPlayFailed": "无法播放音频：{error}",
+  "@chatPageAudioPlayFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageAttachEmoji": "表情符",
+  "chatPageAttachPaste": "粘贴",
+  "chatPageAttachPhoto": "拍照",
+  "chatPageAttachGalleryImage": "相册图片",
+  "chatPageAttachVideoCamera": "拍视频",
+  "chatPageAttachVideoGallery": "相册视频",
+  "chatPageAttachAudioFile": "音频文件",
+  "chatPageAttachAnyFile": "任意文件",
+  "chatPageAttachScreenshot": "截图",
+  "chatPageVoiceLabel": "语音",
+  "voiceTranscribing": "转写中…",
+  "voiceTranscriptRetry": "转写失败，点按重试",
+  "voiceTranscriptStale": "可重新转写",
+  "voiceTranscriptManual": "点按转写文字",
+  "voiceTranscriptLegacyAudio": "旧版语音（m4a）不支持转写，新录的语音才能转",
+  "voiceTranscriptFailed": "转写失败：{error}",
+  "@voiceTranscriptFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceTranscriptNoText": "未识别到文字",
+  "voiceTranscriptSheetTitle": "语音转写",
+  "voiceTranscriptOptionsLink": "选项",
+  "apply": "应用",
+  "chatPageMenuVoiceTranscriptAuth": "语音转写",
+  "voiceTranscriptAuthNote": "怎样把语音消息转成文字？",
+  "voiceTranscriptAuthLocal": "本机转写",
+  "voiceTranscriptAuthLocalDesc": "在本机上直接转写，数据不离开本机",
+  "voiceTranscriptAuthServer": "远程转写",
+  "voiceTranscriptAuthServerDesc": "把原始录音发送给远程服务器，完成转写后将立即删除",
+  "voiceTranscriptServerFailed": "远程转写失败：{error}",
+  "voiceTranscriptServerDisabled": "远程转写未启用，已改用本机语音包",
+  "voiceTranscriptGroupEngine": "转写位置",
+  "voiceTranscriptTimingLabel": "转写时机",
+  "voiceTranscriptEngineLocalShort": "本机",
+  "voiceTranscriptEngineServerShort": "远程",
+  "voiceTranscriptAutoOn": "自动",
+  "voiceTranscriptAutoOff": "手动",
+  "voiceTranscriptAutoModeDesc": "每次收到语音消息就自动转写",
+  "voiceTranscriptManualModeDesc": "你自己手动选择语音消息进行转写",
+  "voiceTranscriptMenuTranscribe": "转写",
+  "@voiceTranscriptServerFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "voiceTranscriptPreparing": "首次转写：下载安装语音包",
+  "voiceTranscriptPrepareFailed": "语音包安装失败：{error}",
+  "@voiceTranscriptPrepareFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageAttachmentMetaMissing": "附件元数据缺失",
+  "chatPageAttachmentUnusable": "附件不可用",
+  "chatPageAttachmentRetry": "点按重试",
+  "chatPageSaved": "已保存: {path}",
+  "@chatPageSaved": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageDownloadFailed": "下载失败: {error}",
+  "@chatPageDownloadFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageAttachmentTapToDownload": "附件不在本机，点击重新下载",
+  "chatPageVideoLoadFailed": "视频加载失败，点击重试",
+  "chatPageVideoUnsupportedPlatform": "此设备不支持播放视频，点按保存到本地",
+  "chatPageFileOpenFailed": "打开文件失败: {error}",
+  "@chatPageFileOpenFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageEntranceRevoked": "这台设备已被撤销，本地数据已清空，请重新配置",
+  "burnOptionOff": "不再自动焚毁",
+  "burnSubmit": "启用",
+  "burnPreviewDelay": "{duration}",
+  "@burnPreviewDelay": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "burnUnitDays": "{count} 天",
+  "@burnUnitDays": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "burnUnitHours": "{count} 小时",
+  "@burnUnitHours": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "burnUnitMinutes": "{count} 分钟",
+  "@burnUnitMinutes": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "burnUnitSeconds": "{count} 秒",
+  "@burnUnitSeconds": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "burnAxisOffLabel": "关闭",
+  "lockPageTitle": "我的秘境",
+  "lockPagePinPrompt": "输入锁屏码",
+  "lockPageLockedSeconds": "已锁定 {seconds} 秒",
+  "@lockPageLockedSeconds": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "lockPageNoPinSet": "尚未设置锁屏码（为空时不启用）",
+  "lockPageUnlock": "解锁",
+  "lockPageTooManyAttempts": "尝试次数过多，请 {seconds} 秒后再试",
+  "@lockPageTooManyAttempts": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "lockPageUnlockFailed": "解锁失败: {error}",
+  "@lockPageUnlockFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "lockPageForgotPinHint": "真的忘了锁屏码？您可以卸载重装，然后通过邀请码和共享口令重新加入您的秘境。",
+  "@lockPageForgotPinHint": {
+    "description": "锁屏页连续输错冻结期间的提示：忘记 PIN 时的恢复路径（卸载重装 + 邀请码 + 共享口令重新加入）。只在冻结时出现——平时挂着会暗示忘 PIN 有捷径、削弱 PIN 威慑"
+  },
+  "chatPageMenuAbout": "关于秘境",
+  "aboutPageTitle": "关于秘境",
+  "aboutIntro": "秘境是一个秘密王国，你和伙伴在自己的领地里尽情聊天分享，与世隔绝。一切尽在你的掌控之中——端到端加密，没有账号，不留痕迹。甚至秘境本身也无法偷窥内容，全力守护你的隐私。",
+  "aboutVersionLabel": "版本号",
+  "aboutDownloadLabel": "下载",
+  "aboutServerLabel": "服务器地址",
+  "aboutServerDevNote": "开发地址，仅供测试",
+  "aboutRouteLabel": "选路状态",
+  "aboutRouteProbing": "启动选路中…",
+  "aboutRouteUnreachable": "暂未找到可用入口",
+  "aboutLastSwitchLabel": "最近切换",
+  "aboutStatusLabel": "连接状态",
+  "aboutStatusChecking": "检测中…",
+  "aboutStatusConnected": "已连接",
+  "aboutStatusUnreachable": "无法连接",
+  "aboutDnsPoisonLabel": "DNS 污染",
+  "aboutDnsPoisonValue": "{host} 被劫持到 {ip}",
+  "aboutDnsPoisonUnknownIp": "未知",
+  "aboutDnsPoisonNote": "当前网络在劫持该域名的解析（上面是它给出的假地址）；连接已由加密解析（DoH）自动修复，事件已上报服务器。真地址已保护不展示",
+  "advancedMenuTitle": "高级安全",
+  "advancedDestroyEntrance": "解绑本设备",
+  "advancedClearMessages": "删除所有消息",
+  "clearMessagesMessage": "删除当前设备保存的本秘境所有消息和附件。本设备仍然可用，将继续收到新消息。其他设备不受影响。",
+  "clearMessagesConfirm": "删除",
+  "clearMessagesDone": "已删除全部消息。",
+  "clearMessagesFailed": "删除失败: {error}",
+  "@clearMessagesFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "leaveSpaceTitle": "解绑本设备？",
+  "leaveSpaceMessage": "解绑将销毁当前秘境在本地的所有数据，本设备将无法访问本秘境。此操作无法撤销！",
+  "resetEntranceNameLabel": "{name}",
+  "@resetEntranceNameLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "resetEntranceNameHint": "请输入当前设备名称“{name}”",
+  "@resetEntranceNameHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "resetEntranceNameMismatch": "请输入正确的设备名称以确认",
+  "resetEntranceConfirmWord": "重置",
+  "resetEntrancePinLabel": "锁屏码",
+  "resetEntrancePinHint": "请输入本机锁屏码",
+  "resetEntranceServerResidualHint": "⚠️ 本地数据已清空，但服务端退役未完成，同伴的设备列表里可能仍留有这台设备",
+  "spaceListHint": "点击卡片切换当前秘境",
+  "spaceListTitle": "我的秘境",
+  "spaceListEmpty": "还没有加入任何秘境",
+  "spaceListAdd": "添加另一个秘境",
+  "spaceListSwitch": "我的秘境",
+  "promptLockCodeTitle": "输入锁屏码",
+  "promptLockCodeHint": "请先验证本机锁屏码",
+  "leaveSpaceConfirm": "销毁",
+  "exitGroupTitle": "退出群组？",
+  "exitGroupMessage": "退出后，这个群组会从你的所有设备上消失并删除本地数据。此操作无法撤销！",
+  "exitGroupConfirm": "退出",
+  "exitGroupNameHint": "请输入群组名称“{name}”",
+  "@exitGroupNameHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exitGroupNameLabel": "{name}",
+  "@exitGroupNameLabel": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "exitGroupNameMismatch": "请输入正确的群组名称以确认",
+  "exitGroupConfirmWordHint": "群组还没有命名。请输入“{word}”以确认",
+  "@exitGroupConfirmWordHint": {
+    "description": "群名未设置时退群确认闸门的提示（expected 退化为固定确认词，与未命名设备的销毁流程同机制）",
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "exitGroupConfirmWord": "退群",
+  "exitGroupConfirmWordMismatch": "请输入正确的确认词",
+  "exitGroupFailed": "退出失败，仍留在群组中",
+  "exitGroupMenuItem": "退出群组",
+  "chatPageMemberLeftNotice": "{name} 退出了群组",
+  "@chatPageMemberLeftNotice": {
+    "description": "别人自愿退群时的顶部通知（member.left 广播；与 member.joined 同构）",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "errorBackend": "后台：{message}",
+  "@errorBackend": {
+    "description": "后台（服务端）错误的前缀：只有服务端响应产出的错误才带它，本机判定的错误不带",
+    "placeholders": {
+      "message": {
+        "type": "String"
+      }
+    }
+  },
+  "memberPending": "待加入",
+  "@memberPending": {
+    "description": "成员尚未加入时的状态词（空间卡片、空间列表、成员弹层共用）"
+  },
+  "voiceCallIncoming": "来电",
+  "@voiceCallIncoming": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallCalling": "正在呼叫…",
+  "@voiceCallCalling": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallConnecting": "正在接通…",
+  "@voiceCallConnecting": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallAccept": "接听",
+  "@voiceCallAccept": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallDecline": "拒绝",
+  "@voiceCallDecline": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallCancel": "取消",
+  "@voiceCallCancel": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallHangUp": "挂断",
+  "@voiceCallHangUp": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallMute": "静音",
+  "@voiceCallMute": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallUnmute": "取消静音",
+  "@voiceCallUnmute": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallSpeaker": "免提",
+  "@voiceCallSpeaker": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallSpeakerOff": "关闭免提",
+  "@voiceCallSpeakerOff": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallEnded": "通话结束",
+  "@voiceCallEnded": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallEndedDeclined": "对方拒绝了通话",
+  "@voiceCallEndedDeclined": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallEndedBusy": "对方忙线中",
+  "@voiceCallEndedBusy": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallEndedNoAnswer": "对方未接听",
+  "@voiceCallEndedNoAnswer": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallEndedCanceled": "已取消通话",
+  "@voiceCallEndedCanceled": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallEndedFailed": "通话连接失败",
+  "@voiceCallEndedFailed": {
+    "description": "Voice call UI / 语音通话界面文案"
+  },
+  "voiceCallForegroundOnly": "只有双方都打开 Einz 时才能接通",
+  "@voiceCallForegroundOnly": {
+    "description": "Hint under the ringing UI: no background incoming calls, so both sides must be in foreground / 振铃界面下方提示：不做后台呼入，双方都要在前台"
+  },
+  "voiceCallRecordDuration": "通话时长 {duration}",
+  "@voiceCallRecordDuration": {
+    "description": "Call record line in the chat flow, with mm:ss duration / 聊天流里的通话记录行，带 mm:ss 时长",
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageAvatarChange": "更换头像",
+  "@chatPageAvatarChange": {
+    "description": "头像大图上的按钮：点了去选图（空头像时点状态条头像直接走这个动作）"
+  },
+  "chatPageDropHint": "松手发送",
+  "@chatPageDropHint": {
+    "description": "桌面端拖入文件时的高亮浮层主文案"
+  },
+  "chatPageDropHintSub": "图片 / 视频 / 音频 / 文件",
+  "@chatPageDropHintSub": {
+    "description": "桌面端拖入文件时的高亮浮层副文案，列出可拖入的类型"
+  },
+  "chatPageAttachmentTooLarge": "文件太大，服务器上限为 {limit}",
+  "@chatPageAttachmentTooLarge": {
+    "description": "拖入/选中的文件超出服务器附件上限时提示；{limit} 形如 '64 MB'",
+    "placeholders": {
+      "limit": {
+        "type": "String"
+      }
+    }
+  },
+  "chatPageAttachmentTooLargeUnknown": "文件太大，服务器拒收了",
+  "@chatPageAttachmentTooLargeUnknown": {
+    "description": "附件超限被服务器拒绝，但客户端不知道具体上限（旧服务端）"
+  },
+  "@chatPagePinMenuValue": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  }
+}

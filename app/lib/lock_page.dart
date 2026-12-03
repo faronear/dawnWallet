@@ -5,16 +5,16 @@ import 'dart:io' show exit;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'widgets/about_sheet.dart';
 import 'widgets/cancel_button.dart';
 import 'widgets/dialog_keyboard.dart';
 import 'brand_logo.dart';
-import 'chat_entry.dart';
+import 'main.dart' show StartupGate;
+import 'wallet/asset_page.dart';
+import 'wallet/wallet_store.dart';
 import 'data/app_lock.dart';
 import 'data/local_database.dart';
 import 'data/locale_settings.dart';
 import 'l10n/app_localizations.dart';
-import 'setup_page.dart';
 import 'widgets/top_notice.dart';
 
 /// 锁屏页：输入 PIN 解密 Space Key 包 → 进入聊天页。
@@ -99,28 +99,25 @@ class _LockPageState extends State<LockPage> {
     // 验证之前 → 覆盖锁屏（手动锁/后台锁/idle 锁共用 _pushLockOverlay）输任意
     // 码都能进，5 次错误锁定也一并绕过；冷启动那条一直是真验的，bug 只藏在
     // 覆盖锁屏里）。错码走 unlockVault 的 FormatException → 防爆破计数 + 红字。
-    final vault = await _lock.unlockVault(pin);
+    await _lock.unlockVault(pin); // 验证 PIN；钱包路由不需要 Vault 内容
     if (!mounted) return;
     if (widget.asOverlay) {
       // 覆盖锁屏（手动锁/后台超时/idle 锁）：验证通过 pop 回聊天页，保留消息状态
       Navigator.of(context).pop();
       return;
     }
-    // 冷启动锁屏：解锁拿到的是**整个 Vault**（旧单空间包已归一）。
-    // 单空间 → 直接进聊天（与旧行为一致）；多空间 → 先给空间列表。
-    final active = vault.active;
-    if (active == null) {
-      // 所有空间都已销毁（含"销毁本通道"挂的 pending 在解锁时被摘掉）→ 回向导。
-      // 否则会停在锁屏页无路可走（2026-09-24 修）。
+    // 冷启动锁屏：解锁成功 → 进资产页（钱包路由；2026-12-03 聊天栈裁剪）。
+    // 无账户（异常态）→ 回钱包向导，不至于停在锁屏页无路可走。
+    final accounts = await WalletStore.loadAccounts();
+    if (!mounted) return;
+    if (accounts.isEmpty) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => SetupPage(db: widget.db)),
+        MaterialPageRoute(builder: (_) => const StartupGate()),
       );
       return;
     }
-    // 注意：**不要**把 pin 捕获进任何长命闭包（以前的 onManageSpaces 就是这么把锁屏码
-    // 长期留在内存里的）。现在聊天页自己就能切空间（不需要 pin），这里只传解锁结果。
     Navigator.of(context).pushReplacement(MaterialPageRoute(
-      builder: (_) => buildChatPage(active, db: widget.db),
+      builder: (_) => AssetPage(initialAccountId: accounts.keys.first),
     ));
   }
 
@@ -166,7 +163,6 @@ class _LockPageState extends State<LockPage> {
         Future<void>.delayed(const Duration(milliseconds: 300), () {
           if (!mounted) return;
           if (value == 'locale') _showLocalePicker();
-          if (value == 'about') _openAboutPage();
           if (value == 'exit') _showExitAppDialog();
         });
       },
@@ -259,7 +255,6 @@ class _LockPageState extends State<LockPage> {
         InkWell(
             mouseCursor: SystemMouseCursors.click,
             borderRadius: BorderRadius.circular(10),
-            onTap: _openAboutPage,
             child: const Padding(
               // 给按住/长按的半透明高亮留出边距（否则会紧贴 logo 边缘）
               padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
@@ -273,12 +268,6 @@ class _LockPageState extends State<LockPage> {
         ),
       ],
     );
-  }
-
-  /// 打开「关于秘境」底部弹层（版本号 / 服务器地址 / 一句话说明）。
-  /// 地址不进锁包，锁屏态与解锁后读的是同一个 [effectiveServer]，无需附注。
-  void _openAboutPage() {
-    AboutSheet.show(context);
   }
 
   /// 退出应用（等价 TUI /exit）：确认后彻底关闭（锁屏页无聊天可回，不回任何页）。

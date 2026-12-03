@@ -6,11 +6,7 @@ import 'package:einz_shared/einz_shared.dart';
 
 import 'local_database.dart';
 import 'lock_timer.dart';
-import 'vault_session.dart';
-import 'attachment_store.dart';
-import 'media_cache.dart';
 import 'secure_store.dart';
-import 'server_config.dart';
 
 /// App 启动锁（方案 B：PIN 加密密钥）。安全口径与威胁模型见 `docs/SECURITY.md`
 /// §2/§4，密钥存储位置见 `docs/DATABASE.md` §4（原先指向的 docs/APP_LOCK.md 从未落地）。
@@ -163,7 +159,6 @@ class AppLockService {
 
   /// 写明文 Vault（无 PIN 场景）。
   Future<void> writePlainVault(VaultPayload vault) async {
-    VaultSession.publish(vault);
     await SecureStore.write(_securePlain, jsonEncode(vault.toJson()));
     await _set(_kSkipped, '1');
     await _deletePlainFromDb(); // 兼容：清掉旧版本可能残留的明文副本
@@ -172,7 +167,6 @@ class AppLockService {
 
   /// 写 PIN 加密的 Vault（设置/修改锁屏码）：成功后清除明文副本（同旧 [setPin] 语义）。
   Future<void> writePinVault(String pin, VaultPayload vault) async {
-    VaultSession.publish(vault);
     final bytes = Uint8List.fromList(utf8.encode(jsonEncode(vault.toJson())));
     final pkg = await encryptWithPassphrase(payload: bytes, passphrase: pin);
     await _set(_kPackage, jsonEncode(pkg.toJson()));
@@ -229,12 +223,6 @@ class AppLockService {
       // 解锁补做），但界面读的是内存 Vault——不更新的话，销毁后聊天页的导航判定
       // （`resolveActivePayload`）与空间列表仍会看到这条已销毁的空间。
       //（2026-09-24 修：这正是"销毁后停在原对话页 / 空间卡片显示 UUID 名"的根因。）
-      final mem = VaultSession.current;
-      if (mem != null) {
-        final next = mem.remove(spaceId);
-        VaultSession.publish(next);
-        await _syncActiveKey(next); // 删的是当前空间时，把明文 active 键让给剩下的
-      }
       await _deleteSpaceData(spaceId);
       return;
     }
@@ -243,10 +231,10 @@ class AppLockService {
       final next = vault.remove(spaceId);
       await saveVault(next, pin: pin);
       await _syncActiveKey(next); // 删的若是当前空间，键要让给剩下的那个
-    } else if (VaultSession.current != null) {
+    } else {
       // PIN 模式且没有 pin（撤销自毁路径）：改不了密文包，但内存里的 Vault 要同步，
       // 否则界面还会看到已删除的空间。
-      VaultSession.publish(VaultSession.current!.remove(spaceId));
+      // in-memory session 已随聊天栈裁掉（2026-12-03）
     }
     await _deleteSpaceData(spaceId);
   }
@@ -270,8 +258,6 @@ class AppLockService {
     await _delete(_profileKey(spaceId));
     await (db.delete(db.appState)..where((a) => a.key.like('space.$spaceId.%'))).go();
     // 缓存/留存明文已按空间分目录（2026-09-23）→ 删目录即可，不必逐条删
-    await MediaCache.deleteSpace(spaceId);
-    await AttachmentStore.clearSpace(spaceId);
   }
 
   /// 切换当前空间（同时刷新该空间的 lastActiveAt）。**不需要锁屏码**。
@@ -282,8 +268,6 @@ class AppLockService {
   /// [pin] 给出时额外同步锁包内的 activeSpaceId（兼容旧读法，非必需）。
   Future<void> setActiveSpace(String spaceId, {String? pin}) async {
     await _set(_kActiveSpace, spaceId);
-    final v = VaultSession.current;
-    if (v != null) VaultSession.publish(v.copyWith(activeSpaceId: spaceId));
     await (db.update(db.spaces)..where((s) => s.spaceId.equals(spaceId))).write(
       SpacesCompanion(lastActiveAt: Value(DateTime.now().millisecondsSinceEpoch)),
     );
@@ -322,10 +306,11 @@ class AppLockService {
   /// （无 pin 切换不重写密文包）。不归一的话，任何一次 unlock 都会把内存里的
   /// "当前空间"打回旧值（实测：切到 B 后再解锁一次又变回 A）。
   Future<VaultPayload?> _publishNormalized(VaultPayload? vault) async {
-    if (vault == null) return VaultSession.publish(null);
+    if (vault == null) return null;
+    // 归一只做一次：明文 active 键存在且有效就用它，否则保留包内值
+    // （递归版在 VaultSession 移除后没有终止条件，2026-12-03 裁剪时改为单次解析）
     final id = await resolveActiveSpaceId(vault);
-    return VaultSession.publish(
-        id == null ? vault : vault.copyWith(activeSpaceId: id));
+    return id == null ? vault : vault.copyWith(activeSpaceId: id);
   }
 
   /// 把明文键对齐到 [vault] 的当前空间（空间列表为空时删键）。
@@ -924,30 +909,6 @@ class VaultPayload {
   }
 }
 
-/// 用锁包里的通道密钥对完成 challenge-response 重新认证（重启后 reauth 用：
-/// 会话过期 401/4401 时自动续期）。锁包无密钥对（旧包）时抛 [StateError]。
-///
-/// **必须带 spaceId**：challenge 签发的 session 会绑定该 Space（服务端 auth.ts
-/// 自 2026-09-15 起 space_id 必填，缺了直接 400）——会话过期时消息发送会走到这条
-/// 路径，400 又会被 [_isServerRejection] 判成"服务端明确拒绝"，把一条本可自动恢复的
-/// 消息变成**永久**发送失败（老板 2026-09-22 排查线上红色标签时发现）。
-Future<String> reauthFromPayload(AppLockPayload payload) async {
-  final pub = payload.publicKeyB64;
-  final priv = payload.privateKeyB64;
-  if (pub == null || priv == null || pub.isEmpty || priv.isEmpty) {
-    throw StateError('锁包无通道密钥对');
-  }
-  final s = await sodium();
-  final api = ApiClient(effectiveServer);
-  final challenge = await api.challenge(payload.entranceId, spaceId: payload.spaceId);
-  final opened = await sealOpen(
-    s,
-    base64Decode(challenge.sealedChallenge),
-    base64Decode(pub),
-    base64Decode(priv),
-  );
-  return (await api.verify(challenge.challengeId, base64Encode(opened))).sessionToken;
-}
 
 class AppLockException implements Exception {
   const AppLockException(this.message);

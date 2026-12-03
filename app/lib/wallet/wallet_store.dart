@@ -22,6 +22,9 @@ class WalletStore {
   /// 内存缓存：读一次 Keychain 后进程内复用（写入总是整包覆盖）。
   static Map<String, WalletAccount>? _cache;
 
+  /// 清内存缓存（整机清空后调用；Keychain 条目由调用方负责删除）。
+  static void clearInMemory() => _cache = null;
+
   /// 读取全部账户（id → 账户）。无账户返回空 map。
   static Future<Map<String, WalletAccount>> loadAccounts() async {
     if (_cache != null) return _cache!;

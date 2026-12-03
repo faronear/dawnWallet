@@ -13,7 +13,7 @@ import 'package:einz/data/local_database.dart';
 import 'package:einz/l10n/app_localizations.dart';
 import 'package:einz/lock_page.dart';
 import 'package:einz/main.dart';
-import 'package:einz/setup_page.dart';
+import 'package:einz/wallet/wallet_wizard.dart';
 import 'package:einz_shared/einz_shared.dart';
 
 /// 启动门要等真实异步（drift 查询 + 安全存储）才出结果，且启动屏/检测页有无限
@@ -31,7 +31,7 @@ Future<void> _pumpGate(WidgetTester tester, LocalDatabase db) async {
     supportedLocales: AppLocalizations.supportedLocales,
     locale: const Locale('zh'),
     // 后台选路会打真实网络；widget 测试关掉（生产默认 true）。
-    home: StartupGate(db: db, enableServerBootstrap: false),
+    home: StartupGate(db: db),
   ));
   await _settleGate(tester);
 }
@@ -54,7 +54,7 @@ void main() {
     expect(find.byType(LockPage), findsNothing,
         reason: '没设过 PIN 就不该进锁屏页——那页只会显示"尚未设置锁屏码"');
     expect(find.text('尚未设置锁屏码（为空时不启用）'), findsNothing);
-    expect(find.byType(SetupPage), findsOneWidget, reason: '无锁包且无明文配置 → 走设置向导');
+    expect(find.byType(WalletWizard), findsOneWidget, reason: '无锁包且无账户 → 走钱包向导');
   });
 
   testWidgets('已设 PIN：进锁屏页且返回被挡（canDismiss=false）', (WidgetTester tester) async {
@@ -72,7 +72,7 @@ void main() {
     await _pumpGate(tester, db);
 
     expect(find.byType(LockPage), findsOneWidget, reason: '有锁包 → 冷启动进锁屏页');
-    expect(find.byType(SetupPage), findsNothing);
+    expect(find.byType(WalletWizard), findsNothing);
     // 严格锁屏：无返回箭头 + PopScope 挡返回（冷启动入口与对话页两个入口同口径）
     expect(find.byType(BackButton), findsNothing);
     expect(tester.widget<PopScope>(find.byType(PopScope)).canPop, false);

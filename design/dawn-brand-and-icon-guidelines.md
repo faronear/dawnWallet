@@ -1,8 +1,7 @@
 # DAWN Brand & Icon Design Guidelines
 
-**Document version:** 1.0\
-**Status:** Initial brand direction approved for continued product
-design\
+**Document version:** 1.1\
+**Status:** Brand direction approved; blue-and-gold icon palette is the current preferred direction\
 **Scope:** DAWN brand concept and the first two product icons: DAWN
 Wallet and DAWN Trade
 
@@ -115,8 +114,7 @@ while preserving the same overall visual language.
 
 1.  A deep navy app-icon background.
 2.  A distinctive folded/ribbon-like D-shaped form.
-3.  A consistent palette of white, lavender, purple, electric blue and
-    cyan.
+3.  A blue-led palette: vivid blue, ice white and cyan for the shared D motif; warm metallic gold is reserved for product-specific symbols.
 4.  Soft gradients and restrained luminous highlights.
 5.  Rounded, polished, subtly dimensional surfaces.
 6.  Clear silhouettes that remain legible at small app-icon sizes.
@@ -150,8 +148,8 @@ Design intent:
     forms.
 -   Keep the coins visually integrated into the D rather than looking
     like a separate badge pasted on top.
--   Use the same white / lavender / blue / cyan material and lighting
-    language as the rest of the icon.
+-   Use warm metallic gold for the coins, with subtle highlights and dimensional edges.
+-   Keep the shared D body blue-led: vivid blue, ice white and cyan gradients. Gold must not spill into the D body or its lower-left section.
 -   Ensure the three coins remain distinguishable at small sizes; avoid
     excessive tiny details.
 
@@ -169,8 +167,8 @@ Design intent:
     wicks.
 -   Arrange them in a rising sequence to suggest market movement.
 -   Keep the candlesticks crisp and legible, not overly detailed.
--   Use the same palette, lighting, depth and background treatment as
-    DAWN Wallet.
+-   Use warm metallic gold for the candlesticks, with subtle highlights and dimensional edges.
+-   Keep the shared D body blue-led: vivid blue, ice white and cyan gradients, matching DAWN Wallet.
 
 **Important:** The selected Trade icon is the D-shaped design with three
 candlesticks. The earlier family-sheet Trade concept made from three
@@ -183,33 +181,29 @@ not be used alongside it.
 
 ### Colour direction
 
-The current visual direction uses a dark navy foundation with cool
-luminous accents.
+The current preferred direction is **blue + gold**, replacing the earlier
+blue-purple palette. The D-shaped brand structure should feel bright,
+clean and technological; gold should communicate the specific product
+function rather than colour the whole logo.
 
-  -----------------------------------------------------------------------
-  Role                    Direction               Notes
-  ----------------------- ----------------------- -----------------------
-  App background          Deep navy / near-black  Consistent across the
-                          navy                    icon family
+| Role | Direction | Notes |
+|---|---|---|
+| Shared D body | Vivid / electric blue | Dominant brand colour; establishes family recognition |
+| D highlights | Ice white and pale blue | Keeps the form bright, clean and dimensional |
+| D edge accents | Cyan | Adds crisp digital highlights and contrast |
+| Wallet symbol | Warm metallic gold | Used for the three coins only |
+| Trade symbol | Warm metallic gold | Used for the three candlesticks only |
+| Earlier palette | Purple / lavender | Superseded for the current icon direction; do not reintroduce by default |
 
-  Main highlight          White / cool white      Primary bright surface
-
-  Secondary accent        Lavender                Soft transition and
-                                                  premium character
-
-  Accent                  Purple                  Adds depth and
-                                                  distinction
-
-  Accent                  Electric blue           Strong
-                                                  digital/technology
-                                                  signal
-
-  Accent                  Cyan                    Bright edge highlights
-                                                  and contrast
-  -----------------------------------------------------------------------
+**Important colour rule:** Gold is an accent, not a base colour. Do not
+colour the lower-left portion of the D, the outer D silhouette, or large
+background areas gold. The shared D structure should remain blue, ice
+white and cyan. Gold should be visually confined to the coins in Wallet
+and the candlesticks in Trade. This avoids a muddy, overly warm overall
+appearance and makes the product symbols immediately legible.
 
 These are visual directions, not final production colour tokens. Exact
-HEX, RGB and accessibility values should be sampled and standardised
+HEX, RGB and gradient-stop values should be sampled and standardised
 during the vector-asset production stage.
 
 ### Form and geometry
@@ -231,7 +225,8 @@ during the vector-asset production stage.
 
 ### Background and app-icon container
 
--   Use a deep navy background.
+-   Keep the D motif itself blue-led, with ice-white and cyan highlights.
+-   A deep navy or transparent presentation background may be used depending on the target platform and asset use.
 -   Use a rounded-square app-icon composition for platform mockups.
 -   Keep the central symbol within safe margins so it is not clipped by
     platform-specific masks.
@@ -246,7 +241,7 @@ When designing a new product icon:
 1.  Start from the shared DAWN D motif and visual language.
 2.  Define one primary metaphor that clearly represents the product.
 3.  Integrate that metaphor into the D composition.
-4.  Preserve the shared navy background, palette and lighting style.
+4.  Preserve the shared blue / ice-white / cyan D body and lighting style; reserve gold for the product-specific symbol.
 5.  Make the icon distinguishable from Wallet and Trade at a glance.
 6.  Test the silhouette at small sizes, including 16, 24, 32, 48 and App
     Store-scale previews.

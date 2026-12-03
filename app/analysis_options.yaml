@@ -18,6 +18,8 @@ analyzer:
     - windows/**
     - macos/**
     - linux/**
+    # vendor 的上游代码保持原貌，不参与 lint（见 lib/vendor/bip39/ 头注释）
+    - lib/vendor/**
 
 linter:
   # The lint rules applied to this project can be customized in the

@@ -73,6 +73,9 @@ dependencies:
   wakelock_plus: ^1.8.0
   gal: ^2.3.3
   screen_capturer: ^0.2.3
+  web3dart: ^3.0.3
+  bip32_plus: ^1.0.0
+  wallet: ^0.0.18
 
 dev_dependencies:
   flutter_test:

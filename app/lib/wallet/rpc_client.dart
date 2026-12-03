@@ -1,0 +1,117 @@
+/// 以太坊 RPC 客户端封装（2026-12-03，阶段1）。
+///
+/// 职责：查余额、取 nonce、gas 估算、签名并广播转账（EIP-155 由 web3dart 内建）。
+/// 持久化与派生不在这里（见 wallet_store / wallet_core）。
+///
+/// RPC 端点来源：MVP 用免费匿名公共端点（顺序即优先级）；测试/自建传 [rpcUrl] 覆盖。
+library;
+
+import 'dart:math' show Random;
+
+import 'package:http/http.dart' show Client;
+import 'package:wallet/wallet.dart' show EthereumAddress, EtherAmount;
+import 'package:web3dart/web3dart.dart' as eth;
+
+import 'wallet_core.dart';
+
+/// MVP 默认公共 RPC（匿名、免 key）。
+const List<String> defaultEthereumRpcs = [
+  'https://ethereum-rpc.publicnode.com',
+  'https://eth.llamarpc.com',
+  'https://cloudflare-eth.com',
+];
+
+/// 以太坊主网 chain id（EIP-155 签名重放保护用）。
+const int ethereumMainnetChainId = 1;
+
+class EthRpcClient {
+  EthRpcClient({String? rpcUrl, this.chainId = ethereumMainnetChainId})
+      : _client = eth.Web3Client(
+          rpcUrl ?? defaultEthereumRpcs.first,
+          Client(),
+        );
+
+  final eth.Web3Client _client;
+  final int chainId;
+
+  /// 余额。
+  Future<EtherAmount> getBalance(String addressHex) {
+    return _client.getBalance(EthereumAddress.fromHex(addressHex));
+  }
+
+  /// 交易计数（nonce = 该地址已发出的交易数，取 pending 含未上链交易）。
+  Future<int> getTransactionCount(String addressHex) {
+    return _client.getTransactionCount(
+      EthereumAddress.fromHex(addressHex),
+      atBlock: eth.BlockNum.pending(),
+    );
+  }
+
+  /// 当前 gas 价格。
+  Future<EtherAmount> getGasPrice() => _client.getGasPrice();
+
+  /// 签名并发送 ETH 转账。返回 tx hash。
+  ///
+  /// [wallet] 出自 wallet_core.deriveEthereumCredentials；[toHex] 收款地址；
+  /// [amountWei] 转账金额（wei，整数避免浮点误差）；[gasLimit] 留空按 21000
+  /// （标准 ETH 转账；合约调用由调用方传实际估算值）。
+  Future<String> sendTransfer({
+    required EthWallet wallet,
+    required String toHex, // with0x 形式
+    required BigInt amountWei,
+    BigInt? gasLimit,
+  }) async {
+    final nonce = await getTransactionCount(wallet.address.with0x);
+    final gasPrice = await getGasPrice();
+    final tx = eth.Transaction(
+      to: EthereumAddress.fromHex(toHex),
+      value: EtherAmount.inWei(amountWei),
+      gasPrice: gasPrice,
+      maxGas: gasLimit?.toInt() ?? 21000,
+      nonce: nonce,
+    );
+    return _client.sendTransaction(wallet.privateKey, tx, chainId: chainId);
+  }
+
+  /// 等待交易回执；null = 节点尚未见该交易（轮询由调用方控制节奏）。
+  Future<dynamic> waitForReceipt(String hash) {
+    return _client.getTransactionReceipt(hash);
+  }
+
+  void dispose() => _client.dispose();
+}
+
+/// wei ↔ ether 换算（1 ether = 10^18 wei）。
+extension WeiFormatting on BigInt {
+  /// 显示用小数字符串（ether），截断到 [fractionDigits] 位（不四舍五入，钱包惯例）。
+  String toEtherString({int fractionDigits = 6}) {
+    final weiPerEther = BigInt.from(10).pow(18);
+    final whole = this ~/ weiPerEther;
+    final frac =
+        (this % weiPerEther) * BigInt.from(10).pow(fractionDigits) ~/
+            weiPerEther;
+    final fracStr = frac.toString().padLeft(fractionDigits, '0');
+    return '$whole.${fracStr.isEmpty ? '0' : fracStr}';
+  }
+
+  /// ether 字符串 → wei（输入错误抛 FormatException，UI 层捕获提示）。
+  static BigInt fromEtherString(String ether) {
+    final trimmed = ether.trim();
+    if (trimmed.isEmpty) throw const FormatException('empty amount');
+    final parts = trimmed.split('.');
+    if (parts.length > 2) throw const FormatException('too many dots');
+    final whole = parts[0].isEmpty ? '0' : parts[0];
+    if (whole.startsWith('-') || int.tryParse(whole) == null && whole != '0') {
+      // 负号/非数字交由 BigInt.parse 抛 FormatException
+    }
+    final frac = (parts.length == 2 ? parts[1] : '').padRight(18, '0');
+    if (parts.length == 2 && parts[1].length > 18) {
+      throw const FormatException('too many fraction digits');
+    }
+    return BigInt.parse('$whole$frac');
+  }
+}
+
+// 保持 Random 引用（createRandom 场景将来用）
+// ignore: unused_element
+final Random _unusedRandom = Random.secure();

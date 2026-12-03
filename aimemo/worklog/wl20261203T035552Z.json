@@ -1,0 +1,19 @@
+{
+  "utc": "20261203T035552Z",
+  "time": "2026-12-03 11:55+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "移植 newest_app_versions 到 dawnWallet",
+      "detail": [
+        "server/src/newestAppVersions.ts 自 productX/einz (234ba38d) 移植：GitHub Releases 拉 dawn-app-<platform>.version.txt，5min TTL+stale-while-revalidate+退避+stale 兜底，/health 下发 newest_app_versions",
+        "CI 产物名同步 einz-app-*/einz-tui-* → dawn-*（38处），否则 server 拉不到；updateMacosApp.js 指向 faronear/dawnWallet",
+        "iOS profile 名 \"Einz Dist Appstore\" 是 Apple 后台真实名，保留待重建后再改",
+        "tsc 0 err；单测 4 例过；本地起 server curl /health 验证（空 map 不下发该键，符合设计）"
+      ]
+    }
+  ]
+}

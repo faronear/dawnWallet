@@ -12,6 +12,7 @@ library;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import 'rpc_client.dart';
 import 'wallet_core.dart';
@@ -244,7 +245,27 @@ class _AssetPageState extends State<AssetPage> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('收款地址'),
-        content: SelectableText(address),
+        // 自绘二维码（chat_page._InviteQrCode 同款方案：QrCode+QrPainter，
+        // 避开 QrImageView 的 LayoutBuilder/固有尺寸坑）
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 200,
+              height: 200,
+              child: CustomPaint(
+                painter: QrPainter.withQr(
+                  qr: QrCode.fromData(
+                    data: address,
+                    errorCorrectLevel: QrErrorCorrectLevel.L,
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            SelectableText(address),
+          ],
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),

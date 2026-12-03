@@ -51,28 +51,13 @@ dependencies:
   drift_flutter: ^0.3.1
   sqlite3_flutter_libs: ^0.6.0+eol
   flutter_secure_storage: ^11.1.1 # 密钥安全存储（iOS Keychain / Android Keystore，DATABASE.md §4）；11.x 兼容 win32 ^6（device_info_plus 13 约束）
-  image_picker: ^1.2.3
   url_launcher: ^6.3.0 # 文本消息里的 URL 自动扫描 + 点击唤起系统浏览器（方案1，老板 2026-09-28）
-  record: ^7.1.1
   # 语音消息本地转写（aimemo/20261009_voiceTranscript.zhcn.md）：sherpa-onnx FFI 离线 ASR，
   # SenseVoice-Small 模型（不进 git，build 脚本/首次使用时拉取）
-  sherpa_onnx: ^1.13.8
-  audioplayers: ^6.8.1
-  video_player: ^2.14.0
-  file_picker: ^12.1.2
-  desktop_drop: ^0.8.4 # 桌面端从访达/资源管理器拖文件进窗口直接发送（仅桌面生效；移动端无事件）
-  pasteboard: ^0.5.0 # 桌面端读系统剪贴板图片/文件（Cmd/Ctrl+V 粘贴发送，老板 2026-10-12；macOS/Windows/Linux 零配置，Apache 2.0）
   path_provider: ^2.1.6
   qr_flutter: ^4.1.0
-  mobile_scanner: ^7.4.0
   device_info_plus: ^13.2.0 # 13.x iOS 源码用了 @available(iOS 26.1, *) 的 isiOSAppOnVision → 需 iOS 26.1+ SDK（Xcode 26+，本机 26.3 直接编过）。早期在 Xcode 16.1 下靠删 pub cache 该段绕过，已复原（见 docs/IOS.md §0.1）
-  open_filex: ^4.7.0
-  video_thumbnail: ^0.5.6
   package_info_plus: ^10.2.1
-  flutter_webrtc: ^1.6.2+hotfix.3
-  wakelock_plus: ^1.8.0
-  gal: ^2.3.3
-  screen_capturer: ^0.2.3
   web3dart: ^3.0.3
   bip32_plus: ^1.0.0
   wallet: ^0.0.18

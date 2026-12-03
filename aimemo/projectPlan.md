@@ -32,4 +32,4 @@
 - [ ] server/ cli/ 归档去留（老板决定）
 - [ ] docs/README 清理
 - [ ] aimemo.einz/ 归档去留
-- [ ] logo/ 目录旧 einz logo 清理（工作区已有未提交删除）
+- [x] logo/ 目录旧 einz logo 清理（68742fd0，老板手动删除）

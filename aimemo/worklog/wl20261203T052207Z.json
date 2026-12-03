@@ -1,0 +1,18 @@
+{
+  "utc": "20261203T052207Z",
+  "time": "2026-12-03 13:22+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "macOS debug id 改 faronear.dawn.wallet.dev",
+      "detail": [
+        "Debug configuration + entitlements keychain group 同步 .dev 后缀（commit de4b0d68），build 验证过",
+        "旧 einz 沙盒容器 ~/Library/Containers/cc.tic.einz（343MB）确认遗留不自动删，老板未决定删除",
+        "faronear.dawn.test 容器已按要求删除（新 id 下次启动重建）"
+      ]
+    }
+  ]
+}

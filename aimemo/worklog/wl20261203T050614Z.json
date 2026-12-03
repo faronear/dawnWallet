@@ -1,0 +1,20 @@
+{
+  "utc": "20261203T050614Z",
+  "time": "2026-12-03 13:06+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "bundle id 精确化 faronear.dawn.wallet",
+      "detail": [
+        "老板后台建了 faronear.dawn.wallet(.test)，profile Faronear_Dist_Appstore_faronear.All（精确 id，2027-09 到期）放在 _simsim.nogit.nosf/",
+        "全平台 bundle id 改 faronear.dawn.wallet(.test)，CI profile 防呆/exportOptions/buildIos.sh 同步（commit 0f267497）",
+        "Ad Hoc plist 预写 Faronear Dist Adhoc，等老板建 Ad Hoc profile",
+        "老板问答：wildcard faronear.* 只能用于 profile 不能用于 app 本身——同 id 多 app 会撞 Keychain/沙盒/商店",
+        "app-mac-run 仍是聊天界面是预期：聊天裁剪是阶段2工作，现在只是换了壳的主题色"
+      ]
+    }
+  ]
+}

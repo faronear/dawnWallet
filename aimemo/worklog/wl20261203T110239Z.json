@@ -1,0 +1,23 @@
+{
+  "utc": "20261203T110239Z",
+  "time": "2026-12-03 19:02+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "阶段2 完成：向导+资产页+聊天栈全裁",
+      "detail": [
+        "阶段1 钱包核心：web3dart+bip32_plus+bip39(vendor化解决 pointycastle 3/4 冲突)，BIP39/44 官方向量单测过（commit 14fa8773）",
+        "阶段1 续：wallet_store（助记词进 Keychain）+ RPC 客户端（公共端点、EIP-155、wei换算）（9453b38d）",
+        "阶段2 第一批：wallet_wizard（创建/导入/备份确认/命名）+ asset_page（账户弹层/链选择器/余额/收款码/转账）接启动门（b4a7b2b6）",
+        "阶段2 主裁剪：删 chat_page 15.5k 行等 43 文件 -42892 行；main.dart 重写纯钱包启动门；lock_page 解锁直进资产页（c052cbbc）",
+        "关键修复：app_lock._publishNormalized 裁剪后递归无终止 → flutter_tester 卡死 1.8GB；改单次解析",
+        "依赖瘦身：删 13 个聊天包（webrtc/sherpa/audioplayers 等），新增 qr_flutter（e87b43a9）",
+        "验证：analyze 0 issues、test 45 例全过、macOS debug 构建成功、真机启动 app 存活",
+        "遗留：本地数据库 spaces/messages 等聊天表 schema 未动（阶段3 重设计）；local_reset 已接钱包账户清理"
+      ]
+    }
+  ]
+}

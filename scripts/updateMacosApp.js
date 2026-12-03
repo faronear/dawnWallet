@@ -17,7 +17,7 @@
  *
  * 前置：
  *   - 本机已装好一次 einz.app（首次安装仍需手动，见 buildMacos.sh 产物）
- *   - Releases 里有 einz-app-macos-dist.zip + einz-app-macos-dist.version.txt
+ *   - Releases 里有 dawn-app-macos-dist.zip + dawn-app-macos-dist.version.txt
  *     （buildMultiPlatform.yml 的 macos job 上传，或本机打包后手动补传）
  *
  * 说明：
@@ -40,11 +40,11 @@ const os = require('os');
 const path = require('path');
 
 const RELEASE_URL =
-  'https://github.com/faronear/einz/releases/download/latest/einz-app-macos-dist.zip';
+  'https://github.com/faronear/dawnWallet/releases/download/latest/dawn-app-macos-dist.zip';
 // 版本旁车文件（CI 每次构建随 zip 一起上传，内容就是版本号一行，如 2609.2805.59）：
 // 固定文件名 + 固定 tag，新构建直接覆盖老文件，不会堆积多版本（老板 2026-09-28）
 const VERSION_URL =
-  'https://github.com/faronear/einz/releases/download/latest/einz-app-macos-dist.version.txt';
+  'https://github.com/faronear/dawnWallet/releases/download/latest/dawn-app-macos-dist.version.txt';
 const APP_NAME = 'einz.app';
 const TARGET = `/Applications/${APP_NAME}`;
 const BACKUP_DIR = path.join(os.tmpdir(), 'einz-update-backup');

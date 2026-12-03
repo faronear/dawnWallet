@@ -53,6 +53,7 @@ import {
   notifyRevoked
 } from './ws.js'
 import { PROTOCOL_VERSION } from './protocolVersion.js'
+import { getNewestAppVersions } from './newestAppVersions.js'
 import {
   bearerToken,
   isSpaceMember,
@@ -220,6 +221,14 @@ async function route (req: IncomingMessage, res: ServerResponse): Promise<void> 
       ...(cfg.hot_app_version == null
         ? {}
         : { hot_app_version: cfg.hot_app_version }),
+      // **各平台最新版本号**（2026-12-03）：CI 发版时把 dawn-app-<platform>.version.txt
+      // 传到 GitHub Releases，server 惰性拉取（5 分钟 TTL + 失败退避 + stale 兜底，
+      // 见 newestAppVersions.ts）后在这里整包下发，客户端将来按自己的 platform 自选。
+      // 与 hot/cold 两条手工配置闸**并存不替代**（客户端暂时不消费此键，老客户端无感）。
+      // 拉到过才下发（一次都没成功 = 空 map = 不出现该键）；非密、纯版本号。
+      ...(Object.keys(getNewestAppVersions()).length > 0
+        ? { newest_app_versions: getNewestAppVersions() }
+        : {}),
       ...(cfg.app_download_url == null
         ? {}
         : { app_download_url: cfg.app_download_url })

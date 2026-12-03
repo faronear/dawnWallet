@@ -14,6 +14,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../brand_logo.dart';
 import 'rpc_client.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
@@ -117,6 +118,28 @@ class _AssetPageState extends State<AssetPage> {
     controller.dispose();
   }
 
+  /// 关于弹层（Logo 点击进入；对应 einz 的 AboutSheet：版本号 + 一句话说明）。
+  void _showAbout() {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('关于 DAWN Wallet'),
+        content: const Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('A new dawn for digital assets.'),
+            SizedBox(height: 12),
+            Text('你的密钥、你的资产——助记词只存在本机安全存储，我们无法窥视。'),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('关闭')),
+        ],
+      ),
+    );
+  }
+
   /// 账户切换/添加弹层（对应 einz 秘境列表弹层的位置与交互）。
   Future<void> _showAccountSwitcher() async {
     await showModalBottomSheet<void>(
@@ -167,16 +190,47 @@ class _AssetPageState extends State<AssetPage> {
     final account = _current;
     return Scaffold(
       appBar: AppBar(
+        // einz 聊天页同款布局（todo.md）：Logo 在左（→关于弹层），
+        // 旁边是账户名+下拉箭头（→账户切换/添加弹层）
         titleSpacing: 0,
-        title: GestureDetector(
-          onTap: _showAccountSwitcher,
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(account?.name ?? '...', style: const TextStyle(fontWeight: FontWeight.w700)),
-              const Icon(Icons.expand_more, size: 20),
-            ],
-          ),
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // Logo → 关于弹层（einz 锁屏页/聊天页同款交互）
+            GestureDetector(
+              onTap: _showAbout,
+              child: const Padding(
+                // 给按住/长按的半透明高亮留出边距（同 einz 聊天页参数）
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+                child: BrandLogo(size: 28),
+              ),
+            ),
+            // 账户名 + 下拉箭头 → 账户切换/添加弹层
+            Flexible(
+              child: GestureDetector(
+                onTap: _showAccountSwitcher,
+                behavior: HitTestBehavior.opaque,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          account?.name ?? '...',
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.expand_more, size: 20),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
         actions: [
           IconButton(icon: const Icon(Icons.edit_outlined), onPressed: _rename),

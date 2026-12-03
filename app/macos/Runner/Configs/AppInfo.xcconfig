@@ -8,7 +8,7 @@
 PRODUCT_NAME = DAWN Wallet
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = faronear.dawn
+PRODUCT_BUNDLE_IDENTIFIER = faronear.dawn.wallet
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 faronear. All rights reserved.

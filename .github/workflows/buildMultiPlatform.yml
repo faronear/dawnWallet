@@ -1,4 +1,4 @@
-# Einz 多平台构建（GitHub Actions）
+# DAWN Wallet 多平台构建（GitHub Actions）
 #
 # 覆盖 Android / iOS / macOS / Windows / Linux 五个目标，另在 Windows / macOS /
 # Linux 上顺带出 TUI（dawn-tui-windows / dawn-tui-macos-* / dawn-tui-linux-x64，
@@ -16,11 +16,11 @@
 #   - iOS 只出 **App Store 包**（老板 2026-09-21：CI 不留 Ad Hoc 分支与产物——Ad Hoc
 #     只有白名单里那几台能装，本机 buildIos.sh adhoc 就够；CI 要的是能上 TestFlight
 #     的那一份）。secrets：IOS_P12_CERTIFICATE(Base64) + IOS_P12_PASSWORD +
-#     IOS_APPSTORE_PROVISIONING_PROFILE（"Einz Dist Appstore"，无设备列表）。
+#     IOS_APPSTORE_PROVISIONING_PROFILE（"Faronear_Dist_Appstore_faronear.All"，无设备列表）。
 #     ⚠️ 工程 Runner 的 Release 签名写的是 **Ad Hoc** 描述文件（archive 阶段按工程设置
 #     走，`--export-options-plist` 只管导出阶段），CI 会在工作区里把它改指 App Store，
 #     所以 CI **不需要** Ad Hoc 那份描述文件（2026-09-21 老板实测：删掉它会 archive 报
-#     "No profile ... matching 'Einz Dist Adhoc' found"）。
+#     "No profile ... matching 'Faronear Dist Adhoc' found"）。
 #     **构建成功即自动上传 TestFlight**（老板 2026-09-21），另需
 #     ASC_API_KEY_ID / ASC_API_ISSUER / ASC_P8_KEY；缺 ASC 会明确失败（不留"绿但没传"）。
 #     缺**签名** secrets 时 job 照常被调度但**干净跳过构建**（只打印一行提示，不红）
@@ -678,7 +678,7 @@ jobs:
     # CI 只出 **App Store 包**（老板 2026-09-21）：Ad Hoc 只对白名单里那几台有效、
     # 本机 `app/ios/buildIos.sh adhoc` 直装更快，CI 上没有它的位置——所以这里不设渠道
     # 参数、不留 Ad Hoc 分支与产物，永远走 exportOptionsAppStore.plist。
-    # 证书是 Apple Distribution，描述文件是 "Einz Dist Appstore"（无设备列表）。
+    # 证书是 Apple Distribution，描述文件是 "Faronear_Dist_Appstore_faronear.All"（无设备列表）。
     # **构建成功即自动上传 TestFlight**（老板 2026-09-21 定）——push 与手动触发都一样，
     # 没有"只打包不上传"的开关；要产出包但不传，用本机 buildIos.sh。
     steps:
@@ -748,8 +748,8 @@ jobs:
       - name: Install provisioning profile (appstore)
         if: steps.secrets.outputs.configured == 'true'
         env:
-          # "Einz Dist Appstore"（cc.tic.einz，无设备列表）
-          # 生成方式：base64 -i 4_Einz_Dist_Appstore_cc.tic.einz.mobileprovision | pbcopy
+          # "Faronear_Dist_Appstore_faronear.All"（faronear.dawn.wallet，无设备列表）
+          # 生成方式：base64 -i Faronear_Dist_Appstore_faronearAll.mobileprovision | pbcopy
           PROFILE_STORE: ${{ secrets.IOS_APPSTORE_PROVISIONING_PROFILE }}
         run: |
           PROFILE_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
@@ -763,9 +763,9 @@ jobs:
           echo "✅ 已安装描述文件: ${name}（${uuid}）"
           # 防呆：配成 Ad Hoc 描述文件（或别的 App）当场拦掉，别等到 export 阶段
           # 报一句含糊的 "no profile found"
-          # （exportOptionsAppStore.plist 要求 profile 名为 "Einz Dist Appstore"）
-          [[ "$name" == "Einz Dist Appstore" ]] || {
-            echo "❌ 描述文件是「${name}」，不是「Einz Dist Appstore」——IOS_APPSTORE_PROVISIONING_PROFILE 配错文件了" >&2
+          # （exportOptionsAppStore.plist 要求 profile 名为 "Faronear_Dist_Appstore_faronear.All"）
+          [[ "$name" == "Faronear_Dist_Appstore_faronear.All" ]] || {
+            echo "❌ 描述文件是「${name}」，不是「Faronear_Dist_Appstore_faronear.All」——IOS_APPSTORE_PROVISIONING_PROFILE 配错文件了" >&2
             exit 1
           }
       - name: Point Xcode Release signing at the App Store profile
@@ -773,18 +773,18 @@ jobs:
         working-directory: app
         run: |
           # archive 阶段用的是**工程里的 Release 设置**（Runner 的 Release 配置写着
-          # CODE_SIGN_STYLE=Manual + PROVISIONING_PROFILE_SPECIFIER="Einz Dist Adhoc"，
+          # CODE_SIGN_STYLE=Manual + PROVISIONING_PROFILE_SPECIFIER="Faronear Dist Adhoc"，
           # 见 app/ios/Runner.xcodeproj/project.pbxproj），而 `--export-options-plist`
           # 只作用于之后的**导出**阶段——所以只删 Ad Hoc 描述文件 secret 会让 archive
-          # 直接报 "No profile ... matching 'Einz Dist Adhoc' found"（2026-09-21 实测）。
+          # 直接报 "No profile ... matching 'Faronear Dist Adhoc' found"（2026-09-21 实测）。
           # CI 只出 App Store 包 → 让 archive 也指到 App Store 描述文件，Ad Hoc 那份
           # 在 CI 上就彻底不需要了。**只改 CI 工作区**，不碰仓库里的工程文件。
           python3 - <<'PY'
           import pathlib, sys
           path = pathlib.Path('ios/Runner.xcodeproj/project.pbxproj')
           src = path.read_text()
-          old = 'PROVISIONING_PROFILE_SPECIFIER = "Einz Dist Adhoc"'
-          new = 'PROVISIONING_PROFILE_SPECIFIER = "Einz Dist Appstore"'
+          old = 'PROVISIONING_PROFILE_SPECIFIER = "Faronear Dist Adhoc"'
+          new = 'PROVISIONING_PROFILE_SPECIFIER = "Faronear_Dist_Appstore_faronear.All"'
           if old not in src:
               sys.exit('❌ 工程里没有 Ad Hoc 描述文件设置——签名配置结构变了，请更新这一步')
           path.write_text(src.replace(old, new))
@@ -911,10 +911,10 @@ jobs:
             fi
           done
           if [ -z "$FAILED" ]; then
-            TITLE="Einz CI 成功"
+            TITLE="DAWN CI 成功"
             BODY="全部构建通过 @ $REF"
           else
-            TITLE="Einz CI 失败"
+            TITLE="DAWN CI 失败"
             BODY="失败:$FAILED @ $REF"
           fi
           URL="$BARK_URL/$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$TITLE/$BODY")"

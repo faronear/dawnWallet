@@ -20,8 +20,8 @@
 	<string>Apple Distribution</string>
 	<key>provisioningProfiles</key>
 	<dict>
-		<key>cc.tic.einz</key>
-		<string>Einz Dist Adhoc</string>
+		<key>faronear.dawn.wallet</key>
+		<string>Faronear Dist Adhoc</string>
 	</dict>
 	<key>compileBitcode</key>
 	<false/>

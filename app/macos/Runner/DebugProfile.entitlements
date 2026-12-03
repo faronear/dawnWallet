@@ -34,7 +34,7 @@
 	<true/>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)faronear.dawn.test</string>
+		<string>$(AppIdentifierPrefix)faronear.dawn.wallet.test</string>
 	</array>
 </dict>
 </plist>

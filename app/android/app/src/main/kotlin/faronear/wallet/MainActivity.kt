@@ -1,4 +1,4 @@
-package faronear.dawn
+package faronear.dawn.wallet
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine

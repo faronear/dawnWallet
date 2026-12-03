@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Einz iOS 打包 / 安装脚本 —— 一条命令打 Ad Hoc 或 App Store 包。
+# DAWN Wallet iOS 打包 / 安装脚本 —— 一条命令打 Ad Hoc 或 App Store 包。
 #
 # 用法（仓库任意位置都能跑，脚本自己切到 app/）：
 #   app/ios/buildIos.sh adhoc                     # 打 Ad Hoc IPA
@@ -20,9 +20,9 @@ set -euo pipefail
 
 # ---------- 固定配置（改这里即可换机器/换 App）----------
 readonly TEAM_ID="CQ6733CTMV"                       # Faronear Co. Ltd.（付费账号）
-readonly BUNDLE_ID="cc.tic.einz"
-readonly PROFILE_ADHOC="Einz Dist Adhoc"
-readonly PROFILE_STORE="Einz Dist Appstore"
+readonly BUNDLE_ID="faronear.dawn.wallet"
+readonly PROFILE_ADHOC="Faronear Dist Adhoc"
+readonly PROFILE_STORE="Faronear_Dist_Appstore_faronear.All"
 readonly DEFAULT_DEVICE="00008030-0005306011F9402E" # iPhone 11（luk_ip11_210700）
 
 # 统一用 Xcode 26.3（iOS 26.2 SDK）：
@@ -215,7 +215,7 @@ bash "${SCRIPT_DIR}/../../scripts/insertVoiceModel.sh" "${FLUTTER}" build ipa --
   --build-number="${APP_BUILD_NUMBER}" \
   --export-options-plist="${PLIST}" \
   "${TURN_DEFINE_ARGS[@]}"
-IPA="${APP_DIR}/build/ios/ipa/einz.ipa"
+IPA="${APP_DIR}/build/ios/ipa/dawn.ipa"
 [[ -f "${IPA}" ]] || { echo "❌ 没找到产物 ${IPA}" >&2; exit 1; }
 echo "✅ IPA: ${IPA} ($(du -h "${IPA}" | cut -f1))"
 

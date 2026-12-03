@@ -1,6 +1,6 @@
 # projectPlan —— DAWN Wallet 开发计划
 
-完整计划与决策记录：`aimemo.einz/20261202_dawnWalletMvpPlan.zhcn.md`（含老板三项拍板）。
+完整计划与决策记录：`20261202_dawnWalletMvpPlan.zhcn.md`（本目录，含老板三项拍板）。
 
 ## 阶段 0 · 品牌与壳层
 - [x] bundle id 全平台 faronear.dawn（debug .test）（commit 74ed2364 / 4f1719d2）

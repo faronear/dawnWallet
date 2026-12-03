@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12275A"/>
+      <stop offset="0.55" stop-color="#0A1A40"/>
+      <stop offset="1" stop-color="#050D24"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.53" cy="0.5" r="0.58">
+      <stop offset="0" stop-color="#1B8CFF" stop-opacity="0.30"/>
+      <stop offset="0.6" stop-color="#0B4FCB" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#0B4FCB" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dBody" x1="0.08" y1="0" x2="0.92" y2="1">
+      <stop offset="0" stop-color="#F4F9FF"/>
+      <stop offset="0.14" stop-color="#C9E1FF"/>
+      <stop offset="0.38" stop-color="#64B0FF"/>
+      <stop offset="0.66" stop-color="#1668F5"/>
+      <stop offset="1" stop-color="#0533B4"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0.1" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/>
+      <stop offset="0.42" stop-color="#E4F0FF" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#9CC8FF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="coinTop" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0" stop-color="#FFF8CE"/>
+      <stop offset="0.35" stop-color="#FFDA63"/>
+      <stop offset="0.72" stop-color="#F5A81C"/>
+      <stop offset="1" stop-color="#CE7405"/>
+    </linearGradient>
+    <linearGradient id="coinSide" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#B96708"/>
+      <stop offset="0.4" stop-color="#FFC632"/>
+      <stop offset="1" stop-color="#985100"/>
+    </linearGradient>
+    <radialGradient id="goldGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFC93C" stop-opacity="0.38"/>
+      <stop offset="1" stop-color="#FFC93C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="rimLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="0.45" stop-color="#BEEAFF" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#5BE1FF" stop-opacity="0"/>
+    </linearGradient>
+
+    <path id="dShape" fill-rule="evenodd" d="
+      M 300 210 L 400 210
+      C 632 210, 800 340, 800 512
+      C 800 684, 632 814, 400 814
+      L 300 814
+      C 270 814, 250 794, 250 764
+      L 250 260
+      C 250 230, 270 210, 300 210 Z
+      M 400 340 L 500 340
+      C 608 340, 680 418, 680 512
+      C 680 606, 608 684, 500 684
+      L 400 684 Z"/>
+
+    <clipPath id="dClip">
+      <path clip-rule="evenodd" d="
+        M 300 210 L 400 210 C 632 210, 800 340, 800 512 C 800 684, 632 814, 400 814
+        L 300 814 C 270 814, 250 794, 250 764 L 250 260 C 250 230, 270 210, 300 210 Z
+        M 400 340 L 500 340 C 608 340, 680 418, 680 512 C 680 606, 608 684, 500 684 L 400 684 Z"/>
+    </clipPath>
+
+    <g id="coin">
+      <ellipse cx="540" cy="11" rx="112" ry="38" fill="url(#coinSide)"/>
+      <ellipse cx="540" cy="0" rx="112" ry="38" fill="url(#coinTop)" stroke="#FFF3BD" stroke-width="3.5"/>
+      <ellipse cx="540" cy="0" rx="90" ry="28" fill="none" stroke="#D98812" stroke-width="2.5" opacity="0.8"/>
+      <path d="M 462 -17 Q 540 -35 618 -17" fill="none" stroke="#FFFBDE" stroke-width="3.5" opacity="0.85" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <rect width="1024" height="1024" rx="232" fill="url(#bg)"/>
+  <rect width="1024" height="1024" rx="232" fill="url(#glow)"/>
+
+  <!-- soft drop shadow -->
+  <g transform="translate(16 22)" opacity="0.28">
+    <use href="#dShape" fill="#01081C"/>
+  </g>
+
+  <!-- D body -->
+  <use href="#dShape" fill="url(#dBody)"/>
+
+  <!-- folded ribbon highlight, clipped to the D stroke only -->
+  <g clip-path="url(#dClip)">
+    <path d="M 200 170 L 860 170 L 860 400 C 690 450, 470 590, 200 730 Z" fill="url(#fold)"/>
+    <path d="M 250 250 C 430 250, 640 310, 790 470" fill="none" stroke="url(#rimLight)" stroke-width="7" opacity="0.8" stroke-linecap="round"/>
+    <path d="M 250 700 C 320 650, 360 590, 400 550 L 400 830 L 250 830 Z" fill="#032A8C" opacity="0.20"/>
+  </g>
+
+  <!-- edges -->
+  <use href="#dShape" fill="none" stroke="#63E3FF" stroke-width="3.5" opacity="0.5"/>
+  <path d="M 400 340 L 500 340 C 608 340, 680 418, 680 512 C 680 606, 608 684, 500 684 L 400 684"
+        fill="none" stroke="#043195" stroke-width="6" opacity="0.32"/>
+
+  <!-- gold coins -->
+  <ellipse cx="540" cy="540" rx="180" ry="158" fill="url(#goldGlow)"/>
+  <use href="#coin" transform="translate(0 555)"/>
+  <use href="#coin" transform="translate(0 507)"/>
+  <use href="#coin" transform="translate(0 459)"/>
+</svg>

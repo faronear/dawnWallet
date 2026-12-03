@@ -1,0 +1,21 @@
+{
+  "utc": "20261203T123504.654716Z",
+  "time": "2026-12-03 20:35+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "已选定 A/A2 清晰 D 方向并完成矢量母版与导出",
+      "detail": [
+        "老板确认深化 A/A2（清晰字母 D）。",
+        "小尺寸测试 16/24/32/48px：D 轮廓在 16px 仍可辨；金币/K线在 16px 会糊成一团，故放大金币并把金币厚度改为同心椭圆，去掉侧边尖角。",
+        "产出 design/ 下：dawn-wallet-icon-master.svg、dawn-trade-icon-master.svg（带深蓝圆角底）；dawn-wallet-symbol.svg、dawn-trade-symbol.svg（透明底独立符号）；对应 1024 应用图标 PNG 与 512 透明符号 PNG。",
+        "concepts/ 保留 A/A2/B/C 四方向概念稿、对比总览、小尺寸测试图，供后续评审回溯。",
+        "注意：design/dawn-wallet-icon-v2.svg 与 -v2-preview.png 是并行 agent 的产物，未纳入本次提交；todo.md 与 .vscode/sessions.json 的删除也非本次所为，未暂存。",
+        "品牌指南尚未更新，仍描述旧 D 构型；待老板确认是否同步。"
+      ]
+    }
+  ]
+}

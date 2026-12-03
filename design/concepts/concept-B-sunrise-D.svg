@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#12275A"/><stop offset="0.55" stop-color="#0A1A40"/><stop offset="1" stop-color="#050D24"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.53" cy="0.5" r="0.58">
+      <stop offset="0" stop-color="#1B8CFF" stop-opacity="0.32"/><stop offset="0.6" stop-color="#0B4FCB" stop-opacity="0.10"/><stop offset="1" stop-color="#0B4FCB" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="dBody" x1="0.08" y1="0" x2="0.92" y2="1">
+      <stop offset="0" stop-color="#F4F9FF"/><stop offset="0.14" stop-color="#C9E1FF"/><stop offset="0.38" stop-color="#64B0FF"/><stop offset="0.66" stop-color="#1668F5"/><stop offset="1" stop-color="#0533B4"/>
+    </linearGradient>
+    <linearGradient id="fold" x1="0.1" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.95"/><stop offset="0.42" stop-color="#E4F0FF" stop-opacity="0.5"/><stop offset="1" stop-color="#9CC8FF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="rimLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.85"/><stop offset="0.45" stop-color="#BEEAFF" stop-opacity="0.35"/><stop offset="1" stop-color="#5BE1FF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFF6C8"/><stop offset="0.45" stop-color="#FFD45A"/><stop offset="1" stop-color="#F08A0A"/>
+    </linearGradient>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFB347" stop-opacity="0.34"/><stop offset="1" stop-color="#FFB347" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFC93C" stop-opacity="0.5"/><stop offset="1" stop-color="#FFC93C" stop-opacity="0"/>
+    </radialGradient>
+
+    <path id="dShape" fill-rule="evenodd" d="
+      M 300 210 L 400 210 C 632 210, 800 340, 800 512 C 800 684, 632 814, 400 814
+      L 300 814 C 270 814, 250 794, 250 764 L 250 260 C 250 230, 270 210, 300 210 Z
+      M 400 340 L 500 340 C 608 340, 680 418, 680 512 C 680 606, 608 684, 500 684 L 400 684 Z"/>
+    <clipPath id="dClip">
+      <path clip-rule="evenodd" d="
+        M 300 210 L 400 210 C 632 210, 800 340, 800 512 C 800 684, 632 814, 400 814
+        L 300 814 C 270 814, 250 794, 250 764 L 250 260 C 250 230, 270 210, 300 210 Z
+        M 400 340 L 500 340 C 608 340, 680 418, 680 512 C 680 606, 608 684, 500 684 L 400 684 Z"/>
+    </clipPath>
+  </defs>
+
+  <rect width="1024" height="1024" rx="232" fill="url(#bg)"/>
+  <rect width="1024" height="1024" rx="232" fill="url(#glow)"/>
+
+  <g transform="translate(16 22)" opacity="0.28"><use href="#dShape" fill="#01081C"/></g>
+  <use href="#dShape" fill="url(#dBody)"/>
+
+  <g clip-path="url(#dClip)">
+    <path d="M 200 170 L 860 170 L 860 400 C 690 450, 470 590, 200 730 Z" fill="url(#fold)"/>
+    <path d="M 250 250 C 430 250, 640 310, 790 470" fill="none" stroke="url(#rimLight)" stroke-width="7" opacity="0.8" stroke-linecap="round"/>
+    <path d="M 250 700 C 320 650, 360 590, 400 550 L 400 830 L 250 830 Z" fill="#032A8C" opacity="0.20"/>
+  </g>
+
+  <use href="#dShape" fill="none" stroke="#63E3FF" stroke-width="3.5" opacity="0.5"/>
+
+  <!-- sunrise inside the counter -->
+  <ellipse cx="540" cy="540" rx="150" ry="150" fill="url(#sunGlow)"/>
+  <path d="M 432 572 A 108 108 0 0 1 648 572 Z" fill="url(#sun)"/>
+  <path d="M 432 572 L 648 572" stroke="#FFE9A8" stroke-width="4" opacity="0.9" stroke-linecap="round"/>
+  <g stroke="#FFD97A" stroke-width="5" stroke-linecap="round" opacity="0.8">
+    <path d="M 540 410 L 540 388"/>
+    <path d="M 478 426 L 466 408"/>
+    <path d="M 602 426 L 614 408"/>
+  </g>
+  <g stroke="#7FC4FF" stroke-width="5" stroke-linecap="round" opacity="0.75">
+    <path d="M 462 606 L 618 606"/>
+    <path d="M 484 632 L 596 632"/>
+    <path d="M 506 658 L 574 658"/>
+  </g>
+</svg>

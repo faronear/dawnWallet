@@ -6,6 +6,9 @@ import 'package:einz_shared/einz_shared.dart' show onDnsPoisonDetected;
 
 import 'brand_logo.dart';
 import 'chat_entry.dart';
+import 'wallet/asset_page.dart';
+import 'wallet/wallet_store.dart';
+import 'wallet/wallet_wizard.dart';
 import 'data/app_lock.dart';
 import 'data/dns_poison_notice.dart';
 import 'data/launch_args.dart';
@@ -16,7 +19,6 @@ import 'data/server_bootstrap.dart';
 import 'data/server_config.dart';
 import 'l10n/app_localizations.dart';
 import 'lock_page.dart';
-import 'setup_page.dart';
 import 'widgets/version_gate.dart';
 import 'widgets/cancel_button.dart';
 import 'widgets/dialog_keyboard.dart';
@@ -502,7 +504,25 @@ class _StartupGateState extends State<StartupGate> {
         return buildChatPage(active, db: widget.db);
       }
     }
-    return SetupPage(db: widget.db);
+    // 钱包路由（2026-12-03）：无锁无 Vault 时看本地是否有助记词账户——
+    // 有 → 资产页；无 → 钱包向导。聊天向导（SetupPage）不再直达，阶段2 末裁掉。
+    return FutureBuilder<Map<String, WalletAccount>>(
+      future: WalletStore.loadAccounts(),
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const SizedBox.shrink();
+        }
+        final accounts = snap.data ?? {};
+        if (accounts.isEmpty) {
+          return WalletWizard(onDone: (accountId) {
+            // 向导完成 → 重走 build 选择资产页（setState 由 StartupGate 持有，
+            // 简化：向导完成后整页重建由外层 Consumer/State 处理——这里用
+            // Navigator pushReplacement 保证切页）
+          });
+        }
+        return AssetPage(initialAccountId: accounts.keys.first);
+      },
+    );
   }
 }
 

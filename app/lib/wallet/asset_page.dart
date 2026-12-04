@@ -342,8 +342,9 @@ class _AssetPageState extends State<AssetPage> {
                 ),
               ),
             ),
-          // 主菜单（einz 同款：☰ → 语言/关于/退出，三项弹层同源）
+          // 主菜单（einz 同款：☰ → PIN/语言/关于/退出；资产页传 showPin 显示 PIN 行）
           WalletMainMenuButton(
+            showPin: true,
             onOpened: () => setState(() => _menuOpen = true),
             onCanceled: () => setState(() => _menuOpen = false),
           ),

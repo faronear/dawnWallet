@@ -1,8 +1,6 @@
 # DAWN Wallet 多平台构建（GitHub Actions）
 #
-# 覆盖 Android / iOS / macOS / Windows / Linux 五个目标，另在 Windows / macOS /
-# Linux 上顺带出 TUI（dawn-tui-windows / dawn-tui-macos-* / dawn-tui-linux-x64，
-# 见各 *-cli job）。触发方式（老板 2026-09-21 定）：
+# 覆盖 Android / iOS / macOS / Windows / Linux 五个目标。触发方式（老板 2026-09-21 定）：
 #   - push main：自动跑全平台（纯文档改动被 paths-ignore 挡掉，不烧额度）
 #   - workflow_dispatch：手动选择单个平台
 #   - push tag v*：全平台（路径过滤对 tag 不生效，发版一律全跑）
@@ -65,7 +63,7 @@ jobs:
   # tag 推送不触发 testAll.yml（那是发版前唯一能拦住的时机）。
   # 与之配套：testAll.yml 的 push 排除了 main，免得同一个提交在 main 上跑两遍测试。
   test:
-    name: test（analyze + app/cli/server 全部测试）
+    name: test（analyze + app/shared 全部测试）
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -74,13 +72,8 @@ jobs:
           channel: stable
           flutter-version: 3.47.2
           cache: true
-      # cli 的 analyze/test 用 flutter 自带的 dart（flutter-action 会把它放进 PATH），
-      # 所以不必再 setup-dart
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       # shared/lib/src/sodium.dart 走 DynamicLibrary.open 找系统 libsodium
-      - name: 装 libsodium（app 测试要动态加载）
+      - name: 装 libsodium（shared 测试要动态加载）
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libsodium-dev
       - name: 跑全部测试（scripts/testAll.sh，与本地/CI 其他地方同一份）
         run: scripts/testAll.sh all
@@ -228,16 +221,6 @@ jobs:
         run: |
           eval "$(node ../scripts/appVersion.js)"
           flutter build windows --release --build-name "$APP_BUILD_NAME"
-      - name: Fetch libsodium.dll
-        # GUI（package:sodium FFI）和 CLI 运行时都要 libsodium.dll，Flutter/Dart 打包不会自动带上，
-        # 官方也没集成进产物——从 libsodium 官方 release 下载 MSVC 预编译包。
-        # 解压到仓库根（libSodium-msvc/），后续 GUI zip 和 CLI zip 两个打包步骤各自取用
-        shell: pwsh
-        run: |
-          curl.exe -L -o libsodium-msvc.zip https://download.libsodium.org/libsodium/releases/libsodium-1.0.20-msvc.zip
-          Expand-Archive libsodium-msvc.zip -DestinationPath libsodium-msvc
-          # 实际包内路径：libsodium/x64/Release/v142/dynamic/libsodium.dll（顶层还有 libsodium/ 目录 + dynamic 子目录）
-          Copy-Item libsodium-msvc/libsodium/x64/Release/v142/dynamic/libsodium.dll app/build/windows/x64/runner/Release/
       - name: Zip release folder + 旁车 version.txt
         # version.txt 与 macos 同款：版本号从产物自己读。Windows GUI 的版本在
         # dawn.exe 的 PE 资源里（--build-name 写入 FILEVERSION；二进制名跟
@@ -253,25 +236,12 @@ jobs:
           Compress-Archive -Path app/build/windows/x64/runner/Release/* -DestinationPath dawn-app-windows.zip
           Set-Content -Path dawn-app-windows.version.txt -Value $name
           Write-Output "Windows GUI 版本：$name"
-      - name: Build CLI
-        working-directory: cli
-        # Windows 默认 shell 是 PowerShell：mkdir 是 New-Item 的别名，-p 会被解析成
-        # -Path，目录已存在即报错；用 New-Item -Force 等价 bash 的 mkdir -p
-        run: |
-          dart pub get
-          # exe + libsodium.dll 合并打进 dawn-tui-windows.zip（exe 运行时按同目录找 dll），
-          # 用户下载解压即可运行，无需再单独下 dll
-          New-Item -ItemType Directory -Force ../_release.gitomit/dawn-tui-windows
-          dart compile exe bin/dawn_tui.dart -o ../_release.gitomit/dawn-tui-windows/dawn-tui-windows.exe
-          Copy-Item ../libsodium-msvc/libsodium/x64/Release/v142/dynamic/libsodium.dll ../_release.gitomit/dawn-tui-windows/
-          Compress-Archive -Path ../_release.gitomit/dawn-tui-windows/* -DestinationPath ../dawn-tui-windows.zip -Force
       - uses: actions/upload-artifact@v4
         with:
           name: dawn-windows
           path: |
             dawn-app-windows.zip
             dawn-app-windows.version.txt
-            dawn-tui-windows.zip
       - name: Upload to Release
         uses: softprops/action-gh-release@v2
         with:
@@ -282,7 +252,6 @@ jobs:
           files: |
             dawn-app-windows.zip
             dawn-app-windows.version.txt
-            dawn-tui-windows.zip
 
   macos:
     needs: [test]
@@ -476,112 +445,6 @@ jobs:
             dawn-app-macos-*.zip
             dawn-app-macos-*.version.txt
 
-  # macOS 桌面 CLI（dawn-tui-macos）分架构两个产物：
-  # dart compile exe 只产出宿主架构，且 Dart 不支持 macOS 跨架构编译，
-  # 所以分别在 Intel 与 Apple Silicon runner 上各编一份，直接分架构提供下载
-  # （曾用 lipo 合成通用二进制，但 CI 上合成产物运行异常——双击/执行进 dartvm
-  # 帮助页，未再深究，老板决定取消合成、简化为两包，2026-09-20）。
-  # 注意：x64 必须用 macos-15-intel——macos-13 已于 2025-12-04 退役，请求退役标签
-  # 的 job 会永远 Queued 不报错；macos-15-intel 是最后的 Intel 镜像（至 2027-08），
-  # 之后 GitHub Actions 不再有 x86_64 macOS，届时需另寻方案（如自建 runner）。
-  macos-cli:
-    needs: [test]
-    if: ${{ github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'macos' }}
-    strategy:
-      matrix:
-        include:
-          - runner: macos-15-intel
-            arch: x64
-          - runner: macos-latest
-            arch: arm64
-    runs-on: ${{ matrix.runner }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: stable
-      - name: Build CLI
-        working-directory: cli
-        run: |
-          dart pub get
-          mkdir -p ../_release.gitomit
-          dart compile exe bin/dawn_tui.dart -o ../_release.gitomit/dawn-tui-macos-${{ matrix.arch }}
-      - name: Upload to Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: Latest Build
-          make_latest: true
-          files: _release.gitomit/dawn-tui-macos-${{ matrix.arch }}
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dawn-tui-macos-${{ matrix.arch }}
-          path: _release.gitomit/dawn-tui-macos-${{ matrix.arch }}
-
-  # Linux 桌面 CLI（dawn-tui-linux-x64）：
-  # dart compile exe 只产出宿主架构，ubuntu-latest 是 x64 → 只出 x64 一份。
-  # （ARM 版若将来要：换 ubuntu-24.04-arm runner 再编一份；该镜像对私有仓库的可用
-  # 性/计费与 x64 不同，故本次不并入 matrix，避免 job 起不来。）
-  # 注意：产物**不自带 libsodium**（package:sodium 走 FFI 运行时 dlopen）——Linux 上
-  # 打包 .so 会被 glibc 版本绑住（runner 是 glibc 2.39，老发行版跑不了），所以只随包
-  # 放一份运行说明，让用户按发行版装：apt install libsodium23 / dnf install libsodium。
-  linux-cli:
-    needs: [test]
-    if: ${{ github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'linux' }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: stable
-      - name: Build CLI
-        working-directory: cli
-        run: |
-          dart pub get
-          mkdir -p ../_release.gitomit
-          dart compile exe bin/dawn_tui.dart -o ../_release.gitomit/dawn-tui-linux-x64
-      - name: Package (tar.gz + 运行说明)
-        working-directory: cli
-        run: |
-          cat > ../_release.gitomit/README-linux-tui.txt <<'TXT'
-          dawn-tui（Linux x64，AOT 原生，免 Dart 运行时）
-
-          运行前置：系统要装 libsodium（package:sodium 走 FFI，运行时动态加载）
-            Debian/Ubuntu: sudo apt install libsodium23
-            RHEL/Fedora:   sudo dnf install libsodium
-
-          运行：
-            chmod +x dawn-tui-linux-x64
-            ./dawn-tui-linux-x64 --store ~/.einz/myeinz.json --server https://einz.tic.cc
-
-          不带参数：默认 store + 出厂候选域名；也可在该二进制同目录（或当前目录）放
-          一个 localConfig.json 指定服务器：{"server":"https://your.host"}
-          TXT
-          tar -czf ../dawn-tui-linux-x64.tar.gz \
-            -C ../_release.gitomit dawn-tui-linux-x64 README-linux-tui.txt
-      - name: Upload to Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: latest
-          name: Latest Build
-          make_latest: true
-          files: dawn-tui-linux-x64.tar.gz
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dawn-tui-linux-x64
-          path: dawn-tui-linux-x64.tar.gz
-
-  # Linux 桌面 GUI（dawn-app-linux-x64.tar.gz，2026-10-12 加）：
-  # 平台分支已补齐（feat/linux：video_player / mobile_scanner / open_filex /
-  # video_thumbnail 无 Linux 实现，chat_page/setup_page 里已按 Platform.isLinux
-  # 分流——视频给「保存到本地」占位、扫码入口隐藏、文件走下载+提示路径）。
-  # 产物 = build/linux/x64/release/bundle 整个目录（自带 libflutter_linux_gtk.so
-  # 与 native assets 编出的 libsqlite3），tar 包里附运行说明。
-  # ⚠️ glibc 兼容线 = runner 的 2.39：比它老的发行版（Ubuntu 22.04 等）跑不了
-  # （TUI 同款问题，见 linux-cli 注释）；Debian 13 / Fedora 41+ 无妨。
-  # 运行期系统依赖：libgtk-3（桌面自带）、libsecret-1（密钥存储）、
-  # gstreamer（audioplayers_linux 的音频链路：libgstreamer + plugins-base）、
-  # libsodium（E2EE 走 FFI dlopen，**必须装**）——详见包内 README。
   linux-gui:
     needs: [test]
     if: ${{ github.event_name == 'push' || inputs.platform == 'all' || inputs.platform == 'linux' }}
@@ -880,7 +743,7 @@ jobs:
     name: bark 通知（成功/失败）
     runs-on: ubuntu-latest
     if: always()
-    needs: [test, android, windows, macos, macos-cli, linux-cli, linux-gui, ios]
+    needs: [test, android, windows, macos, linux-gui, ios]
     steps:
       - name: 汇总结果并推 Bark
         env:
@@ -891,8 +754,6 @@ jobs:
           R_ANDROID: ${{ needs.android.result }}
           R_WINDOWS: ${{ needs.windows.result }}
           R_MACOS: ${{ needs.macos.result }}
-          R_MACOS_CLI: ${{ needs.macos-cli.result }}
-          R_LINUX_CLI: ${{ needs.linux-cli.result }}
           R_LINUX_GUI: ${{ needs.linux-gui.result }}
           R_IOS: ${{ needs.ios.result }}
           REF: ${{ github.ref_name }}
@@ -903,8 +764,7 @@ jobs:
           fi
           FAILED=""
           for entry in "test|$R_TEST" "android|$R_ANDROID" "windows|$R_WINDOWS" \
-                       "macos|$R_MACOS" "macos-cli|$R_MACOS_CLI" "linux-cli|$R_LINUX_CLI" \
-                       "linux-gui|$R_LINUX_GUI" "ios|$R_IOS"; do
+                       "macos|$R_MACOS" "linux-gui|$R_LINUX_GUI" "ios|$R_IOS"; do
             job="${entry%%|*}"; result="${entry##*|}"
             if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
               FAILED="$FAILED $job($result)"

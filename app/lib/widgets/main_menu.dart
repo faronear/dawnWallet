@@ -44,6 +44,8 @@ class WalletMainMenuButton extends StatelessWidget {
         child: const Icon(Icons.menu),
       ),
       onSelected: (value) {
+        // 菜单因「选中」而关闭时 onCanceled 不会触发——这里同样收起蒙版
+        onCanceled?.call();
         // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言崩溃）
         Future<void>.delayed(const Duration(milliseconds: 300), () {
           if (!context.mounted) return;

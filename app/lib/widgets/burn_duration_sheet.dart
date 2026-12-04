@@ -172,7 +172,7 @@ class _BurnDurationSheetState extends State<BurnDurationSheet> {
                 ),
                 Positioned(
                   right: 0,
-                  child: SheetCloseButton(tooltip: l10n.close),
+                  child: const SheetCloseButton(),
                 ),
               ],
             ),

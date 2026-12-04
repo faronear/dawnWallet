@@ -337,7 +337,7 @@
       }
     }
   },
-  "chatPageExitTitle": "Exit DAWN?",
+  "chatPageExitTitle": "Exit DAWN Wallet?",
   "chatPageExitMessage": "Exits DAWN Wallet on this device.",
   "chatPageEmailSubmit": "Submit",
   "chatPageRenamingSubmit": "Save",
@@ -817,7 +817,7 @@
   "@lockPageForgotPinHint": {
     "description": "Hint shown on the lock screen only while frozen after repeated wrong attempts: the recovery path when the PIN is forgotten (reinstall + rejoin with an invite code and the shared passphrase)"
   },
-  "chatPageMenuAbout": "About",
+  "assetPageMenuAbout": "About",
   "aboutPageTitle": "About DAWN Wallet",
   "aboutIntro": "DAWN Wallet is a minimal home for your digital assets. Everything stays under your control —- your keys, your coins, no account, no trace.",
   "aboutVersionLabel": "Version",

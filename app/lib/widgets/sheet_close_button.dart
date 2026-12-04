@@ -8,15 +8,11 @@ import 'package:flutter/material.dart';
 /// 放置方式：标题行从 `Center` 改为 `Stack`（标题仍居中），本钮
 /// `Positioned` 钉右上角；或直接放进标题 `Row` 尾部。点按 = `Navigator.pop`。
 class SheetCloseButton extends StatelessWidget {
-  const SheetCloseButton({super.key, this.tooltip = 'Close'});
-
-  /// 无障碍/悬浮提示文案（调用方传 l10n.close）。
-  final String tooltip;
+  const SheetCloseButton({super.key});
 
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      tooltip: tooltip,
       visualDensity: VisualDensity.compact,
       // 圆形淡灰底（与「添加秘境」等淡灰大按钮同色系）；尺寸收紧不喧宾夺主
       style: IconButton.styleFrom(

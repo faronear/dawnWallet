@@ -144,7 +144,7 @@ class _OptionPickerSheetState extends State<OptionPickerSheet> {
                   ),
                   Positioned(
                     right: 0,
-                    child: SheetCloseButton(tooltip: AppLocalizations.of(ctx)!.close),
+                    child: const SheetCloseButton(),
                   ),
                 ],
               ),

@@ -198,7 +198,7 @@ class _AssetPageState extends State<AssetPage> {
                         ),
                         Positioned(
                           right: 0,
-                          child: SheetCloseButton(tooltip: '关闭'),
+                          child: const SheetCloseButton(),
                         ),
                       ],
                     ),

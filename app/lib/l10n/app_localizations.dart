@@ -1043,7 +1043,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageExitTitle.
   ///
   /// In en, this message translates to:
-  /// **'Exit DAWN?'**
+  /// **'Exit DAWN Wallet?'**
   String get chatPageExitTitle;
 
   /// No description provided for @chatPageExitMessage.
@@ -2210,11 +2210,11 @@ abstract class AppLocalizations {
   /// **'Forgot your PIN? You can uninstall and reinstall the app, then rejoin your spaces with an invite code and the shared passphrase.'**
   String get lockPageForgotPinHint;
 
-  /// No description provided for @chatPageMenuAbout.
+  /// No description provided for @assetPageMenuAbout.
   ///
   /// In en, this message translates to:
   /// **'About'**
-  String get chatPageMenuAbout;
+  String get assetPageMenuAbout;
 
   /// No description provided for @aboutPageTitle.
   ///

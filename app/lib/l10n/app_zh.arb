@@ -275,7 +275,7 @@
     }
   },
   "chatPageNameUnset": "未设置",
-  "chatPageMenuExit": "退出钱包",
+  "chatPageMenuExit": "退出",
   "chatPageMsgMoreActions": "更多操作",
   "chatPageRenameNameTitle": "我的名字",
   "chatPageRenameNameLabel": "名字",
@@ -779,8 +779,8 @@
   "@lockPageForgotPinHint": {
     "description": "锁屏页连续输错冻结期间的提示：忘记 PIN 时的恢复路径（卸载重装 + 邀请码 + 共享口令重新加入）。只在冻结时出现——平时挂着会暗示忘 PIN 有捷径、削弱 PIN 威慑"
   },
-  "chatPageMenuAbout": "关于秘境",
-  "aboutPageTitle": "关于秘境",
+  "assetPageMenuAbout": "关于",
+  "aboutPageTitle": "关于 DAWN Wallet",
   "aboutIntro": "秘境是一个秘密王国，你和伙伴在自己的领地里尽情聊天分享，与世隔绝。一切尽在你的掌控之中——端到端加密，没有账号，不留痕迹。甚至秘境本身也无法偷窥内容，全力守护你的隐私。",
   "aboutVersionLabel": "版本号",
   "aboutDownloadLabel": "下载",

@@ -122,6 +122,16 @@ class WalletMainMenuButton extends StatelessWidget {
         final l10n = AppLocalizations.of(context)!;
         final langCode = Localizations.localeOf(context).languageCode;
         return [
+          PopupMenuItem(
+            mouseCursor: SystemMouseCursors.click,
+            height: kMenuRowHeight,
+            value: 'locale',
+            child: MenuLocaleRow(
+              label: l10n.chatPageMenuLocaleLabel,
+              value: kLocaleLabels[langCode] ?? langCode,
+            ),
+          ),
+          const PopupMenuDivider(height: kMenuDividerHeight),
           if (showPin) ...[
             PopupMenuItem(
               mouseCursor: SystemMouseCursors.click,
@@ -144,18 +154,8 @@ class WalletMainMenuButton extends StatelessWidget {
           PopupMenuItem(
             mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
-            value: 'locale',
-            child: MenuLocaleRow(
-              label: l10n.chatPageMenuLocaleLabel,
-              value: kLocaleLabels[langCode] ?? langCode,
-            ),
-          ),
-          const PopupMenuDivider(height: kMenuDividerHeight),
-          PopupMenuItem(
-            mouseCursor: SystemMouseCursors.click,
-            height: kMenuRowHeight,
             value: 'about',
-            child: MenuAboutRow(label: l10n.aboutPageTitle),
+            child: MenuAboutRow(label: l10n.assetPageMenuAbout),
           ),
           PopupMenuItem(
             mouseCursor: SystemMouseCursors.click,
@@ -185,14 +185,14 @@ Future<void> showWalletAboutSheet(BuildContext context) {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                const Center(
-                  child: Text('关于 DAWN Wallet',
-                      style: TextStyle(
+                Center(
+                  child: Text(AppLocalizations.of(context)!.aboutPageTitle,
+                      style: const TextStyle(
                           fontWeight: FontWeight.w600, fontSize: 16)),
                 ),
                 Positioned(
                   right: 0,
-                  child: SheetCloseButton(tooltip: '关闭'),
+                  child: const SheetCloseButton(),
                 ),
               ],
             ),

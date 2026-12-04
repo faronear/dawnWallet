@@ -194,7 +194,7 @@ class _LockPageState extends State<LockPage> {
           PopupMenuItem(mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
             value: 'about',
-            child: MenuAboutRow(label: l10n.chatPageMenuAbout),
+            child: MenuAboutRow(label: l10n.assetPageMenuAbout),
           ),
           PopupMenuItem(mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,

@@ -1,3 +1,0 @@
-[einz] maxSpaces=0（不限）
-[einz] server listening on :3901
-[req] GET /health 200 4ms

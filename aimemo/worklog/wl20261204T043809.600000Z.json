@@ -1,0 +1,38 @@
+{
+  "utc": "20261204T043809.6Z",
+  "time": "2026-12-04 12:38:09 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "wizard 布局复刻 einz SetupPage",
+      "detail": [
+        "wallet_wizard.dart 重写：顶栏 Logo+DAWN Wallet、右上常驻主菜单、入口页居中标题/说明+左右两卡、流程页白卡+底部上一步/下一步、进度圆点",
+        "einz 同款细节：_EntryCard 48 高图标槽位防标签错位、AnimatedSwitcher 顶部锚定、校验失败红字停留本页",
+        "老板迭代：入口页不显示底部按钮与进度圆点；背景改电蓝→暖金渐变（后按老板要求金上蓝下）；进度圆点不记入口页（创建3点/导入2点）",
+        "修了三个 bug：_back 漏归 _page 致全红崩溃；导入流输入未写入 flow.generated 致完成无反应；上一步高亮区与下一步对齐（40高/24边距/shrinkWrap）"
+      ]
+    },
+    {
+      "brief": "抽共享主菜单组件",
+      "detail": "新增 app/lib/widgets/main_menu.dart（WalletMainMenuButton+关于弹层+语言切换+退出确认），asset_page 四份私有实现删除改用共享；无状态组件用 context.mounted 守卫异步间隙"
+    },
+    {
+      "brief": "reload pid 文件按仓库分离",
+      "detail": [
+        "两仓库 app-mac-run 曾共用 /tmp/einz_flutter_macos.pid，双 app 并存时 dawn 跑 app-mac-reload 总杀 einz",
+        "dawnWallet 三平台改用 /tmp/dawnWallet_flutter_{macos,ios,android}.pid；老 app 需重跑 npm run app-*-run 挂新 pid"
+      ]
+    },
+    {
+      "brief": "清理已裁剪的 server/cli 目录（Seafile 复活）",
+      "detail": [
+        "server/ 2123 个文件磁盘残留（git 已无跟踪，Seafile 从他机同步回来）；cli/ 12 个跟踪文件+6 个未跟踪残留，裁剪时漏删",
+        "git rm cli + rm -rf server；seafile-ignore.txt 追加 server/ cli/ 规则防再同步",
+        "老板确认过 120 个未暂存删除（aimemo.einz 等改名残留）不属本轮，未动；www/（19 跟踪文件）老板未提，未动，待确认"
+      ]
+    }
+  ]
+}

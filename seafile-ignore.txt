@@ -110,3 +110,10 @@ local.properties
 
 ### seafile-ignore.local.txt ###
 ### Followings are project-specific ignore settings merged by opx/sysconfig/seafile_ignore_find2merge.js
+
+# ---- 2026-12-02 转型 dawnWallet 后已裁剪的聊天服务端目录 ----
+# 防止 Seafile 从其他机器把已删除的 server/ cli/ 同步回来（2026-12-04 实际发生过）
+server/
+server/*
+cli/
+cli/*

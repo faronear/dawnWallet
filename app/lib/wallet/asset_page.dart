@@ -49,7 +49,8 @@ class _AssetPageState extends State<AssetPage> {
   String? _error;
   EthRpcClient? _rpc;
 
-  WalletAccount? get _current => _accounts?[widget.initialAccountId] ??
+  WalletAccount? get _current =>
+      _accounts?[_currentId] ??
       (_accounts?.isNotEmpty ?? false ? _accounts!.values.first : null);
 
   @override
@@ -657,20 +658,19 @@ class _AccountCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    const SizedBox(width: 6),
-                    // 编辑图标：点它进入改名（不触发卡片切换）
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () => _promptRename(context),
-                      child: Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: Icon(Icons.edit_outlined,
-                            size: 15,
-                            color: current
-                                ? scheme.primary
-                                : scheme.onSurfaceVariant),
+                    // 编辑图标仅当前账户显示（改名入口只在正在使用的账户上）
+                    if (current) ...[
+                      const SizedBox(width: 6),
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: () => _promptRename(context),
+                        child: Padding(
+                          padding: const EdgeInsets.all(4),
+                          child: Icon(Icons.edit_outlined,
+                              size: 15, color: scheme.primary),
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),

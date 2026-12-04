@@ -152,6 +152,15 @@ class _FlowPageState extends State<_FlowPage> {
       setState(() => _error = '助记词不合法，请检查拼写与顺序');
       return;
     }
+    // 防重复：同一助记词只能有一个账户（重复点完成/导入同一词都不再建新账户）
+    final normalized = mnemonic.trim().toLowerCase();
+    final existing = await WalletStore.loadAccounts();
+    final dup = existing.values.any(
+        (a) => a.mnemonic.trim().toLowerCase() == normalized);
+    if (dup) {
+      setState(() => _error = '该助记词对应的账户已存在，请返回在账户列表中切换');
+      return;
+    }
     // 账户 id：8 位随机（非助记词哈希——避免同助记词可关联）
     final id = List.generate(8, (_) => '0123456789abcdef'[Random.secure().nextInt(16)]).join();
     final account = WalletAccount(

@@ -178,6 +178,9 @@ class _StartupGateState extends State<StartupGate> {
         if (accounts.isEmpty) {
           return WalletWizard(onDone: (_) => _check());
         }
+        // 冷启动后新建的首个账户：默认进它（accounts map 保序，first = 最先建的；
+        // 新建完成回这里时 accounts 已含新账户，AssetPage 自己以 initialAccountId
+        // 初始化 _currentId）
         return AssetPage(initialAccountId: accounts.keys.first);
       },
     );

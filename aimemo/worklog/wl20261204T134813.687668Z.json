@@ -1,0 +1,5 @@
+{ "utc": "20261204T134813.687668Z", "time": "2026-12-04 21:48+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "l10n about 键改名与菜单顺序", "detail": ["chatPageMenuAbout 改名 assetPageMenuAbout；菜单显示 About/关于，aboutPageTitle 独立（About DAWN Wallet/关于 DAWN Wallet）", "主菜单顺序：Language → PIN → About → Exit", "关于弹层标题硬编码中文改走 aboutPageTitle"] },
+    { "brief": "全局移除 tooltip", "detail": "SheetCloseButton 删 tooltip 参数，4 处调用点改 const SheetCloseButton()；close 文案键保留（asset_page 收款对话框按钮用）" }
+  ] }

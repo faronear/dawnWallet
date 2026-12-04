@@ -41,3 +41,6 @@ DAWN Wallet：从 einz 聊天应用裁剪重塑而来的极简区块链钱包。
 - 聊天/服务端功能彻底裁掉，只留壳层（PIN 锁、secure_store、通用组件）。
 - golden 测试政策照旧：禁止自动重刷。
 - app 测试需 `LIBSODIUM_PATH=/opt/homebrew/lib/libsodium.dylib`。
+- **弹层关闭规则（老板 2026-12-04）**：dialog 类弹窗（通常含文字输入）必须点
+  取消/保存按钮才关闭，`barrierDismissible: false`；非 dialog 的底部弹层
+  （通常只含选项点击）点弹层外任何地方即关。

@@ -169,6 +169,36 @@ class _AssetPageState extends State<AssetPage> {
     );
   }
 
+  /// 改名（账户列表弹层点编辑 → 关弹层 → 弹改名框 → 保存）。
+  Future<void> _renameAccount(WalletAccount account) async {
+    final controller = TextEditingController(text: account.name);
+    final ok = await showDialog<bool>(
+      context: context,
+      // dialog 类弹窗（含文字输入）：必须点取消/保存关闭——点外部不关
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: const Text('重命名账户'),
+        content: TextField(controller: controller, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保存')),
+        ],
+      ),
+    );
+    final newName = controller.text.trim();
+    controller.dispose();
+    if (ok != true || newName.isEmpty || newName == account.name) return;
+    await WalletStore.saveAccount(WalletAccount(
+      id: account.id,
+      name: newName,
+      mnemonic: account.mnemonic,
+      nextIndex: account.nextIndex,
+      passphrase: account.passphrase,
+      createdAt: account.createdAt,
+    ));
+    await _load();
+  }
+
   /// 顶栏 ☰ 主菜单（einz 锁屏页/聊天页同款：语言/关于/退出；菜单尺寸用
   /// menu_metrics 收窄参数）。
   Widget _buildMainMenu() {
@@ -210,7 +240,14 @@ class _AssetPageState extends State<AssetPage> {
             mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
             value: 'about',
-            child: Text(l10n.aboutPageTitle, style: labelStyle),
+            child: Row(
+              children: [
+                Text(l10n.aboutPageTitle, style: labelStyle),
+                const Spacer(),
+                // 右侧品牌 logo：与「退出」行尾图标同大小（einz 同款）
+                const BrandLogo(size: 18),
+              ],
+            ),
           ),
           PopupMenuItem(
             mouseCursor: SystemMouseCursors.click,
@@ -348,19 +385,10 @@ class _AssetPageState extends State<AssetPage> {
                                   _refreshBalance();
                                 }
                               },
-                              onRename: (newName) async {
-                                final renamed = WalletAccount(
-                                  id: a.id,
-                                  name: newName,
-                                  mnemonic: a.mnemonic,
-                                  nextIndex: a.nextIndex,
-                                  passphrase: a.passphrase,
-                                  createdAt: a.createdAt,
-                                );
-                                await WalletStore.saveAccount(renamed);
-                                await _load();
-                                // 弹层与页面各自刷新（弹层不随页面 setState 重建）
-                                if (context.mounted) setSheetState(() {});
+                              onEdit: () async {
+                                // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
+                                Navigator.pop(context);
+                                await _renameAccount(a);
                               },
                             ),
                           // 底部「＋ 添加账户」通往向导（einz space_switcher 同款位置）
@@ -615,15 +643,15 @@ class _AccountCard extends StatelessWidget {
     required this.account,
     required this.current,
     required this.onTap,
-    required this.onRename,
+    required this.onEdit,
   });
 
   final WalletAccount account;
   final bool current;
   final VoidCallback onTap;
 
-  /// 行内改名回调（参数 = 新名字）。
-  final ValueChanged<String> onRename;
+  /// 编辑按钮回调（页面关弹层 → 弹改名框，einz 同款"弹层不叠弹窗"）。
+  final VoidCallback onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -671,7 +699,7 @@ class _AccountCard extends StatelessWidget {
                       const SizedBox(width: 6),
                       GestureDetector(
                         behavior: HitTestBehavior.opaque,
-                        onTap: () => _promptRename(context),
+                        onTap: onEdit,
                         child: Padding(
                           padding: const EdgeInsets.all(4),
                           child: Icon(Icons.edit_outlined,
@@ -706,23 +734,5 @@ class _AccountCard extends StatelessWidget {
         '${d.day.toString().padLeft(2, '0')}';
   }
 
-  Future<void> _promptRename(BuildContext context) async {
-    final controller = TextEditingController(text: account.name);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('重命名账户'),
-        content: TextField(controller: controller, autofocus: true),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保存')),
-        ],
-      ),
-    );
-    final newName = controller.text.trim();
-    controller.dispose();
-    if (ok == true && newName.isNotEmpty && newName != account.name) {
-      onRename(newName);
-    }
-  }
+
 }

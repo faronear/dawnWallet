@@ -31,7 +31,7 @@
       "detail": [
         "server/ 2123 个文件磁盘残留（git 已无跟踪，Seafile 从他机同步回来）；cli/ 12 个跟踪文件+6 个未跟踪残留，裁剪时漏删",
         "git rm cli + rm -rf server；seafile-ignore.txt 追加 server/ cli/ 规则防再同步",
-        "老板确认过 120 个未暂存删除（aimemo.einz 等改名残留）不属本轮，未动；www/（19 跟踪文件）老板未提，未动，待确认"
+        "老板确认过 120 个未暂存删除（aimemo.einz 等改名残留）不属本轮，未动；www/ 老板确认也删（2026-12-04 追加），seafile-ignore 同步补规则"
       ]
     }
   ]

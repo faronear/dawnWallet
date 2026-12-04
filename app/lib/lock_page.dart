@@ -11,11 +11,14 @@ import 'brand_logo.dart';
 import 'main.dart' show StartupGate;
 import 'wallet/asset_page.dart';
 import 'wallet/wallet_store.dart';
+import 'widgets/main_menu.dart' show showWalletAboutSheet;
 import 'data/app_lock.dart';
 import 'data/local_database.dart';
 import 'data/locale_settings.dart';
 import 'l10n/app_localizations.dart';
-import 'widgets/top_notice.dart';
+import 'widgets/menu_action_rows.dart';
+import 'widgets/menu_scrim.dart';
+import 'widgets/option_picker_sheet.dart';
 
 /// 锁屏页：输入 PIN 解密 Space Key 包 → 进入聊天页。
 /// 连续错误锁定倒计时（恢复码功能已按老板决策删除）。
@@ -55,6 +58,8 @@ class _LockPageState extends State<LockPage> {
   int _lockSeconds = 0;
   Timer? _ticker;
   bool _noLock = false; // 未设置 PIN（无锁包）：锁屏不激活
+  // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
+  bool _menuOpen = false;
 
   @override
   void initState() {
@@ -163,25 +168,23 @@ class _LockPageState extends State<LockPage> {
         Future<void>.delayed(const Duration(milliseconds: 300), () {
           if (!mounted) return;
           if (value == 'locale') _showLocalePicker();
+          if (value == 'about') showWalletAboutSheet(context);
           if (value == 'exit') _showExitAppDialog();
         });
       },
+      onOpened: () => setState(() => _menuOpen = true),
+      onCanceled: () => setState(() => _menuOpen = false),
       itemBuilder: (context) {
         // 语言当前值：取实际生效 locale 的语言码 → 中文/English 名
         final langCode = Localizations.localeOf(context).languageCode;
-        // 行内左侧标签用稍淡色，与右侧当前值文字（默认 onSurface 深色）区分
-        final labelStyle =
-            TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
+        // 三行菜单的样式与组件均与对话页共用（menu_action_rows.dart）
         return [
           PopupMenuItem(mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
             value: 'locale',
-            child: Row(
-              children: [
-                Text(l10n.chatPageMenuLocaleLabel, style: labelStyle),
-                const Spacer(),
-                Text(kLocaleLabels[langCode] ?? langCode),
-              ],
+            child: MenuLocaleRow(
+              label: l10n.chatPageMenuLocaleLabel,
+              value: kLocaleLabels[langCode] ?? langCode,
             ),
           ),
           const PopupMenuDivider(height: kMenuDividerHeight),
@@ -189,19 +192,12 @@ class _LockPageState extends State<LockPage> {
           PopupMenuItem(mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
             value: 'about',
-            child: Text(l10n.chatPageMenuAbout, style: labelStyle),
+            child: MenuAboutRow(label: l10n.chatPageMenuAbout),
           ),
           PopupMenuItem(mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
             value: 'exit',
-            child: Row(
-              children: [
-                Text(l10n.chatPageMenuExit, style: labelStyle),
-                const Spacer(),
-                // 右侧退出图标：与对话页/向导页一致（老板 2026-09-18）
-                Icon(Icons.logout, size: 18, color: labelStyle.color),
-              ],
-            ),
+            child: MenuExitRow(label: l10n.chatPageMenuExit),
           ),
         ];
       },
@@ -214,32 +210,23 @@ class _LockPageState extends State<LockPage> {
     final settings = LocaleSettings(widget.db ?? LocalDatabase.shared);
     final current = await settings.load();
     if (!mounted) return;
-    final picked = await showModalBottomSheet<String>(
+    final l10n = AppLocalizations.of(context)!;
+    // 不再弹「已切换」通知：界面当场变成新语言，通知多余（老板 2026-12-04）。
+    // 与对话页同一个弹层组件（选中项高亮 + 对勾 + 右上关闭钮）。
+    await showOptionPickerSheet<void>(
       context: context,
-      // 允许用满窗高（与「我的通道」等弹层同口径，老板 2026-10-02）
-      isScrollControlled: true,
-      builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Padding(
-              padding: EdgeInsets.all(12),
-              child: Text('界面语言 / Language', style: TextStyle(fontWeight: FontWeight.w600)),
-            ),
-            for (final option in kLocaleOptions)
-              ListTile(
-                title: Text(kLocaleLabels[option]!),
-                trailing: option == current ? const Icon(Icons.check) : null,
-                onTap: () => Navigator.of(ctx).pop(option),
-              ),
-          ],
-        ),
+      builder: (ctx) => OptionPickerSheet(
+        title: l10n.chatPageMenuLocaleLabel,
+        selected: current,
+        options: [
+          for (final option in kLocaleOptions)
+            OptionPickerItem(value: option, label: kLocaleLabels[option]!),
+        ],
+        onApply: (value, {bool scopeAll = false}) async {
+          await settings.save(value);
+        },
       ),
     );
-    if (picked == null) return;
-    await settings.save(picked);
-    if (!mounted) return;
-    showTopNotice(context, AppLocalizations.of(context)!.chatPageLocaleSwitched(kLocaleLabels[picked]!));
   }
 
   /// 顶栏标题：Logo（点它 = 打开「关于秘境」弹层）+ 页面标题。
@@ -316,7 +303,9 @@ class _LockPageState extends State<LockPage> {
     final canDismiss = widget.canDismiss || _noLock;
     // 未设置 PIN（无锁包）：锁屏不激活——提示原因，不显示解锁表单
     if (_noLock) {
-      return Scaffold(
+      return MenuScrim(
+        visible: _menuOpen,
+        child: Scaffold(
         appBar: AppBar(
           // 与其他页面一致：Logo 在标题栏左侧 + 标题（页面中间不再放大 Logo）
           title: _buildAppBarTitle(l10n),
@@ -335,10 +324,13 @@ class _LockPageState extends State<LockPage> {
             ],
           ),
         ),
+        ),
       );
     }
     final locked = _lockSeconds > 0;
-    return PopScope(
+    return MenuScrim(
+      visible: _menuOpen,
+      child: PopScope(
       // 手动锁屏（canDismiss=false）：返回手势/返回键不生效，只能输对 PIN 回去
       // （解锁走 _enterChat 的 Navigator.pop——直接 pop 不受 PopScope 限制）
       canPop: canDismiss,
@@ -351,13 +343,13 @@ class _LockPageState extends State<LockPage> {
           actions: [_buildMenu(l10n)],
         ),
         body: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.lockPagePinPrompt,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l10n.lockPagePinPrompt,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
               const SizedBox(height: 24),
               // 连续错误锁定：倒计时提示（原来挂在输入框的 labelText 上，现已移除 label）
               if (locked) ...[
@@ -417,6 +409,7 @@ class _LockPageState extends State<LockPage> {
             ],
           ),
         ),
+      ),
       ),
     );
   }

@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 
 import '../brand_logo.dart';
 import '../widgets/main_menu.dart';
+import '../widgets/menu_scrim.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
 
@@ -42,6 +43,8 @@ class _WalletWizardState extends State<WalletWizard> {
   final _nameController = TextEditingController();
   bool _ackedBackup = false;
   String? _error;
+  // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
+  bool _menuOpen = false;
 
   @override
   void dispose() {
@@ -140,7 +143,10 @@ class _WalletWizardState extends State<WalletWizard> {
   @override
   Widget build(BuildContext context) {
     final isCreate = _flow?.isCreate ?? true;
-    return Scaffold(
+    // 整个 Scaffold 包进蒙版：菜单弹出时连 AppBar 一起变暗（einz 1e09358b 同款）
+    return MenuScrim(
+      visible: _menuOpen,
+      child: Scaffold(
       // AppBar 透明并浮在渐变上：body 渐变容器延伸到屏幕顶部（einz 同款结构）
       extendBodyBehindAppBar: true,
       appBar: AppBar(
@@ -155,7 +161,10 @@ class _WalletWizardState extends State<WalletWizard> {
           ],
         ),
         // 右上角常驻主菜单（语言/关于/退出，资产页同款）
-        actions: const [WalletMainMenuButton()],
+        actions: [WalletMainMenuButton(
+          onOpened: () => setState(() => _menuOpen = true),
+          onCanceled: () => setState(() => _menuOpen = false),
+        )],
       ),
       body: Container(
         // 品牌渐变：电蓝 → 金（design/ DAWN 冷光色系的暖金收尾）
@@ -252,6 +261,11 @@ class _WalletWizardState extends State<WalletWizard> {
                     const Spacer(),
                     FilledButton(
                       onPressed: _isNextBlocked ? null : _next,
+                      // 深色电蓝底上白字（默认 onPrimary 在渐变背景上对比不足）
+                      style: FilledButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        disabledForegroundColor: Colors.white54,
+                      ),
                       child: Text(_isDonePage ? '完成' : '下一步'),
                     ),
                   ],
@@ -259,6 +273,7 @@ class _WalletWizardState extends State<WalletWizard> {
             ],
           ),
         ),
+      ),
       ),
       ),
     );

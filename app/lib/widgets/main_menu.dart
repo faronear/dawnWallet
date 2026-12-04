@@ -22,13 +22,23 @@ import 'sheet_close_button.dart';
 
 /// 右上角主菜单按钮（einz 同款：语言/关于/退出，三项弹层同源）。
 class WalletMainMenuButton extends StatelessWidget {
-  const WalletMainMenuButton({super.key});
+  const WalletMainMenuButton({
+    super.key,
+    this.onOpened,
+    this.onCanceled,
+  });
+
+  /// 菜单展开/收起回调：页面用它开合背景蒙版（einz 1e09358b 同步）。
+  final VoidCallback? onOpened;
+  final VoidCallback? onCanceled;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return PopupMenuButton<String>(
       tooltip: '',
+      onOpened: onOpened,
+      onCanceled: onCanceled,
       icon: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: const Icon(Icons.menu),

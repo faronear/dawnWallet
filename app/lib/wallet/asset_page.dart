@@ -15,7 +15,8 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../brand_logo.dart';
 import '../l10n/app_localizations.dart';
-import '../widgets/main_menu.dart';import '../widgets/sheet_close_button.dart';
+import '../widgets/main_menu.dart';
+import '../widgets/menu_scrim.dart';import '../widgets/sheet_close_button.dart';
 import 'rpc_client.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
@@ -36,6 +37,8 @@ class _AssetPageState extends State<AssetPage> {
   String? _currentId;
   String _balance = '...';
   bool _loading = false;
+  // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
+  bool _menuOpen = false;
   String? _error;
   EthRpcClient? _rpc;
 
@@ -223,7 +226,10 @@ class _AssetPageState extends State<AssetPage> {
   @override
   Widget build(BuildContext context) {
     final account = _current;
-    return Scaffold(
+    // 整个 Scaffold 包进蒙版：菜单弹出时连 AppBar 一起变暗（einz 1e09358b 同款）
+    return MenuScrim(
+      visible: _menuOpen,
+      child: Scaffold(
       appBar: AppBar(
         // einz 聊天页同款布局（todo.md）：Logo 在左（→关于弹层），
         // 旁边是账户名+下拉箭头（→账户切换/添加弹层）
@@ -269,7 +275,10 @@ class _AssetPageState extends State<AssetPage> {
         ),
         actions: [
           // 主菜单（einz 同款：☰ → 语言/关于/退出，三项弹层同源）
-          const WalletMainMenuButton(),
+          WalletMainMenuButton(
+            onOpened: () => setState(() => _menuOpen = true),
+            onCanceled: () => setState(() => _menuOpen = false),
+          ),
         ],
       ),
       body: account == null
@@ -328,6 +337,7 @@ class _AssetPageState extends State<AssetPage> {
                 ],
               ),
             ),
+      ),
     );
   }
 

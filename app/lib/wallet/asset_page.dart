@@ -14,9 +14,15 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../brand_logo.dart';
+import '../data/app_lock.dart';
+import '../data/local_database.dart';
+import '../data/lock_timer.dart';
 import '../l10n/app_localizations.dart';
+import '../lock_page.dart';
 import '../widgets/main_menu.dart';
-import '../widgets/menu_scrim.dart';import '../widgets/sheet_close_button.dart';
+import '../widgets/menu_scrim.dart';
+import '../widgets/set_lock_dialog.dart';
+import '../widgets/sheet_close_button.dart';
 import 'rpc_client.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
@@ -39,6 +45,10 @@ class _AssetPageState extends State<AssetPage> {
   bool _loading = false;
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
+  // —— 锁屏（einz chat_page 同款）——已设锁屏码才在顶栏显示锁屏徽标；
+  // _lockSeconds = 用户自选的自动锁屏时长（设置弹窗的对数轴写入）。
+  bool _hasPin = false;
+  int _lockSeconds = kLockSeconds;
   String? _error;
   EthRpcClient? _rpc;
 
@@ -51,6 +61,45 @@ class _AssetPageState extends State<AssetPage> {
     super.initState();
     _currentId = widget.initialAccountId;
     _load();
+    _loadLockStatus();
+  }
+
+  /// 读锁屏状态：是否已设 PIN + 用户自选的锁屏时长（设置弹窗改完也要刷新）。
+  Future<void> _loadLockStatus() async {
+    final lock = AppLockService(LocalDatabase.shared);
+    final hasPin = await lock.isSetup;
+    final seconds = await lock.loadLockSeconds();
+    if (!mounted) return;
+    setState(() {
+      _hasPin = hasPin;
+      _lockSeconds = seconds;
+    });
+  }
+
+  /// 一键立即锁屏：推严格锁屏覆盖层，解锁后 pop 回资产页（einz 同款）。
+  void _lockNow() {
+    Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => const LockPage(asOverlay: true, canDismiss: false)));
+  }
+
+  /// 锁屏徽标的档位文字：**只用量纲单位** d/h/m/s（einz _burnBadgeText 同款：
+  /// 不随界面语言变化）。取能整除的最大单位。
+  String _lockBadgeText(int seconds) {
+    if (seconds >= 86400 && seconds % 86400 == 0) return '${seconds ~/ 86400}d';
+    if (seconds >= 3600 && seconds % 3600 == 0) return '${seconds ~/ 3600}h';
+    if (seconds >= 60 && seconds % 60 == 0) return '${seconds ~/ 60}m';
+    return '${seconds}s';
+  }
+
+  /// 长按锁屏徽标 → 锁屏码设置弹窗（einz 同款）；关闭后刷新 PIN/时长显示。
+  Future<void> _showSetLockDialog() async {
+    await showWalletSetLockDialog(
+      context,
+      payload: walletPlaceholderPayload(),
+      db: LocalDatabase.shared,
+    );
+    if (!mounted) return;
+    await _loadLockStatus();
   }
 
   @override
@@ -274,6 +323,34 @@ class _AssetPageState extends State<AssetPage> {
           ],
         ),
         actions: [
+          // 锁屏（einz chat_page 同款）：一键立即锁屏，放在下拉菜单图标左侧。
+          // 仅在已设置锁屏码时出现——没设 PIN 时锁屏不激活（LockPage 只会显示
+          // "尚未设置锁屏码"提示页），摆一个按了没用的按钮反而误导。
+          if (_hasPin)
+            // 单击=立即锁屏；长按=锁屏码设置弹窗（einz 2026-11-21 同款）。
+            // IconButton 没有长按回调，包 GestureDetector 补上。样式对齐阅后即焚
+            // 顶栏标记：图标 + 时长量纲文字（d/h/m/s）。
+            GestureDetector(
+              onLongPress: _showSetLockDialog,
+              child: InkWell(
+                mouseCursor: SystemMouseCursors.click,
+                borderRadius: BorderRadius.circular(16),
+                onTap: _lockNow,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.lock_outline, size: 24),
+                      const SizedBox(width: 1),
+                      Text(_lockBadgeText(_lockSeconds),
+                          style: const TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           // 主菜单（einz 同款：☰ → 语言/关于/退出，三项弹层同源）
           WalletMainMenuButton(
             onOpened: () => setState(() => _menuOpen = true),

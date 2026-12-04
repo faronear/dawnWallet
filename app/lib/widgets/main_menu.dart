@@ -17,7 +17,6 @@ import '../data/app_lock.dart';
 import '../data/local_database.dart';
 import '../data/locale_settings.dart';
 import '../l10n/app_localizations.dart';
-import '../lock_page.dart';
 import 'cancel_button.dart';
 import 'dialog_keyboard.dart';
 import 'menu_action_rows.dart';
@@ -29,7 +28,7 @@ import 'sheet_close_button.dart';
 /// 钱包占位锁包：锁包结构沿袭聊天时代（需 spaceKey/spaceId/entranceId），
 /// 但钱包数据都在 WalletStore（Keychain），锁包只管 PIN 与时长——
 /// spaceKey 用随机 32 字节，id 用 `wallet` 占位。
-AppLockPayload _walletPlaceholderPayload() {
+AppLockPayload walletPlaceholderPayload() {
   final keyBytes = List<int>.generate(32, (_) => Random.secure().nextInt(256));
   return AppLockPayload(
     spaceKeyB64: base64Encode(keyBytes),
@@ -38,18 +37,11 @@ AppLockPayload _walletPlaceholderPayload() {
   );
 }
 
-/// 推严格锁屏覆盖页（手动锁，einz chat_page._pushLockOverlay 同款）：
-/// 验证通过 pop 回原页面，保留页面状态。
-void _pushLockOverlay(BuildContext context) {
-  Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => const LockPage(asOverlay: true, canDismiss: false)));
-}
-
 /// 弹出锁屏码设置弹窗（设置/更换/清除 PIN + 自动锁屏时长）。
 Future<void> _showSetLock(BuildContext context) async {
   await showWalletSetLockDialog(
     context,
-    payload: _walletPlaceholderPayload(),
+    payload: walletPlaceholderPayload(),
     db: LocalDatabase.shared,
   );
 }
@@ -87,7 +79,6 @@ class WalletMainMenuButton extends StatelessWidget {
         // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言崩溃）
         Future<void>.delayed(const Duration(milliseconds: 300), () {
           if (!context.mounted) return;
-          if (value == 'lock') _pushLockOverlay(context);
           if (value == 'setLock') _showSetLock(context);
           if (value == 'locale') showWalletLocalePicker(context);
           if (value == 'about') showWalletAboutSheet(context);

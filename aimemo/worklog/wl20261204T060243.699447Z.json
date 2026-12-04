@@ -1,0 +1,20 @@
+{
+  "utc": "20261204T060243.699447Z",
+  "time": "2026-12-04 14:02:43 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "git 历史截断：砍掉 einz 时代 2058 个提交",
+      "detail": [
+        "老板拍板方案 B：git filter-repo 保留转型后 41 个提交（eee2aff8 起 graft 为根），砍掉之前 2058 个",
+        "旧历史全量备份：_tmp.nogit/dawnWallet-history-before-rewrite-20261204.bundle（62M）；einz 原仓历史不受影响",
+        "额外发现并删除 6 个 einz 时代旧分支（backup-pre-split-20261024 等）+ 2 个旧 tag（latest、archive/voiceCallPhaseA）——它们把旧对象挂在 pack 里，导致首次瘦身无效",
+        "结果：2099→41 提交，pack 53→32.85 MiB，fsck 干净，工作区无变化",
+        "⚠ 全部 commit hash 已改写（如 d57459e3→c7176a61），旧 hash 引用一律失效；worklog/memory 里的旧 hash 只能去备份 bundle 或 einz 仓查"
+      ]
+    }
+  ]
+}

@@ -19,6 +19,7 @@ import '../data/local_database.dart';
 import '../data/lock_timer.dart';
 import '../l10n/app_localizations.dart';
 import '../lock_page.dart';
+import '../widgets/clickable.dart';
 import '../widgets/main_menu.dart';
 import '../widgets/menu_scrim.dart';
 import '../widgets/set_lock_dialog.dart';
@@ -278,7 +279,7 @@ class _AssetPageState extends State<AssetPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             // Logo → 关于弹层（einz 锁屏页/聊天页同款交互）
-            GestureDetector(
+            Clickable(
               onTap: () => showWalletAboutSheet(context),
               child: const Padding(
                 // 给按住/长按的半透明高亮留出边距（同 einz 聊天页参数）
@@ -288,7 +289,7 @@ class _AssetPageState extends State<AssetPage> {
             ),
             // 账户名 + 下拉箭头 → 账户切换/添加弹层
             Flexible(
-              child: GestureDetector(
+              child: Clickable(
                 onTap: _showAccountSwitcher,
                 behavior: HitTestBehavior.opaque,
                 child: Padding(
@@ -361,6 +362,7 @@ class _AssetPageState extends State<AssetPage> {
                   ActionChip(
                     avatar: const Icon(Icons.link, size: 16),
                     label: const Text('Ethereum'),
+                    mouseCursor: SystemMouseCursors.click,
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
@@ -572,7 +574,7 @@ class _AccountCard extends StatelessWidget {
                     // 编辑图标仅当前账户显示（改名入口只在正在使用的账户上）
                     if (current) ...[
                       const SizedBox(width: 6),
-                      GestureDetector(
+                      Clickable(
                         behavior: HitTestBehavior.opaque,
                         onTap: onEdit,
                         child: Padding(

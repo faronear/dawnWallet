@@ -20,6 +20,7 @@ import '../data/local_database.dart';
 import '../data/lock_timer.dart';
 import '../l10n/app_localizations.dart';
 import 'cancel_button.dart';
+import 'clickable.dart';
 import 'dialog_keyboard.dart';
 import 'editable_field.dart';
 import 'passphrase_field.dart';
@@ -479,7 +480,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
     }) {
       final selected = _setLockTab == index;
       return Expanded(
-        child: GestureDetector(
+        child: Clickable(
           behavior: HitTestBehavior.opaque,
           onTap: () {
             if (_setLockTab == index) return;

@@ -12,10 +12,61 @@ import 'package:flutter/services.dart';
 /// 被整体禁用，Esc 按了没反应。这里在弹窗子树里注册更近的
 /// DismissIntent → pop(false)（"点取消"），优先级高于路由默认，误触保护
 /// （点外面不关）不受影响。
-class EscDialog extends StatelessWidget {
+class EscDialog extends StatefulWidget {
   const EscDialog({super.key, required this.child});
 
   final Widget child;
+
+  @override
+  State<EscDialog> createState() => _EscDialogState();
+}
+
+class _EscDialogState extends State<EscDialog> {
+  /// 焦点落回弹窗外（点标签页、点输入框又离开）时，primaryFocus 会退回根
+  /// FocusScope——此时 Shortcuts 不在焦点链上，Esc 按键根本到不了这里
+  /// （老板 2026-12-04 实测：PIN 设置弹窗切换页签后 Esc 失效）。这个节点
+  /// 常驻弹窗子树内，专门把焦点接回来。
+  final _focusAnchor = FocusNode(debugLabel: 'esc-dialog-anchor');
+
+  @override
+  void initState() {
+    super.initState();
+    FocusManager.instance.addListener(_onFocusChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _keepFocusInside());
+  }
+
+  @override
+  void dispose() {
+    FocusManager.instance.removeListener(_onFocusChanged);
+    _focusAnchor.dispose();
+    super.dispose();
+  }
+
+  void _onFocusChanged() {
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) => _keepFocusInside());
+  }
+
+  void _keepFocusInside() {
+    if (!mounted) return;
+    final primary = FocusManager.instance.primaryFocus;
+    if (primary == null || primary.context == null) {
+      _focusAnchor.requestFocus();
+      return;
+    }
+    // 失焦后 primaryFocus 通常退回本弹窗所在 route 的 FocusScope（它是本组件
+    // 的祖先，但在弹窗子树之外）——这时把焦点接回来。若焦点在另一条 route
+    // 的菜单/弹层里（其 context 不是本组件的祖先），不能抢，否则会打断它。
+    var ancestorScope = false;
+    context.visitAncestorElements((element) {
+      if (element == primary.context) {
+        ancestorScope = true;
+        return false;
+      }
+      return true;
+    });
+    if (ancestorScope) _focusAnchor.requestFocus();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -36,19 +87,23 @@ class EscDialog extends StatelessWidget {
             },
           ),
         },
-        // 给弹窗内所有 TextButton/FilledButton 套聚焦描边（Tab 切换可见）
-        child: Theme(
-          data: theme.copyWith(
-            textButtonTheme: TextButtonThemeData(
-              style: dialogKeyboardFocusStyle(
-                  theme.textButtonTheme.style ?? TextButton.styleFrom()),
+        // 焦点锚点：必须是 Shortcuts 的**后代**，这样它持有焦点时 Esc 仍走上面
+        // 的子树覆写；正常焦点在弹窗内的按钮/输入框时它什么都不做。
+        child: Focus(
+          focusNode: _focusAnchor,
+          child: Theme(
+            data: theme.copyWith(
+              textButtonTheme: TextButtonThemeData(
+                style: dialogKeyboardFocusStyle(
+                    theme.textButtonTheme.style ?? TextButton.styleFrom()),
+              ),
+              filledButtonTheme: FilledButtonThemeData(
+                style: dialogKeyboardFocusStyle(theme.filledButtonTheme.style ??
+                    FilledButton.styleFrom()),
+              ),
             ),
-            filledButtonTheme: FilledButtonThemeData(
-              style: dialogKeyboardFocusStyle(theme.filledButtonTheme.style ??
-                  FilledButton.styleFrom()),
-            ),
+            child: widget.child,
           ),
-          child: child,
         ),
       ),
     );

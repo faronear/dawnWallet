@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../brand_logo.dart';
+import '../l10n/app_localizations.dart';
 import '../widgets/main_menu.dart';import '../widgets/sheet_close_button.dart';
 import 'rpc_client.dart';
 import 'wallet_core.dart';
@@ -91,17 +92,18 @@ class _AssetPageState extends State<AssetPage> {
 
   /// 改名（账户列表弹层点编辑 → 关弹层 → 弹改名框 → 保存）。
   Future<void> _renameAccount(WalletAccount account) async {
+    final l10n = AppLocalizations.of(context)!;
     final controller = TextEditingController(text: account.name);
     final ok = await showDialog<bool>(
       context: context,
       // dialog 类弹窗（含文字输入）：必须点取消/保存关闭——点外部不关
       barrierDismissible: false,
       builder: (ctx) => AlertDialog(
-        title: const Text('重命名账户'),
+        title: Text(l10n.assetPageRenameTitle),
         content: TextField(controller: controller, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保存')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.assetPageSave)),
         ],
       ),
     );
@@ -146,9 +148,9 @@ class _AssetPageState extends State<AssetPage> {
                     child: Stack(
                       alignment: Alignment.center,
                       children: [
-                        const Center(
-                          child: Text('我的账户',
-                              style: TextStyle(
+                        Center(
+                          child: Text(AppLocalizations.of(context)!.assetPageMyAccounts,
+                              style: const TextStyle(
                                   fontWeight: FontWeight.w600, fontSize: 16)),
                         ),
                         Positioned(
@@ -271,7 +273,7 @@ class _AssetPageState extends State<AssetPage> {
         ],
       ),
       body: account == null
-          ? const Center(child: Text('没有账户'))
+          ? Center(child: Text(AppLocalizations.of(context)!.assetPageNoAccounts))
           : RefreshIndicator(
               onRefresh: _refreshBalance,
               child: ListView(
@@ -283,7 +285,9 @@ class _AssetPageState extends State<AssetPage> {
                     label: const Text('Ethereum'),
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('更多链即将支持')),
+                        SnackBar(
+                            content: Text(
+                                AppLocalizations.of(context)!.assetPageMoreChainsSoon)),
                       );
                     },
                   ),
@@ -298,7 +302,7 @@ class _AssetPageState extends State<AssetPage> {
                         ),
                         TextButton(
                           onPressed: _loading ? null : _refreshBalance,
-                          child: const Text('刷新'),
+                          child: Text(AppLocalizations.of(context)!.assetPageRefresh),
                         ),
                       ],
                     ),
@@ -312,12 +316,12 @@ class _AssetPageState extends State<AssetPage> {
                       FilledButton.icon(
                         onPressed: () => _showReceive(context, account),
                         icon: const Icon(Icons.qr_code),
-                        label: const Text('收款'),
+                        label: Text(AppLocalizations.of(context)!.assetPageReceive),
                       ),
                       FilledButton.icon(
                         onPressed: () => _showSendDialog(context, account),
                         icon: const Icon(Icons.send),
-                        label: const Text('转账'),
+                        label: Text(AppLocalizations.of(context)!.assetPageTransfer),
                       ),
                     ],
                   ),
@@ -328,11 +332,12 @@ class _AssetPageState extends State<AssetPage> {
   }
 
   void _showReceive(BuildContext context, WalletAccount account) {
+    final l10n = AppLocalizations.of(context)!;
     final address = deriveEthereumAddress(account.mnemonic, index: 0);
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('收款地址'),
+        title: Text(l10n.assetPageReceiveAddress),
         // 自绘二维码（chat_page._InviteQrCode 同款方案：QrCode+QrPainter，
         // 避开 QrImageView 的 LayoutBuilder/固有尺寸坑）
         content: Column(
@@ -357,7 +362,7 @@ class _AssetPageState extends State<AssetPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('关闭'),
+            child: Text(AppLocalizations.of(context)!.close),
           ),
         ],
       ),
@@ -365,6 +370,7 @@ class _AssetPageState extends State<AssetPage> {
   }
 
   void _showSendDialog(BuildContext context, WalletAccount account) {
+    final l10n = AppLocalizations.of(context)!;
     final toController = TextEditingController();
     final amountController = TextEditingController();
     showModalBottomSheet<void>(
@@ -380,17 +386,17 @@ class _AssetPageState extends State<AssetPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('转账', style: Theme.of(context).textTheme.titleLarge),
+            Text(l10n.assetPageTransfer, style: Theme.of(context).textTheme.titleLarge),
             const SizedBox(height: 16),
             TextField(
               controller: toController,
-              decoration: const InputDecoration(labelText: '收款地址 (0x...)'),
+              decoration: InputDecoration(labelText: l10n.assetPageReceiveAddressLabel),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: amountController,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: '金额 (ETH)'),
+              decoration: InputDecoration(labelText: l10n.assetPageAmountLabel),
             ),
             const SizedBox(height: 16),
             FilledButton(
@@ -407,16 +413,16 @@ class _AssetPageState extends State<AssetPage> {
                   if (!context.mounted) return;
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('已广播：$hash')),
+                    SnackBar(content: Text(l10n.assetPageBroadcast(hash))),
                   );
                 } catch (e) {
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('转账失败：$e')),
+                    SnackBar(content: Text(l10n.assetPageTransferFailed('$e'))),
                   );
                 }
               },
-              child: const Text('发送'),
+              child: Text(l10n.assetPageSend),
             ),
             const SizedBox(height: 24),
           ],

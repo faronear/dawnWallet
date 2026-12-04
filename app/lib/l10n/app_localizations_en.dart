@@ -1581,4 +1581,50 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get chatPageAttachmentTooLargeUnknown =>
       'The file is too large and was rejected by the server';
+
+  @override
+  String get assetPageRenameTitle => 'Rename account';
+
+  @override
+  String get assetPageMyAccounts => 'My accounts';
+
+  @override
+  String get assetPageNoAccounts => 'No accounts';
+
+  @override
+  String get assetPageMoreChainsSoon => 'More chains coming soon';
+
+  @override
+  String get assetPageRefresh => 'Refresh';
+
+  @override
+  String get assetPageReceive => 'Receive';
+
+  @override
+  String get assetPageTransfer => 'Transfer';
+
+  @override
+  String get assetPageReceiveAddress => 'Receive address';
+
+  @override
+  String get assetPageReceiveAddressLabel => 'Address (0x...)';
+
+  @override
+  String get assetPageAmountLabel => 'Amount (ETH)';
+
+  @override
+  String get assetPageSend => 'Send';
+
+  @override
+  String get assetPageSave => 'Save';
+
+  @override
+  String assetPageBroadcast(String hash) {
+    return 'Broadcast: $hash';
+  }
+
+  @override
+  String assetPageTransferFailed(String error) {
+    return 'Transfer failed: $error';
+  }
 }

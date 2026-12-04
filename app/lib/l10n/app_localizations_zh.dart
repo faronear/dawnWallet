@@ -472,7 +472,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageNameUnset => '未设置';
 
   @override
-  String get chatPageMenuExit => '退出 DAWN';
+  String get chatPageMenuExit => '退出钱包';
 
   @override
   String get chatPageMsgMoreActions => '更多操作';
@@ -542,7 +542,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get chatPageExitTitle => '退出 DAWN？';
+  String get chatPageExitTitle => '退出钱包？';
 
   @override
   String get chatPageExitMessage => '即将关闭本应用。';
@@ -1501,4 +1501,50 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatPageAttachmentTooLargeUnknown => '文件太大，服务器拒收了';
+
+  @override
+  String get assetPageRenameTitle => '重命名账户';
+
+  @override
+  String get assetPageMyAccounts => '我的账户';
+
+  @override
+  String get assetPageNoAccounts => '没有账户';
+
+  @override
+  String get assetPageMoreChainsSoon => '更多链即将支持';
+
+  @override
+  String get assetPageRefresh => '刷新';
+
+  @override
+  String get assetPageReceive => '收款';
+
+  @override
+  String get assetPageTransfer => '转账';
+
+  @override
+  String get assetPageReceiveAddress => '收款地址';
+
+  @override
+  String get assetPageReceiveAddressLabel => '收款地址 (0x...)';
+
+  @override
+  String get assetPageAmountLabel => '金额 (ETH)';
+
+  @override
+  String get assetPageSend => '发送';
+
+  @override
+  String get assetPageSave => '保存';
+
+  @override
+  String assetPageBroadcast(String hash) {
+    return '已广播：$hash';
+  }
+
+  @override
+  String assetPageTransferFailed(String error) {
+    return '转账失败：$error';
+  }
 }

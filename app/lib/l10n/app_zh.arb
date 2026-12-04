@@ -277,7 +277,7 @@
     }
   },
   "chatPageNameUnset": "未设置",
-  "chatPageMenuExit": "退出 DAWN",
+  "chatPageMenuExit": "退出钱包",
   "chatPageMsgMoreActions": "更多操作",
   "chatPageRenameNameTitle": "我的名字",
   "chatPageRenameNameLabel": "名字",
@@ -325,7 +325,7 @@
       }
     }
   },
-  "chatPageExitTitle": "退出 DAWN？",
+  "chatPageExitTitle": "退出钱包？",
   "chatPageExitMessage": "即将关闭本应用。",
   "chatPageEmailSubmit": "提交",
   "chatPageRenamingSubmit": "保存",
@@ -1009,6 +1009,34 @@
   "@chatPagePinMenuValue": {
     "placeholders": {
       "duration": {
+        "type": "String"
+      }
+    }
+  },
+  "assetPageRenameTitle": "重命名账户",
+  "assetPageMyAccounts": "我的账户",
+  "assetPageNoAccounts": "没有账户",
+  "assetPageMoreChainsSoon": "更多链即将支持",
+  "assetPageRefresh": "刷新",
+  "assetPageReceive": "收款",
+  "assetPageTransfer": "转账",
+  "assetPageReceiveAddress": "收款地址",
+  "assetPageReceiveAddressLabel": "收款地址 (0x...)",
+  "assetPageAmountLabel": "金额 (ETH)",
+  "assetPageSend": "发送",
+  "assetPageSave": "保存",
+  "assetPageBroadcast": "已广播：{hash}",
+  "@assetPageBroadcast": {
+    "placeholders": {
+      "hash": {
+        "type": "String"
+      }
+    }
+  },
+  "assetPageTransferFailed": "转账失败：{error}",
+  "@assetPageTransferFailed": {
+    "placeholders": {
+      "error": {
         "type": "String"
       }
     }

@@ -2707,6 +2707,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The file is too large and was rejected by the server'**
   String get chatPageAttachmentTooLargeUnknown;
+
+  /// No description provided for @assetPageRenameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename account'**
+  String get assetPageRenameTitle;
+
+  /// No description provided for @assetPageMyAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'My accounts'**
+  String get assetPageMyAccounts;
+
+  /// No description provided for @assetPageNoAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'No accounts'**
+  String get assetPageNoAccounts;
+
+  /// No description provided for @assetPageMoreChainsSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'More chains coming soon'**
+  String get assetPageMoreChainsSoon;
+
+  /// No description provided for @assetPageRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get assetPageRefresh;
+
+  /// No description provided for @assetPageReceive.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive'**
+  String get assetPageReceive;
+
+  /// No description provided for @assetPageTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer'**
+  String get assetPageTransfer;
+
+  /// No description provided for @assetPageReceiveAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Receive address'**
+  String get assetPageReceiveAddress;
+
+  /// No description provided for @assetPageReceiveAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Address (0x...)'**
+  String get assetPageReceiveAddressLabel;
+
+  /// No description provided for @assetPageAmountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount (ETH)'**
+  String get assetPageAmountLabel;
+
+  /// No description provided for @assetPageSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get assetPageSend;
+
+  /// No description provided for @assetPageSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get assetPageSave;
+
+  /// No description provided for @assetPageBroadcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Broadcast: {hash}'**
+  String assetPageBroadcast(String hash);
+
+  /// No description provided for @assetPageTransferFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer failed: {error}'**
+  String assetPageTransferFailed(String error);
 }
 
 class _AppLocalizationsDelegate

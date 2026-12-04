@@ -1060,5 +1060,33 @@
         "type": "String"
       }
     }
+  },
+  "assetPageRenameTitle": "Rename account",
+  "assetPageMyAccounts": "My accounts",
+  "assetPageNoAccounts": "No accounts",
+  "assetPageMoreChainsSoon": "More chains coming soon",
+  "assetPageRefresh": "Refresh",
+  "assetPageReceive": "Receive",
+  "assetPageTransfer": "Transfer",
+  "assetPageReceiveAddress": "Receive address",
+  "assetPageReceiveAddressLabel": "Address (0x...)",
+  "assetPageAmountLabel": "Amount (ETH)",
+  "assetPageSend": "Send",
+  "assetPageSave": "Save",
+  "assetPageBroadcast": "Broadcast: {hash}",
+  "@assetPageBroadcast": {
+    "placeholders": {
+      "hash": {
+        "type": "String"
+      }
+    }
+  },
+  "assetPageTransferFailed": "Transfer failed: {error}",
+  "@assetPageTransferFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
   }
 }

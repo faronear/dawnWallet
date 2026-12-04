@@ -19,7 +19,6 @@ import 'menu_action_rows.dart';
 import 'menu_metrics.dart';
 import 'option_picker_sheet.dart';
 import 'sheet_close_button.dart';
-import 'top_notice.dart';
 
 /// 右上角主菜单按钮（einz 同款：语言/关于/退出，三项弹层同源）。
 class WalletMainMenuButton extends StatelessWidget {
@@ -152,7 +151,7 @@ Future<void> showWalletLocalePicker(BuildContext context) async {
   final settings = LocaleSettings(LocalDatabase.shared);
   final current = await settings.load();
   if (!context.mounted) return;
-  var picked = current;
+  // 界面随 notifier 立即重建，切换即时可感知，无需通知条
   await showOptionPickerSheet<void>(
     context: context,
     builder: (ctx) => OptionPickerSheet(
@@ -163,13 +162,10 @@ Future<void> showWalletLocalePicker(BuildContext context) async {
           OptionPickerItem(value: option, label: kLocaleLabels[option]!),
       ],
       onApply: (value, {bool scopeAll = false}) async {
-        picked = value;
         await settings.save(value);
       },
     ),
   );
-  if (picked == current || !context.mounted) return;
-  showTopNotice(context, l10n.chatPageLocaleSwitched(kLocaleLabels[picked]!));
 }
 
 /// 退出应用（einz 同款 Esc 兜底确认框；桌面端 File > Quit 之外的显式出口）。

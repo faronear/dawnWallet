@@ -713,13 +713,13 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockNewPinLabel.
   ///
   /// In en, this message translates to:
-  /// **'New PIN or leave blank'**
+  /// **'Set new PIN (optional)'**
   String get chatPageSetLockNewPinLabel;
 
   /// No description provided for @chatPageSetLockNewPinLabelNoPin.
   ///
   /// In en, this message translates to:
-  /// **'New PIN (at least 6 digits)'**
+  /// **'PIN (at least 6 digits)'**
   String get chatPageSetLockNewPinLabelNoPin;
 
   /// No description provided for @chatPageSetLockSubmitChange.
@@ -737,13 +737,13 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockTabChange.
   ///
   /// In en, this message translates to:
-  /// **'Change PIN'**
+  /// **'Change'**
   String get chatPageSetLockTabChange;
 
   /// No description provided for @chatPageSetLockClearButton.
   ///
   /// In en, this message translates to:
-  /// **'Clear PIN'**
+  /// **'Clear'**
   String get chatPageSetLockClearButton;
 
   /// No description provided for @lockDurationSecs.
@@ -761,7 +761,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockOldLabel.
   ///
   /// In en, this message translates to:
-  /// **'Current PIN'**
+  /// **'Verify current PIN'**
   String get chatPageSetLockOldLabel;
 
   /// No description provided for @chatPageSetLockOldRequired.

@@ -191,12 +191,12 @@
   "chatPageLocaleSwitched": "已切换：{label}",
   "chatPageSetLockTitle": "设置锁屏码",
   "chatPageSetLockHintNoPin": "每次离开一定时间后就自动锁屏，然后必须解锁才能进入秘境。",
-"chatPageSetLockNewPinLabel": "新 PIN 或者留空不填",
-  "chatPageSetLockNewPinLabelNoPin": "新 PIN（至少 6 位数字）",
+  "chatPageSetLockNewPinLabel": "设置新锁屏码（可选）",
+  "chatPageSetLockNewPinLabelNoPin": "锁屏码（至少 6 位数字）",
   "chatPageSetLockSubmitChange": "更改",
   "chatPageSetLockDurationLabel": "自动锁屏每当离开",
-  "chatPageSetLockTabChange": "更改锁屏码",
-  "chatPageSetLockClearButton": "清除锁屏码",
+  "chatPageSetLockTabChange": "更改",
+  "chatPageSetLockClearButton": "清除",
   "lockDurationSecs": "{n} 秒",
   "@lockDurationSecs": {
     "placeholders": {
@@ -213,7 +213,7 @@
       }
     }
   },
-  "chatPageSetLockOldLabel": "当前锁屏码",
+  "chatPageSetLockOldLabel": "验证当前锁屏码",
   "chatPageSetLockOldRequired": "请先输入当前锁屏码",
   "chatPageSetLockSameAsOld": "新锁屏码不能与当前锁屏码相同",
   "chatPageSetLockPinRequired": "请输入新 PIN",

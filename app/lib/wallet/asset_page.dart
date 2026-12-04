@@ -82,15 +82,6 @@ class _AssetPageState extends State<AssetPage> {
         builder: (_) => const LockPage(asOverlay: true, canDismiss: false)));
   }
 
-  /// 锁屏徽标的档位文字：**只用量纲单位** d/h/m/s（einz _burnBadgeText 同款：
-  /// 不随界面语言变化）。取能整除的最大单位。
-  String _lockBadgeText(int seconds) {
-    if (seconds >= 86400 && seconds % 86400 == 0) return '${seconds ~/ 86400}d';
-    if (seconds >= 3600 && seconds % 3600 == 0) return '${seconds ~/ 3600}h';
-    if (seconds >= 60 && seconds % 60 == 0) return '${seconds ~/ 60}m';
-    return '${seconds}s';
-  }
-
   /// 长按锁屏徽标 → 锁屏码设置弹窗（einz 同款）；关闭后刷新 PIN/时长显示。
   Future<void> _showSetLockDialog() async {
     await showWalletSetLockDialog(
@@ -343,7 +334,7 @@ class _AssetPageState extends State<AssetPage> {
                     children: [
                       const Icon(Icons.lock_outline, size: 24),
                       const SizedBox(width: 1),
-                      Text(_lockBadgeText(_lockSeconds),
+                      Text(lockBadgeText(_lockSeconds),
                           style: const TextStyle(
                               fontSize: 13, fontWeight: FontWeight.w600)),
                     ],

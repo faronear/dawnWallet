@@ -368,11 +368,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockTitle => 'Set PIN';
+  String get chatPageSetLockTitle => 'Create PIN';
 
   @override
   String get chatPageSetLockHintNoPin =>
-      'Once set, DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.';
+      'DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.';
 
   @override
   String get chatPageSetLockRowVerify => 'Verify';
@@ -1627,7 +1627,4 @@ class AppLocalizationsEn extends AppLocalizations {
   String assetPageTransferFailed(String error) {
     return 'Transfer failed: $error';
   }
-
-  @override
-  String get menuLockNow => 'Lock now';
 }

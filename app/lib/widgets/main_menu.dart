@@ -16,6 +16,7 @@ import '../brand_logo.dart';
 import '../data/app_lock.dart';
 import '../data/local_database.dart';
 import '../data/locale_settings.dart';
+import '../data/lock_timer.dart';
 import '../l10n/app_localizations.dart';
 import 'cancel_button.dart';
 import 'dialog_keyboard.dart';
@@ -46,6 +47,15 @@ Future<void> _showSetLock(BuildContext context) async {
   );
 }
 
+/// 锁屏徽标/菜单行的档位文字：**只用量纲单位** d/h/m/s（einz _burnBadgeText
+/// 同款：不随界面语言变化，横向更省）。取能整除的最大单位。
+String lockBadgeText(int seconds) {
+  if (seconds >= 86400 && seconds % 86400 == 0) return '${seconds ~/ 86400}d';
+  if (seconds >= 3600 && seconds % 3600 == 0) return '${seconds ~/ 3600}h';
+  if (seconds >= 60 && seconds % 60 == 0) return '${seconds ~/ 60}m';
+  return '${seconds}s';
+}
+
 /// 右上角主菜单按钮（einz 同款：语言/关于/退出，三项弹层同源）。
 class WalletMainMenuButton extends StatelessWidget {
   const WalletMainMenuButton({
@@ -60,11 +70,15 @@ class WalletMainMenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 已设锁屏码才有「锁屏/设置」两项（没设 PIN 时锁屏不激活，摆了反而误导）
-    return FutureBuilder<bool>(
-      future: AppLockService(LocalDatabase.shared).isSetup,
+    // 已设锁屏码才有「立即锁屏」徽标项；PIN 行始终显示（右侧带当前时长）
+    return FutureBuilder<(bool, int)>(
+      future: () async {
+        final lock = AppLockService(LocalDatabase.shared);
+        return (await lock.isSetup, await lock.loadLockSeconds());
+      }(),
       builder: (context, snapshot) {
-        final hasPin = snapshot.data ?? false;
+        final hasPin = snapshot.data?.$1 ?? false;
+        final lockSeconds = snapshot.data?.$2 ?? kLockSeconds;
         return PopupMenuButton<String>(
       tooltip: '',
       onOpened: onOpened,
@@ -91,31 +105,21 @@ class WalletMainMenuButton extends StatelessWidget {
         final labelStyle =
             TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
         return [
-          // 立即锁屏：仅已设锁屏码时显示——没设 PIN 时锁屏不激活，摆了反而误导
-          if (hasPin)
-            PopupMenuItem(
-              mouseCursor: SystemMouseCursors.click,
-              height: kMenuRowHeight,
-              value: 'lock',
-              child: Row(
-                children: [
-                  Text(l10n.menuLockNow, style: labelStyle),
-                  const Spacer(),
-                  Icon(Icons.lock_outline, size: 18, color: labelStyle.color),
-                ],
-              ),
-            ),
-          // 锁屏码设置：始终显示——没设 PIN 时它就是设置入口（老板 2026-12-04：
-          // 此前误把它也 gate 进 hasPin，导致"没设 PIN → 无处设置"死锁）
+          // PIN 行（einz 同款）：左侧标签，右侧锁屏图标；已设置再显示当前时长
+          //（如「1m」），未设置只有图标、不显示尾缀（einz 2026-09-15 同款）
           PopupMenuItem(
             mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
             value: 'setLock',
             child: Row(
               children: [
-                Text(l10n.chatPageSetLockTitle, style: labelStyle),
+                Text(l10n.chatPagePinLabel, style: labelStyle),
                 const Spacer(),
-                Icon(Icons.password, size: 18, color: labelStyle.color),
+                Icon(Icons.lock_outline, size: 18, color: labelStyle.color),
+                if (hasPin) ...[
+                  const SizedBox(width: 4),
+                  menuValue(lockBadgeText(lockSeconds), menuValueStyle(context)),
+                ],
               ],
             ),
           ),

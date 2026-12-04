@@ -701,13 +701,13 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockTitle.
   ///
   /// In en, this message translates to:
-  /// **'Set PIN'**
+  /// **'Create PIN'**
   String get chatPageSetLockTitle;
 
   /// No description provided for @chatPageSetLockHintNoPin.
   ///
   /// In en, this message translates to:
-  /// **'Once set, DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.'**
+  /// **'DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.'**
   String get chatPageSetLockHintNoPin;
 
   /// No description provided for @chatPageSetLockRowVerify.
@@ -2791,12 +2791,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transfer failed: {error}'**
   String assetPageTransferFailed(String error);
-
-  /// No description provided for @menuLockNow.
-  ///
-  /// In en, this message translates to:
-  /// **'Lock now'**
-  String get menuLockNow;
 }
 
 class _AppLocalizationsDelegate

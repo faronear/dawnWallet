@@ -203,8 +203,8 @@
     }
   },
   "chatPageLocaleSwitched": "Switched to {label}",
-  "chatPageSetLockTitle": "Set PIN",
-  "chatPageSetLockHintNoPin": "Once set, DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter your space again.",
+  "chatPageSetLockTitle": "Create PIN",
+  "chatPageSetLockHintNoPin": "DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.",
   "chatPageSetLockRowVerify": "Verify",
   "chatPageSetLockRowSet": "Set",
   "chatPageSetLockNewPinLabel": "New PIN or leave blank",
@@ -1088,6 +1088,5 @@
         "type": "String"
       }
     }
-  },
-  "menuLockNow": "Lock now"
+  }
 }

@@ -291,7 +291,7 @@
     }
   },
   "chatPageNameUnset": "Unset",
-  "chatPageMenuExit": "Quit app",
+  "chatPageMenuExit": "Exit DAWN",
   "chatPageMsgMoreActions": "More actions",
   "chatPageRenameNameTitle": "My name",
   "chatPageRenameNameLabel": "Name",
@@ -339,7 +339,7 @@
       }
     }
   },
-  "chatPageExitTitle": "Quit app?",
+  "chatPageExitTitle": "Exit DAWN?",
   "chatPageExitMessage": "Exits DAWN Wallet on this device.",
   "chatPageEmailSubmit": "Submit",
   "chatPageRenamingSubmit": "Save",

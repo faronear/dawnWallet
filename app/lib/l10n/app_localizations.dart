@@ -935,7 +935,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageMenuExit.
   ///
   /// In en, this message translates to:
-  /// **'Quit app'**
+  /// **'Exit DAWN'**
   String get chatPageMenuExit;
 
   /// No description provided for @chatPageMsgMoreActions.
@@ -1055,7 +1055,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageExitTitle.
   ///
   /// In en, this message translates to:
-  /// **'Quit app?'**
+  /// **'Exit DAWN?'**
   String get chatPageExitTitle;
 
   /// No description provided for @chatPageExitMessage.

@@ -15,6 +15,7 @@ import '../data/locale_settings.dart';
 import '../l10n/app_localizations.dart';
 import 'cancel_button.dart';
 import 'dialog_keyboard.dart';
+import 'menu_action_rows.dart';
 import 'menu_metrics.dart';
 import 'option_picker_sheet.dart';
 import 'sheet_close_button.dart';
@@ -44,19 +45,14 @@ class WalletMainMenuButton extends StatelessWidget {
       },
       itemBuilder: (context) {
         final langCode = Localizations.localeOf(context).languageCode;
-        final labelStyle =
-            TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
         return [
           PopupMenuItem(
             mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
             value: 'locale',
-            child: Row(
-              children: [
-                Text(l10n.chatPageMenuLocaleLabel, style: labelStyle),
-                const Spacer(),
-                Text(kLocaleLabels[langCode] ?? langCode),
-              ],
+            child: MenuLocaleRow(
+              label: l10n.chatPageMenuLocaleLabel,
+              value: kLocaleLabels[langCode] ?? langCode,
             ),
           ),
           const PopupMenuDivider(height: kMenuDividerHeight),
@@ -64,26 +60,13 @@ class WalletMainMenuButton extends StatelessWidget {
             mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
             value: 'about',
-            child: Row(
-              children: [
-                Text(l10n.aboutPageTitle, style: labelStyle),
-                const Spacer(),
-                // 右侧品牌 logo：与「退出」行尾图标同大小（einz 同款）
-                const BrandLogo(size: 18),
-              ],
-            ),
+            child: MenuAboutRow(label: l10n.aboutPageTitle),
           ),
           PopupMenuItem(
             mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
             value: 'exit',
-            child: Row(
-              children: [
-                Text(l10n.chatPageMenuExit, style: labelStyle),
-                const Spacer(),
-                Icon(Icons.logout, size: 18, color: labelStyle.color),
-              ],
-            ),
+            child: MenuExitRow(label: l10n.chatPageMenuExit),
           ),
         ];
       },

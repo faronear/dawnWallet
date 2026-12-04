@@ -277,7 +277,7 @@
     }
   },
   "chatPageNameUnset": "未设置",
-  "chatPageMenuExit": "退出本应用",
+  "chatPageMenuExit": "退出 DAWN",
   "chatPageMsgMoreActions": "更多操作",
   "chatPageRenameNameTitle": "我的名字",
   "chatPageRenameNameLabel": "名字",
@@ -325,7 +325,7 @@
       }
     }
   },
-  "chatPageExitTitle": "退出本应用？",
+  "chatPageExitTitle": "退出 DAWN？",
   "chatPageExitMessage": "即将关闭本应用。",
   "chatPageEmailSubmit": "提交",
   "chatPageRenamingSubmit": "保存",

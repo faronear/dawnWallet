@@ -502,7 +502,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageNameUnset => 'Unset';
 
   @override
-  String get chatPageMenuExit => 'Quit app';
+  String get chatPageMenuExit => 'Exit DAWN';
 
   @override
   String get chatPageMsgMoreActions => 'More actions';
@@ -574,7 +574,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageExitTitle => 'Quit app?';
+  String get chatPageExitTitle => 'Exit DAWN?';
 
   @override
   String get chatPageExitMessage => 'Exits DAWN Wallet on this device.';

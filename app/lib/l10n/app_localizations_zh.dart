@@ -472,7 +472,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageNameUnset => '未设置';
 
   @override
-  String get chatPageMenuExit => '退出本应用';
+  String get chatPageMenuExit => '退出 DAWN';
 
   @override
   String get chatPageMsgMoreActions => '更多操作';
@@ -542,7 +542,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get chatPageExitTitle => '退出本应用？';
+  String get chatPageExitTitle => '退出 DAWN？';
 
   @override
   String get chatPageExitMessage => '即将关闭本应用。';

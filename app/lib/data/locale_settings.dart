@@ -36,7 +36,14 @@ class LocaleSettings {
   Future<String> load() async {
     final row = await (db.select(db.appState)..where((s) => s.key.equals(_kKey))).getSingleOrNull();
     final v = row?.value;
-    return (v == null || !kLocaleOptions.contains(v)) ? defaultLocalePref() : v;
+    final pref = (v == null || !kLocaleOptions.contains(v)) ? defaultLocalePref() : v;
+    // 读出实际生效偏好后同步 notifier：它的**初值来自系统语言**，而 App 启动后
+    // 生效的是**存档偏好**，两者可能不同（老板 2026-12-04：新进程里存档=中文、
+    // 系统=英文，首次切回英文时 save() 给 notifier 赋同值 → ValueNotifier 不通知
+    // → App 不重建 → 界面纹丝不动）。同步后 notifier 恒等于当前生效语言，
+    // save() 只在语言真变化时通知。（einz 663df14a 同步）
+    if (localeNotifier.value != pref) localeNotifier.value = pref;
+    return pref;
   }
 
   /// 保存语言偏好并通知重建。

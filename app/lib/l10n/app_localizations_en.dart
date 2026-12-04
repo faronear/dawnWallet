@@ -496,7 +496,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageNameUnset => 'Unset';
 
   @override
-  String get chatPageMenuExit => 'Exit DAWN';
+  String get chatPageMenuExit => 'Exit';
 
   @override
   String get chatPageMsgMoreActions => 'More actions';
@@ -1300,7 +1300,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Forgot your PIN? You can uninstall and reinstall the app, then rejoin your spaces with an invite code and the shared passphrase.';
 
   @override
-  String get chatPageMenuAbout => 'About DAWN Wallet';
+  String get chatPageMenuAbout => 'About';
 
   @override
   String get aboutPageTitle => 'About DAWN Wallet';
@@ -1412,7 +1412,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resetEntrancePinLabel => 'PIN';
 
   @override
-  String get resetEntrancePinHint => 'Enter this device\'s PIN';
+  String get resetEntrancePinHint => 'Enter PIN to proceed';
 
   @override
   String get resetEntranceServerResidualHint =>
@@ -1434,10 +1434,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get spaceListSwitch => 'My Wallets';
 
   @override
-  String get promptLockCodeTitle => 'Enter your PIN';
+  String get promptLockCodeTitle => 'Verify PIN';
 
   @override
-  String get promptLockCodeHint => 'Verify current lock code first';
+  String get promptLockCodeHint => 'Verify your PIN to proceed';
 
   @override
   String get leaveSpaceConfirm => 'Destroy';

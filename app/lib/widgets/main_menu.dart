@@ -122,7 +122,7 @@ class WalletMainMenuButton extends StatelessWidget {
         final l10n = AppLocalizations.of(context)!;
         final langCode = Localizations.localeOf(context).languageCode;
         return [
-          if (showPin)
+          if (showPin) ...[
             PopupMenuItem(
               mouseCursor: SystemMouseCursors.click,
               height: kMenuRowHeight,
@@ -139,7 +139,8 @@ class WalletMainMenuButton extends StatelessWidget {
                 ],
               ),
             ),
-          const PopupMenuDivider(height: kMenuDividerHeight),
+            const PopupMenuDivider(height: kMenuDividerHeight),
+          ],
           PopupMenuItem(
             mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,

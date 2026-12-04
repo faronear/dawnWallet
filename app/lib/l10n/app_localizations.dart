@@ -923,7 +923,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageMenuExit.
   ///
   /// In en, this message translates to:
-  /// **'Exit DAWN'**
+  /// **'Exit'**
   String get chatPageMenuExit;
 
   /// No description provided for @chatPageMsgMoreActions.
@@ -2213,7 +2213,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageMenuAbout.
   ///
   /// In en, this message translates to:
-  /// **'About DAWN Wallet'**
+  /// **'About'**
   String get chatPageMenuAbout;
 
   /// No description provided for @aboutPageTitle.
@@ -2411,7 +2411,7 @@ abstract class AppLocalizations {
   /// No description provided for @resetEntrancePinHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter this device\'s PIN'**
+  /// **'Enter PIN to proceed'**
   String get resetEntrancePinHint;
 
   /// No description provided for @resetEntranceServerResidualHint.
@@ -2453,13 +2453,13 @@ abstract class AppLocalizations {
   /// No description provided for @promptLockCodeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Enter your PIN'**
+  /// **'Verify PIN'**
   String get promptLockCodeTitle;
 
   /// No description provided for @promptLockCodeHint.
   ///
   /// In en, this message translates to:
-  /// **'Verify current lock code first'**
+  /// **'Verify your PIN to proceed'**
   String get promptLockCodeHint;
 
   /// No description provided for @leaveSpaceConfirm.

@@ -1,0 +1,5 @@
+{ "utc": "20261204T143440.059256Z", "time": "2026-12-04 22:34+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "桌面端统一手型光标", "detail": ["main.dart ThemeData 集中设置按钮/ListTile 手型（einz 同款）", "裸 GestureDetector 换 Clickable；ActionChip 主题覆盖不了，Ethereum chip 逐处补 mouseCursor"] },
+    { "brief": "锁屏码弹窗 Esc 焦点修复", "detail": "移植 einz 802c4221：EscDialog 加焦点锚点 + FocusManager 监听，失焦退回 route scope 时接回，切标签后 Esc 可关闭" }
+  ] }

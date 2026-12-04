@@ -710,18 +710,6 @@ abstract class AppLocalizations {
   /// **'DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.'**
   String get chatPageSetLockHintNoPin;
 
-  /// No description provided for @chatPageSetLockRowVerify.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify'**
-  String get chatPageSetLockRowVerify;
-
-  /// No description provided for @chatPageSetLockRowSet.
-  ///
-  /// In en, this message translates to:
-  /// **'Set'**
-  String get chatPageSetLockRowSet;
-
   /// No description provided for @chatPageSetLockNewPinLabel.
   ///
   /// In en, this message translates to:
@@ -2471,7 +2459,7 @@ abstract class AppLocalizations {
   /// No description provided for @promptLockCodeHint.
   ///
   /// In en, this message translates to:
-  /// **'Verify this device\'s lock screen code first'**
+  /// **'Verify current lock code first'**
   String get promptLockCodeHint;
 
   /// No description provided for @leaveSpaceConfirm.

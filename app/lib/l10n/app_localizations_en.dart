@@ -375,12 +375,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.';
 
   @override
-  String get chatPageSetLockRowVerify => 'Verify';
-
-  @override
-  String get chatPageSetLockRowSet => 'Set';
-
-  @override
   String get chatPageSetLockNewPinLabel => 'New PIN or leave blank';
 
   @override
@@ -1443,8 +1437,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get promptLockCodeTitle => 'Enter your PIN';
 
   @override
-  String get promptLockCodeHint =>
-      'Verify this device\'s lock screen code first';
+  String get promptLockCodeHint => 'Verify current lock code first';
 
   @override
   String get leaveSpaceConfirm => 'Destroy';

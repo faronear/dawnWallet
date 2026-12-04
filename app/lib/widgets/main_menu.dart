@@ -16,14 +16,12 @@ import '../brand_logo.dart';
 import '../data/app_lock.dart';
 import '../data/local_database.dart';
 import '../data/locale_settings.dart';
-import '../data/lock_timer.dart';
 import '../l10n/app_localizations.dart';
 import 'cancel_button.dart';
 import 'dialog_keyboard.dart';
 import 'menu_action_rows.dart';
 import 'menu_metrics.dart';
 import 'option_picker_sheet.dart';
-import 'set_lock_dialog.dart';
 import 'sheet_close_button.dart';
 
 /// 钱包占位锁包：锁包结构沿袭聊天时代（需 spaceKey/spaceId/entranceId），
@@ -35,15 +33,6 @@ AppLockPayload walletPlaceholderPayload() {
     spaceKeyB64: base64Encode(keyBytes),
     spaceId: 'wallet',
     entranceId: 'wallet',
-  );
-}
-
-/// 弹出锁屏码设置弹窗（设置/更换/清除 PIN + 自动锁屏时长）。
-Future<void> _showSetLock(BuildContext context) async {
-  await showWalletSetLockDialog(
-    context,
-    payload: walletPlaceholderPayload(),
-    db: LocalDatabase.shared,
   );
 }
 
@@ -70,16 +59,7 @@ class WalletMainMenuButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 已设锁屏码才有「立即锁屏」徽标项；PIN 行始终显示（右侧带当前时长）
-    return FutureBuilder<(bool, int)>(
-      future: () async {
-        final lock = AppLockService(LocalDatabase.shared);
-        return (await lock.isSetup, await lock.loadLockSeconds());
-      }(),
-      builder: (context, snapshot) {
-        final hasPin = snapshot.data?.$1 ?? false;
-        final lockSeconds = snapshot.data?.$2 ?? kLockSeconds;
-        return PopupMenuButton<String>(
+    return PopupMenuButton<String>(
       tooltip: '',
       onOpened: onOpened,
       onCanceled: onCanceled,
@@ -93,7 +73,6 @@ class WalletMainMenuButton extends StatelessWidget {
         // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言崩溃）
         Future<void>.delayed(const Duration(milliseconds: 300), () {
           if (!context.mounted) return;
-          if (value == 'setLock') _showSetLock(context);
           if (value == 'locale') showWalletLocalePicker(context);
           if (value == 'about') showWalletAboutSheet(context);
           if (value == 'exit') showWalletExitDialog(context);
@@ -102,28 +81,7 @@ class WalletMainMenuButton extends StatelessWidget {
       itemBuilder: (context) {
         final l10n = AppLocalizations.of(context)!;
         final langCode = Localizations.localeOf(context).languageCode;
-        final labelStyle =
-            TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
         return [
-          // PIN 行（einz 同款）：左侧标签，右侧锁屏图标；已设置再显示当前时长
-          //（如「1m」），未设置只有图标、不显示尾缀（einz 2026-09-15 同款）
-          PopupMenuItem(
-            mouseCursor: SystemMouseCursors.click,
-            height: kMenuRowHeight,
-            value: 'setLock',
-            child: Row(
-              children: [
-                Text(l10n.chatPagePinLabel, style: labelStyle),
-                const Spacer(),
-                Icon(Icons.lock_outline, size: 18, color: labelStyle.color),
-                if (hasPin) ...[
-                  const SizedBox(width: 4),
-                  menuValue(lockBadgeText(lockSeconds), menuValueStyle(context)),
-                ],
-              ],
-            ),
-          ),
-          const PopupMenuDivider(height: kMenuDividerHeight),
           PopupMenuItem(
             mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,
@@ -147,8 +105,6 @@ class WalletMainMenuButton extends StatelessWidget {
             child: MenuExitRow(label: l10n.chatPageMenuExit),
           ),
         ];
-          },
-        );
       },
     );
   }

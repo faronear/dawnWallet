@@ -1040,5 +1040,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "menuLockNow": "立即锁屏"
 }

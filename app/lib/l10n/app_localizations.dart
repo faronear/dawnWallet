@@ -2791,6 +2791,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Transfer failed: {error}'**
   String assetPageTransferFailed(String error);
+
+  /// No description provided for @menuLockNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock now'**
+  String get menuLockNow;
 }
 
 class _AppLocalizationsDelegate

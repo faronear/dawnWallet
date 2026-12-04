@@ -1088,5 +1088,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "menuLockNow": "Lock now"
 }

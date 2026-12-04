@@ -1,0 +1,708 @@
+/// 锁屏码设置弹窗（einz chat_page._SetLockDialog 的钱包版，2026-12-04 复刻）。
+///
+/// 三张分组卡：验证当前锁屏码（已设时）→ 新 PIN → 自动锁屏时长（对数轴）。
+/// 已设 PIN 时标题行是「更换 / 清除」双标签；PIN 只输一次（确认框已删，
+/// 老板 2026-10-20）；改 PIN 与只调时长都要验旧码（防爆破同一套）。
+///
+/// 钱包差异：聊天时代的 payload 带空间密钥/通道密钥对，钱包用不到——调用方
+/// 传一个占位包（随机 spaceKey + `wallet` 占位 id），钱包数据都在
+/// WalletStore（Keychain），锁包只管 PIN 与时长。
+library;
+
+import 'dart:async';
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../data/app_lock.dart';
+import '../data/local_database.dart';
+import '../data/lock_timer.dart';
+import '../l10n/app_localizations.dart';
+import 'cancel_button.dart';
+import 'dialog_keyboard.dart';
+import 'editable_field.dart';
+import 'passphrase_field.dart';
+import 'top_notice.dart';
+
+/// 弹出锁屏码设置弹窗。[payload] 由调用方构造（钱包占位包）；[db] 测试注入用。
+Future<void> showWalletSetLockDialog(
+  BuildContext context, {
+  required AppLockPayload payload,
+  LocalDatabase? db,
+}) async {
+  final database = db ?? LocalDatabase.shared;
+  // 是否已设锁屏码**在开弹窗前读好再传进去**（einz 同款：弹窗里要据此决定
+  // 出不出现"当前锁屏码"验证框，异步读会有毫秒级窗口让验证被跳过）
+  final hasPin = await AppLockService(database).isSetup;
+  if (!context.mounted) return;
+  await showEscDialog<bool>(
+    context: context,
+    // 含输入框：禁误触关闭（点外面/系统返回都不行），必须点按钮（老板 2026-10-15）
+    barrierDismissible: false,
+    builder: (_) => PopScope(
+      canPop: false,
+      child: SetLockDialog(payload: payload, db: database, hasPin: hasPin),
+    ),
+  );
+}
+
+/// 锁屏码设置弹窗本体（einz 同款：三张分组卡 + 时长对数轴 + 更换/清除双标签）。
+class SetLockDialog extends StatefulWidget {
+  const SetLockDialog({
+    super.key,
+    required this.payload,
+    required this.db,
+    required this.hasPin,
+  });
+
+  final AppLockPayload payload;
+  final LocalDatabase db;
+
+  /// 打开弹窗**之前**读好的"本机是否已设锁屏码"。
+  final bool hasPin;
+
+  @override
+  State<SetLockDialog> createState() => _SetLockDialogState();
+}
+
+class _SetLockDialogState extends State<SetLockDialog> {
+  final _oldCtrl = TextEditingController();
+  final _pinCtrl = TextEditingController();
+  // 确认框已删（老板 2026-10-20）：PIN 只输一次——连错 5 次锁 30 秒的防爆破
+  // 是真正的防线，confirm 对数字键盘误触防护有限。
+  String? _error;
+  // 新 PIN 框「点按解锁」交互（einz 同款）：初始只读 + 右侧编辑图标
+  // （示意"这框可以不填"——只调时长时略过），点框内任意位置 → 进编辑态、
+  // 尾标换成小眼睛（明文 3 秒自动回暗码）。
+  final _newPinFocus = FocusNode();
+  bool _newPinRevealed = false;
+  Timer? _newPinRevealTimer;
+  late final _newPinRevealFocus = FocusNode(
+      skipTraversal: true, debugLabel: 'set-lock-pin-reveal');
+  bool get _hasPin => widget.hasPin;
+  bool _busy = false; // 当前锁屏码校验中（Argon2id）：防连点重复提交
+  // 锁屏时长（前台闲置锁与后台锁共用）：对数刻度轴。_initialSeconds =
+  // 打开弹窗时的档位，提交时判"是否真改过"。
+  double _axisT = 0.0;
+  int? _initialSeconds;
+
+  /// 轴位置 → 当前档位（秒）。档位吸附：≤1 分钟吸附 10 秒，>1 分钟吸附整分钟。
+  static int _lockSecondsFromT(double t) {
+    final raw = kLockMinSeconds *
+        math.pow(kLockMaxSeconds / kLockMinSeconds, t.clamp(0.0, 1.0));
+    final snapped =
+        raw <= 60 ? (raw / 10).round() * 10 : (raw / 60).round() * 60;
+    return snapped.clamp(kLockMinSeconds, kLockMaxSeconds);
+  }
+
+  /// 秒数 → 轴位置（对数刻度；越界先钳）。
+  static double _lockTFromSeconds(int seconds) {
+    final clamped = seconds.clamp(kLockMinSeconds, kLockMaxSeconds);
+    return math.log(clamped / kLockMinSeconds) /
+        math.log(kLockMaxSeconds / kLockMinSeconds);
+  }
+
+  int get _axisSeconds => _lockSecondsFromT(_axisT);
+
+  // —— 弹窗宽度策略（einz 同款）——
+  static const double _kDialogInsetH = 40;
+  static const double _kDialogMinWidthPhone = 360;
+  static const double _kDialogWidthDesktop = 480;
+  static const double _kDialogWideBreakpoint = 600;
+  static const double _kDialogContentPadH = 24;
+  static const double _kCardPadH = 14;
+
+  /// 分组卡片内宽（轴下标注定位用）。
+  double _setLockAxisWidth(double screenWidth, double dialogMinWidth) {
+    final dialogWidth = math.min(screenWidth - 2 * _kDialogInsetH, dialogMinWidth);
+    return dialogWidth - 2 * _kDialogContentPadH - 2 * _kCardPadH;
+  }
+
+  // 已设锁屏码时的标签页：0=更换锁屏码，1=清除锁屏码（未设 PIN 时无标签页）。
+  int _setLockTab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    AppLockService(widget.db).loadLockSeconds().then((value) {
+      if (!mounted) return;
+      setState(() {
+        _axisT = _lockTFromSeconds(value);
+        // 吸附后的档位作初始值：老库存值不会因归一化被误判成"改过"而白写盘
+        _initialSeconds ??= _axisSeconds;
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _oldCtrl.dispose();
+    _pinCtrl.dispose();
+    _newPinFocus.dispose();
+    _newPinRevealFocus.dispose();
+    _newPinRevealTimer?.cancel();
+    super.dispose();
+  }
+
+  /// 验证当前锁屏码并取出整包 Vault（修改/清除 PIN 共用）。失败时已置 _error，
+  /// 返回 null（含"没输当前锁屏码"——直接红字提示，不发后台）。
+  Future<VaultPayload?> _verifyOldPin() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_oldCtrl.text.isEmpty) {
+      setState(() => _error = l10n.chatPageSetLockOldRequired);
+      return null;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final vault = await AppLockService(widget.db).unlockVault(_oldCtrl.text);
+      if (!mounted) return null;
+      setState(() => _busy = false);
+      return vault;
+    } on AppLockLockedException catch (e) {
+      if (!mounted) return null;
+      setState(() {
+        _busy = false;
+        _error = l10n.lockPageTooManyAttempts(e.remainingSeconds);
+      });
+    } on AppLockException {
+      if (!mounted) return null;
+      setState(() {
+        _busy = false;
+        _error = l10n.setPinDialogOldWrong;
+      });
+    } catch (e) {
+      if (!mounted) return null;
+      setState(() {
+        _busy = false;
+        _error = l10n.setPinDialogSetupFailed('$e');
+      });
+    }
+    return null;
+  }
+
+  Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_busy) return;
+    // 每次点主按钮：先清掉上一轮残留的红字，再做本轮检测
+    setState(() => _error = null);
+    final pin = _pinCtrl.text;
+    final changePin = pin.isNotEmpty;
+    // async gap 前同步捕获 overlay（根 Overlay 在路由 pop 后仍存活）
+    final overlay = Overlay.of(context, rootOverlay: true);
+    // 时长是否真的动过（初始值还没异步读回时不写盘）
+    final secondsChanged =
+        _initialSeconds != null && _axisSeconds != _initialSeconds;
+    Future<void> saveSecondsIfChanged() async {
+      if (secondsChanged) {
+        await AppLockService(widget.db).saveLockSeconds(_axisSeconds);
+      }
+    }
+
+    if (changePin) {
+      // 已设锁屏码：修改必须先验证当前锁屏码——否则"清空 → 重设"两步即可绕过
+      // 验证（einz 同款防绕过）。整包 Vault 取出来一起搬（重加密整包）。
+      VaultPayload? existingVault;
+      if (_hasPin) {
+        existingVault = await _verifyOldPin();
+        if (existingVault == null) return; // 校验失败已在表单内置 _error
+      }
+      // 新旧码相同 → 红字提示，不真去设置。放在旧码校验之后：先验完旧码再比，
+      // 避免把"你猜对了当前锁屏码"当成提示漏出去
+      if (_hasPin && pin == _oldCtrl.text) {
+        setState(() => _error = l10n.chatPageSetLockSameAsOld);
+        return;
+      }
+      if (!AppLockService.isPinDigitsOnly(pin)) {
+        setState(() => _error = l10n.setPinDialogPinDigitsOnly);
+        return;
+      }
+      if (pin.length < AppLockService.pinMinLength) {
+        setState(() => _error = l10n.setPinDialogPinTooShort);
+        return;
+      }
+      try {
+        await AppLockService(widget.db)
+            .setPin(pin, payload: widget.payload, existing: existingVault);
+        await saveSecondsIfChanged();
+        if (!mounted) return;
+        Navigator.of(context).pop(true);
+        showTopNoticeOn(
+          overlay,
+          l10n.chatPageSetLockDone(_formatLockSeconds(_axisSeconds, l10n)),
+          extraTop: kNoticeExtraTopBelowStatusBar,
+        );
+      } catch (e) {
+        if (!mounted) return; // 弹窗可能已被关闭（barrier/返回），避免 setState on disposed
+        setState(() => _error = l10n.setPinDialogSetupFailed('$e'));
+      }
+      return;
+    }
+
+    // 不改 PIN：只提交时长。已设锁屏码时**改时长同样要验老 PIN**（einz 同款）：
+    // 时长也是锁配置的一部分，手机被他人短暂拿到不该能把自动锁改到永不/极短。
+    if (!_hasPin) {
+      // 未设锁屏码时两框全空就点「启用」＝什么都没设：留在弹窗内红字要求输入
+      setState(() => _error = l10n.chatPageSetLockPinRequired);
+      return;
+    }
+    if (!secondsChanged) {
+      // 已设锁屏码、PIN 和时长都没动：红字明示"没有做任何修改"
+      setState(() => _error = l10n.chatPageSetLockNothingChanged);
+      return;
+    }
+    // 时长动过：先验老 PIN（与改码同一套防爆破），通过才写盘
+    final existingVault = await _verifyOldPin();
+    if (!mounted) return;
+    if (existingVault == null) return; // 校验失败已在表单内置 _error
+    await AppLockService(widget.db).saveLockSeconds(_axisSeconds);
+    if (!mounted) return;
+    showTopNoticeOn(
+      overlay,
+      l10n.chatPageSetLockDone(_formatLockSeconds(_axisSeconds, l10n)),
+      extraTop: kNoticeExtraTopBelowStatusBar,
+    );
+    Navigator.of(context).pop(true);
+  }
+
+  /// 「清除锁屏码」标签页的执行：验旧码 → 直接清除。标签页本身就是警示页
+  /// （红色「清除」主按钮），不再叠二次确认弹窗；但验旧码仍然必须。
+  Future<void> _clearPin() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_busy) return;
+    setState(() => _error = null);
+    final existingVault = await _verifyOldPin();
+    if (!mounted) return;
+    if (existingVault == null) return; // 校验失败已在表单内置 _error
+    // async gap 前同步捕获 overlay，避免 use_build_context_synchronously
+    final overlay = Overlay.of(context, rootOverlay: true);
+    try {
+      await AppLockService(widget.db).savePlain(widget.payload, existing: existingVault);
+      await AppLockService(widget.db).clearPackage();
+      if (!mounted) return;
+      Navigator.of(context).pop(true); // 菜单刷新「PIN: 未设置」
+      showTopNoticeOn(overlay, l10n.chatPageSetLockCleared,
+          extraTop: kNoticeExtraTopBelowStatusBar);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = l10n.setPinDialogSetupFailed('$e'));
+    }
+  }
+
+  /// 锁屏时长档位 → 人读标签。超过 1 分钟只显示分钟、不显示秒数。
+  String _formatLockSeconds(int seconds, AppLocalizations l10n) {
+    if (seconds >= 60) return l10n.lockDurationMin(seconds ~/ 60);
+    return l10n.lockDurationSecs(seconds);
+  }
+
+  /// 轴下的阶段性可点标注（einz 同款）：10 秒（最左）/ 1 分钟 / 5 分钟 / 30 分钟
+  /// （最右），点了立刻把轴跳到该点。轴宽由调用方按弹窗自身几何算好传进来
+  /// （AlertDialog 的 IntrinsicWidth 不允许子树里出现 LayoutBuilder）。
+  Widget _lockAxisLabels(
+    AppLocalizations l10n,
+    ColorScheme scheme,
+    double axisWidth,
+  ) {
+    final theme = SliderTheme.of(context);
+    final thumbWidth = theme.thumbShape?.getPreferredSize(true, false).width ?? 0;
+    final overlayWidth = theme.overlayShape?.getPreferredSize(true, false).width ?? 0;
+    final trackLeft = math.max(overlayWidth / 2, thumbWidth / 2);
+    final trackInset = math.max(thumbWidth, overlayWidth);
+    final width = axisWidth;
+    final marks = <({double t, String label, bool rightAligned})>[
+      (t: 0.0, label: l10n.lockDurationSecs(kLockMinSeconds), rightAligned: false),
+      (t: _lockTFromSeconds(60), label: l10n.lockDurationMin(1), rightAligned: false),
+      (t: _lockTFromSeconds(300), label: l10n.lockDurationMin(5), rightAligned: false),
+      (t: 1.0, label: l10n.lockDurationMin(kLockMaxSeconds ~/ 60), rightAligned: true),
+    ];
+    return SizedBox(
+      height: 26,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          for (final mark in marks)
+            Align(
+              alignment: Alignment(
+                  mark.rightAligned
+                      ? 1
+                      : 2 * (trackLeft + mark.t * (width - trackInset)) / width - 1,
+                  -1),
+              child: Material(
+                color: scheme.primary.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(8),
+                child: InkWell(
+                  mouseCursor: SystemMouseCursors.click,
+                  borderRadius: BorderRadius.circular(8),
+                  hoverColor: Colors.black.withValues(alpha: 0.05),
+                  highlightColor: Colors.black.withValues(alpha: 0.08),
+                  onTap: () => setState(() => _axisT = mark.t),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    child: Text(
+                      mark.label,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        height: 1.2,
+                        color: scheme.outline,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 弹窗分组卡片（einz 同款）：白底 + 细描边，从弹窗底色上"浮"出来。
+  Widget _setLockGroup({
+    String? title,
+    Widget? trailingInline,
+    required List<Widget> children,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.fromLTRB(_kCardPadH, title == null ? 14 : 12, _kCardPadH, 14),
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerLowest, // 白卡：与弹窗底色分层
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null) ...[
+            Row(
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSurface,
+                  ),
+                ),
+                // trailingInline：紧跟标签（不推到行尾），拖轴时数值在标签旁变化
+                if (trailingInline != null) ...[
+                  const SizedBox(width: 12),
+                  trailingInline,
+                ],
+              ],
+            ),
+            const SizedBox(height: 8),
+          ],
+          ...children,
+        ],
+      ),
+    );
+  }
+
+  /// 分组卡内的输入框行：obscure + 纯数字是锁屏码输入框的共性。
+  /// [revealable]：true 时输入框右侧带小眼睛；[unlockable]：true 时走「点按
+  /// 解锁」模式（仅更换 PIN 行）：初始只读 + 右侧编辑图标，点框进编辑态。
+  Widget _setLockPinRow({
+    required TextEditingController controller,
+    required String fieldLabel,
+    bool autofocus = false,
+    bool revealable = false,
+    bool unlockable = false,
+  }) {
+    final l10n = AppLocalizations.of(context)!;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: unlockable
+              // 点按解锁模式（新 PIN 行）：EditableField 管只读→编辑状态机
+              ? EditableField(
+                  controller: controller,
+                  labelText: fieldLabel,
+                  focusNode: _newPinFocus,
+                  readOnly: true,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  obscureText: !_newPinRevealed,
+                  editIconTooltip: l10n.chatPageEdit,
+                  editableSuffix: IconButton(
+                    focusNode: _newPinRevealFocus, // TAB 跳过（State 持有，见上）
+                    icon: Icon(_newPinRevealed
+                        ? Icons.visibility
+                        : Icons.visibility_off),
+                    onPressed: () {
+                      setState(() => _newPinRevealed = !_newPinRevealed);
+                      _newPinRevealTimer?.cancel();
+                      if (_newPinRevealed) {
+                        // 明文只停留 3 秒（与 PassphraseField 同策略）
+                        _newPinRevealTimer = Timer(
+                            const Duration(seconds: 3),
+                            () => mounted
+                                ? setState(() => _newPinRevealed = false)
+                                : null);
+                      }
+                    },
+                  ),
+                )
+              // 常规模式：小眼睛统一走共用组件 PassphraseField（3 秒后自动变回
+              // 暗码 + tooltip + TAB 跳过眼睛）
+              : PassphraseField(
+                  controller: controller,
+                  labelText: fieldLabel,
+                  autofocus: autofocus,
+                  showReveal: revealable,
+                  revealTip: l10n.chatPagePassphraseRevealTip,
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                ),
+        ),
+      ],
+    );
+  }
+
+  /// 标题行双标签（更换 / 清除，einz 同款）：胶囊分段控件——外层淡色圆角轨道 +
+  /// 选中项实心药丸。更换=蓝、清除=粉，未激活也看得出哪边是危险操作。
+  Widget _buildSetLockTabs(BuildContext context, AppLocalizations l10n) {
+    final colors = Theme.of(context).colorScheme;
+    Widget segment(
+      int index,
+      String label, {
+      required Color activeBg,
+      required Color activeFg,
+      required Color idleBg,
+      required Color idleFg,
+    }) {
+      final selected = _setLockTab == index;
+      return Expanded(
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () {
+            if (_setLockTab == index) return;
+            setState(() {
+              _setLockTab = index;
+              _error = null; // 换页不残留上一页的红字
+            });
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            curve: Curves.easeOut,
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              // 选中：本页色系实心深色；未激活：同色系浅底
+              color: selected ? activeBg : idleBg,
+              borderRadius: BorderRadius.circular(999),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: activeBg.withValues(alpha: 0.35),
+                        blurRadius: 6,
+                        offset: const Offset(0, 1),
+                      ),
+                    ]
+                  : const [],
+            ),
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                color: selected ? activeFg : idleFg,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      padding: const EdgeInsets.all(4),
+      child: Row(
+        children: [
+          segment(
+            0,
+            l10n.chatPageSetLockTabChange,
+            activeBg: const Color(0xFF2E6BFF), // DAWN 电蓝
+            activeFg: Colors.white,
+            idleBg: colors.tertiaryContainer, // 浅蓝
+            idleFg: colors.onTertiaryContainer,
+          ),
+          segment(
+            1,
+            l10n.chatPageSetLockClearButton,
+            activeBg: colors.secondary, // 深粉（错误警示色系）
+            activeFg: colors.onSecondary,
+            idleBg: colors.secondaryContainer, // 浅粉
+            idleFg: colors.onSecondaryContainer,
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    final clearing = _hasPin && _setLockTab == 1; // 当前在「清除锁屏码」标签页
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final dialogMinWidth = screenWidth >= _kDialogWideBreakpoint
+        ? _kDialogWidthDesktop
+        : _kDialogMinWidthPhone;
+    return AlertDialog(
+      // 已设锁屏码：标题行换成双标签（更换锁屏码 / 清除锁屏码）；
+      // 未设锁屏码：保持「设置锁屏码」单标题（没有可清除的东西）
+      title: _hasPin
+          ? _buildSetLockTabs(context, l10n)
+          : Center(child: Text(l10n.chatPageSetLockTitle)),
+      titlePadding: _hasPin ? const EdgeInsets.fromLTRB(24, 24, 24, 8) : null,
+      contentPadding: _hasPin
+          ? EdgeInsets.fromLTRB(_kDialogContentPadH, 0, _kDialogContentPadH, 16)
+          : const EdgeInsets.fromLTRB(24, 4, 24, 24),
+      insetPadding:
+          const EdgeInsets.symmetric(horizontal: _kDialogInsetH, vertical: 24),
+      constraints: BoxConstraints(minWidth: dialogMinWidth, maxWidth: _kDialogWidthDesktop),
+      // 三组卡片比"提示+三框+轴"高：小屏（或键盘弹起挤压高度）时允许滚动，
+      // 错误红字固定在按钮区上方不随内容滚走（einz 同款）
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Flexible(
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                // 正文（小字提示/输入框）保持靠左——居中的只是标题
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (clearing) ...[
+                    // 「清除锁屏码」标签页：红色「清除」主按钮本身就是警示，
+                    // 只留旧码验证框——验旧码仍然必须
+                    _setLockGroup(
+                      children: [
+                        _setLockPinRow(
+                          controller: _oldCtrl,
+                          fieldLabel: l10n.chatPageSetLockOldLabel,
+                          autofocus: true, // 本页唯一输入框
+                          revealable: true,
+                        ),
+                      ],
+                    ),
+                  ] else ...[
+                    // 未设锁屏码：一句"为什么要设"。已设时页面自解释（分组卡片标签）
+                    if (!_hasPin) ...[
+                      Text(
+                        l10n.chatPageSetLockHintNoPin,
+                        style: TextStyle(fontSize: 12, color: colors.outline),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
+                    // 第一组：验证当前锁屏码（老码独占一张卡）
+                    if (_hasPin) ...[
+                      _setLockGroup(
+                        children: [
+                          _setLockPinRow(
+                            controller: _oldCtrl,
+                            fieldLabel: l10n.chatPageSetLockOldLabel,
+                            autofocus: true, // 已设锁屏码时这是第一个框
+                            revealable: true,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    // 第二组：新 PIN（确认框已删，PIN 只输一次）
+                    _setLockGroup(
+                      children: [
+                        _setLockPinRow(
+                          controller: _pinCtrl,
+                          // 首设（未设 PIN）与更换两个场景的文案不同：首设要讲清
+                          // 位数要求，更换要讲清"留空=只调时长"
+                          fieldLabel: _hasPin
+                              ? l10n.chatPageSetLockNewPinLabel
+                              : l10n.chatPageSetLockNewPinLabelNoPin,
+                          // 点按解锁（初始只读+编辑图标示意可略过）仅限更换场景；
+                          // 首设 autofocus 直接取焦 + 小眼睛常驻
+                          unlockable: _hasPin,
+                          autofocus: !_hasPin,
+                          revealable: !_hasPin,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    // 第三组：自动锁屏时长（对数轴，档位吸附 + 轴下可点标注）。
+                    // 改它不需要验当前锁屏码，与前两组互不干扰。
+                    _setLockGroup(
+                      title: l10n.chatPageSetLockDurationLabel,
+                      trailingInline: Text(
+                        _formatLockSeconds(_axisSeconds, l10n),
+                        style: TextStyle(
+                          // 字号明显大于左侧描述（13），拖轴时视线不用横跨整张卡
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: colors.primary,
+                        ),
+                      ),
+                      children: [
+                        Slider(
+                          value: _axisT,
+                          min: 0,
+                          max: 1,
+                          label: _formatLockSeconds(_axisSeconds, l10n),
+                          onChanged: (value) => setState(() => _axisT = value),
+                        ),
+                        _lockAxisLabels(
+                          l10n,
+                          colors,
+                          _setLockAxisWidth(screenWidth, dialogMinWidth),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          // 错误红字固定在按钮区上方、不随内容滚动；FullWidth 行左对齐 + 软换行
+          if (_error != null) ...[
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Text(
+                _error!,
+                style: const TextStyle(color: Colors.red, fontSize: 13),
+              ),
+            ),
+          ],
+        ],
+      ),
+      actions: [
+        CancelButton(onPressed: () => Navigator.of(context).pop()),
+        // 主按钮按标签页切换：更换页=「更换」；清除页=红底白字「清除」
+        if (clearing)
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: _busy ? null : _clearPin,
+            child: Text(l10n.chatPageLockClearConfirm),
+          )
+        else
+          FilledButton(
+            onPressed: _busy ? null : _submit,
+            child: Text(
+              _hasPin ? l10n.chatPageSetLockSubmitChange : l10n.setPinDialogSetPin,
+            ),
+          ),
+      ],
+    );
+  }
+}

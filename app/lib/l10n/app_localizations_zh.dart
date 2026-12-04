@@ -1547,4 +1547,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String assetPageTransferFailed(String error) {
     return '转账失败：$error';
   }
+
+  @override
+  String get menuLockNow => '立即锁屏';
 }

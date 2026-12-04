@@ -1627,4 +1627,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String assetPageTransferFailed(String error) {
     return 'Transfer failed: $error';
   }
+
+  @override
+  String get menuLockNow => 'Lock now';
 }

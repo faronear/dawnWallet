@@ -405,6 +405,9 @@ class _SetLockDialogState extends State<SetLockDialog> {
     );
   }
 
+  /// 合并白卡内段与段之间的间距（老板 2026-12-04 试验版：无分割线，纯留白）。
+  Widget _setLockGroupDivider() => const SizedBox(height: 20);
+
   /// 分组卡内的输入框行：obscure + 纯数字是锁屏码输入框的共性。
   /// [revealable]：true 时输入框右侧带小眼睛；[unlockable]：true 时走「点按
   /// 解锁」模式（仅更换 PIN 行）：初始只读 + 右侧编辑图标，点框进编辑态。
@@ -599,76 +602,83 @@ class _SetLockDialogState extends State<SetLockDialog> {
                       ],
                     ),
                   ] else ...[
-                    // 未设锁屏码：一句"为什么要设"。已设时页面自解释（分组卡片标签）
-                    if (!_hasPin) ...[
-                      Text(
-                        l10n.chatPageSetLockHintNoPin,
-                        style: TextStyle(fontSize: 12, color: colors.outline),
+                  // 未设锁屏码：一句"为什么要设"。已设时页面自解释（分组卡片标签）
+                  if (!_hasPin) ...[
+                    Text(
+                      l10n.chatPageSetLockHintNoPin,
+                      style: TextStyle(fontSize: 12, color: colors.outline),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  // 三段（当前锁屏码/新 PIN/自动锁屏）合并到**一张**白卡里，
+                  // 段间用细分割线区隔（老板 2026-12-04 试验版）
+                  _setLockGroup(
+                    children: [
+                      // 第一段：验证当前锁屏码
+                      if (_hasPin) ...[
+                        _setLockPinRow(
+                          controller: _oldCtrl,
+                          fieldLabel: l10n.chatPageSetLockOldLabel,
+                          autofocus: true, // 已设锁屏码时这是第一个框
+                          revealable: true,
+                        ),
+                        _setLockGroupDivider(),
+                      ],
+                      // 第二段：新 PIN（确认框已删，PIN 只输一次）
+                      _setLockPinRow(
+                        controller: _pinCtrl,
+                        // 首设（未设 PIN）与更换两个场景的文案不同：首设要讲清
+                        // 位数要求，更换要讲清"留空=只调时长"
+                        fieldLabel: _hasPin
+                            ? l10n.chatPageSetLockNewPinLabel
+                            : l10n.chatPageSetLockNewPinLabelNoPin,
+                        // 点按解锁（初始只读+编辑图标示意可略过）仅限更换场景；
+                        // 首设 autofocus 直接取焦 + 小眼睛常驻
+                        unlockable: _hasPin,
+                        autofocus: !_hasPin,
+                        revealable: !_hasPin,
                       ),
-                      const SizedBox(height: 14),
-                    ],
-                    // 第一组：验证当前锁屏码（老码独占一张卡）
-                    if (_hasPin) ...[
-                      _setLockGroup(
+                      // 第三段：自动锁屏时长（对数轴，档位吸附 + 轴下可点标注）。
+                      // 改它不需要验当前锁屏码，与前两段互不干扰。
+                      _setLockGroupDivider(),
+                      Row(
                         children: [
-                          _setLockPinRow(
-                            controller: _oldCtrl,
-                            fieldLabel: l10n.chatPageSetLockOldLabel,
-                            autofocus: true, // 已设锁屏码时这是第一个框
-                            revealable: true,
+                          Text(
+                            l10n.chatPageSetLockDurationLabel,
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            _formatLockSeconds(_axisSeconds, l10n),
+                            style: TextStyle(
+                              // 字号明显大于左侧描述（13），拖轴时数值在标签旁变化
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                              color: colors.primary,
+                            ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 8),
-                    ],
-                    // 第二组：新 PIN（确认框已删，PIN 只输一次）
-                    _setLockGroup(
-                      children: [
-                        _setLockPinRow(
-                          controller: _pinCtrl,
-                          // 首设（未设 PIN）与更换两个场景的文案不同：首设要讲清
-                          // 位数要求，更换要讲清"留空=只调时长"
-                          fieldLabel: _hasPin
-                              ? l10n.chatPageSetLockNewPinLabel
-                              : l10n.chatPageSetLockNewPinLabelNoPin,
-                          // 点按解锁（初始只读+编辑图标示意可略过）仅限更换场景；
-                          // 首设 autofocus 直接取焦 + 小眼睛常驻
-                          unlockable: _hasPin,
-                          autofocus: !_hasPin,
-                          revealable: !_hasPin,
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    // 第三组：自动锁屏时长（对数轴，档位吸附 + 轴下可点标注）。
-                    // 改它不需要验当前锁屏码，与前两组互不干扰。
-                    _setLockGroup(
-                      title: l10n.chatPageSetLockDurationLabel,
-                      trailingInline: Text(
-                        _formatLockSeconds(_axisSeconds, l10n),
-                        style: TextStyle(
-                          // 字号明显大于左侧描述（13），拖轴时视线不用横跨整张卡
-                          fontSize: 18,
-                          fontWeight: FontWeight.w700,
-                          color: colors.primary,
-                        ),
+                      Slider(
+                        value: _axisT,
+                        min: 0,
+                        max: 1,
+                        label: _formatLockSeconds(_axisSeconds, l10n),
+                        onChanged: (value) => setState(() => _axisT = value),
                       ),
-                      children: [
-                        Slider(
-                          value: _axisT,
-                          min: 0,
-                          max: 1,
-                          label: _formatLockSeconds(_axisSeconds, l10n),
-                          onChanged: (value) => setState(() => _axisT = value),
-                        ),
-                        _lockAxisLabels(
-                          l10n,
-                          colors,
-                          _setLockAxisWidth(screenWidth, dialogMinWidth),
-                        ),
-                      ],
-                    ),
-                  ],
+                      _lockAxisLabels(
+                        l10n,
+                        colors,
+                        _setLockAxisWidth(screenWidth, dialogMinWidth),
+                      ),
+                    ],
+                  ),
+                ],
                 ],
               ),
             ),

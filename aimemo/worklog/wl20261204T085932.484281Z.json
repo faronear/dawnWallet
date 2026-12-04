@@ -1,0 +1,23 @@
+{
+  "utc": "20261204T085932.484281Z",
+  "time": "2026-12-04 16:59:32 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "复刻 einz 锁屏功能到 dawnWallet（菜单入口 + 设置弹窗 + 蒙版）",
+      "detail": [
+        "锁屏三件套同步：菜单行共用组件/OptionPickerSheet 语言弹层/阴影蒙版（MenuScrim）全部接入 lock_page",
+        "共享 WalletMainMenuButton 加 onOpened/onCanceled 回调，资产页/向导页/锁屏页三处统一接蒙版",
+        "新增 widgets/set_lock_dialog.dart：einz _SetLockDialog 钱包版——验证当前锁屏码/新 PIN/清除双标签 + 自动锁屏时长对数轴（10秒~30分钟档位吸附）",
+        "主菜单新增「立即锁屏」（已设 PIN 才显示，推 LockPage asOverlay 覆盖层）与「锁屏码设置」两项",
+        "锁包 payload 用钱包占位包（随机 spaceKey + wallet 占位 id）——钱包数据在 WalletStore（Keychain），锁包只管 PIN 与时长",
+        "修了一个移植 bug：onSelected 路径不复位 _menuOpen → 选完菜单蒙版卡住（onCanceled 只管未选中关闭）",
+        "app_lock.dart/lock_timer.dart 不搬 einz 侧改动：差异全是聊天/服务端专属（VaultSession/reauth/附件清理）",
+        "教训：PopupMenuButton.itemBuilder 不能是 async——hasPin 判定用 FutureBuilder 包在按钮外层解决"
+      ]
+    }
+  ]
+}

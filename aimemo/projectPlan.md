@@ -28,8 +28,8 @@
 - [ ] CI cli/server 测试步骤与 libsodium Windows 下载——待归档时处理
 - [ ] App Store 描述文件重建后更新 workflow（老板后台操作）
 
-## 阶段 4 · 清理 `[待开发]`
-- [ ] server/ cli/ 归档去留（老板决定）
+## 阶段 4 · 清理 `[大部分完成 2026-12-03]`
+- [x] server/ cli/ 删除（4c796898）——参考复用统一回源 productX/einz；shared/ 保留（app_lock 依赖其 sodium 加密栈）
 - [ ] docs/README 清理
 - [ ] aimemo.einz/ 归档去留
 - [x] logo/ 目录旧 einz logo 清理（68742fd0，老板手动删除）

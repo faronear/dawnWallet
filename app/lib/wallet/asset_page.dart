@@ -10,11 +10,22 @@
 library;
 
 import 'dart:async';
+import 'dart:io' show exit;
 
 import 'package:flutter/material.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../brand_logo.dart';
+import '../data/local_database.dart';
+import '../data/locale_settings.dart';
+import '../l10n/app_localizations.dart';
+import '../widgets/cancel_button.dart';
+import '../widgets/dialog_keyboard.dart';
+import '../widgets/menu_metrics.dart';
+import '../widgets/option_picker_sheet.dart';
+import '../widgets/sheet_close_button.dart';
+import '../widgets/top_notice.dart';
 import 'rpc_client.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
@@ -88,56 +99,196 @@ class _AssetPageState extends State<AssetPage> {
     }
   }
 
-  /// 账户名行内改名（点铅笔）。
-  Future<void> _rename() async {
-    final account = _current;
-    if (account == null) return;
-    final controller = TextEditingController(text: account.name);
-    final ok = await showDialog<bool>(
+  /// 关于弹层（Logo/菜单「关于」共用；einz AboutSheet 的钱包版：
+  /// 底部弹层 + 右上关闭钮 + Logo + 品牌语 + 版本号，砍掉聊天专属的
+  /// 服务器地址/下载链接/选路状态行）。
+  void _showAboutSheet() {
+    showModalBottomSheet<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('重命名账户'),
-        content: TextField(controller: controller, autofocus: true),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('取消')),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('保存')),
-        ],
-      ),
-    );
-    if (ok == true) {
-      final renamed = WalletAccount(
-        id: account.id,
-        name: controller.text.trim().isEmpty ? account.name : controller.text.trim(),
-        mnemonic: account.mnemonic,
-        nextIndex: account.nextIndex,
-        passphrase: account.passphrase,
-      );
-      await WalletStore.saveAccount(renamed);
-      await _load();
-    }
-    controller.dispose();
-  }
-
-  /// 关于弹层（Logo 点击进入；对应 einz 的 AboutSheet：版本号 + 一句话说明）。
-  void _showAbout() {
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('关于 DAWN Wallet'),
-        content: const Column(
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('A new dawn for digital assets.'),
-            SizedBox(height: 12),
-            Text('你的密钥、你的资产——助记词只存在本机安全存储，我们无法窥视。'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  const Center(
+                    child: Text('关于 DAWN Wallet',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600, fontSize: 16)),
+                  ),
+                  Positioned(
+                    right: 0,
+                    child: SheetCloseButton(tooltip: '关闭'),
+                  ),
+                ],
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: FutureBuilder<PackageInfo>(
+                  future: PackageInfo.fromPlatform(),
+                  builder: (context, snap) {
+                    final info = snap.data;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Center(child: BrandLogo(size: 72, radius: 16)),
+                        const SizedBox(height: 18),
+                        Text(
+                          'A new dawn for digital assets.\n\n'
+                          '你的密钥、你的资产——助记词只存在本机安全存储，我们无法窥视。',
+                          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                height: 1.5,
+                              ),
+                        ),
+                        const SizedBox(height: 28),
+                        const Divider(),
+                        const SizedBox(height: 12),
+                        // 版本号带构建号：报问题时两个都要（einz 同款口径）
+                        Text('版本', style: Theme.of(context).textTheme.labelMedium),
+                        const SizedBox(height: 4),
+                        Text(info == null ? '…' : '\${info.version} (\${info.buildNumber})',
+                            style: Theme.of(context).textTheme.bodyLarge),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
           ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('关闭')),
-        ],
       ),
     );
+  }
+
+  /// 顶栏 ☰ 主菜单（einz 锁屏页/聊天页同款：语言/关于/退出；菜单尺寸用
+  /// menu_metrics 收窄参数）。
+  Widget _buildMainMenu() {
+    final l10n = AppLocalizations.of(context)!;
+    return PopupMenuButton<String>(
+      tooltip: '',
+      icon: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: const Icon(Icons.menu),
+      ),
+      onSelected: (value) {
+        // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言崩溃）
+        Future<void>.delayed(const Duration(milliseconds: 300), () {
+          if (!mounted) return;
+          if (value == 'locale') _showLocalePicker();
+          if (value == 'about') _showAboutSheet();
+          if (value == 'exit') _showExitAppDialog();
+        });
+      },
+      itemBuilder: (context) {
+        final langCode = Localizations.localeOf(context).languageCode;
+        final labelStyle =
+            TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
+        return [
+          PopupMenuItem(
+            mouseCursor: SystemMouseCursors.click,
+            height: kMenuRowHeight,
+            value: 'locale',
+            child: Row(
+              children: [
+                Text(l10n.chatPageMenuLocaleLabel, style: labelStyle),
+                const Spacer(),
+                Text(kLocaleLabels[langCode] ?? langCode),
+              ],
+            ),
+          ),
+          const PopupMenuDivider(height: kMenuDividerHeight),
+          PopupMenuItem(
+            mouseCursor: SystemMouseCursors.click,
+            height: kMenuRowHeight,
+            value: 'about',
+            child: Text(l10n.aboutPageTitle, style: labelStyle),
+          ),
+          PopupMenuItem(
+            mouseCursor: SystemMouseCursors.click,
+            height: kMenuRowHeight,
+            value: 'exit',
+            child: Row(
+              children: [
+                Text(l10n.chatPageMenuExit, style: labelStyle),
+                const Spacer(),
+                Icon(Icons.logout, size: 18, color: labelStyle.color),
+              ],
+            ),
+          ),
+        ];
+      },
+    );
+  }
+
+  /// 界面语言切换（einz 同款 OptionPickerSheet：选中高亮 + 对勾，点选即生效）。
+  Future<void> _showLocalePicker() async {
+    final l10n = AppLocalizations.of(context)!;
+    final settings = LocaleSettings(LocalDatabase.shared);
+    final current = await settings.load();
+    if (!mounted) return;
+    var picked = current;
+    await showOptionPickerSheet<void>(
+      context: context,
+      builder: (ctx) => OptionPickerSheet(
+        title: l10n.chatPageMenuLocaleLabel,
+        selected: current,
+        options: [
+          for (final option in kLocaleOptions)
+            OptionPickerItem(value: option, label: kLocaleLabels[option]!),
+        ],
+        onApply: (value, {bool scopeAll = false}) async {
+          picked = value;
+          await settings.save(value);
+        },
+      ),
+    );
+    if (picked == current) return;
+    if (!mounted) return;
+    showTopNotice(context, l10n.chatPageLocaleSwitched(kLocaleLabels[picked]!));
+  }
+
+  /// 退出应用（einz 同款 Esc 兜底确认框；桌面端 File > Quit 之外的显式出口）。
+  Future<void> _showExitAppDialog() async {
+    final l10n = AppLocalizations.of(context)!;
+    final shouldExit = await showEscDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => PopScope(
+        canPop: false,
+        onPopInvokedWithResult: (didPop, result) {
+          // Esc/系统返回 = 取消（einz 同款）：maybePop 被 canPop:false 拦下时
+          // 程序化补一次 pop(false)，等同点取消
+          if (!didPop) Navigator.of(ctx).pop(false);
+        },
+        child: AlertDialog(
+          title: Center(child: Text(l10n.chatPageExitTitle)),
+          content: Text(l10n.chatPageExitMessage),
+          actions: [
+            CancelButton(
+              autofocus: true,
+              onPressed: () => Navigator.of(ctx).pop(false),
+              style: dialogKeyboardFocusStyle(grayButtonStyle()),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              style: dialogKeyboardFocusStyle(FilledButton.styleFrom()),
+              child: Text(l10n.chatPageMenuExit),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (shouldExit == true) {
+      exit(0);
+    }
   }
 
   /// 账户切换/添加弹层（对应 einz 秘境列表弹层的位置与交互）。
@@ -198,7 +349,7 @@ class _AssetPageState extends State<AssetPage> {
           children: [
             // Logo → 关于弹层（einz 锁屏页/聊天页同款交互）
             GestureDetector(
-              onTap: _showAbout,
+              onTap: _showAboutSheet,
               child: const Padding(
                 // 给按住/长按的半透明高亮留出边距（同 einz 聊天页参数）
                 padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
@@ -233,7 +384,8 @@ class _AssetPageState extends State<AssetPage> {
           ],
         ),
         actions: [
-          IconButton(icon: const Icon(Icons.edit_outlined), onPressed: _rename),
+          // 主菜单（einz 同款：☰ → 语言/关于/退出，三项弹层同源）
+          _buildMainMenu(),
         ],
       ),
       body: account == null

@@ -69,16 +69,19 @@ class WalletAccount {
     required this.mnemonic,
     required this.nextIndex,
     this.passphrase = '',
+    this.createdAt,
   });
 
-  /// 从 JSON 构建。[createdAt] 缺省（老条目）时用 id 兜底。
+  /// 从 JSON 构建。[createdAt] 缺省（老条目）时回退 Unix epoch（无法确知）。
   factory WalletAccount.fromJson(Map<String, dynamic> json) {
+    final ms = (json['createdAt'] as num?)?.toInt();
     return WalletAccount(
       id: json['id'] as String,
       name: json['name'] as String,
       mnemonic: json['mnemonic'] as String,
       nextIndex: (json['nextIndex'] as num?)?.toInt() ?? 0,
       passphrase: (json['passphrase'] as String?) ?? '',
+      createdAt: ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms),
     );
   }
 
@@ -98,11 +101,15 @@ class WalletAccount {
   /// BIP39 第 25 词（passphrase），默认空。
   final String passphrase;
 
+  /// 创建时刻（资产卡片右侧展示 yyyy-mm-dd）。老条目缺省为 null → 显示 '—'。
+  final DateTime? createdAt;
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,
         'mnemonic': mnemonic,
         'nextIndex': nextIndex,
         'passphrase': passphrase,
+        'createdAt': createdAt?.millisecondsSinceEpoch,
       };
 }

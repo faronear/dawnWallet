@@ -291,34 +291,89 @@ class _AssetPageState extends State<AssetPage> {
     }
   }
 
-  /// 账户切换/添加弹层（对应 einz 秘境列表弹层的位置与交互）。
+  /// 账户切换/添加弹层（einz space_switcher 同款布局：账户卡片列表，
+  /// 左侧账户名 + 右侧创建日期 yyyy-mm-dd；当前账户用主色高亮；
+  /// 账户名旁编辑图标 → 行内改名；底部「＋ 添加账户」通往向导）。
   Future<void> _showAccountSwitcher() async {
+    final accounts = await WalletStore.loadAccounts();
+    if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
+      isScrollControlled: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ...?_accounts?.values.map((a) => ListTile(
-                  leading: const Icon(Icons.account_balance_wallet_outlined),
-                  title: Text(a.name),
-                  trailing: a.id == _currentId ? const Icon(Icons.check) : null,
-                  onTap: () {
-                    setState(() => _currentId = a.id);
-                    Navigator.pop(context);
-                    _refreshBalance();
-                  },
-                )),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.add),
-              title: const Text('添加账户'),
-              onTap: () {
-                Navigator.pop(context);
-                _openWizard();
-              },
-            ),
-          ],
+        child: Padding(
+          // 顶边 0：标题自己的 Padding 负责上 14 留白（同 einz space_switcher）
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // 标题居中、上 14 下 10；右上角关闭圆钮与标题行对齐
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Center(
+                      child: Text('我的账户',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w600, fontSize: 16)),
+                    ),
+                    Positioned(
+                      right: 0,
+                      child: SheetCloseButton(tooltip: '关闭'),
+                    ),
+                  ],
+                ),
+              ),
+              // 卡片列表（矮窗内部滚动）
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final a in accounts.values)
+                        _AccountCard(
+                          account: a,
+                          current: a.id == _currentId,
+                          onTap: () {
+                            Navigator.pop(context);
+                            if (a.id != _currentId) {
+                              setState(() => _currentId = a.id);
+                              _refreshBalance();
+                            }
+                          },
+                          onRename: (newName) async {
+                            final renamed = WalletAccount(
+                              id: a.id,
+                              name: newName,
+                              mnemonic: a.mnemonic,
+                              nextIndex: a.nextIndex,
+                              passphrase: a.passphrase,
+                              createdAt: a.createdAt,
+                            );
+                            await WalletStore.saveAccount(renamed);
+                            await _load();
+                          },
+                        ),
+                      // 底部「＋ 添加账户」通往向导（einz space_switcher 同款位置）
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: OutlinedButton.icon(
+                          onPressed: () {
+                            Navigator.pop(context);
+                            _openWizard();
+                          },
+                          icon: const Icon(Icons.add),
+                          label: const Text('添加账户'),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -541,5 +596,125 @@ class _AssetPageState extends State<AssetPage> {
         ),
       ),
     );
+  }
+}
+
+/// 账户卡片（einz space_switcher 的 _SpaceCard 钱包版）：
+/// 左侧账户名（旁有编辑图标）+ 右侧创建日期；当前账户主色高亮。
+class _AccountCard extends StatelessWidget {
+  const _AccountCard({
+    required this.account,
+    required this.current,
+    required this.onTap,
+    required this.onRename,
+  });
+
+  final WalletAccount account;
+  final bool current;
+  final VoidCallback onTap;
+
+  /// 行内改名回调（参数 = 新名字）。
+  final ValueChanged<String> onRename;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      color: current ? scheme.primaryContainer : null,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: current
+            ? BorderSide(color: scheme.primary, width: 1.6)
+            : BorderSide.none,
+      ),
+      child: InkWell(
+        mouseCursor: SystemMouseCursors.click,
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              // 左侧：账户图标 + 名称（旁有编辑图标）
+              Icon(Icons.account_balance_wallet_outlined,
+                  size: 22,
+                  color: current ? scheme.primary : scheme.onSurfaceVariant),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        account.name,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight:
+                              current ? FontWeight.w700 : FontWeight.w500,
+                          color: current ? scheme.primary : scheme.onSurface,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    // 编辑图标：点它进入改名（不触发卡片切换）
+                    GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => _promptRename(context),
+                      child: Padding(
+                        padding: const EdgeInsets.all(4),
+                        child: Icon(Icons.edit_outlined,
+                            size: 15,
+                            color: current
+                                ? scheme.primary
+                                : scheme.onSurfaceVariant),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // 右侧：创建日期 yyyy-mm-dd
+              Text(
+                _createdAtText(context),
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: current
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                    ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  String _createdAtText(BuildContext context) {
+    final d = account.createdAt;
+    if (d == null) return '—'; // 老条目（无创建时间记录）
+    return '${d.year.toString().padLeft(4, '0')}-'
+        '${d.month.toString().padLeft(2, '0')}-'
+        '${d.day.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _promptRename(BuildContext context) async {
+    final controller = TextEditingController(text: account.name);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('重命名账户'),
+        content: TextField(controller: controller, autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('保存')),
+        ],
+      ),
+    );
+    final newName = controller.text.trim();
+    controller.dispose();
+    if (ok == true && newName.isNotEmpty && newName != account.name) {
+      onRename(newName);
+    }
   }
 }

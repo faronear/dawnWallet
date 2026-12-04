@@ -161,6 +161,7 @@ class _FlowPageState extends State<_FlowPage> {
           : _nameController.text.trim(),
       mnemonic: mnemonic,
       nextIndex: 1, // index 0 立即派生为默认卡号
+      createdAt: DateTime.now(),
     );
     await WalletStore.saveAccount(account);
     if (mounted) widget.onDone(account.id);

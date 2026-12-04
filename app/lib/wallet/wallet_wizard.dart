@@ -1,11 +1,12 @@
-/// 钱包向导：创建 / 导入助记词账户（2026-12-03，阶段2）。
+/// 钱包向导：创建 / 导入助记词账户（2026-12-03，阶段2；2026-12-04 布局复刻
+/// einz SetupPage：左上 Logo+「DAWN Wallet」、右上常驻主菜单、步骤页白卡
+/// 内容区 + 底部「上一步/下一步」+ 进度圆点）。
 ///
-/// 三步流程（对应 todo.md 的 wizard 页）：
-///   1. 入口：创建新助记词 / 导入已有助记词
-///   2. 备份确认（创建流）：抄写助记词 → 转发确认页逐词点选校验
-///   3. 命名：给账户起名（默认「我的钱包」）
+/// 流程（对应 todo.md 的 wizard 页）：
+///   0. 入口页：创建 / 导入两张左右并排卡片（einz 空间入口页同款布局）
+///   1. 备份确认（创建流）：抄写助记词 → 确认页逐词校验
+///   2. 命名：给账户起名（默认「我的钱包」）
 ///
-/// 与 einz 的 SetupPage 完全独立（那个是聊天空间向导，阶段2 末裁掉）。
 /// 完成后把账户写入 WalletStore 并回调 [onDone]（启动门据此进资产页）。
 library;
 
@@ -13,9 +14,12 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
-import '../data/secure_store.dart';
+import '../brand_logo.dart';
+import '../widgets/main_menu.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
+
+/// 流程页页码从 1 起（0 = 入口页）；创建流 3 页、导入流 2 页。
 
 class WalletWizard extends StatefulWidget {
   const WalletWizard({super.key, required this.onDone});
@@ -28,68 +32,423 @@ class WalletWizard extends StatefulWidget {
 }
 
 class _WalletWizardState extends State<WalletWizard> {
+  /// 当前页：0 = 入口页，1.. = 流程页（创建流与导入流各自编号）。
+  int _page = 0;
+
+  /// 创建 = 先展示助记词再校验；导入 = 直接输入。null = 停在入口页。
   _Flow? _flow;
 
+  final _importController = TextEditingController();
+  final _nameController = TextEditingController();
+  bool _ackedBackup = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _importController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  void _startFlow(_Flow flow) {
+    setState(() {
+      _flow = flow;
+      _page = 1;
+      _error = null;
+      _ackedBackup = false;
+      if (flow.isCreate) flow.generated = generateMnemonic();
+    });
+  }
+
+  void _back() {
+    // 第一步回入口页：流程与页码一起归零（漏归 _page 会对 null 的 _flow 解引用）
+    if (_page <= 1) {
+      setState(() {
+        _flow = null;
+        _page = 0;
+      });
+    } else {
+      setState(() => _page -= 1);
+    }
+    _error = null;
+  }
+
+  Future<void> _finish() async {
+    final flow = _flow!;
+    if (!validateMnemonic(flow.generated)) {
+      setState(() => _error = '助记词不合法，请检查拼写与顺序');
+      return;
+    }
+    // 防重复：同一助记词只能有一个账户（重复点完成/导入同一词都不再建新账户）
+    final normalized = flow.generated.trim().toLowerCase();
+    final existing = await WalletStore.loadAccounts();
+    final dup =
+        existing.values.any((a) => a.mnemonic.trim().toLowerCase() == normalized);
+    if (dup) {
+      setState(() => _error = '该助记词对应的账户已存在，请返回在账户列表中切换');
+      return;
+    }
+    // 账户 id：8 位随机（非助记词哈希——避免同助记词可关联）
+    final id = List.generate(
+        8, (_) => '0123456789abcdef'[Random.secure().nextInt(16)]).join();
+    final account = WalletAccount(
+      id: id,
+      name: _nameController.text.trim().isEmpty
+          ? '我的钱包'
+          : _nameController.text.trim(),
+      mnemonic: flow.generated,
+      nextIndex: 1, // index 0 立即派生为默认卡号
+      createdAt: DateTime.now(),
+    );
+    await WalletStore.saveAccount(account);
+    if (mounted) widget.onDone(account.id);
+  }
+
+  void _next() {
+    final flow = _flow!;
+    // 每轮「下一步」先清红字，再按当前页校验（einz 同款：校验失败红字停留本页）
+    setState(() => _error = null);
+    // 导入输入页：校验通过进命名页（输入写入 flow.generated，_finish 统一从这里取）
+    if (!flow.isCreate && _page == 1) {
+      if (validateMnemonic(_importController.text)) {
+        setState(() {
+          flow.generated = _importController.text.trim().toLowerCase();
+          _page = 2;
+        });
+      } else {
+        setState(() => _error = '助记词不合法，请检查拼写与顺序');
+      }
+      return;
+    }
+    switch (_page) {
+      case 1:
+        // 创建流展示页：勾选确认才放行（按钮已 disable，这里兜底）
+        if (_ackedBackup) setState(() => _page = 2);
+      case 2 when flow.isCreate:
+        // 创建流确认页：须与生成的助记词一致
+        if (_importController.text.trim().toLowerCase() ==
+            flow.generated.trim().toLowerCase()) {
+          setState(() => _page = 3);
+        } else {
+          setState(() => _error = '与生成的助记词不一致，请重新核对');
+        }
+      default:
+        _finish();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final isCreate = _flow?.isCreate ?? true;
     return Scaffold(
+      // AppBar 透明并浮在渐变上：body 渐变容器延伸到屏幕顶部（einz 同款结构）
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: const Text('DAWN Wallet'),
-        actions: [
-          if (_flow != null)
-            IconButton(
-              icon: const Icon(Icons.close),
-              onPressed: () => setState(() => _flow = null),
-            ),
-        ],
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white, // 渐变上的抬头栏文字/图标用白
+        title: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const BrandLogo(),
+            const SizedBox(width: 10),
+            const Text('DAWN Wallet'),
+          ],
+        ),
+        // 右上角常驻主菜单（语言/关于/退出，资产页同款）
+        actions: const [WalletMainMenuButton()],
       ),
-      body: switch (_flow) {
-        null => _EntryPage(
-            onCreate: () => setState(() => _flow = _Flow.create()),
-            onImport: () => setState(() => _flow = _Flow.import()),
+      body: Container(
+        // 品牌渐变：电蓝 → 金（design/ DAWN 冷光色系的暖金收尾）
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFE3A82B), Color(0xFF2E6BFF)],
           ),
-        _ => _FlowPage(flow: _flow!, onDone: widget.onDone, onBack: () => setState(() => _flow = null)),
-      },
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // AppBar 浮于渐变上：内容从工具栏高度下方开始
+                const SizedBox(height: kToolbarHeight),
+              // 进度圆点：仅流程页显示（入口页无步骤概念）
+              if (_page >= 1) _buildProgressDots(),
+              const SizedBox(height: 24),
+              Expanded(
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  // 顶部锚定：表单贴着进度条，键盘弹出只收缩底部空白
+                  layoutBuilder: (currentChild, previousChildren) => Stack(
+                    alignment: Alignment.topCenter,
+                    children: [...previousChildren, ?currentChild],
+                  ),
+                  child: KeyedSubtree(
+                    key: ValueKey('$_flow-$_page'),
+                    child: _page == 0
+                        ? _buildEntryPage()
+                        : Container(
+                            // 渐变背景上的白色内容卡（einz 同款：柔和投影浮起）
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Color(0x1A000000),
+                                  blurRadius: 24,
+                                  offset: Offset(0, 10),
+                                ),
+                              ],
+                            ),
+                            padding: const EdgeInsets.all(20),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              // 卡片按内容自适应高度，不预先拉长（einz 同款）
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Flexible(
+                                  child:
+                                      SingleChildScrollView(child: _buildStep(isCreate)),
+                                ),
+                              ],
+                            ),
+                          ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              // 底部导航：仅流程页显示（入口页无上一页，点卡片即进下一页）
+              if (_page >= 1)
+                Row(
+                  children: [
+                    TextButton(
+                      onPressed: _back,
+                      // 高亮区尺寸继承主按钮主题（下一步的 96×50 / 17w600 /
+                      // 胶囊圆角 / padded 点击区），只换成渐变上的白字：
+                      // 之前写死 64×40 + shrinkWrap，悬浮/点击背景明显小一圈
+                      style: Theme.of(context).filledButtonTheme.style!.copyWith(
+                            foregroundColor:
+                                WidgetStateProperty.resolveWith<Color?>((states) =>
+                                    states.contains(WidgetState.disabled)
+                                        ? Colors.white54
+                                        : Colors.white),
+                          ),
+                      child: const Text('上一步'),
+                    ),
+                    const Spacer(),
+                    FilledButton(
+                      onPressed: _isNextBlocked ? null : _next,
+                      child: Text(_isDonePage ? '完成' : '下一步'),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ),
+      ),
     );
   }
-}
 
-/// 入口两张卡：创建 / 导入。
-class _EntryPage extends StatelessWidget {
-  const _EntryPage({required this.onCreate, required this.onImport});
+  bool get _isDonePage =>
+      _page >= 1 && _flow != null && (_flow!.isCreate ? _page == 3 : _page == 2);
 
-  final VoidCallback onCreate;
-  final VoidCallback onImport;
+  /// 展示页未勾选确认时，下一步暂不可用。
+  bool get _isNextBlocked =>
+      _flow != null && _flow!.isCreate && _page == 1 && !_ackedBackup;
 
-  @override
-  Widget build(BuildContext context) {
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 420),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+  /// 进度圆点指示器：不计入口页——流程页第 1 页点亮第 1 点（老板 2026-12-04）。
+  /// 创建流 3 点（展示/确认/命名），导入流 2 点（输入/命名）。
+  Widget _buildProgressDots() {
+    final total = _flow!.isCreate ? 3 : 2;
+    final current = _page - 1; // 流程页页码从 1 起，圆点从 0 起
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        for (var i = 0; i < total; i++)
+          Container(
+            width: 8,
+            height: 8,
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              // 渐变背景上的白色圆点（已到达纯白，未到白色半透明）
+              color: i <= current ? Colors.white : Colors.white54,
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// 步骤页标题 + 说明（einz _stepHeader 同款：居中大标题 + 灰色说明）。
+  Widget _stepHeader(String title, String hint) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          title,
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, height: 1.2),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          hint,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            fontSize: 14,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 20),
+      ],
+    );
+  }
+
+  /// 入口页：标题/说明 + 左右两张卡片（创建/导入，einz 空间入口页同款布局）。
+  Widget _buildEntryPage() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _stepHeader('欢迎使用 DAWN Wallet', '助记词 = 账户。创建一套新助记词，或导入你已有的。'),
+        const SizedBox(height: 12),
+        // 左右两张卡片：创建（品牌电蓝 + 加号）/ 导入（薰衣草 + 下载）。
+        // 不能用 crossAxisAlignment.stretch——入口页在无界高度容器里
+        //（einz 2026-09-11 真机报告）；等高由 _EntryCard 固定高度保证
+        Row(
           children: [
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.add_circle_outline, size: 32),
-                title: const Text('创建新钱包'),
-                subtitle: const Text('生成一套新的助记词（12 个单词）'),
-                onTap: onCreate,
+            Expanded(
+              child: _EntryCard(
+                icon: const Icon(Icons.add_circle_outline,
+                    size: 44, color: Color(0xFF2E6BFF)),
+                label: '创建新钱包',
+                subtitle: '生成 12 词助记词',
+                backgroundColor: const Color(0xFFE8F0FF),
+                accentColor: const Color(0xFF2E6BFF),
+                onTap: () => _startFlow(_Flow.create()),
               ),
             ),
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.download_outlined, size: 32),
-                title: const Text('导入已有钱包'),
-                subtitle: const Text('用助记词恢复账户'),
-                onTap: onImport,
+            const SizedBox(width: 12),
+            Expanded(
+              child: _EntryCard(
+                icon: const Icon(Icons.download_outlined,
+                    size: 44, color: Color(0xFF8B7CF6)),
+                label: '导入已有钱包',
+                subtitle: '用助记词恢复账户',
+                backgroundColor: const Color(0xFFF0EDFF),
+                accentColor: const Color(0xFF8B7CF6),
+                onTap: () => _startFlow(_Flow.import()),
               ),
             ),
           ],
         ),
-      ),
+      ],
+    );
+  }
+
+  /// 当前流程页内容（入口页之外）。
+  Widget _buildStep(bool isCreate) {
+    if (!isCreate) {
+      // 导入流：输入（1）→ 命名（2）
+      return _page == 1 ? _buildImportPage() : _buildNamePage();
+    }
+    // 创建流：展示（1）→ 确认（2）→ 命名（3）
+    return switch (_page) {
+      1 => _buildShowMnemonicPage(),
+      2 => _buildConfirmPage(),
+      _ => _buildNamePage(),
+    };
+  }
+
+  Widget _buildShowMnemonicPage() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _stepHeader('备份助记词', '按顺序抄写这 12 个单词并妥善保管。它无法找回——失去它等于失去钱包。'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              _flow!.generated,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 18, height: 1.8, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        CheckboxListTile(
+          value: _ackedBackup,
+          onChanged: (v) {
+            setState(() => _ackedBackup = v ?? false);
+            _error = null;
+          },
+          title: const Text('我已抄写并确认备份'),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildConfirmPage() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _stepHeader('确认助记词', '输入刚才备份的 12 个单词（用空格分隔）。'),
+        TextField(
+          controller: _importController,
+          maxLines: 3,
+          decoration: InputDecoration(
+            labelText: '助记词',
+            errorText: _error,
+          ),
+          onChanged: (_) => setState(() => _error = null),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildImportPage() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _stepHeader('导入助记词', '输入 12 或 24 个单词（空格分隔）。'),
+        TextField(
+          controller: _importController,
+          maxLines: 3,
+          autofocus: true,
+          decoration: InputDecoration(
+            labelText: '助记词',
+            errorText: _error,
+          ),
+          onChanged: (_) => setState(() => _error = null),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildNamePage() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _stepHeader('命名账户', '这个名字只存在本机，随时可改。'),
+        TextField(
+          controller: _nameController,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: '账户名'),
+        ),
+        // 后台校验失败红字（如同助记词已存在），固定在卡片最下方（einz 同款）
+        if (_error != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            _error!,
+            style: const TextStyle(
+              color: Colors.red,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -103,221 +462,68 @@ class _Flow {
   /// 创建 = 先展示助记词再校验；导入 = 直接输入。
   final bool isCreate;
 
-  /// 生成的助记词（创建流）。
+  /// 生成的助记词（创建流）/ 用户输入的助记词（导入流）。
   String generated = '';
-
-  /// 用户输入的助记词（导入流 / 创建流确认页复用）。
-  String imported = '';
 }
 
-/// 流程主体：创建流 = 展示 → 抄写确认 → 命名；导入流 = 输入 → 命名。
-class _FlowPage extends StatefulWidget {
-  const _FlowPage({required this.flow, required this.onDone, required this.onBack});
-
-  final _Flow flow;
-  final ValueChanged<String> onDone;
-  final VoidCallback onBack;
-
-  @override
-  State<_FlowPage> createState() => _FlowPageState();
-}
-
-class _FlowPageState extends State<_FlowPage> {
-  int _step = 0;
-  final _importController = TextEditingController();
-  final _nameController = TextEditingController();
-  bool _ackedBackup = false;
-  String? _error;
-
-  bool get _isCreate => widget.flow.isCreate;
-
-  @override
-  void initState() {
-    super.initState();
-    if (_isCreate) {
-      widget.flow.generated = generateMnemonic();
-    }
-  }
-
-  @override
-  void dispose() {
-    _importController.dispose();
-    _nameController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _finish() async {
-    final mnemonic = _isCreate ? widget.flow.generated : _importController.text;
-    if (!validateMnemonic(mnemonic)) {
-      setState(() => _error = '助记词不合法，请检查拼写与顺序');
-      return;
-    }
-    // 防重复：同一助记词只能有一个账户（重复点完成/导入同一词都不再建新账户）
-    final normalized = mnemonic.trim().toLowerCase();
-    final existing = await WalletStore.loadAccounts();
-    final dup = existing.values.any(
-        (a) => a.mnemonic.trim().toLowerCase() == normalized);
-    if (dup) {
-      setState(() => _error = '该助记词对应的账户已存在，请返回在账户列表中切换');
-      return;
-    }
-    // 账户 id：8 位随机（非助记词哈希——避免同助记词可关联）
-    final id = List.generate(8, (_) => '0123456789abcdef'[Random.secure().nextInt(16)]).join();
-    final account = WalletAccount(
-      id: id,
-      name: _nameController.text.trim().isEmpty
-          ? '我的钱包'
-          : _nameController.text.trim(),
-      mnemonic: mnemonic,
-      nextIndex: 1, // index 0 立即派生为默认卡号
-      createdAt: DateTime.now(),
-    );
-    await WalletStore.saveAccount(account);
-    if (mounted) widget.onDone(account.id);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return switch ((_isCreate, _step)) {
-      (_, 0) when !_isCreate => _buildImportPage(),
-      (true, 0) => _buildShowMnemonicPage(),
-      (true, 1) => _buildConfirmPage(),
-      (_, 2) || (_, 1) => _buildNamePage(),
-      _ => _buildImportPage(),
-    };
-  }
-
-  Widget _buildShowMnemonicPage() {
-    return _PageShell(
-      title: '备份助记词',
-      subtitle: '按顺序抄写这 12 个单词并妥善保管。它无法找回——'
-          '失去它等于失去钱包。下一步将验证你的抄写。',
-      onNext: _ackedBackup ? () => setState(() => _step = 1) : null,
-      child: Column(
-        children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(
-                widget.flow.generated,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 18, height: 1.8, fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          CheckboxListTile(
-            value: _ackedBackup,
-            onChanged: (v) => setState(() => _ackedBackup = v ?? false),
-            title: const Text('我已抄写并确认备份'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildConfirmPage() {
-    return _PageShell(
-      title: '确认助记词',
-      subtitle: '输入刚才备份的 12 个单词（用空格分隔）。',
-      child: TextField(
-        controller: _importController,
-        maxLines: 3,
-        decoration: InputDecoration(
-          labelText: '助记词',
-          errorText: _error,
-        ),
-      ),
-      onNext: () {
-        if (validateMnemonic(_importController.text) &&
-            _importController.text.trim().toLowerCase() == widget.flow.generated) {
-          setState(() {
-            _error = null;
-            _step = 2;
-          });
-        } else {
-          setState(() => _error = '与生成的助记词不一致，请重新核对');
-        }
-      },
-    );
-  }
-
-  Widget _buildImportPage() {
-    return _PageShell(
-      title: '导入助记词',
-      subtitle: '输入 12 或 24 个单词（空格分隔）。',
-      child: TextField(
-        controller: _importController,
-        maxLines: 3,
-        decoration: InputDecoration(
-          labelText: '助记词',
-          errorText: _error,
-        ),
-        onChanged: (_) => setState(() => _error = null),
-      ),
-      onNext: () {
-        if (validateMnemonic(_importController.text)) {
-          setState(() => _step = 1);
-        } else {
-          setState(() => _error = '助记词不合法，请检查拼写与顺序');
-        }
-      },
-    );
-  }
-
-  Widget _buildNamePage() {
-    return _PageShell(
-      title: '命名账户',
-      subtitle: '这个名字只存在本机，随时可改。',
-      onNext: _finish,
-      nextLabel: '完成',
-      child: TextField(
-        controller: _nameController,
-        autofocus: true,
-        decoration: const InputDecoration(labelText: '账户名'),
-      ),
-    );
-  }
-}
-
-/// 步骤页骨架：标题 + 说明 + 内容 + 底部下一步。
-class _PageShell extends StatelessWidget {
-  const _PageShell({
-    required this.title,
+/// 入口页卡片（einz _EntryCard 同款：固定高度、48 高图标槽位保证两张卡
+/// 标签不错位、列居中布局）。
+class _EntryCard extends StatelessWidget {
+  const _EntryCard({
+    required this.icon,
+    required this.label,
     required this.subtitle,
-    required this.child,
-    this.onNext,
-    this.nextLabel = '下一步',
+    required this.backgroundColor,
+    required this.accentColor,
+    required this.onTap,
   });
 
-  final String title;
+  final Widget icon;
+  final String label;
   final String subtitle;
-  final Widget child;
-  final VoidCallback? onNext;
-  final String nextLabel;
+  final Color backgroundColor;
+  final Color accentColor;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.headlineSmall),
-          const SizedBox(height: 8),
-          Text(subtitle, style: Theme.of(context).textTheme.bodyMedium),
-          const SizedBox(height: 24),
-          Expanded(child: SingleChildScrollView(child: child)),
-          FilledButton(
-            onPressed: onNext,
-            child: Text(nextLabel),
+    return Material(
+      color: backgroundColor,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        mouseCursor: SystemMouseCursors.click,
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: SizedBox(
+          height: 132,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                // 图标槽位固定 48 高：两张卡图标列高一致，标签不会差 1px（einz 同款）
+                SizedBox(height: 48, child: Center(child: icon)),
+                const SizedBox(height: 12),
+                Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: accentColor,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  subtitle,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: accentColor.withValues(alpha: 0.8)),
+                ),
+              ],
+            ),
           ),
-        ],
+        ),
       ),
     );
   }
 }
-
-// 引用保持：SecureStore 由 WalletStore 内部使用（此处显式 import 避免 lint 误报）
-// ignore: unused_element
-typedef _SecureStoreRef = SecureStore;

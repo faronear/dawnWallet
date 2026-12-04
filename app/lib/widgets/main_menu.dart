@@ -100,8 +100,8 @@ class WalletMainMenuButton extends StatelessWidget {
         final labelStyle =
             TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant);
         return [
-          // 锁屏一组（仅已设锁屏码时显示——没设 PIN 时锁屏不激活，摆了反而误导）
-          if (hasPin) ...[
+          // 立即锁屏：仅已设锁屏码时显示——没设 PIN 时锁屏不激活，摆了反而误导
+          if (hasPin)
             PopupMenuItem(
               mouseCursor: SystemMouseCursors.click,
               height: kMenuRowHeight,
@@ -114,20 +114,21 @@ class WalletMainMenuButton extends StatelessWidget {
                 ],
               ),
             ),
-            PopupMenuItem(
-              mouseCursor: SystemMouseCursors.click,
-              height: kMenuRowHeight,
-              value: 'setLock',
-              child: Row(
-                children: [
-                  Text(l10n.chatPageSetLockTitle, style: labelStyle),
-                  const Spacer(),
-                  Icon(Icons.password, size: 18, color: labelStyle.color),
-                ],
-              ),
+          // 锁屏码设置：始终显示——没设 PIN 时它就是设置入口（老板 2026-12-04：
+          // 此前误把它也 gate 进 hasPin，导致"没设 PIN → 无处设置"死锁）
+          PopupMenuItem(
+            mouseCursor: SystemMouseCursors.click,
+            height: kMenuRowHeight,
+            value: 'setLock',
+            child: Row(
+              children: [
+                Text(l10n.chatPageSetLockTitle, style: labelStyle),
+                const Spacer(),
+                Icon(Icons.password, size: 18, color: labelStyle.color),
+              ],
             ),
-            const PopupMenuDivider(height: kMenuDividerHeight),
-          ],
+          ),
+          const PopupMenuDivider(height: kMenuDividerHeight),
           PopupMenuItem(
             mouseCursor: SystemMouseCursors.click,
             height: kMenuRowHeight,

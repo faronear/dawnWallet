@@ -1,0 +1,4 @@
+{ "utc": "20261204T151152.318561Z", "time": "2026-12-04 23:11+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "锁屏码弹窗对齐 einz", "detail": ["文案同步 einz 最新：Set new PIN (optional)/更改/清除/验证当前锁屏码", "EditableField 失焦回退（空手离开退只读态），移植 einz 802c4221", "只读态底色 onSurface 4%→8%，与白底可编辑态区分更明显"] }
+  ] }

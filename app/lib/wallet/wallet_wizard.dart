@@ -225,16 +225,28 @@ class _WalletWizardState extends State<WalletWizard> {
                   children: [
                     TextButton(
                       onPressed: _back,
-                      // 高亮区尺寸继承主按钮主题（下一步的 96×50 / 17w600 /
-                      // 胶囊圆角 / padded 点击区），只换成渐变上的白字：
-                      // 之前写死 64×40 + shrinkWrap，悬浮/点击背景明显小一圈
-                      style: Theme.of(context).filledButtonTheme.style!.copyWith(
-                            foregroundColor:
-                                WidgetStateProperty.resolveWith<Color?>((states) =>
-                                    states.contains(WidgetState.disabled)
-                                        ? Colors.white54
-                                        : Colors.white),
-                          ),
+                      // 渐变上白字（不可用时白色半透明）
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        disabledForegroundColor: Colors.white54,
+                        // 悬浮/点击高亮背景与右侧「下一步」同尺寸：FilledButton
+                        // 全局主题是 96x50 + StadiumBorder，TextButton 默认只有
+                        // 64x40，不齐会明显小一圈（老板 2026-12-04）。只对齐
+                        // 几何，配色仍保持低强调的白字。
+                        minimumSize: const Size(96, 50),
+                        shape: const StadiumBorder(),
+                      ).copyWith(
+                        // 默认悬浮色是 primary 蓝 8%，叠在蓝渐变上几乎看不见：
+                        // 改用白色半透明，悬浮/按下时高亮清晰可见
+                        overlayColor: WidgetStateProperty.resolveWith<Color?>((states) {
+                          if (states.contains(WidgetState.pressed)) return Colors.white24;
+                          if (states.contains(WidgetState.hovered) ||
+                              states.contains(WidgetState.focused)) {
+                            return Colors.white12;
+                          }
+                          return null;
+                        }),
+                      ),
                       child: const Text('上一步'),
                     ),
                     const Spacer(),

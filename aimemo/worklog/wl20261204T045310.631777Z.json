@@ -1,0 +1,19 @@
+{
+  "utc": "20261204T045310.631777Z",
+  "time": "2026-12-04 12:53:10 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "wizard 上一步按钮高亮区对齐下一步",
+      "detail": [
+        "根因：main.dart 全局 FilledButton 主题是 96x50 + StadiumBorder，wallet_wizard 的 TextButton 却写死 64x40 + shrinkWrap，悬浮/点击背景明显小一圈",
+        "复刻 einz setup_page.dart:558 的实现：TextButton.styleFrom 只对齐几何（96x50 / StadiumBorder），配色仍是白字 + white54 禁用字",
+        "老板反馈尺寸对了但背景几乎看不见：默认悬浮色 primary 蓝 8% 叠在金→蓝渐变上对比不足；用 .copyWith 设 overlayColor——悬浮 white12 / 按下 white24",
+        "flutter analyze 通过；老板验收通过，提交"
+      ]
+    }
+  ]
+}

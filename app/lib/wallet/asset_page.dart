@@ -295,87 +295,95 @@ class _AssetPageState extends State<AssetPage> {
   /// 账户切换/添加弹层（einz space_switcher 同款布局：账户卡片列表，
   /// 左侧账户名 + 右侧创建日期 yyyy-mm-dd；当前账户用主色高亮；
   /// 账户名旁编辑图标 → 行内改名；底部「＋ 添加账户」通往向导）。
+  ///
+  /// 弹层是独立 route，页面 setState 不会重建它——改名后用 **StatefulBuilder
+  /// 的局部 setState** 刷新弹层内的卡片（并同步页面数据）。
   Future<void> _showAccountSwitcher() async {
-    final accounts = await WalletStore.loadAccounts();
-    if (!mounted) return;
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          // 顶边 0：标题自己的 Padding 负责上 14 留白（同 einz space_switcher）
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // 标题居中、上 14 下 10；右上角关闭圆钮与标题行对齐
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    const Center(
-                      child: Text('我的账户',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 16)),
-                    ),
-                    Positioned(
-                      right: 0,
-                      child: SheetCloseButton(tooltip: '关闭'),
-                    ),
-                  ],
-                ),
-              ),
-              // 卡片列表（矮窗内部滚动）
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (final a in accounts.values)
-                        _AccountCard(
-                          account: a,
-                          current: a.id == _currentId,
-                          onTap: () {
-                            Navigator.pop(context);
-                            if (a.id != _currentId) {
-                              setState(() => _currentId = a.id);
-                              _refreshBalance();
-                            }
-                          },
-                          onRename: (newName) async {
-                            final renamed = WalletAccount(
-                              id: a.id,
-                              name: newName,
-                              mnemonic: a.mnemonic,
-                              nextIndex: a.nextIndex,
-                              passphrase: a.passphrase,
-                              createdAt: a.createdAt,
-                            );
-                            await WalletStore.saveAccount(renamed);
-                            await _load();
-                          },
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          final accounts = _accounts ?? const <String, WalletAccount>{};
+          return SafeArea(
+            child: Padding(
+              // 顶边 0：标题自己的 Padding 负责上 14 留白（同 einz space_switcher）
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 标题居中、上 14 下 10；右上角关闭圆钮与标题行对齐
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        const Center(
+                          child: Text('我的账户',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w600, fontSize: 16)),
                         ),
-                      // 底部「＋ 添加账户」通往向导（einz space_switcher 同款位置）
-                      Padding(
-                        padding: const EdgeInsets.only(top: 4),
-                        child: OutlinedButton.icon(
-                          onPressed: () {
-                            Navigator.pop(context);
-                            _openWizard();
-                          },
-                          icon: const Icon(Icons.add),
-                          label: const Text('添加账户'),
+                        Positioned(
+                          right: 0,
+                          child: SheetCloseButton(tooltip: '关闭'),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
+                  // 卡片列表（矮窗内部滚动）
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final a in accounts.values)
+                            _AccountCard(
+                              account: a,
+                              current: a.id == _currentId,
+                              onTap: () {
+                                Navigator.pop(context);
+                                if (a.id != _currentId) {
+                                  setState(() => _currentId = a.id);
+                                  _refreshBalance();
+                                }
+                              },
+                              onRename: (newName) async {
+                                final renamed = WalletAccount(
+                                  id: a.id,
+                                  name: newName,
+                                  mnemonic: a.mnemonic,
+                                  nextIndex: a.nextIndex,
+                                  passphrase: a.passphrase,
+                                  createdAt: a.createdAt,
+                                );
+                                await WalletStore.saveAccount(renamed);
+                                await _load();
+                                // 弹层与页面各自刷新（弹层不随页面 setState 重建）
+                                if (context.mounted) setSheetState(() {});
+                              },
+                            ),
+                          // 底部「＋ 添加账户」通往向导（einz space_switcher 同款位置）
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                Navigator.pop(context);
+                                _openWizard();
+                              },
+                              icon: const Icon(Icons.add),
+                              label: const Text('添加账户'),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }

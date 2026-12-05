@@ -104,7 +104,12 @@ class _WalletWizardState extends State<WalletWizard> {
       createdAt: DateTime.now(),
     );
     await WalletStore.saveAccount(account);
-    if (mounted) widget.onDone(account.id);
+    if (mounted) {
+      widget.onDone(account.id);
+      // 路由推入的向导（资产页「添加账户」）完成后自动退出回资产页；
+      // 冷启动内嵌的向导没有可弹路由（canPop=false），由 onDone 切换页面
+      if (Navigator.of(context).canPop()) Navigator.pop(context);
+    }
   }
 
   void _next() {

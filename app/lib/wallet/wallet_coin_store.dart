@@ -38,6 +38,9 @@ class WalletCoin {
   /// 用户添加的合约代币。
   final bool custom;
 
+  /// 币种唯一 key（隐藏集合用）：`chain:合约地址`，原生币为 `chain:symbol`。
+  String get key => '$chain:${contractAddress ?? symbol}';
+
   Map<String, dynamic> toJson() => {
         'chain': chain,
         'symbol': symbol,

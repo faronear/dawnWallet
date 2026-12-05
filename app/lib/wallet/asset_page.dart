@@ -422,7 +422,10 @@ class _AssetPageState extends State<AssetPage> {
                   for (final coin in _coins)
                     _CoinCard(
                       symbol: coin.symbol,
-                      name: coin.name,
+                      // 添加的代币：币种名 / 宿主链名（如 USDT / Ethereum）
+                      name: coin.custom
+                          ? '${coin.symbol} / ${chainDisplayName(coin.chain)}'
+                          : coin.name,
                       balance: _coinBalanceText(coin),
                       onTap: () async {
                         if (coin.chain != 'ethereum') {

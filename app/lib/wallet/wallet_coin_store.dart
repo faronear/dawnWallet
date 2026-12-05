@@ -116,3 +116,15 @@ String formatTokenAmount(BigInt raw, int decimals, {int fractionDigits = 6}) {
   final fracStr = frac.toString().padLeft(fractionDigits, '0');
   return '$whole.${fracStr.isEmpty ? '0' : fracStr}';
 }
+
+/// 宿主链 id → 显示名（卡片副标题用）。
+String chainDisplayName(String chain) {
+  switch (chain) {
+    case 'ethereum':
+      return 'Ethereum';
+    case 'bitcoin':
+      return 'Bitcoin';
+    default:
+      return chain;
+  }
+}

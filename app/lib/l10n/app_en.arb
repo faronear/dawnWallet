@@ -889,7 +889,7 @@
   "spaceListAdd": "Add another space",
   "spaceListSwitch": "My Wallets",
   "promptLockCodeTitle": "Verify PIN",
-  "promptLockCodeHint": "Verify your PIN to proceed",
+  "promptLockCodeHint": "Enter PIN to proceed",
   "leaveSpaceConfirm": "Destroy",
   "exitGroupTitle": "Leave group?",
   "exitGroupMessage": "Leaving removes this group from all your devices and erases local data immediately. This cannot be undone!",
@@ -1086,5 +1086,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "coinPageBackToAccount": "Back to account"
 }

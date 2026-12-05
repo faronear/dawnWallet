@@ -1541,4 +1541,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String assetPageTransferFailed(String error) {
     return '转账失败：$error';
   }
+
+  @override
+  String get coinPageBackToAccount => '返回账户';
 }

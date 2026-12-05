@@ -1038,5 +1038,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "coinPageBackToAccount": "返回账户"
 }

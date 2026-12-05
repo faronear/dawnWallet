@@ -8,7 +8,10 @@ library;
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../brand_logo.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/main_menu.dart';
+import '../widgets/menu_scrim.dart';
 import 'rpc_client.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
@@ -35,6 +38,8 @@ class _CoinPageState extends State<CoinPage> {
   String _balance = '...';
   bool _loading = false;
   String? _error;
+  // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
+  bool _menuOpen = false;
 
   /// 默认卡号地址（BIP44 index 0）。
   String get _address => deriveEthereumAddress(widget.account.mnemonic, index: 0);
@@ -65,72 +70,126 @@ class _CoinPageState extends State<CoinPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('${widget.coinSymbol} '),
-            Text(widget.coinName,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+    // 整个 Scaffold 包进蒙版：菜单弹出时连 AppBar 一起变暗（einz 1e09358b 同款）
+    return MenuScrim(
+      visible: _menuOpen,
+      child: Scaffold(
+        appBar: AppBar(
+          // 继承账户首页顶栏：Logo + 账户名称 + 主菜单（老板 2026-12-05）
+          titleSpacing: 0,
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const BrandLogo(),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(widget.account.name,
+                    maxLines: 1, overflow: TextOverflow.ellipsis),
+              ),
+            ],
+          ),
+          actions: [
+            WalletMainMenuButton(
+              showPin: true,
+              onOpened: () => setState(() => _menuOpen = true),
+              onCanceled: () => setState(() => _menuOpen = false),
+            ),
           ],
         ),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _refreshBalance,
-        child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Center(
-              child: Column(
+        body: RefreshIndicator(
+          onRefresh: _refreshBalance,
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              // 币种行：左侧币种名，右侧「返回账户」按钮（老板 2026-12-05）
+              Row(
                 children: [
-                  Text(
-                    _balance,
-                    style: Theme.of(context).textTheme.displaySmall,
-                  ),
-                  const SizedBox(height: 8),
-                  // 收款地址（缩略）：点开收款弹层看二维码
-                  Text(_address,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: Theme.of(context).colorScheme.onSurfaceVariant)),
-                  if (_loading)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2)),
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor:
+                        Theme.of(context).colorScheme.primaryContainer,
+                    child: Text(
+                      widget.coinSymbol.substring(0, 1),
+                      style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: Theme.of(context).colorScheme.onPrimaryContainer),
                     ),
+                  ),
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(widget.coinSymbol,
+                          style: const TextStyle(
+                              fontSize: 16, fontWeight: FontWeight.w700)),
+                      Text(widget.coinName,
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant)),
+                    ],
+                  ),
+                  const Spacer(),
+                  // 返回账户：回到账户首页（资产页）
+                  TextButton.icon(
+                    onPressed: () => Navigator.pop(context),
+                    icon: const Icon(Icons.arrow_back, size: 16),
+                    label: Text(AppLocalizations.of(context)!.coinPageBackToAccount),
+                  ),
                 ],
               ),
-            ),
-            if (_error != null)
+              const SizedBox(height: 16),
               Center(
-                  child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(_error!, style: const TextStyle(color: Colors.red)),
-              )),
-            const SizedBox(height: 32),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                FilledButton.icon(
-                  onPressed: _showReceive,
-                  icon: const Icon(Icons.qr_code),
-                  label: Text(AppLocalizations.of(context)!.assetPageReceive),
+                child: Column(
+                  children: [
+                    Text(
+                      _balance,
+                      style: Theme.of(context).textTheme.displaySmall,
+                    ),
+                    const SizedBox(height: 8),
+                    // 收款地址（缩略）：点开收款弹层看二维码
+                    Text(_address,
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant)),
+                    if (_loading)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2)),
+                      ),
+                  ],
                 ),
-                FilledButton.icon(
-                  onPressed: _showSendDialog,
-                  icon: const Icon(Icons.send),
-                  label: Text(AppLocalizations.of(context)!.assetPageTransfer),
-                ),
-              ],
-            ),
-          ],
+              ),
+              if (_error != null)
+                Center(
+                    child: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(_error!, style: const TextStyle(color: Colors.red)),
+                )),
+              const SizedBox(height: 32),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  FilledButton.icon(
+                    onPressed: _showReceive,
+                    icon: const Icon(Icons.qr_code),
+                    label: Text(AppLocalizations.of(context)!.assetPageReceive),
+                  ),
+                  FilledButton.icon(
+                    onPressed: _showSendDialog,
+                    icon: const Icon(Icons.send),
+                    label: Text(AppLocalizations.of(context)!.assetPageTransfer),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

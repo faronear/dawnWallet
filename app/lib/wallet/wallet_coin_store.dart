@@ -18,6 +18,7 @@ class WalletCoin {
     required this.custom,
     this.contractAddress,
     this.decimals = 18,
+    this.sortOrder = 0,
   });
 
   /// 宿主链：`ethereum` / `bitcoin`。
@@ -38,6 +39,9 @@ class WalletCoin {
   /// 用户添加的合约代币。
   final bool custom;
 
+  /// 排序（设置模式拖拽后持久化；越小越靠前）。
+  final int sortOrder;
+
   /// 币种唯一 key（隐藏集合用）：`chain:合约地址`，原生币为 `chain:symbol`。
   String get key => '$chain:${contractAddress ?? symbol}';
 
@@ -48,6 +52,7 @@ class WalletCoin {
         'custom': custom,
         'contract_address': contractAddress,
         'decimals': decimals,
+        'sort_order': sortOrder,
       };
 
   static WalletCoin fromJson(Map<String, dynamic> json) => WalletCoin(
@@ -57,6 +62,7 @@ class WalletCoin {
         custom: json['custom'] as bool? ?? false,
         contractAddress: json['contract_address'] as String?,
         decimals: (json['decimals'] as num?)?.toInt() ?? 18,
+        sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
       );
 }
 
@@ -74,19 +80,23 @@ class WalletCoinStore {
 
   static LocalDatabase get _db => LocalDatabase.shared;
 
-  /// 读全部币种：默认币种 + 用户添加的代币（本地持久化）。
+  /// 读全部币种：有持久化记录按其顺序返回（含拖拽排序），并合并内建新币种；
+  /// 无记录返回默认币种。
   static Future<List<WalletCoin>> loadCoins() async {
     if (_cache != null) return _cache!;
     final row = await (_db.select(_db.appState)
           ..where((s) => s.key.equals(_key)))
         .getSingleOrNull();
     final raw = row?.value;
-    final customs = (raw == null || raw.isEmpty)
-        ? <WalletCoin>[]
-        : (jsonDecode(raw) as List)
-            .map((e) => WalletCoin.fromJson(e as Map<String, dynamic>))
-            .toList();
-    return _cache = [...builtinCoins, ...customs];
+    if (raw == null || raw.isEmpty) return _cache = [...builtinCoins];
+    final persisted = (jsonDecode(raw) as List)
+        .map((e) => WalletCoin.fromJson(e as Map<String, dynamic>))
+        .toList();
+    // 合并：内建新币种（应用升级后新增）追加到末尾
+    for (final b in builtinCoins) {
+      if (!persisted.any((c) => c.key == b.key)) persisted.add(b);
+    }
+    return _cache = persisted;
   }
 
   /// 添加合约代币（去重：同链同合约地址不重复添加）。
@@ -96,15 +106,16 @@ class WalletCoinStore {
         c.chain == coin.chain &&
         c.contractAddress?.toLowerCase() == coin.contractAddress?.toLowerCase());
     if (exists) return;
-    await _save([...coins, coin]);
+    await saveOrder([...coins, coin]);
   }
 
-  static Future<void> _save(List<WalletCoin> coins) async {
-    _cache = coins;
-    final customOnly = coins.where((c) => c.custom).toList();
+  /// 持久化币种顺序（设置模式拖拽排序后调用；全部币种含内建一起存，
+  /// 否则内建币种的顺序无法保留）。
+  static Future<void> saveOrder(List<WalletCoin> ordered) async {
+    _cache = ordered;
     await _db.into(_db.appState).insertOnConflictUpdate(AppStateCompanion.insert(
           key: _key,
-          value: jsonEncode(customOnly.map((c) => c.toJson()).toList()),
+          value: jsonEncode(ordered.map((c) => c.toJson()).toList()),
         ));
   }
 }

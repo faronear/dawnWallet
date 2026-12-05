@@ -11,7 +11,6 @@ library;
 
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../brand_logo.dart';
 import '../data/app_lock.dart';
@@ -24,6 +23,7 @@ import '../widgets/main_menu.dart';
 import '../widgets/menu_scrim.dart';
 import '../widgets/set_lock_dialog.dart';
 import '../widgets/sheet_close_button.dart';
+import 'coin_page.dart';
 import 'rpc_client.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
@@ -43,7 +43,6 @@ class _AssetPageState extends State<AssetPage> {
   Map<String, WalletAccount>? _accounts;
   String? _currentId;
   String _balance = '...';
-  bool _loading = false;
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
   // —— 锁屏（einz chat_page 同款）——已设锁屏码才在顶栏显示锁屏徽标；
@@ -113,10 +112,7 @@ class _AssetPageState extends State<AssetPage> {
   Future<void> _refreshBalance() async {
     final account = _current;
     if (account == null) return;
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+    setState(() => _error = null);
     try {
       _rpc ??= EthRpcClient();
       final address = deriveEthereumAddress(account.mnemonic, index: 0);
@@ -129,8 +125,6 @@ class _AssetPageState extends State<AssetPage> {
         _error = '余额获取失败';
         _balance = '--';
       });
-    } finally {
-      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -358,12 +352,23 @@ class _AssetPageState extends State<AssetPage> {
               child: ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
-                  // 链选择器行（MVP 仅 Ethereum，UI 留位）
-                  ActionChip(
-                    avatar: const Icon(Icons.link, size: 16),
-                    label: const Text('Ethereum'),
-                    mouseCursor: SystemMouseCursors.click,
-                    onPressed: () {
+                  // 币种卡片列表（老板 2026-12-05）：每个币种一张卡，左币种名 /
+                  // 右余额；点击进币种专属页（收款/转账）。MVP 仅 ETH 可用。
+                  _CoinCard(
+                    symbol: 'ETH',
+                    name: 'Ethereum',
+                    balance: _balance,
+                    onTap: () async {
+                      await Navigator.of(context).push(MaterialPageRoute(
+                          builder: (_) => CoinPage(account: account)));
+                      if (mounted) _refreshBalance(); // 币种页回来后刷新余额
+                    },
+                  ),
+                  _CoinCard(
+                    symbol: 'BTC',
+                    name: 'Bitcoin',
+                    balance: null, // 未上线币种：余额显示 —，点击提示
+                    onTap: () {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                             content: Text(
@@ -371,142 +376,92 @@ class _AssetPageState extends State<AssetPage> {
                       );
                     },
                   ),
-                  const SizedBox(height: 24),
-                  // 余额卡
-                  Center(
-                    child: Column(
-                      children: [
-                        Text(
-                          _balance,
-                          style: Theme.of(context).textTheme.displaySmall,
-                        ),
-                        TextButton(
-                          onPressed: _loading ? null : _refreshBalance,
-                          child: Text(AppLocalizations.of(context)!.assetPageRefresh),
-                        ),
-                      ],
-                    ),
-                  ),
                   if (_error != null)
-                    Center(child: Text(_error!, style: const TextStyle(color: Colors.red))),
-                  const SizedBox(height: 32),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      FilledButton.icon(
-                        onPressed: () => _showReceive(context, account),
-                        icon: const Icon(Icons.qr_code),
-                        label: Text(AppLocalizations.of(context)!.assetPageReceive),
-                      ),
-                      FilledButton.icon(
-                        onPressed: () => _showSendDialog(context, account),
-                        icon: const Icon(Icons.send),
-                        label: Text(AppLocalizations.of(context)!.assetPageTransfer),
-                      ),
-                    ],
-                  ),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Center(
+                          child: Text(_error!,
+                              style: const TextStyle(color: Colors.red))),
+                    ),
                 ],
               ),
             ),
       ),
     );
   }
+}
 
-  void _showReceive(BuildContext context, WalletAccount account) {
-    final l10n = AppLocalizations.of(context)!;
-    final address = deriveEthereumAddress(account.mnemonic, index: 0);
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.assetPageReceiveAddress),
-        // 自绘二维码（chat_page._InviteQrCode 同款方案：QrCode+QrPainter，
-        // 避开 QrImageView 的 LayoutBuilder/固有尺寸坑）
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 200,
-              height: 200,
-              child: CustomPaint(
-                painter: QrPainter.withQr(
-                  qr: QrCode.fromData(
-                    data: address,
-                    errorCorrectLevel: QrErrorCorrectLevel.L,
-                  ),
+/// 币种卡片：左侧币种图标/名称，右侧余额（老板 2026-12-05 的银行 app 式布局）。
+/// 未上线币种 balance 传 null——点击提示"即将支持"。
+class _CoinCard extends StatelessWidget {
+  const _CoinCard({
+    required this.symbol,
+    required this.name,
+    required this.onTap,
+    this.balance,
+  });
+
+  final String symbol;
+  final String name;
+
+  /// 余额展示文本；null = 未上线币种（右端显示"即将支持"）。
+  final String? balance;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
+      ),
+      child: InkWell(
+        mouseCursor: SystemMouseCursors.click,
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          child: Row(
+            children: [
+              // 左侧：币种图标 + 名称
+              CircleAvatar(
+                radius: 20,
+                backgroundColor: colors.primaryContainer,
+                child: Text(
+                  symbol.substring(0, 1),
+                  style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: colors.onPrimaryContainer),
                 ),
               ),
-            ),
-            const SizedBox(height: 12),
-            SelectableText(address),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context)!.close),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(symbol,
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w700)),
+                    Text(name,
+                        style: TextStyle(
+                            fontSize: 12, color: colors.onSurfaceVariant)),
+                  ],
+                ),
+              ),
+              // 右侧：资金余额；未上线币种显示"即将支持"
+              if (balance != null)
+                Text(balance!,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w600))
+              else
+                Text(AppLocalizations.of(context)!.assetPageMoreChainsSoon,
+                    style: TextStyle(
+                        fontSize: 12, color: colors.onSurfaceVariant)),
+            ],
           ),
-        ],
-      ),
-    );
-  }
-
-  void _showSendDialog(BuildContext context, WalletAccount account) {
-    final l10n = AppLocalizations.of(context)!;
-    final toController = TextEditingController();
-    final amountController = TextEditingController();
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-            bottom: MediaQuery.of(context).viewInsets.bottom,
-            left: 24,
-            right: 24,
-            top: 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(l10n.assetPageTransfer, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 16),
-            TextField(
-              controller: toController,
-              decoration: InputDecoration(labelText: l10n.assetPageReceiveAddressLabel),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: amountController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: InputDecoration(labelText: l10n.assetPageAmountLabel),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () async {
-                try {
-                  final amountWei =
-                      WeiFormatting.fromEtherString(amountController.text);
-                  final wallet = deriveEthereumCredentials(account.mnemonic);
-                  final hash = await (_rpc ??= EthRpcClient()).sendTransfer(
-                    wallet: wallet,
-                    toHex: toController.text.trim(),
-                    amountWei: amountWei,
-                  );
-                  if (!context.mounted) return;
-                  Navigator.pop(context);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l10n.assetPageBroadcast(hash))),
-                  );
-                } catch (e) {
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l10n.assetPageTransferFailed('$e'))),
-                  );
-                }
-              },
-              child: Text(l10n.assetPageSend),
-            ),
-            const SizedBox(height: 24),
-          ],
         ),
       ),
     );

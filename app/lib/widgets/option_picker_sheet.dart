@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/app_localizations.dart';
 import 'labeled_checkbox.dart';
 import 'sheet_close_button.dart';
 

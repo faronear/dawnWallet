@@ -2792,6 +2792,12 @@ abstract class AppLocalizations {
   /// **'Add coin'**
   String get assetPageAddCoin;
 
+  /// No description provided for @assetPageSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get assetPageSettings;
+
   /// No description provided for @addCoinChainLabel.
   ///
   /// In en, this message translates to:

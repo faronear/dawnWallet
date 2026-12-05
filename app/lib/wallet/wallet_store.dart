@@ -69,6 +69,7 @@ class WalletAccount {
     required this.mnemonic,
     required this.nextIndex,
     this.passphrase = '',
+    this.hiddenCoins = const [],
     this.createdAt,
   });
 
@@ -81,6 +82,10 @@ class WalletAccount {
       mnemonic: json['mnemonic'] as String,
       nextIndex: (json['nextIndex'] as num?)?.toInt() ?? 0,
       passphrase: (json['passphrase'] as String?) ?? '',
+      hiddenCoins: (json['hidden_coins'] as List?)
+          ?.map((e) => e as String)
+          .toList() ??
+          const [],
       createdAt: ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms),
     );
   }
@@ -101,6 +106,10 @@ class WalletAccount {
   /// BIP39 第 25 词（passphrase），默认空。
   final String passphrase;
 
+  /// 用户隐藏的币种 key（`chain:合约地址` 或 `chain:symbol`，见 WalletCoin.key）。
+  /// 每个账户独立——隐藏只影响该账户的资产列表展示。
+  final List<String> hiddenCoins;
+
   /// 创建时刻（资产卡片右侧展示 yyyy-mm-dd）。老条目缺省为 null → 显示 '—'。
   final DateTime? createdAt;
 
@@ -110,6 +119,7 @@ class WalletAccount {
         'mnemonic': mnemonic,
         'nextIndex': nextIndex,
         'passphrase': passphrase,
+        'hidden_coins': hiddenCoins,
         'createdAt': createdAt?.millisecondsSinceEpoch,
       };
 }

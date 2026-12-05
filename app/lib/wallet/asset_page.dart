@@ -51,6 +51,8 @@ class _AssetPageState extends State<AssetPage> {
   // _lockSeconds = 用户自选的自动锁屏时长（设置弹窗的对数轴写入）。
   bool _hasPin = false;
   int _lockSeconds = kLockSeconds;
+  // 设置模式：币种卡右端的余额换成显示开关（老板 2026-12-05）。
+  bool _settingsMode = false;
   // —— 币种列表（全局共享：默认币种 + 用户添加的合约代币）——
   List<WalletCoin> _coins = WalletCoinStore.builtinCoins;
   final Map<String, String> _tokenBalances = {}; // contract → 显示余额
@@ -120,6 +122,31 @@ class _AssetPageState extends State<AssetPage> {
     if (coin.chain == 'bitcoin') return null; // 未上线链：占位
     if (coin.contractAddress == null) return _balance; // 原生 ETH
     return _tokenBalances[coin.contractAddress!];
+  }
+
+  /// 账户的隐藏币种 key 集合（随账户持久化在 Keychain）。
+  Set<String> get _hidden => _current?.hiddenCoins.toSet() ?? {};
+
+  /// 设置模式切换币种可见性：开关状态随账户持久化（WalletStore.saveAccount）。
+  Future<void> _toggleCoinVisible(WalletCoin coin, bool visible) async {
+    final account = _current;
+    if (account == null) return;
+    final hidden = account.hiddenCoins.toSet();
+    visible ? hidden.remove(coin.key) : hidden.add(coin.key);
+    final updated = WalletAccount(
+      id: account.id,
+      name: account.name,
+      mnemonic: account.mnemonic,
+      nextIndex: account.nextIndex,
+      passphrase: account.passphrase,
+      hiddenCoins: hidden.toList(),
+      createdAt: account.createdAt,
+    );
+    final accounts = await WalletStore.loadAccounts();
+    accounts[account.id] = updated;
+    await WalletStore.saveAccount(updated);
+    if (!mounted) return;
+    setState(() => _accounts = accounts);
   }
 
   /// 「添加币种」弹窗：选宿主链 + 输合约地址，提交后刷新列表与余额。
@@ -207,6 +234,7 @@ class _AssetPageState extends State<AssetPage> {
       mnemonic: account.mnemonic,
       nextIndex: account.nextIndex,
       passphrase: account.passphrase,
+      hiddenCoins: account.hiddenCoins,
       createdAt: account.createdAt,
     ));
     await _load();
@@ -405,10 +433,15 @@ class _AssetPageState extends State<AssetPage> {
               child: ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
-                  // 币种列表右上方：添加币种按钮（老板 2026-12-05）
+                  // 币种列表右上方：设置 + 添加币种按钮（老板 2026-12-05）
                   Row(
                     children: [
                       const Spacer(),
+                      TextButton.icon(
+                        onPressed: () => setState(() => _settingsMode = !_settingsMode),
+                        icon: const Icon(Icons.tune, size: 18),
+                        label: Text(AppLocalizations.of(context)!.assetPageSettings),
+                      ),
                       TextButton.icon(
                         onPressed: _showAddCoinDialog,
                         icon: const Icon(Icons.add, size: 18),
@@ -418,32 +451,46 @@ class _AssetPageState extends State<AssetPage> {
                     ],
                   ),
                   // 币种卡片列表（老板 2026-12-05）：每个币种一张卡，左币种名 /
-                  // 右余额；点击弹出币种弹层（收款/转账）
+                  // 右余额；点击弹出币种弹层（收款/转账）。设置模式：全量显示，
+                  // 余额位置换成显示开关（每个账户独立持久化）
                   for (final coin in _coins)
-                    _CoinCard(
-                      symbol: coin.symbol,
-                      // 添加的代币：币种名 / 宿主链名（如 USDT / Ethereum）
-                      name: coin.custom
-                          ? '${coin.symbol} / ${chainDisplayName(coin.chain)}'
-                          : coin.name,
-                      balance: _coinBalanceText(coin),
-                      onTap: () async {
-                        if (coin.chain != 'ethereum') {
-                          // 未上线链（如 BTC）：占位卡，点击提示
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                                content: Text(AppLocalizations.of(context)!
-                                    .assetPageMoreChainsSoon)),
-                          );
-                          return;
-                        }
-                        await showCoinSheet(context, account: account, coin: coin);
-                        if (mounted) {
-                          await _refreshBalance();
-                          await _refreshTokenBalances();
-                        }
-                      },
-                    ),
+                    if (!_settingsMode && _hidden.contains(coin.key))
+                      const SizedBox.shrink()
+                    else
+                      _CoinCard(
+                        symbol: coin.symbol,
+                        // 添加的代币：币种名 / 宿主链名（如 USDT / Ethereum）
+                        name: coin.custom
+                            ? '${coin.symbol} / ${chainDisplayName(coin.chain)}'
+                            : coin.name,
+                        balance: _coinBalanceText(coin),
+                        onTap: _settingsMode
+                            ? null
+                            : () async {
+                                if (coin.chain != 'ethereum') {
+                                  // 未上线链（如 BTC）：占位卡，点击提示
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                        content: Text(AppLocalizations.of(context)!
+                                            .assetPageMoreChainsSoon)),
+                                  );
+                                  return;
+                                }
+                                await showCoinSheet(context,
+                                    account: account, coin: coin);
+                                if (mounted) {
+                                  await _refreshBalance();
+                                  await _refreshTokenBalances();
+                                }
+                              },
+                        trailing: _settingsMode
+                            ? Switch(
+                                value: !_hidden.contains(coin.key),
+                                onChanged: (visible) =>
+                                    _toggleCoinVisible(coin, visible),
+                              )
+                            : null,
+                      ),
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
@@ -467,6 +514,7 @@ class _CoinCard extends StatelessWidget {
     required this.name,
     required this.onTap,
     this.balance,
+    this.trailing,
   });
 
   final String symbol;
@@ -474,7 +522,12 @@ class _CoinCard extends StatelessWidget {
 
   /// 余额展示文本；null = 未上线币种（右端显示"即将支持"）。
   final String? balance;
-  final VoidCallback onTap;
+
+  /// 设置模式：null = 不可点击。
+  final Future<void> Function()? onTap;
+
+  /// 设置模式：右端显示开关（替代余额）。
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -519,8 +572,10 @@ class _CoinCard extends StatelessWidget {
                   ],
                 ),
               ),
-              // 右侧：资金余额；未上线币种显示"即将支持"
-              if (balance != null)
+              // 右侧：设置模式显示开关；否则资金余额（未上线币种"即将支持"）
+              if (trailing != null)
+                trailing!
+              else if (balance != null)
                 Text(balance!,
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w600))

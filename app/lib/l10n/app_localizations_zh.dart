@@ -1549,6 +1549,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageAddCoin => '添加币种';
 
   @override
+  String get assetPageSettings => '设置';
+
+  @override
   String get addCoinChainLabel => '宿主链';
 
   @override

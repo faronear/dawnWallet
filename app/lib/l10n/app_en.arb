@@ -1087,5 +1087,9 @@
       }
     }
   },
-  "coinPageBackToAccount": "Back to account"
+  "coinPageBackToAccount": "Back to account",
+  "assetPageAddCoin": "Add coin",
+  "addCoinChainLabel": "Chain",
+  "addCoinContractLabel": "Contract address (0x...)",
+  "addCoinInvalidAddress": "Invalid contract address"
 }

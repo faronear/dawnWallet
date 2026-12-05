@@ -24,7 +24,9 @@ import '../widgets/menu_scrim.dart';
 import '../widgets/set_lock_dialog.dart';
 import '../widgets/sheet_close_button.dart';
 import 'coin_sheet.dart';
+import 'add_coin_dialog.dart';
 import 'rpc_client.dart';
+import 'wallet_coin_store.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
 import 'wallet_wizard.dart';
@@ -49,6 +51,9 @@ class _AssetPageState extends State<AssetPage> {
   // _lockSeconds = 用户自选的自动锁屏时长（设置弹窗的对数轴写入）。
   bool _hasPin = false;
   int _lockSeconds = kLockSeconds;
+  // —— 币种列表（全局共享：默认币种 + 用户添加的合约代币）——
+  List<WalletCoin> _coins = WalletCoinStore.builtinCoins;
+  final Map<String, String> _tokenBalances = {}; // contract → 显示余额
   String? _error;
   EthRpcClient? _rpc;
 
@@ -62,6 +67,34 @@ class _AssetPageState extends State<AssetPage> {
     _currentId = widget.initialAccountId;
     _load();
     _loadLockStatus();
+    _loadCoins();
+  }
+
+  /// 读全局币种列表（默认币种 + 用户添加的代币），并刷新代币余额。
+  Future<void> _loadCoins() async {
+    final coins = await WalletCoinStore.loadCoins();
+    if (!mounted) return;
+    setState(() => _coins = coins);
+    await _refreshTokenBalances();
+  }
+
+  /// 逐个拉取代币余额（以太坊系合约币）；单个失败不打断其余卡片。
+  Future<void> _refreshTokenBalances() async {
+    final account = _current;
+    if (account == null) return;
+    final address = deriveEthereumAddress(account.mnemonic, index: 0);
+    for (final coin in _coins.where(
+        (c) => c.chain == 'ethereum' && c.contractAddress != null)) {
+      try {
+        final raw = await (_rpc ??= EthRpcClient())
+            .getTokenBalance(coin.contractAddress!, address);
+        if (!mounted) return;
+        setState(() => _tokenBalances[coin.contractAddress!] =
+            formatTokenAmount(raw, coin.decimals));
+      } catch (_) {
+        // 单个代币余额失败（网络/合约异常）不打断其余卡片
+      }
+    }
   }
 
   /// 读锁屏状态：是否已设 PIN + 用户自选的锁屏时长（设置弹窗改完也要刷新）。
@@ -80,6 +113,26 @@ class _AssetPageState extends State<AssetPage> {
   void _lockNow() {
     Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => const LockPage(asOverlay: true, canDismiss: false)));
+  }
+
+  /// 币种卡右端显示文本：null = 未上线币种（显示"即将支持"）。
+  String? _coinBalanceText(WalletCoin coin) {
+    if (coin.chain == 'bitcoin') return null; // 未上线链：占位
+    if (coin.contractAddress == null) return _balance; // 原生 ETH
+    return _tokenBalances[coin.contractAddress!];
+  }
+
+  /// 「添加币种」弹窗：选宿主链 + 输合约地址，提交后刷新列表与余额。
+  Future<void> _showAddCoinDialog() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => const AddCoinDialog(),
+    );
+    if (ok == true && mounted) {
+      await _loadCoins();
+      await _refreshBalance();
+      await _refreshTokenBalances();
+    }
   }
 
   /// 长按锁屏徽标 → 锁屏码设置弹窗（einz 同款）；关闭后刷新 PIN/时长显示。
@@ -352,29 +405,42 @@ class _AssetPageState extends State<AssetPage> {
               child: ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
+                  // 币种列表右上方：添加币种按钮（老板 2026-12-05）
+                  Row(
+                    children: [
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: _showAddCoinDialog,
+                        icon: const Icon(Icons.add, size: 18),
+                        label:
+                            Text(AppLocalizations.of(context)!.assetPageAddCoin),
+                      ),
+                    ],
+                  ),
                   // 币种卡片列表（老板 2026-12-05）：每个币种一张卡，左币种名 /
-                  // 右余额；点击进币种专属页（收款/转账）。MVP 仅 ETH 可用。
-                  _CoinCard(
-                    symbol: 'ETH',
-                    name: 'Ethereum',
-                    balance: _balance,
-                    onTap: () async {
-                      await showCoinSheet(context, account: account);
-                      if (mounted) _refreshBalance(); // 弹层关闭后刷新余额
-                    },
-                  ),
-                  _CoinCard(
-                    symbol: 'BTC',
-                    name: 'Bitcoin',
-                    balance: null, // 未上线币种：余额显示 —，点击提示
-                    onTap: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                            content: Text(
-                                AppLocalizations.of(context)!.assetPageMoreChainsSoon)),
-                      );
-                    },
-                  ),
+                  // 右余额；点击弹出币种弹层（收款/转账）
+                  for (final coin in _coins)
+                    _CoinCard(
+                      symbol: coin.symbol,
+                      name: coin.name,
+                      balance: _coinBalanceText(coin),
+                      onTap: () async {
+                        if (coin.chain != 'ethereum') {
+                          // 未上线链（如 BTC）：占位卡，点击提示
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                                content: Text(AppLocalizations.of(context)!
+                                    .assetPageMoreChainsSoon)),
+                          );
+                          return;
+                        }
+                        await showCoinSheet(context, account: account, coin: coin);
+                        if (mounted) {
+                          await _refreshBalance();
+                          await _refreshTokenBalances();
+                        }
+                      },
+                    ),
                   if (_error != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 12),

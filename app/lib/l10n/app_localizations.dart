@@ -2785,6 +2785,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Back to account'**
   String get coinPageBackToAccount;
+
+  /// No description provided for @assetPageAddCoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Add coin'**
+  String get assetPageAddCoin;
+
+  /// No description provided for @addCoinChainLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Chain'**
+  String get addCoinChainLabel;
+
+  /// No description provided for @addCoinContractLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract address (0x...)'**
+  String get addCoinContractLabel;
+
+  /// No description provided for @addCoinInvalidAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid contract address'**
+  String get addCoinInvalidAddress;
 }
 
 class _AppLocalizationsDelegate

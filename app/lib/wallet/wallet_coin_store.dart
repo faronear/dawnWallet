@@ -1,0 +1,118 @@
+/// 全局共享的币种列表（老板 2026-12-05：所有账户共用同一个币种列表）。
+///
+/// 结构：默认币种（ETH 可用 / BTC 未上线）+ 用户添加的合约代币（ERC-20）。
+/// 持久化在 LocalDatabase 的 AppState（key = `wallet.coins`，JSON 数组），
+/// 与 LocaleSettings 同款读写模式。锁包/密钥无关——纯元数据。
+library;
+
+import 'dart:convert';
+
+import '../data/local_database.dart';
+
+/// 一个币种（原生币或合约代币）。
+class WalletCoin {
+  const WalletCoin({
+    required this.chain,
+    required this.symbol,
+    required this.name,
+    required this.custom,
+    this.contractAddress,
+    this.decimals = 18,
+  });
+
+  /// 宿主链：`ethereum` / `bitcoin`。
+  final String chain;
+
+  /// 币种符号（ETH/BTC/USDT…）。
+  final String symbol;
+
+  /// 币种全名（Ethereum/Bitcoin/…）。
+  final String name;
+
+  /// 合约地址；null = 原生币（无合约）。
+  final String? contractAddress;
+
+  /// 小数位（合约代币从 decimals() 读取；原生币默认 18/8）。
+  final int decimals;
+
+  /// 用户添加的合约代币。
+  final bool custom;
+
+  Map<String, dynamic> toJson() => {
+        'chain': chain,
+        'symbol': symbol,
+        'name': name,
+        'custom': custom,
+        'contract_address': contractAddress,
+        'decimals': decimals,
+      };
+
+  static WalletCoin fromJson(Map<String, dynamic> json) => WalletCoin(
+        chain: json['chain'] as String,
+        symbol: json['symbol'] as String,
+        name: json['name'] as String,
+        custom: json['custom'] as bool? ?? false,
+        contractAddress: json['contract_address'] as String?,
+        decimals: (json['decimals'] as num?)?.toInt() ?? 18,
+      );
+}
+
+class WalletCoinStore {
+  WalletCoinStore._();
+
+  static const _key = 'wallet.coins';
+  static List<WalletCoin>? _cache;
+
+  /// 默认币种（恒在列表最前，不持久化——代码内建）。
+  static const List<WalletCoin> builtinCoins = [
+    WalletCoin(chain: 'ethereum', symbol: 'ETH', name: 'Ethereum', custom: false),
+    WalletCoin(chain: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', custom: false),
+  ];
+
+  static LocalDatabase get _db => LocalDatabase.shared;
+
+  /// 读全部币种：默认币种 + 用户添加的代币（本地持久化）。
+  static Future<List<WalletCoin>> loadCoins() async {
+    if (_cache != null) return _cache!;
+    final row = await (_db.select(_db.appState)
+          ..where((s) => s.key.equals(_key)))
+        .getSingleOrNull();
+    final raw = row?.value;
+    final customs = (raw == null || raw.isEmpty)
+        ? <WalletCoin>[]
+        : (jsonDecode(raw) as List)
+            .map((e) => WalletCoin.fromJson(e as Map<String, dynamic>))
+            .toList();
+    return _cache = [...builtinCoins, ...customs];
+  }
+
+  /// 添加合约代币（去重：同链同合约地址不重复添加）。
+  static Future<void> addToken(WalletCoin coin) async {
+    final coins = await loadCoins();
+    final exists = coins.any((c) =>
+        c.chain == coin.chain &&
+        c.contractAddress?.toLowerCase() == coin.contractAddress?.toLowerCase());
+    if (exists) return;
+    await _save([...coins, coin]);
+  }
+
+  static Future<void> _save(List<WalletCoin> coins) async {
+    _cache = coins;
+    final customOnly = coins.where((c) => c.custom).toList();
+    await _db.into(_db.appState).insertOnConflictUpdate(AppStateCompanion.insert(
+          key: _key,
+          value: jsonEncode(customOnly.map((c) => c.toJson()).toList()),
+        ));
+  }
+}
+
+/// 最小单位金额 → 显示串（截断到 [fractionDigits] 位小数，不四舍五入）。
+/// 币种卡与币种弹层共用同一格式（einz WeiFormatting.toEtherString 同策略）。
+String formatTokenAmount(BigInt raw, int decimals, {int fractionDigits = 6}) {
+  final unit = BigInt.from(10).pow(decimals);
+  final whole = raw ~/ unit;
+  final frac =
+      (raw % unit) * BigInt.from(10).pow(fractionDigits) ~/ unit;
+  final fracStr = frac.toString().padLeft(fractionDigits, '0');
+  return '$whole.${fracStr.isEmpty ? '0' : fracStr}';
+}

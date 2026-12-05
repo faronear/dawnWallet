@@ -1623,4 +1623,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coinPageBackToAccount => 'Back to account';
+
+  @override
+  String get assetPageAddCoin => 'Add coin';
+
+  @override
+  String get addCoinChainLabel => 'Chain';
+
+  @override
+  String get addCoinContractLabel => 'Contract address (0x...)';
+
+  @override
+  String get addCoinInvalidAddress => 'Invalid contract address';
 }

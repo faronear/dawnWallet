@@ -1039,5 +1039,9 @@
       }
     }
   },
-  "coinPageBackToAccount": "返回账户"
+  "coinPageBackToAccount": "返回账户",
+  "assetPageAddCoin": "添加币种",
+  "addCoinChainLabel": "宿主链",
+  "addCoinContractLabel": "合约地址 (0x...)",
+  "addCoinInvalidAddress": "合约地址格式不正确"
 }

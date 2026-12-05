@@ -1544,4 +1544,16 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coinPageBackToAccount => '返回账户';
+
+  @override
+  String get assetPageAddCoin => '添加币种';
+
+  @override
+  String get addCoinChainLabel => '宿主链';
+
+  @override
+  String get addCoinContractLabel => '合约地址 (0x...)';
+
+  @override
+  String get addCoinInvalidAddress => '合约地址格式不正确';
 }

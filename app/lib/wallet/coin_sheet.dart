@@ -1,7 +1,9 @@
 /// 币种弹层（2026-12-05）：点击资产页的币种卡，从底部弹出（einz 弹层同款：
 /// 标题行 + 右上关闭钮）。内容 = 余额、收款地址、收款/转账入口。
 ///
-/// 交易明细暂未实现（公共 RPC 拉不到历史交易，后续接浏览器 API 或本地落库）。
+/// 原生币（ETH）与合约代币（ERC-20）共用本弹层：按 [WalletCoin] 是否带
+/// 合约地址区分余额/转账路径。交易明细暂未实现（公共 RPC 拉不到历史交易，
+/// 后续接浏览器 API 或本地落库）。
 library;
 
 import 'package:flutter/material.dart';
@@ -10,6 +12,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/sheet_close_button.dart';
 import 'rpc_client.dart';
+import 'wallet_coin_store.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
 
@@ -17,32 +20,22 @@ import 'wallet_store.dart';
 Future<void> showCoinSheet(
   BuildContext context, {
   required WalletAccount account,
-  String coinSymbol = 'ETH',
-  String coinName = 'Ethereum',
+  required WalletCoin coin,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (context) => SafeArea(
-      child: _CoinSheetBody(
-        account: account,
-        coinSymbol: coinSymbol,
-        coinName: coinName,
-      ),
+      child: _CoinSheetBody(account: account, coin: coin),
     ),
   );
 }
 
 class _CoinSheetBody extends StatefulWidget {
-  const _CoinSheetBody({
-    required this.account,
-    required this.coinSymbol,
-    required this.coinName,
-  });
+  const _CoinSheetBody({required this.account, required this.coin});
 
   final WalletAccount account;
-  final String coinSymbol;
-  final String coinName;
+  final WalletCoin coin;
 
   @override
   State<_CoinSheetBody> createState() => _CoinSheetBodyState();
@@ -57,6 +50,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 默认卡号地址（BIP44 index 0）。
   String get _address => deriveEthereumAddress(widget.account.mnemonic, index: 0);
 
+  bool get _isToken => widget.coin.contractAddress != null;
+
   @override
   void initState() {
     super.initState();
@@ -70,15 +65,37 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       _error = null;
     });
     try {
-      final wei = await (_rpc ??= EthRpcClient()).getBalance(_address);
+      String display;
+      if (_isToken) {
+        // 合约代币：balanceOf（最小单位）→ 按 decimals 换算显示
+        final raw = await (_rpc ??= EthRpcClient())
+            .getTokenBalance(widget.coin.contractAddress!, _address);
+        display = formatTokenAmount(raw, widget.coin.decimals);
+      } else {
+        // 原生币（ETH）：getBalance
+        final wei = await (_rpc ??= EthRpcClient()).getBalance(_address);
+        display = wei.getInWei.toEtherString();
+      }
       if (!mounted) return;
-      setState(() => _balance = wei.getInWei.toEtherString());
+      setState(() => _balance = display);
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = '$e');
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  /// 金额输入（小数字符串）→ 最小单位 BigInt（按币种 decimals）。
+  BigInt _parseAmount(String input, int decimals) {
+    final parts = input.trim().split('.');
+    if (parts.length > 2) throw const FormatException('too many dots');
+    final whole = parts[0].isEmpty ? '0' : parts[0];
+    final frac = (parts.length == 2 ? parts[1] : '').padRight(decimals, '0');
+    if (parts.length == 2 && parts[1].length > decimals) {
+      throw const FormatException('too many fraction digits');
+    }
+    return BigInt.parse('$whole$frac');
   }
 
   @override
@@ -96,11 +113,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               alignment: Alignment.center,
               children: [
                 Center(
-                  child: Text(widget.coinName,
+                  child: Text(widget.coin.name,
                       style: const TextStyle(
                           fontWeight: FontWeight.w600, fontSize: 16)),
                 ),
-                Positioned(
+                const Positioned(
                   right: 0,
                   child: SheetCloseButton(),
                 ),
@@ -122,7 +139,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                         style: Theme.of(context).textTheme.displaySmall,
                       ),
                       const SizedBox(width: 4),
-                      Text(widget.coinSymbol,
+                      Text(widget.coin.symbol,
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
@@ -208,6 +225,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   }
 
   /// 转账弹窗：收款地址 + 金额，广播成功后刷新余额。
+  /// 原生币与代币按 [_isToken] 分路径：代币走合约 transfer。
   void _showSendDialog() {
     final l10n = AppLocalizations.of(context)!;
     final toController = TextEditingController();
@@ -243,15 +261,23 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             FilledButton(
               onPressed: () async {
                 try {
-                  final amountWei =
-                      WeiFormatting.fromEtherString(amountController.text);
-                  final wallet =
-                      deriveEthereumCredentials(widget.account.mnemonic);
-                  final hash = await (_rpc ??= EthRpcClient()).sendTransfer(
-                    wallet: wallet,
-                    toHex: toController.text.trim(),
-                    amountWei: amountWei,
-                  );
+                  final toHex = toController.text.trim();
+                  final hash = _isToken
+                      ? await (_rpc ??= EthRpcClient()).sendTokenTransfer(
+                          wallet: deriveEthereumCredentials(
+                              widget.account.mnemonic),
+                          contractHex: widget.coin.contractAddress!,
+                          toHex: toHex,
+                          amount: _parseAmount(amountController.text,
+                              widget.coin.decimals),
+                        )
+                      : await (_rpc ??= EthRpcClient()).sendTransfer(
+                          wallet: deriveEthereumCredentials(
+                              widget.account.mnemonic),
+                          toHex: toHex,
+                          amountWei: WeiFormatting.fromEtherString(
+                              amountController.text),
+                        );
                   if (!context.mounted) return;
                   Navigator.pop(context);
                   ScaffoldMessenger.of(context).showSnackBar(

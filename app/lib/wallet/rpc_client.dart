@@ -24,6 +24,20 @@ const List<String> defaultEthereumRpcs = [
 /// 以太坊主网 chain id（EIP-155 签名重放保护用）。
 const int ethereumMainnetChainId = 1;
 
+/// ERC-20 最小 ABI（balanceOf / decimals / symbol / transfer）。
+const String erc20AbiJson =
+    '[{"constant":true,"inputs":[{"name":"account","type":"address"}],'
+    '"name":"balanceOf","outputs":[{"name":"","type":"uint256"}],'
+    '"payable":false,"stateMutability":"view","type":"function"},'
+    '{"constant":true,"inputs":[],"name":"decimals","outputs":'
+    '[{"name":"","type":"uint8"}],"payable":false,"stateMutability":"view",'
+    '"type":"function"},{"constant":true,"inputs":[],"name":"symbol",'
+    '"outputs":[{"name":"","type":"string"}],"payable":false,'
+    '"stateMutability":"view","type":"function"},{"constant":false,'
+    '"inputs":[{"name":"to","type":"address"},{"name":"amount","type":"uint256"}],'
+    '"name":"transfer","outputs":[{"name":"","type":"bool"}],"payable":false,'
+    '"stateMutability":"nonpayable","type":"function"}]';
+
 class EthRpcClient {
   EthRpcClient({String? rpcUrl, this.chainId = ethereumMainnetChainId})
       : _client = eth.Web3Client(
@@ -76,6 +90,63 @@ class EthRpcClient {
   /// 等待交易回执；null = 节点尚未见该交易（轮询由调用方控制节奏）。
   Future<dynamic> waitForReceipt(String hash) {
     return _client.getTransactionReceipt(hash);
+  }
+
+  /// ERC-20 合约句柄（[contractHex] 合约地址，with0x 形式）。
+  eth.DeployedContract _erc20Contract(String contractHex) {
+    final address = EthereumAddress.fromHex(contractHex);
+    return eth.DeployedContract(
+        eth.ContractAbi.fromJson(erc20AbiJson, 'ERC20'), address);
+  }
+
+  /// 代币 symbol（合约读取）。
+  Future<String> getTokenSymbol(String contractHex) async {
+    final contract = _erc20Contract(contractHex);
+    final result = await _client.call(
+        contract: contract, function: contract.function('symbol'), params: []);
+    return result.first as String;
+  }
+
+  /// 代币 decimals（合约读取）。
+  Future<int> getTokenDecimals(String contractHex) async {
+    final contract = _erc20Contract(contractHex);
+    final result = await _client.call(
+        contract: contract,
+        function: contract.function('decimals'),
+        params: []);
+    return (result.first as BigInt).toInt();
+  }
+
+  /// 代币余额（最小单位，BigInt；展示时按 decimals 换算）。
+  Future<BigInt> getTokenBalance(String contractHex, String addressHex) async {
+    final contract = _erc20Contract(contractHex);
+    final result = await _client.call(
+        contract: contract,
+        function: contract.function('balanceOf'),
+        params: [EthereumAddress.fromHex(addressHex)]);
+    return result.first as BigInt;
+  }
+
+  /// 签名并发送 ERC-20 转账（合约 transfer 调用）。返回 tx hash。
+  ///
+  /// [amount] 为代币最小单位（amountToken × 10^decimals）。
+  Future<String> sendTokenTransfer({
+    required EthWallet wallet,
+    required String contractHex,
+    required String toHex,
+    required BigInt amount,
+  }) async {
+    final contract = _erc20Contract(contractHex);
+    final nonce = await getTransactionCount(wallet.address.with0x);
+    final gasPrice = await getGasPrice();
+    final tx = eth.Transaction.callContract(
+      contract: contract,
+      function: contract.function('transfer'),
+      parameters: [EthereumAddress.fromHex(toHex), amount],
+      gasPrice: gasPrice,
+      nonce: nonce,
+    );
+    return _client.sendTransaction(wallet.privateKey, tx, chainId: chainId);
   }
 
   void dispose() => _client.dispose();

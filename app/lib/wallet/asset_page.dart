@@ -23,7 +23,7 @@ import '../widgets/main_menu.dart';
 import '../widgets/menu_scrim.dart';
 import '../widgets/set_lock_dialog.dart';
 import '../widgets/sheet_close_button.dart';
-import 'coin_page.dart';
+import 'coin_sheet.dart';
 import 'rpc_client.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
@@ -359,9 +359,8 @@ class _AssetPageState extends State<AssetPage> {
                     name: 'Ethereum',
                     balance: _balance,
                     onTap: () async {
-                      await Navigator.of(context).push(MaterialPageRoute(
-                          builder: (_) => CoinPage(account: account)));
-                      if (mounted) _refreshBalance(); // 币种页回来后刷新余额
+                      await showCoinSheet(context, account: account);
+                      if (mounted) _refreshBalance(); // 弹层关闭后刷新余额
                     },
                   ),
                   _CoinCard(

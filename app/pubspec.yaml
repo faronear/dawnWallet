@@ -61,6 +61,8 @@ dependencies:
   web3dart: ^3.0.3
   bip32_plus: ^1.0.0
   wallet: ^0.0.18
+  ton_dart: ^3.0.0  # TON 链支持（2026-12-06 老板要求接入 TON 及测试网）
+  blockchain_utils: ^8.0.1  # SLIP-0010 Ed25519 HD 派生（TON 标准路径 m/44'/607'）；ton_dart 的传递依赖，提为直接依赖
 
 dev_dependencies:
   flutter_test:

@@ -13,6 +13,8 @@ library;
 import 'dart:typed_data';
 
 import 'package:bip32_plus/bip32_plus.dart' as bip32;
+import 'package:blockchain_utils/blockchain_utils.dart';
+import 'package:ton_dart/ton_dart.dart';
 // EthereumAddress 类型在 web3dart 的依赖 wallet 包里（web3dart 3.x 拆分后的结构）
 import 'package:wallet/wallet.dart' as wallet;
 import 'package:wallet/wallet.dart' show EthereumAddress;
@@ -25,6 +27,9 @@ const int ethereumCoinType = 60;
 
 /// 比特币的 BIP44 coin type（SLIP-44）。
 const int bitcoinCoinType = 0;
+
+/// TON 的 BIP44 coin type（SLIP-44 注册值；TON 官方 TEP-0003 多链方案）。
+const int tonCoinType = 607;
 
 /// 生成 128-bit 熵的英文助记词（12 词）。[entropyBits] 可选 256（24 词）。
 String generateMnemonic({int entropyBits = 128}) {
@@ -121,4 +126,58 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
   final privateKey = coin.createPrivateKey(privateKeyBytes);
   final publicKey = coin.createPublicKey(privateKey);
   return coin.createAddress(publicKey);
+}
+
+/// 一个 TON 卡号的地址对（2026-12-06 老板定：主网 + 测试网都要）。
+/// TON 地址 = WalletV4R2 合约 StateInit 哈希；同一公钥派生同一钱包状态，
+/// 主网/测试网只是 friendly 格式的 chain 标志不同（UQ.../0Q... 前缀）。
+/// **不存私钥**（收款场景只要地址；转账将来需要私钥时再单独派生）。
+class TonWallet {
+  const TonWallet({
+    required this.mainnetAddress,
+    required this.testnetAddress,
+    required this.index,
+  });
+
+  /// 主网地址（`UQ...`/`EQ...` 前缀，toncenter 主网 API 查余额）。
+  final String mainnetAddress;
+
+  /// 测试网地址（`0Q...`/`kQ...` 前缀，toncenter 测试网 API 查余额）。
+  final String testnetAddress;
+
+  final int index;
+}
+
+/// 由助记词派生 TON 地址（BIP44 `m/44'/607'/{index}'`，TON 官方 TEP-0003
+/// 多链方案：SLIP-0010 Ed25519，三段全 hardened，无 /0/0 后缀）。
+/// [index] 是卡号序号（TON 的 subwallet index，与 BIP44 account index 同义）。
+///
+/// 实现：blockchain_utils 的 Bip32Slip10Ed25519 做 SLIP-0010 Ed25519 HD 派生
+/// （bip32_plus 只支持 secp256k1，不支持 Ed25519，故用 ton_dart 的依赖链），
+/// ton_dart 的 WalletV4.create 从公钥算 WalletV4R2 地址。
+TonWallet deriveTonAddress(String mnemonic, {int index = 0}) {
+  final seed = bip39.mnemonicToSeed(mnemonic.trim().toLowerCase());
+  // SLIP-0010 主密钥（ed25519）
+  final master = Bip32Slip10Ed25519.fromSeed(seed);
+  // TON 标准路径 m/44'/607'/{index}'（全 hardened，TEP-0003 §11）
+  final tonKey = master.derivePath("m/44'/$tonCoinType'/$index'");
+  final pubBytes = List<int>.from(tonKey.publicKey.toPublicKeyBytes());
+
+  // WalletV4R2 主网地址（basechain，non-bounceable，Trust Wallet 风格）
+  final mainWallet = WalletV4.create(
+    publicKey: pubBytes,
+    workchain: TonWorkChain.basechain,
+    chainId: TonChainId.mainnet,
+  );
+  // 测试网地址（同钱包状态，chain 标志不同 → 0Q... 前缀）
+  final testWallet = WalletV4.create(
+    publicKey: pubBytes,
+    workchain: TonWorkChain.basechain,
+    chainId: TonChainId.testnet,
+  );
+  return TonWallet(
+    mainnetAddress: mainWallet.address.toString(),
+    testnetAddress: testWallet.address.toString(),
+    index: index,
+  );
 }

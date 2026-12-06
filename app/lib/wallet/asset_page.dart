@@ -28,6 +28,7 @@ import '../widgets/sheet_close_button.dart';
 import 'coin_sheet.dart';
 import 'btc_client.dart';
 import 'rpc_client.dart';
+import 'ton_client.dart';
 import 'wallet_coin_store.dart';
 import 'wallet_settings_sheet.dart';
 import 'wallet_core.dart';
@@ -57,6 +58,9 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
   String _polygonBalance = '...';
   // Polygon Amoy 测试网余额（独立状态；失败显示 '--'）
   String _polygonAmoyBalance = '...';
+  // TON 主网/测试网余额（独立状态；失败显示 '--'）
+  String _tonBalance = '...';
+  String _tonTestnetBalance = '...';
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
   // —— 锁屏（einz chat_page 同款）——已设锁屏码才在顶栏显示锁屏徽标；
@@ -191,6 +195,8 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
     if (coin.chain == 'bitcoin') return _btcBalance;
     if (coin.chain == 'polygon') return _polygonBalance;
     if (coin.chain == 'polygon-amoy') return _polygonAmoyBalance;
+    if (coin.chain == 'ton') return _tonBalance;
+    if (coin.chain == 'ton-testnet') return _tonTestnetBalance;
     if (coin.contractAddress == null) return _balance; // 原生 ETH
     return _tokenBalances[coin.contractAddress!];
   }
@@ -252,6 +258,29 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
     await _refreshPolygonBalance(account);
     // Polygon Amoy 测试网余额独立拉取（失败不阻断主流程）
     await _refreshPolygonAmoyBalance(account);
+    // TON 主网/测试网余额独立拉取（toncenter 免 key；失败不阻断主流程）
+    await _refreshTonBalances(account);
+  }
+
+  /// TON 主网 + 测试网余额（SLIP-0010 派生地址，toncenter v2 查 balance）。
+  Future<void> _refreshTonBalances(WalletAccount account) async {
+    try {
+      final ton = deriveTonAddress(account.mnemonic, index: 0);
+      final mainNanoton = await fetchTonBalanceNanoton(ton.mainnetAddress);
+      if (mounted) setState(() => _tonBalance = nanotonToTonString(mainNanoton));
+      // 测试网独立 try：主网成功但测试网失败不应连带把主网也显示 '--'
+      try {
+        final testNanoton =
+            await fetchTonBalanceNanoton(ton.testnetAddress, testnet: true);
+        if (mounted) {
+          setState(() => _tonTestnetBalance = nanotonToTonString(testNanoton));
+        }
+      } catch (_) {
+        if (mounted) setState(() => _tonTestnetBalance = '--');
+      }
+    } catch (_) {
+      if (mounted) setState(() => _tonBalance = '--');
+    }
   }
 
   /// Polygon Amoy 测试网余额（EVM 同 ETH 派生，RPC 走 amoy 端点）。
@@ -654,12 +683,14 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                         customToken: coin.custom,
                         iconAsset: coin.iconAsset,
                         onTap: () async {
-                          // ethereum（含 sepolia 测试链）与 bitcoin 已上线；
+                          // ethereum（含 sepolia 测试链）、bitcoin、polygon、
+                          // ton（主网）已上线；ton-testnet 走 isTestnet 放行；
                           // 其余链占位提示
                           if (coin.chain != 'ethereum' &&
                               !coin.isTestnet &&
                               coin.chain != 'bitcoin' &&
-                              coin.chain != 'polygon') {
+                              coin.chain != 'polygon' &&
+                              coin.chain != 'ton') {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                   content: Text(AppLocalizations.of(context)!

@@ -26,7 +26,8 @@ class WalletCoin {
   final String chain;
 
   /// 是否测试链（UI 用「测试」徽标 + 琥珀色区分，防测试币与真钱混淆）。
-  bool get isTestnet => chain == 'sepolia' || chain == 'polygon-amoy';
+  bool get isTestnet =>
+      chain == 'sepolia' || chain == 'polygon-amoy' || chain == 'ton-testnet';
 
   /// 币种符号（ETH/BTC/USDT…）。
   final String symbol;
@@ -132,6 +133,20 @@ class WalletCoinStore {
       custom: false,
       iconAsset: 'assets/coins/polygon.png',
     ),
+    WalletCoin(
+      chain: 'ton',
+      symbol: 'TON',
+      name: 'TON',
+      custom: false,
+      iconAsset: 'assets/coins/ton.png',
+    ),
+    WalletCoin(
+      chain: 'ton-testnet',
+      symbol: 'TON',
+      name: 'TON Testnet',
+      custom: false,
+      iconAsset: 'assets/coins/ton.png',
+    ),
   ];
 
   static LocalDatabase get _db => LocalDatabase.shared;
@@ -220,6 +235,10 @@ String chainDisplayName(String chain) {
       return 'Polygon';
     case 'polygon-amoy':
       return 'Amoy';
+    case 'ton':
+      return 'TON';
+    case 'ton-testnet':
+      return 'TON Testnet';
     default:
       return chain;
   }

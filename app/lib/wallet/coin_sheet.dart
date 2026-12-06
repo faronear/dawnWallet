@@ -13,6 +13,7 @@ import '../l10n/app_localizations.dart';
 import '../widgets/sheet_close_button.dart';
 import 'btc_client.dart';
 import 'rpc_client.dart';
+import 'ton_client.dart';
 import 'wallet_coin_store.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
@@ -64,6 +65,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
 
   bool get _isBtc => widget.coin.chain == 'bitcoin';
 
+  bool get _isTon =>
+      widget.coin.chain == 'ton' || widget.coin.chain == 'ton-testnet';
+
+  /// TON 地址（主网/测试网按币种 chain 选）。
+  String get _tonAddress {
+    final ton = deriveTonAddress(widget.account.mnemonic, index: 0);
+    return widget.coin.chain == 'ton-testnet'
+        ? ton.testnetAddress
+        : ton.mainnetAddress;
+  }
+
   bool get _isToken => widget.coin.contractAddress != null;
 
   /// 按当前币种链构造 RPC（sepolia 走测试网端点 + chainId）。
@@ -87,6 +99,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         // BTC：blockstream/mempool 公共 API（segwit 地址查，legacy 同钱包）
         final sats = await fetchBtcBalanceSats(_btc.segwitAddress);
         display = satoshiToBtcString(sats);
+      } else if (_isTon) {
+        // TON：toncenter v2（主网/测试网端点按 chain 选）
+        final nanoton = await fetchTonBalanceNanoton(
+          _tonAddress,
+          testnet: widget.coin.chain == 'ton-testnet',
+        );
+        display = nanotonToTonString(nanoton);
       } else if (_isToken) {
         // 合约代币：balanceOf（最小单位）→ 按 decimals 换算显示
         final raw = await _client.getTokenBalance(widget.coin.contractAddress!, _address);
@@ -203,7 +222,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                     Text(AppLocalizations.of(context)!.assetPageReceiveAddress,
                         style: Theme.of(context).textTheme.labelMedium),
                   const SizedBox(height: 4),
-                  SelectableText(_isBtc ? _btcAddress : _address,
+                  SelectableText(
+                      _isBtc
+                          ? _btcAddress
+                          : (_isTon ? _tonAddress : _address),
                       style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 24),
                   Row(
@@ -215,14 +237,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                         label:
                             Text(AppLocalizations.of(context)!.assetPageReceive),
                       ),
-                      // BTC 转账未上线（签名/广播需 PSBT 构造，老板定：分两步）：
-                      // 占位提示，不进转账弹窗
+                      // BTC/TON 转账未上线（BTC 需 PSBT 构造、TON 需 V4R2 消息
+                      // 签名，均分两步后续做）：占位提示，不进转账弹窗
                       FilledButton.icon(
-                        onPressed: _isBtc
+                        onPressed: (_isBtc || _isTon)
                             ? () => ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                      content: Text(AppLocalizations.of(context)!
-                                          .assetPageBtcTransferSoon)),
+                                      content: Text(l10n.assetPageBtcTransferSoon)),
                                 )
                             : _showSendDialog,
                         icon: const Icon(Icons.send),
@@ -242,9 +263,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
 
   /// 收款弹窗：收款地址二维码（chat_page._InviteQrCode 同款方案：
   /// QrCode+QrPainter，避开 QrImageView 的 LayoutBuilder/固有尺寸坑）。
-  /// BTC 用当前选中的地址格式（[_btcAddress]）。
+  /// BTC 用当前选中的地址格式（[_btcAddress]）；TON 用主网/测试网地址。
   void _showReceive() {
-    final address = _isBtc ? _btcAddress : _address;
+    final address = _isBtc ? _btcAddress : (_isTon ? _tonAddress : _address);
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(

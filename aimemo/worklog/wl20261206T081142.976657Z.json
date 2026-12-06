@@ -1,0 +1,4 @@
+{ "utc": "20261206T081142.976657Z", "time": "2026-12-06 16:11+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "修复 Keychain -25244（Keychain 属主冲突）", "detail": ["根因：einz.secure.dev.* 两条条目由另一签名身份创建（品牌改造前 debug 版/旧 einz debug），新 bundle id 改删被拒 -25244 InvalidOwnerEdit", "老板选方案：debug 前缀改 dawn.secure.dev.（全新命名空间，einz 零影响，旧条目不碰）", "改动：package.json 启动 define 值；cleanMacDev.sh 前缀/容器路径/pid 文件名 + 前缀史注释", "secure_store.dart 默认值 einz.secure.（正式版）未动——改它波及装机正式版密钥", "代价：dev 版账户需重新导入助记词；需完全重启 flutter run（define 是编译期注入）"] }
+  ] }

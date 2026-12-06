@@ -5,18 +5,22 @@
 # 清理范围（与 app-mac-run 传入的两个 dart-define 一一对应）：
 # - einzDevDataDir=dev        → 容器内 Documents/dev（含锁包所在 einz.sqlite）、
 #                               Application Support/dev（附件）、Library/Caches/dev（媒体缓存）
-# - einzSecurePrefix=einz.secure.dev. → 文件型 Keychain 里 acct/svce 为 einz.secure.dev.*
+# - einzSecurePrefix=dawn.secure.dev. → 文件型 Keychain 里 acct/svce 为 dawn.secure.dev.*
 #                               的条目（secure_store.dart 的桌面命名空间）
+#
+# ⚠ 前缀史：曾用 einz.secure.dev.——但旧条目是别的签名身份（品牌改造前的 debug 版/
+# einz debug）创建的，新 app 改删会报 -25244 InvalidOwnerEdit（2026-12-06 老板实测）。
+# 改用 dawn.secure.dev. 全新命名空间与 einz 彻底分开；旧条目不碰（删了可能误伤 einz）。
 #
 # 由 package.json 的 app-mac-run 在 CLEAN=true 时调用；也可单独执行：
 #   bash scripts/cleanMacDev.sh
 set -euo pipefail
 
-DEV_PREFIX='einz.secure.dev.'
-DATA_BASE="$HOME/Library/Containers/cc.tic.einz/Data"
+DEV_PREFIX='dawn.secure.dev.'
+DATA_BASE="$HOME/Library/Containers/faronear.dawn.wallet.dev/Data"
 
 # 运行中的 flutter debug 实例正持有 dev 库（sqlite + WAL），清理前必须先退出
-PID_FILE=/tmp/einz_flutter_macos.pid
+PID_FILE=/tmp/dawnWallet_flutter_macos.pid
 if [ -f "$PID_FILE" ]; then
   RUNNING_PID=$(cat "$PID_FILE" 2>/dev/null || true)
   if [ -n "$RUNNING_PID" ] && kill -0 "$RUNNING_PID" 2>/dev/null; then
@@ -40,7 +44,7 @@ for REL in "Documents/dev" "Library/Application Support/dev" "Library/Caches/dev
 done
 
 # 2) Keychain：acct 为 $DEV_PREFIX* 的 generic password 条目逐条删。
-#    dump-keychain 输出里 acct 行形如 0x00000007 <blob>="einz.secure.dev.xxx"，
+#    dump-keychain 输出里 acct 行形如 0x00000007 <blob>="dawn.secure.dev.xxx"，
 #    svce 行形如 "svce"<blob>="..."；两行成对出现，配对删除。
 DELETED=0
 while IFS=$'\t' read -r ACCT SVCE; do

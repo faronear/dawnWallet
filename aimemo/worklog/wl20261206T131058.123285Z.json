@@ -1,0 +1,4 @@
+{ "utc": "20261206T131058.123285Z", "time": "2026-12-06 21:10+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "Polygon 链接入（POL 原生币）", "detail": ["EVM 兼容：派生路径与 ETH 相同（m/44'/60'），只需 chainId=137 + polygon RPC 端点（polygon-rpc.com/publicnode/ankr）", "builtinCoins 加 POL @ Polygon（trustwallet 官方图标 128px）；rpcClientForChain 改 switch 三分支", "资产页：_polygonBalance 独立拉取 + 卡片放行；coin_sheet 无需改动（EVM 原生币路径 + _client 已按链构造）", "验证：analyze 无问题；48 过 1 失败（既有 wallet_wizard_test）"] }
+  ] }

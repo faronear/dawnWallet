@@ -53,6 +53,8 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
   // BTC 余额（独立状态；legacy/bech32 地址余额相同，取 segwit 地址查；
   // 失败显示 '--'）
   String _btcBalance = '...';
+  // Polygon 原生币余额（独立状态；失败显示 '--'）
+  String _polygonBalance = '...';
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
   // —— 锁屏（einz chat_page 同款）——已设锁屏码才在顶栏显示锁屏徽标；
@@ -185,6 +187,7 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
   String? _coinBalanceText(WalletCoin coin) {
     if (coin.chain == 'sepolia') return _sepoliaBalance;
     if (coin.chain == 'bitcoin') return _btcBalance;
+    if (coin.chain == 'polygon') return _polygonBalance;
     if (coin.contractAddress == null) return _balance; // 原生 ETH
     return _tokenBalances[coin.contractAddress!];
   }
@@ -242,6 +245,22 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
     await _refreshSepoliaBalance(account);
     // BTC 余额独立拉取（blockstream/mempool 公共 API；失败不阻断主流程）
     await _refreshBtcBalance(account);
+    // Polygon 余额独立拉取（失败不阻断主流程）
+    await _refreshPolygonBalance(account);
+  }
+
+  /// Polygon 原生币余额（POL，EVM 同 ETH 派生路径，RPC 走 polygon 端点）。
+  Future<void> _refreshPolygonBalance(WalletAccount account) async {
+    try {
+      final address = deriveEthereumAddress(account.mnemonic, index: 0);
+      final client = rpcClientForChain('polygon');
+      final wei = await client.getBalance(address);
+      client.dispose();
+      if (!mounted) return;
+      setState(() => _polygonBalance = wei.getInWei.toEtherString());
+    } catch (_) {
+      if (mounted) setState(() => _polygonBalance = '--');
+    }
   }
 
   /// BTC 余额（segwit 地址查——legacy 与 bech32 同一钱包余额相同）。
@@ -620,7 +639,8 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                           // 其余链占位提示
                           if (coin.chain != 'ethereum' &&
                               !coin.isTestnet &&
-                              coin.chain != 'bitcoin') {
+                              coin.chain != 'bitcoin' &&
+                              coin.chain != 'polygon') {
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
                                   content: Text(AppLocalizations.of(context)!

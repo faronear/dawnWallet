@@ -118,6 +118,13 @@ class WalletCoinStore {
       custom: false,
       iconAsset: 'assets/coins/eth.png',
     ),
+    WalletCoin(
+      chain: 'polygon',
+      symbol: 'POL',
+      name: 'Polygon',
+      custom: false,
+      iconAsset: 'assets/coins/polygon.png',
+    ),
   ];
 
   static LocalDatabase get _db => LocalDatabase.shared;
@@ -202,6 +209,8 @@ String chainDisplayName(String chain) {
       return 'Bitcoin';
     case 'sepolia':
       return 'Sepolia';
+    case 'polygon':
+      return 'Polygon';
     default:
       return chain;
   }

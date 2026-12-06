@@ -76,8 +76,18 @@ class WalletCoinStore {
   static List<WalletCoin>? _cache;
 
   /// 默认币种（恒在列表最前，不持久化——代码内建）。
+  /// 预置代币（如 USDT）带合约地址与 decimals，与用户自添代币同路径查余额。
   static const List<WalletCoin> builtinCoins = [
     WalletCoin(chain: 'ethereum', symbol: 'ETH', name: 'Ethereum', custom: false),
+    WalletCoin(
+      chain: 'ethereum',
+      symbol: 'USDT',
+      name: 'USDT',
+      custom: false,
+      // Tether USD（Ethereum 主网）官方合约；decimals=6（USDT 特例，非 18）
+      contractAddress: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
+      decimals: 6,
+    ),
     WalletCoin(chain: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', custom: false),
     WalletCoin(chain: 'sepolia', symbol: 'ETH', name: 'Ethereum Sepolia', custom: false),
   ];

@@ -29,16 +29,20 @@ const List<String> sepoliaRpcs = [
 ];
 
 /// Polygon 主网公共 RPC（匿名、免 key；顺序即优先级）。
+/// 2026-12-06 实测：polygon-rpc.com 已死（403 + 非标准 error 响应会让
+/// web3dart 的 JsonRPC.call 抛类型错误）、ankr 需授权、llamarpc 无响应——
+/// 只留实测可用的端点。
 const List<String> polygonRpcs = [
-  'https://polygon-rpc.com',
   'https://polygon-bor-rpc.publicnode.com',
-  'https://rpc.ankr.com/polygon',
+  'https://1rpc.io/matic',
 ];
 
 /// Polygon Amoy 测试网公共 RPC（匿名、免 key；顺序即优先级）。
+/// 2026-12-06 实测：rpc-amoy.polygon.technology 在本机代理环境握手失败，
+/// publicnode 稳定可用，打头。
 const List<String> polygonAmoyRpcs = [
-  'https://rpc-amoy.polygon.technology',
   'https://polygon-amoy-bor-rpc.publicnode.com',
+  'https://rpc-amoy.polygon.technology',
 ];
 
 /// 以太坊主网 chain id（EIP-155 签名重放保护用）。

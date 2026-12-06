@@ -1,0 +1,4 @@
+{ "utc": "20261206T132321.903918Z", "time": "2026-12-06 21:23+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "修 Polygon 余额报错 type String is not int of index", "detail": ["根因：polygon-rpc.com 已死（403 + 非标准 error 响应 error 字段是 String），web3dart JsonRPC.call 拿 error['code'] as int 去 index String 抛类型错误；复现脚本实测确认（sepolia 正常证明代码逻辑无碍）", "修复：polygonRpcs 移除死端点 polygon-rpc.com 与需授权的 ankr，留实测可用 publicnode + 1rpc.io；polygon-amoy 的 rpc-amoy.polygon.technology 本机握手失败，publicnode 提为第一", "验证：复现脚本三链全 OK（polygon 1029 POL / amoy 1.44 / sepolia 6.6 ETH）；analyze 无问题；临时复现脚本已删"] }
+  ] }

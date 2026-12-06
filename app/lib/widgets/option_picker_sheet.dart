@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'brand_gradient_background.dart';
 import 'labeled_checkbox.dart';
 import 'sheet_close_button.dart';
 
@@ -266,12 +267,11 @@ class _OptionRow extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
       child: Material(
-        // 未选中项的**默认灰**与「我的秘境」弹层「添加秘境」按钮统一为 5% 黑
-        // （老板 2026-10-24：三态口径——默认 5% → 悬浮 10% → 点击 14%）。
-        // 选中项**深粉**（老板 2026-10-24：原 secondaryContainer 55% 淡粉与 5%
-        // 灰对比不足；改品牌粉 25% 实底，与 Theme 弹层选中态同款）。
+        // 未选中项的**默认灰**统一为 5% 黑（三态口径——默认 5% → 悬浮 10% →
+        // 点击 14%）。选中项**品牌电光蓝**（= 渐变收尾色，同源常量）+ 白字白勾
+        // （老板 2026-12-06：20% 透明蓝叠浅底显银灰、不显眼——选中高亮一律实心品牌色）。
         color: active
-            ? const Color(0xFFD6529C).withValues(alpha: 0.25)
+            ? BrandGradientBackground.electricBlue
             : Colors.black.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(12),
         child: InkWell(mouseCursor: SystemMouseCursors.click,
@@ -298,21 +298,29 @@ class _OptionRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(option.label,
-                          style: const TextStyle(
-                              fontSize: 15, fontWeight: FontWeight.w600)),
+                          // 选中态：实心蓝底 → 白字（老板 2026-12-06）
+                          style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: active ? Colors.white : null)),
                       if (option.description != null) ...[
                         const SizedBox(height: 3),
                         Text(
                           option.description!,
                           style: TextStyle(
-                              fontSize: 12, color: scheme.onSurfaceVariant),
+                              fontSize: 12,
+                              // 选中态描述字也提亮（87% 白，与未选中 onSurfaceVariant 层级对应）
+                              color: active
+                                  ? Colors.white.withValues(alpha: 0.87)
+                                  : scheme.onSurfaceVariant),
                         ),
                       ],
                     ],
                   ),
                 ),
                 if (active)
-                  Icon(Icons.check, size: 20, color: scheme.primary),
+                  // 选中态：白勾（蓝底上 primary 色勾不可见）
+                  const Icon(Icons.check, size: 20, color: Colors.white),
               ],
             ),
           ),

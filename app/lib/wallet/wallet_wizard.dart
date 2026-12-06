@@ -348,11 +348,11 @@ class _WalletWizardState extends State<WalletWizard> {
             Expanded(
               child: _EntryCard(
                 icon: const Icon(Icons.add_circle_outline,
-                    size: 44, color: Color(0xFF2E6BFF)),
+                    size: 44, color: BrandGradientBackground.electricBlue),
                 label: '创建新钱包',
                 subtitle: '生成 12 词助记词',
                 backgroundColor: const Color(0xFFE8F0FF),
-                accentColor: const Color(0xFF2E6BFF),
+                accentColor: BrandGradientBackground.electricBlue,
                 onTap: () => _startFlow(_Flow.create()),
               ),
             ),

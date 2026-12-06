@@ -21,7 +21,8 @@ const double kNoticeExtraTopBelowStatusBar = 46;
 /// 通知条正文样式（深底浅字，老板 2026-10-05 定）。[ellipsizeToNoticeLine] 的实测
 /// 截断与 [_TopNoticeBanner] 共用这一份——"量得的宽度"必须等于"画出来的宽度"。
 const TextStyle kNoticeTextStyle = TextStyle(
-  color: Color(0xFFFFF5FA),
+  // 纯白（原浅粉白 #FFF5FA 是 einz 配色遗留，2026-12-06 统一为中性白）
+  color: Colors.white,
   fontSize: 13,
   fontWeight: FontWeight.w500,
   height: 1.3,
@@ -250,12 +251,10 @@ class _TopNoticeBannerState extends State<_TopNoticeBanner>
                       // 通知图标（老板 2026-10-05 定）：小喇叭——"这是在播报一件事"。
                       // 换掉了原来的白底品牌 Logo 徽章（那个白方块在深底上是全条最亮的
                       // 东西、比文字还抢眼）。
-                      // 试色：品牌粉 #D6529C（老板 2026-10-05 让试"品牌粉"）。
-                      // 注：粉在深蓝灰底上对比度约 2.7:1（做装饰图形够看，但不是高对比）；
-                      // 若要"整条都换成品牌粉"，则 13px 白字在 #D6529C 上只有 ~3.8:1，
-                      // 低于正文可读线（现在深底是 ~9:1）——那是另一档，得老板点头。
+                      // 图标色：DAWN 琥珀金 #FFB930（品牌渐变金色端，深底上明亮醒目；
+                      // 原 einz 品牌粉 #D6529C 已随 2026-12-06 配色统一弃用）。
                       const Icon(Icons.campaign,
-                          size: 16, color: Color(0xFFD6529C)),
+                          size: 16, color: Color(0xFFFFB930)),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(

@@ -20,6 +20,7 @@ import '../data/local_database.dart';
 import '../data/lock_timer.dart';
 import '../l10n/app_localizations.dart';
 import 'cancel_button.dart';
+import 'brand_gradient_background.dart';
 import 'clickable.dart';
 import 'dialog_keyboard.dart';
 import 'editable_field.dart';
@@ -535,7 +536,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
           segment(
             0,
             l10n.chatPageSetLockTabChange,
-            activeBg: const Color(0xFF2E6BFF), // DAWN 电蓝
+            activeBg: BrandGradientBackground.electricBlue, // DAWN 电光蓝（同源常量）
             activeFg: Colors.white,
             idleBg: colors.tertiaryContainer, // 浅蓝
             idleFg: colors.onTertiaryContainer,
@@ -655,15 +656,19 @@ class _SetLockDialogState extends State<SetLockDialog> {
                           Text(
                             _formatLockSeconds(_axisSeconds, l10n),
                             style: TextStyle(
-                              // 字号明显大于左侧描述（13），拖轴时数值在标签旁变化
+                              // 字号明显大于左侧描述（13），拖轴时数值在标签旁变化；
+                              // 品牌电光蓝同源常量（老板 2026-12-06）
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: colors.primary,
+                              color: BrandGradientBackground.electricBlue,
                             ),
                           ),
                         ],
                       ),
                       const SizedBox(height: 8),
+                      // 时长轴滑块保持 Material 默认蓝（派生色比 electricBlue 略沉，
+                      // 与提交按钮的电光蓝形成控件/动作的层次差异——老板 2026-12-06
+                      // 确认"层级差异是特性"，控件强调色不并入主蓝统一）
                       Slider(
                         value: _axisT,
                         min: 0,

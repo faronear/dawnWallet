@@ -1,0 +1,5 @@
+{ "utc": "20261206T075358.633050Z", "time": "2026-12-06 15:53+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "品牌电光蓝统一（选中/高亮语义）", "detail": ["brand_gradient_background.dart 抽出 electricBlue=0xFF2E6BFF 常量，渐变收尾/seedColor/选中态/提交按钮/币种开关轨道/向导创建卡/输入框焦点描边/双标签更改段全部引用同源", "选中态一律实心蓝底+白字白勾（透明低浓度显银灰已被否决）；账户卡选中态含把手改白", "口径三条入 main.dart 注释：主蓝统一 / 控件留层次（时长轴滑块回退 Material 默认蓝，与提交按钮形成控件vs动作的深浅差，老板确认层级差异是特性）/ 警示紫独立", "Switch 只染 trackColor（全局实心 switchTheme 整块发紫被否决）"] },
+    { "brief": "einz 残留清理", "detail": ["删除死文件 ui_style_settings.dart（einz 粉蓝主题设置）、linkified_text.dart（einz 蓝链接组件）、burn_duration_sheet.dart（钱包无引用）", "top_notice：einz 品牌粉喇叭图标→琥珀金 #FFB930，浅粉白正文→纯白"] }
+  ] }

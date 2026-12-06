@@ -337,10 +337,13 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                               // 拖拽把手：上下箭头图标，按住即拖（不用等长按）
                               dragHandle: ReorderableDragStartListener(
                                 index: _sortedAccounts(accounts).indexOf(a),
+                                // 选中账户是实心蓝底：把手改白色（与白字同款），
+                                // 否则 outline 灰在蓝上看不清（老板 2026-12-06）
                                 child: Icon(Icons.drag_indicator,
                                     size: 20,
-                                    color:
-                                        Theme.of(context).colorScheme.outline),
+                                    color: a.id == _currentId
+                                        ? Colors.white
+                                        : Theme.of(context).colorScheme.outline),
                               ),
                               onTap: () {
                                 Navigator.pop(context);
@@ -697,15 +700,18 @@ class _AccountCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 选中态配色（老板 2026-12-06）：实心电光蓝底 + 白字白图标——与选项弹层
+    // 选中行同款（品牌电光蓝同源常量，透明/浅色底不显眼已否决）。
     final scheme = Theme.of(context).colorScheme;
+    final selected = current ? BrandGradientBackground.electricBlue : null;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
-      color: current ? scheme.primaryContainer : null,
+      color: selected,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: current
-            ? BorderSide(color: scheme.primary, width: 1.6)
-            : BorderSide.none,
+        side: selected == null
+            ? BorderSide.none
+            : BorderSide.none, // 实心底已足够醒目，不再加描边
       ),
       child: InkWell(
         mouseCursor: SystemMouseCursors.click,
@@ -723,7 +729,9 @@ class _AccountCard extends StatelessWidget {
               // 左侧：账户图标 + 名称（旁有编辑图标）
               Icon(Icons.account_balance_wallet_outlined,
                   size: 22,
-                  color: current ? scheme.primary : scheme.onSurfaceVariant),
+                  color: current
+                      ? Colors.white
+                      : scheme.onSurfaceVariant),
               const SizedBox(width: 12),
               Expanded(
                 child: Row(
@@ -735,7 +743,7 @@ class _AccountCard extends StatelessWidget {
                           fontSize: 15,
                           fontWeight:
                               current ? FontWeight.w700 : FontWeight.w500,
-                          color: current ? scheme.primary : scheme.onSurface,
+                          color: current ? Colors.white : scheme.onSurface,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -750,7 +758,7 @@ class _AccountCard extends StatelessWidget {
                         child: Padding(
                           padding: const EdgeInsets.all(4),
                           child: Icon(Icons.edit_outlined,
-                              size: 15, color: scheme.primary),
+                              size: 15, color: Colors.white),
                         ),
                       ),
                     ],
@@ -762,7 +770,7 @@ class _AccountCard extends StatelessWidget {
                 _createdAtText(context),
                 style: Theme.of(context).textTheme.labelMedium?.copyWith(
                       color: current
-                          ? scheme.primary
+                          ? Colors.white.withValues(alpha: 0.87)
                           : scheme.onSurfaceVariant,
                     ),
               ),

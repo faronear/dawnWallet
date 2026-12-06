@@ -12,6 +12,9 @@ class BrandGradientBackground extends StatelessWidget {
 
   final Widget child;
 
+  /// 品牌电光蓝（渐变收尾色；选中高亮等单色场景引用同一常量，保证同源）。
+  static const Color electricBlue = Color(0xFF2E6BFF);
+
   static const BoxDecoration decoration = BoxDecoration(
     gradient: LinearGradient(
       begin: Alignment.topLeft,
@@ -20,7 +23,7 @@ class BrandGradientBackground extends StatelessWidget {
       colors: [
         Color(0xFFFFB930), // 琥珀金（起点，饱和亮金）
         Color(0xFF7BD0E8), // 亮青过渡（金↔蓝的和声桥，防互补浊色）
-        Color(0xFF2E6BFF), // 电蓝 primary
+        electricBlue, // 电光蓝收尾
       ],
     ),
   );

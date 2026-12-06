@@ -13,6 +13,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../widgets/brand_gradient_background.dart';
 import '../widgets/sheet_close_button.dart';
 import 'add_coin_dialog.dart';
 import 'wallet_coin_store.dart';
@@ -206,9 +207,15 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                   const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
           ),
-          // 显示开关：开=在资产列表显示
+          // 显示开关：开=在资产列表显示。开启态轨道用电光蓝（品牌主色同源常量；
+          // 只染 track 不动 thumb——2026-12-06 全局 switchTheme 试验过整块实心
+          // 发紫被否决，开关保持 Material 形态）
           Switch(
             value: !_hidden.contains(coin.key),
+            trackColor: WidgetStateProperty.resolveWith((states) =>
+                states.contains(WidgetState.selected)
+                    ? BrandGradientBackground.electricBlue
+                    : null),
             onChanged: (visible) => setState(() =>
                 visible ? _hidden.remove(coin.key) : _hidden.add(coin.key)),
           ),

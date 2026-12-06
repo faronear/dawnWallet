@@ -1,0 +1,4 @@
+{ "utc": "20261206T003257.618834Z", "time": "2026-12-06 08:32+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "我的账户列表拖拽排序", "detail": ["WalletAccount 新增 order 字段持久化顺序；WalletStore.saveAll 整包写回", "弹层改 ReorderableListView：整卡点住即拖 + 最左侧 drag_indicator 把手，松手即持久化 order（0,1,2…）", "排序规则：order 升序，未排序老数据按 createdAt 兜底；修复 _renameAccount 丢 order"] }
+  ] }

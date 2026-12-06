@@ -198,9 +198,22 @@ class _AssetPageState extends State<AssetPage> {
       nextIndex: account.nextIndex,
       passphrase: account.passphrase,
       hiddenCoins: account.hiddenCoins,
+      order: account.order,
       createdAt: account.createdAt,
     ));
     await _load();
+  }
+
+  /// 账户排序：order 升序；order 全 0（老数据未排序过）按创建时间兜底。
+  List<WalletAccount> _sortedAccounts(Map<String, WalletAccount> accounts) {
+    final list = accounts.values.toList();
+    if (list.any((a) => a.order > 0)) {
+      list.sort((a, b) => a.order.compareTo(b.order));
+    } else {
+      list.sort((a, b) => (a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0))
+          .compareTo(b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0)));
+    }
+    return list;
   }
 
   /// 账户切换/添加弹层（einz space_switcher 同款布局：账户卡片列表，
@@ -243,16 +256,31 @@ class _AssetPageState extends State<AssetPage> {
                       ],
                     ),
                   ),
-                  // 卡片列表（限高滚动：矮窗时标题/添加按钮固定，列表内部滚）
+                  // 卡片列表（限高滚动：矮窗时标题/添加按钮固定，列表内部滚；
+                  // 支持拖拽调整顺序，松手即持久化 order）
                   Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (final a in accounts.values)
-                            _AccountCard(
+                    child: ReorderableListView(
+                      shrinkWrap: true,
+                      // 仅拖拽把手可拖（卡片点击/编辑不受干扰）
+                      buildDefaultDragHandles: false,
+                      children: [
+                        for (final a in _sortedAccounts(accounts))
+                        // 整卡点住即拖（与把手一致，无需长按）；
+                        // 最左侧把手上同样按住即拖。两者共用同一 index。
+                        ReorderableDragStartListener(
+                            key: ValueKey(a.id),
+                            index: _sortedAccounts(accounts).indexOf(a),
+                            child: _AccountCard(
                               account: a,
                               current: a.id == _currentId,
+                              // 拖拽把手：上下箭头图标，按住即拖（不用等长按）
+                              dragHandle: ReorderableDragStartListener(
+                                index: _sortedAccounts(accounts).indexOf(a),
+                                child: Icon(Icons.drag_indicator,
+                                    size: 20,
+                                    color:
+                                        Theme.of(context).colorScheme.outline),
+                              ),
                               onTap: () {
                                 Navigator.pop(context);
                                 if (a.id != _currentId) {
@@ -266,8 +294,30 @@ class _AssetPageState extends State<AssetPage> {
                                 await _renameAccount(a);
                               },
                             ),
-                        ],
-                      ),
+                          ),
+                      ],
+                      onReorderItem: (oldIndex, newIndex) async {
+                        // 拖拽即持久化：按新顺序重排并写回 order（0,1,2…）
+                        //（onReorderItem 已修正 newIndex，无需自行 -1）
+                        final list = _sortedAccounts(accounts);
+                        final moved = list.removeAt(oldIndex);
+                        list.insert(newIndex, moved);
+                        setSheetState(() {});
+                        await WalletStore.saveAll([
+                          for (var i = 0; i < list.length; i++)
+                            WalletAccount(
+                              id: list[i].id,
+                              name: list[i].name,
+                              mnemonic: list[i].mnemonic,
+                              nextIndex: list[i].nextIndex,
+                              passphrase: list[i].passphrase,
+                              hiddenCoins: list[i].hiddenCoins,
+                              order: i,
+                              createdAt: list[i].createdAt,
+                            ),
+                        ]);
+                        if (mounted) await _load();
+                      },
                     ),
                   ),
                   // 底部「＋ 添加账户」通往向导（einz space_switcher 同款位置，
@@ -550,6 +600,7 @@ class _AccountCard extends StatelessWidget {
     required this.current,
     required this.onTap,
     required this.onEdit,
+    this.dragHandle,
   });
 
   final WalletAccount account;
@@ -558,6 +609,10 @@ class _AccountCard extends StatelessWidget {
 
   /// 编辑按钮回调（页面关弹层 → 弹改名框，einz 同款"弹层不叠弹窗"）。
   final VoidCallback onEdit;
+
+  /// 拖拽把手（账户列表排序用）：非 null 时渲染在卡片最左侧。
+  /// 把手自带 ReorderableDragStartListener（仅把手可发起拖拽，卡片点击不受干扰）。
+  final Widget? dragHandle;
 
   @override
   Widget build(BuildContext context) {
@@ -579,6 +634,11 @@ class _AccountCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           child: Row(
             children: [
+              // 最左侧：拖拽把手（上下箭头，提示可拖拽排序；按住即拖）
+              if (dragHandle != null) ...[
+                dragHandle!,
+                const SizedBox(width: 8),
+              ],
               // 左侧：账户图标 + 名称（旁有编辑图标）
               Icon(Icons.account_balance_wallet_outlined,
                   size: 22,

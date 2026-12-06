@@ -47,6 +47,11 @@ class WalletStore {
     await _flush(accounts);
   }
 
+  /// 整包保存（拖拽排序用：顺序变了要一次写回全部账户）。
+  static Future<void> saveAll(List<WalletAccount> accounts) async {
+    await _flush({for (final a in accounts) a.id: a});
+  }
+
   /// 删除账户。
   static Future<void> deleteAccount(String id) async {
     final accounts = await loadAccounts();
@@ -70,6 +75,7 @@ class WalletAccount {
     required this.nextIndex,
     this.passphrase = '',
     this.hiddenCoins = const [],
+    this.order = 0,
     this.createdAt,
   });
 
@@ -86,6 +92,7 @@ class WalletAccount {
           ?.map((e) => e as String)
           .toList() ??
           const [],
+      order: (json['order'] as num?)?.toInt() ?? 0,
       createdAt: ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms),
     );
   }
@@ -110,6 +117,9 @@ class WalletAccount {
   /// 每个账户独立——隐藏只影响该账户的资产列表展示。
   final List<String> hiddenCoins;
 
+  /// 排序序号（我的账户列表拖拽排序；0 = 未排序，按创建时间兜底）。
+  final int order;
+
   /// 创建时刻（资产卡片右侧展示 yyyy-mm-dd）。老条目缺省为 null → 显示 '—'。
   final DateTime? createdAt;
 
@@ -120,6 +130,7 @@ class WalletAccount {
         'nextIndex': nextIndex,
         'passphrase': passphrase,
         'hidden_coins': hiddenCoins,
+        'order': order,
         'createdAt': createdAt?.millisecondsSinceEpoch,
       };
 }

@@ -131,7 +131,8 @@ class WalletMainMenuButton extends StatelessWidget {
               value: kLocaleLabels[langCode] ?? langCode,
             ),
           ),
-          const PopupMenuDivider(height: kMenuDividerHeight),
+          // 语言与 PIN 之间不放分割线（老板 2026-12-06）——同组操作紧凑排列；
+          // PIN 项之后的分割线（与 About/Exit 分组之间）保留
           if (showPin) ...[
             PopupMenuItem(
               mouseCursor: SystemMouseCursors.click,

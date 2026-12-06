@@ -158,6 +158,7 @@
   "promptLockCodeHint": "Enter PIN to proceed",
   "assetPageRenameTitle": "Rename account",
   "assetPageMyAccounts": "My accounts",
+  "assetPageAccountsMnemonicHint": "Each account is controlled by a unique mnemonic or key — never disclose it.",
   "assetPageNoAccounts": "No accounts",
   "assetPageMoreChainsSoon": "More chains coming soon",
   "assetPageReceive": "Receive",

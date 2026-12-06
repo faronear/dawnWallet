@@ -233,6 +233,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageMyAccounts => 'My accounts';
 
   @override
+  String get assetPageAccountsMnemonicHint =>
+      'Each account is controlled by a unique mnemonic or key — never disclose it.';
+
+  @override
   String get assetPageNoAccounts => 'No accounts';
 
   @override

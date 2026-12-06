@@ -158,6 +158,7 @@
   "promptLockCodeHint": "请先验证当前锁屏码",
   "assetPageRenameTitle": "重命名账户",
   "assetPageMyAccounts": "我的账户",
+  "assetPageAccountsMnemonicHint": "每个账户都由一个唯一的助记词或密钥控制，严禁泄漏",
   "assetPageNoAccounts": "没有账户",
   "assetPageMoreChainsSoon": "更多链即将支持",
   "assetPageReceive": "收款",

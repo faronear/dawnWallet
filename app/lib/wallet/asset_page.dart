@@ -318,6 +318,16 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
+                  // 标题下的安全说明（einz 许多弹层同款节奏）
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: Text(
+                      AppLocalizations.of(context)!.assetPageAccountsMnemonicHint,
+                      style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.outline),
+                    ),
+                  ),
                   // 卡片列表（限高滚动：矮窗时标题/添加按钮固定，列表内部滚；
                   // 支持拖拽调整顺序，松手即持久化 order）
                   Flexible(

@@ -482,6 +482,12 @@ abstract class AppLocalizations {
   /// **'My accounts'**
   String get assetPageMyAccounts;
 
+  /// No description provided for @assetPageAccountsMnemonicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Each account is controlled by a unique mnemonic or key — never disclose it.'**
+  String get assetPageAccountsMnemonicHint;
+
   /// No description provided for @assetPageNoAccounts.
   ///
   /// In en, this message translates to:

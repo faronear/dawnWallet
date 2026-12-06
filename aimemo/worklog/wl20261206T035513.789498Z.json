@@ -1,0 +1,5 @@
+{ "utc": "20261206T035513.789498Z", "time": "2026-12-06 11:55+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "渐变配色多轮实验与最终选定", "detail": ["v0 金→蓝直连显灰脏（近互补 RGB 插值穿心）", "v1 电蓝→薰衣草→玫粉：干净但像 einz、丢金色", "v3 黎明夜蓝（深→金）太深；v4 薄荷金晨太亮", "最终 v2「日出海岸」：琥珀金 #FFB930 → 亮青 #7BD0E8 → 电蓝 #2E6BFF（stops 0/0.48/1.0），亮青中段钳住插值路径，金蓝和声不浊"] },
+    { "brief": "配色规范入 design 文档", "detail": "dawn-brand-and-icon-guidelines.md 新增 Background gradient 节：approved 色值表、cyan 站原理、被否方案记录、BrandGradientBackground 单源规则" }
+  ] }

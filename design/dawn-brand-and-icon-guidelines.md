@@ -206,6 +206,36 @@ These are visual directions, not final production colour tokens. Exact
 HEX, RGB and gradient-stop values should be sampled and standardised
 during the vector-asset production stage.
 
+### Background gradient (in-app screens) — "sunrise coast"
+
+**Approved (老板 2026-12-06, 经多轮对比选定):** three-stop linear gradient,
+`Alignment.topLeft → Alignment.bottomRight`, used as the shared background
+for all in-app screens (wizard / assets / lock), via
+`lib/widgets/brand_gradient_background.dart` (`BrandGradientBackground.decoration`).
+
+| Stop | Position | HEX | Role |
+|---|---|---|---|
+| Amber gold | 0.0 | `#FFB930` | Warm dawn light; the wealth anchor (老板坚持金色为资产应用主色之一) |
+| Bright cyan | 0.48 | `#7BD0E8` | Harmony bridge between gold and blue; keeps the transition clean |
+| Electric blue | 1.0 | `#2E6BFF` | Cool sea; the brand primary that anchors family recognition |
+
+**Why the cyan stop exists:** gold and blue are near-complementary
+(~180° apart on the hue wheel); a direct two-stop RGB interpolation
+crosses the wheel centre and produces a muddy grey-brown band with a
+luminance dip in the middle (the earlier gold→blue version read "grey and
+dirty" — 老板 2026-12-06). The bright-cyan midpoint keeps the interpolation
+path along the bright, saturated rim of the wheel. Cyan is also the icon
+family's accent colour (see Colour direction above), so the screen
+background stays consistent with the D motif.
+
+**Rejected alternatives (do not reintroduce without老板 approval):**
+lavender-pink (too close to einz's palette, loses DAWN identity);
+dark-navy→blue→gold ("too deep"); mint-green→gold→coral ("too bright").
+
+**Rule:** any new DAWN screen must use `BrandGradientBackground` — do not
+re-declare gradient colours locally. Colour changes happen in the one
+file only.
+
 ### Form and geometry
 
 -   Prefer rounded, continuous curves over sharp aggressive angles.

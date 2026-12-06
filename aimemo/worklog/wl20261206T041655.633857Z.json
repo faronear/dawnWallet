@@ -1,0 +1,5 @@
+{ "utc": "20261206T041655.633857Z", "time": "2026-12-06 12:16+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "锁屏页标题文案修正", "detail": "lockPageTitle 从 einz 残留「我的秘境」/\"My Wallet\" 改为「锁屏」/\"Lock Screen\"" },
+    { "brief": "清理未引用的 l10n 键", "detail": ["脚本扫描 lib/test（排除生成的 l10n）找未引用键，删 374 个 einz 时代死键（聊天/设置/向导/语音等）及 @ 元数据块", "arb：en 97→80、zh 551→80（zh 多删 1 个孤儿键 chatPageEntranceListThisDevice）", "第一版删除脚本破坏文件（@@locale 被删/花括号错删），已 git 恢复重做；最终 json 合法性与键集合均校验通过", "flutter analyze 通过；46 测试通过，1 失败（wallet_wizard_test ListTile ink 断言）为既有问题，stash 基线复跑同样失败，与删键无关"] }
+  ] }

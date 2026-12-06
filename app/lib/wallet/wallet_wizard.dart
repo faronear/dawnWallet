@@ -15,6 +15,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../brand_logo.dart';
+import '../widgets/brand_gradient_background.dart';
 import '../widgets/main_menu.dart';
 import '../widgets/menu_scrim.dart';
 import 'wallet_core.dart';
@@ -172,14 +173,8 @@ class _WalletWizardState extends State<WalletWizard> {
         )],
       ),
       body: Container(
-        // 品牌渐变：电蓝 → 金（design/ DAWN 冷光色系的暖金收尾）
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFFE3A82B), Color(0xFF2E6BFF)],
-          ),
-        ),
+        // 品牌渐变：电蓝 → 薰衣草紫 → 玫粉（共享组件，老板 2026-12-06 调色）
+        decoration: BrandGradientBackground.decoration,
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(24),

@@ -55,6 +55,8 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
   String _btcBalance = '...';
   // Polygon 原生币余额（独立状态；失败显示 '--'）
   String _polygonBalance = '...';
+  // Polygon Amoy 测试网余额（独立状态；失败显示 '--'）
+  String _polygonAmoyBalance = '...';
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
   // —— 锁屏（einz chat_page 同款）——已设锁屏码才在顶栏显示锁屏徽标；
@@ -188,6 +190,7 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
     if (coin.chain == 'sepolia') return _sepoliaBalance;
     if (coin.chain == 'bitcoin') return _btcBalance;
     if (coin.chain == 'polygon') return _polygonBalance;
+    if (coin.chain == 'polygon-amoy') return _polygonAmoyBalance;
     if (coin.contractAddress == null) return _balance; // 原生 ETH
     return _tokenBalances[coin.contractAddress!];
   }
@@ -247,6 +250,22 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
     await _refreshBtcBalance(account);
     // Polygon 余额独立拉取（失败不阻断主流程）
     await _refreshPolygonBalance(account);
+    // Polygon Amoy 测试网余额独立拉取（失败不阻断主流程）
+    await _refreshPolygonAmoyBalance(account);
+  }
+
+  /// Polygon Amoy 测试网余额（EVM 同 ETH 派生，RPC 走 amoy 端点）。
+  Future<void> _refreshPolygonAmoyBalance(WalletAccount account) async {
+    try {
+      final address = deriveEthereumAddress(account.mnemonic, index: 0);
+      final client = rpcClientForChain('polygon-amoy');
+      final wei = await client.getBalance(address);
+      client.dispose();
+      if (!mounted) return;
+      setState(() => _polygonAmoyBalance = wei.getInWei.toEtherString());
+    } catch (_) {
+      if (mounted) setState(() => _polygonAmoyBalance = '--');
+    }
   }
 
   /// Polygon 原生币余额（POL，EVM 同 ETH 派生路径，RPC 走 polygon 端点）。

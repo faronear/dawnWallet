@@ -1,0 +1,4 @@
+{ "utc": "20261206T131459.832375Z", "time": "2026-12-06 21:14+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "Polygon Amoy 测试链接入", "detail": ["POL 有官方测试网 Amoy（chainId 80002，rpc-amoy.polygon.technology 实测 eth_chainId 返回 0x13882）", "rpc_client：polygonAmoyRpcs + polygonAmoyChainId=80002 + rpcClientForChain 第四分支", "builtinCoins 加 POL @ Amoy（复用 polygon 图标）；isTestnet 扩为 sepolia/polygon-amoy（琥珀「测试」徽标自动挂上）；chainDisplayName 'Amoy'", "资产页：_polygonAmoyBalance 独立拉取；放行判断已含 isTestnet 无需改；coin_sheet EVM 通用路径零改动", "验证：analyze 无问题；48 过 1 失败（既有 wallet_wizard_test）"] }
+  ] }

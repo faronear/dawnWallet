@@ -35,6 +35,12 @@ const List<String> polygonRpcs = [
   'https://rpc.ankr.com/polygon',
 ];
 
+/// Polygon Amoy 测试网公共 RPC（匿名、免 key；顺序即优先级）。
+const List<String> polygonAmoyRpcs = [
+  'https://rpc-amoy.polygon.technology',
+  'https://polygon-amoy-bor-rpc.publicnode.com',
+];
+
 /// 以太坊主网 chain id（EIP-155 签名重放保护用）。
 const int ethereumMainnetChainId = 1;
 
@@ -44,16 +50,23 @@ const int sepoliaChainId = 11155111;
 /// Polygon 主网 chain id（签名重放保护用）。
 const int polygonChainId = 137;
 
-/// 按链名构造 [EthRpcClient]：选对 RPC 端点与 chainId（主网/sepolia/polygon）。
+/// Polygon Amoy 测试网 chain id（签名重放保护用）。
+const int polygonAmoyChainId = 80002;
+
+/// 按链名构造 [EthRpcClient]：选对 RPC 端点与 chainId
+/// （主网/sepolia/polygon/polygon-amoy）。
 ///
 /// 未知链回退主网（调用方应先拦掉未上线链）。转账签名必须带对的 chainId，
-/// 否则主网签名广播到 sepolia/polygon（或反之）会被节点拒绝。
+/// 否则主网签名广播到测试网（或反之）会被节点拒绝。
 EthRpcClient rpcClientForChain(String chain) {
   switch (chain) {
     case 'sepolia':
       return EthRpcClient(rpcUrl: sepoliaRpcs.first, chainId: sepoliaChainId);
     case 'polygon':
       return EthRpcClient(rpcUrl: polygonRpcs.first, chainId: polygonChainId);
+    case 'polygon-amoy':
+      return EthRpcClient(
+          rpcUrl: polygonAmoyRpcs.first, chainId: polygonAmoyChainId);
     default:
       return EthRpcClient(); // 主网默认
   }

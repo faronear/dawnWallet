@@ -9,9 +9,9 @@ import 'widgets/cancel_button.dart';
 import 'widgets/dialog_keyboard.dart';
 import 'brand_logo.dart';
 import 'widgets/brand_gradient_background.dart';
-import 'main.dart' show StartupGate;
 import 'wallet/asset_page.dart';
 import 'wallet/wallet_store.dart';
+import 'wallet/wallet_wizard.dart';
 import 'widgets/main_menu.dart' show showWalletAboutSheet;
 import 'data/app_lock.dart';
 import 'data/local_database.dart';
@@ -113,13 +113,22 @@ class _LockPageState extends State<LockPage> {
       return;
     }
     // 冷启动锁屏：解锁成功 → 进资产页（钱包路由；2026-12-03 聊天栈裁剪）。
-    // 无账户（异常态）→ 回钱包向导，不至于停在锁屏页无路可走。
+    // 无账户 → 进钱包向导（注释与代码一致；2026-12-06 修死循环：原来推
+    // StartupGate，但锁包还在 SQLite → 启动门又见 isSetup=true → 再推锁屏页，
+    // 锁屏↔启动门互推死循环。新 Keychain 前缀下账户为空+锁包仍在的场景必踩）。
     final accounts = await WalletStore.loadAccounts();
     if (!mounted) return;
     if (accounts.isEmpty) {
-      Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const StartupGate()),
-      );
+      Navigator.of(context).pushReplacement(MaterialPageRoute(
+        builder: (_) => WalletWizard(onDone: (_) async {
+          // 向导完成=账户已写入 WalletStore → 直接进资产页（不再回启动门）
+          final fresh = await WalletStore.loadAccounts();
+          if (!mounted) return;
+          Navigator.of(context).pushReplacement(MaterialPageRoute(
+            builder: (_) => AssetPage(initialAccountId: fresh.keys.first),
+          ));
+        }),
+      ));
       return;
     }
     Navigator.of(context).pushReplacement(MaterialPageRoute(

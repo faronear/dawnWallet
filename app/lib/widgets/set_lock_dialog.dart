@@ -20,8 +20,8 @@ import '../data/local_database.dart';
 import '../data/lock_timer.dart';
 import '../l10n/app_localizations.dart';
 import 'cancel_button.dart';
-import 'brand_gradient_background.dart';
 import 'clickable.dart';
+import '../theme/brand_tokens.dart';
 import 'dialog_keyboard.dart';
 import 'editable_field.dart';
 import 'passphrase_field.dart';
@@ -536,7 +536,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
           segment(
             0,
             l10n.chatPageSetLockTabChange,
-            activeBg: BrandGradientBackground.electricBlue, // DAWN 电光蓝（同源常量）
+            activeBg: BrandTokens.activeColor, // 选中/主操作语义色（token）
             activeFg: Colors.white,
             idleBg: colors.tertiaryContainer, // 浅蓝
             idleFg: colors.onTertiaryContainer,
@@ -657,10 +657,11 @@ class _SetLockDialogState extends State<SetLockDialog> {
                             _formatLockSeconds(_axisSeconds, l10n),
                             style: TextStyle(
                               // 字号明显大于左侧描述（13），拖轴时数值在标签旁变化；
-                              // 品牌电光蓝同源常量（老板 2026-12-06）
+                              // 与时长轴滑块同走主题派生色（老板 2026-12-06：
+                              // 标签与轴上圆点同色，不挂 activeColor 语义）
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: BrandGradientBackground.electricBlue,
+                              color: colors.primary,
                             ),
                           ),
                         ],

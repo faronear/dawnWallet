@@ -13,7 +13,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
-import '../widgets/brand_gradient_background.dart';
+import '../theme/brand_tokens.dart';
 import '../widgets/sheet_close_button.dart';
 import 'add_coin_dialog.dart';
 import 'wallet_coin_store.dart';
@@ -214,7 +214,7 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
             value: !_hidden.contains(coin.key),
             trackColor: WidgetStateProperty.resolveWith((states) =>
                 states.contains(WidgetState.selected)
-                    ? BrandGradientBackground.electricBlue
+                    ? BrandTokens.activeColor
                     : null),
             onChanged: (visible) => setState(() =>
                 visible ? _hidden.remove(coin.key) : _hidden.add(coin.key)),

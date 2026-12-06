@@ -18,6 +18,7 @@ import '../data/local_database.dart';
 import '../data/lock_timer.dart';
 import '../l10n/app_localizations.dart';
 import '../lock_page.dart';
+import '../theme/brand_tokens.dart';
 import '../widgets/brand_gradient_background.dart';
 import '../widgets/clickable.dart';
 import '../widgets/main_menu.dart';
@@ -703,7 +704,7 @@ class _AccountCard extends StatelessWidget {
     // 选中态配色（老板 2026-12-06）：实心电光蓝底 + 白字白图标——与选项弹层
     // 选中行同款（品牌电光蓝同源常量，透明/浅色底不显眼已否决）。
     final scheme = Theme.of(context).colorScheme;
-    final selected = current ? BrandGradientBackground.electricBlue : null;
+    final selected = current ? BrandTokens.activeColor : null;
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       color: selected,

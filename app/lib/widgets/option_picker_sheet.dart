@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
-import 'brand_gradient_background.dart';
 import 'labeled_checkbox.dart';
 import 'sheet_close_button.dart';
+import '../theme/brand_tokens.dart';
 
 /// 打开选项弹层（界面语言 / 阅后即焚 / 附件存储共用的入口）。
 ///
@@ -271,7 +271,7 @@ class _OptionRow extends StatelessWidget {
         // 点击 14%）。选中项**品牌电光蓝**（= 渐变收尾色，同源常量）+ 白字白勾
         // （老板 2026-12-06：20% 透明蓝叠浅底显银灰、不显眼——选中高亮一律实心品牌色）。
         color: active
-            ? BrandGradientBackground.electricBlue
+            ? BrandTokens.activeColor
             : Colors.black.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(12),
         child: InkWell(mouseCursor: SystemMouseCursors.click,

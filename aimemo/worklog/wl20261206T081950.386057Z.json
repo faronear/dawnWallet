@@ -1,0 +1,6 @@
+{ "utc": "20261206T081950.386057Z", "time": "2026-12-06 16:19+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "activeColor 语义 token 层", "detail": ["新建 app/lib/theme/brand_tokens.dart：BrandTokens.activeColor（选中/高亮语义）与 brandPrimary（主题种子语义），值=electricBlue", "全部引用点换 token：main.dart seedColor/焦点描边/按钮背景、选项弹层、账户卡、币种开关、向导创建卡、锁屏码双标签", "将来换色/多主题只改 token 一处"] },
+    { "brief": "PIN 弹窗时长标签回退", "detail": "时长标签 colors.primary（与时长轴滑块大圆点同色），不挂 activeColor 语义（老板 2026-12-06 定）" },
+    { "brief": "冷启动锁屏↔启动门死循环修复", "detail": ["场景：新前缀 dawn.secure.dev. 下 Keychain 空（无账户）但 SQLite 锁包仍在（PIN 已设）", "原逻辑：锁屏解锁→无账户→pushReplacement(StartupGate)→启动门见 isSetup=true→又进锁屏→死循环", "修复：无账户时直接进 WalletWizard（与注释一致），向导完成→AssetPage"] }
+  ] }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'brand_logo.dart';
-import 'widgets/brand_gradient_background.dart';
+import 'theme/brand_tokens.dart';
 import 'data/app_lock.dart';
 import 'data/local_database.dart';
 import 'data/locale_settings.dart';
@@ -67,9 +67,9 @@ class _DawnAppState extends State<DawnApp> {
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          // DAWN 品牌电光蓝（与品牌渐变收尾色同源，brand_gradient_background.dart
-          // 的 electricBlue 常量——一个常量管全部蓝，防主题与渐变漂移）
-          seedColor: BrandGradientBackground.electricBlue,
+          // DAWN 品牌主色（语义 token，见 theme/brand_tokens.dart——换主题色
+          // 只改 token 一处，这里与所有引用点自动跟随）
+          seedColor: BrandTokens.brandPrimary,
           brightness: Brightness.light,
         ).copyWith(
           // DAWN 冷光主色调：电蓝 primary + 薰衣草/青强调，navy 系表面
@@ -107,8 +107,8 @@ class _DawnAppState extends State<DawnApp> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12),
-            // 输入框焦点描边=电光蓝同源常量（焦点高亮属"选中/高亮"语义，统一）
-            borderSide: const BorderSide(color: BrandGradientBackground.electricBlue, width: 1.6),
+            // 输入框焦点描边=选中/高亮语义色（焦点高亮属"选中/高亮"语义，统一）
+            borderSide: const BorderSide(color: BrandTokens.activeColor, width: 1.6),
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
@@ -116,9 +116,8 @@ class _DawnAppState extends State<DawnApp> {
             minimumSize: const Size(96, 50),
             textStyle: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
             shape: const StadiumBorder(),
-            // 提交按钮背景=品牌电光蓝（同源常量；seedColor 派生的 primary
-            // 本就同值，显式挂常量防漂移——老板 2026-12-06）
-            backgroundColor: BrandGradientBackground.electricBlue,
+            // 提交按钮背景=选中/主操作语义色（主题 token，见 theme/brand_tokens.dart）
+            backgroundColor: BrandTokens.activeColor,
           ).copyWith(
             mouseCursor: const WidgetStatePropertyAll(SystemMouseCursors.click),
           ),
@@ -149,16 +148,18 @@ class _DawnAppState extends State<DawnApp> {
         // ── 选中高亮色约定（老板 2026-12-06 定）──
         //
         // 口径三条（老板 2026-12-06 与 AI 讨论后定稿）：
-        // 1. **主蓝统一**：「代表被选中/已启用/主操作」的高亮态一律用
-        //    **实心主色蓝**（brand_gradient_background.dart 的 electricBlue
-        //    同源常量）。透明/低浓度主色叠浅底会显银灰、不显眼（老板实测），故实心。
+        // 1. **主蓝统一**：「代表被选中/已启用/主操作」的高亮态一律用**实心**
+        //    选中色——引用语义 token `theme/brand_tokens.dart` 的 `BrandTokens.
+        //    activeColor`（当前值=电光蓝；界面代码不直接引物理色，将来换色/上
+        //    多主题只改 token 一处，老板 2026-12-06）。透明/低浓度主色叠浅底
+        //    会显银灰、不显眼（老板实测），故实心。
         //    当前落点：选项弹层选中行、账户卡选中态、币种开关轨道、FilledButton、
         //    向导创建卡、输入框焦点描边、锁屏码双标签「更改」段。
-        // 2. **控件留层次**：滑块、轨道这类"控件强调色"**不并入**主蓝——Material
-        //    派生蓝比 electricBlue 略沉，与主蓝形成控件/动作的深浅差，是特性不是
-        //    bug（时长轴原点 vs 提交按钮的对比，老板 2026-12-06 确认"挺好"）。
+        // 2. **控件留层次**：滑块、轨道这类"控件强调色"**不并入**选中色——Material
+        //    派生蓝比 activeColor 略沉，与主蓝形成控件/动作的深浅差，是特性不是
+        //    bug（时长轴原点+时长标签 vs 提交按钮的对比，老板 2026-12-06 确认）。
         // 3. **警示/次要语义独立**：粉（secondary/error）= 危险操作警示、紫
-        //    （#8B7CF6）= 第二动作区分色，都不参与主蓝统一。
+        //    （#8B7CF6）= 第二动作区分色，都不参与选中色统一。
         // ⚠ Switch 不适用实心主色——全局 switchTheme 试验过整块实心 thumb/track，
         // 发紫显眼且不像开关（老板 2026-12-06 否决）；开关只在开启态染 trackColor。
       ),

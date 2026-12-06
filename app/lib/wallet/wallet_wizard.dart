@@ -15,6 +15,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../brand_logo.dart';
+import '../theme/brand_tokens.dart';
 import '../widgets/brand_gradient_background.dart';
 import '../widgets/main_menu.dart';
 import '../widgets/menu_scrim.dart';
@@ -348,11 +349,11 @@ class _WalletWizardState extends State<WalletWizard> {
             Expanded(
               child: _EntryCard(
                 icon: const Icon(Icons.add_circle_outline,
-                    size: 44, color: BrandGradientBackground.electricBlue),
+                    size: 44, color: BrandTokens.activeColor),
                 label: '创建新钱包',
                 subtitle: '生成 12 词助记词',
                 backgroundColor: const Color(0xFFE8F0FF),
-                accentColor: BrandGradientBackground.electricBlue,
+                accentColor: BrandTokens.activeColor,
                 onTap: () => _startFlow(_Flow.create()),
               ),
             ),

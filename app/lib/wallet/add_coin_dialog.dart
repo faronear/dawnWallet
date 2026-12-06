@@ -69,7 +69,22 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    // 弹窗宽度（老板 2026-12-06：合约地址 42 字符要一行放得下；同日二修：
+    // 去掉 600 断点的 minWidth 突变——拉伸时弹窗曾猛跳一格）：
+    // insetPadding 水平 40（Dialog 默认两侧留白）；minWidth 连续跟随可用宽
+    // （窄窗吃满 → 360~480 平滑变宽 → 480 封顶，与最大弹层同宽），
+    // 全程单调连续无跳变。
+    const double kDialogInsetH = 40; // 与 Dialog 默认 insetPadding 一致
+    const double kDialogMinWidth = 360; // 兜底：内容窄也不缩过此宽
+    const double kDialogWidthDesktop = 480; // 桌面最大宽（与弹层一致）
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final dialogWidth = (screenWidth - 2 * kDialogInsetH)
+        .clamp(kDialogMinWidth, kDialogWidthDesktop);
     return AlertDialog(
+      insetPadding:
+          const EdgeInsets.symmetric(horizontal: kDialogInsetH, vertical: 24),
+      constraints: BoxConstraints(
+          minWidth: dialogWidth, maxWidth: kDialogWidthDesktop),
       title: Text(l10n.assetPageAddCoin),
       content: Column(
         mainAxisSize: MainAxisSize.min,

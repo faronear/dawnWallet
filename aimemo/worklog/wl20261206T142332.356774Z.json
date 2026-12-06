@@ -1,0 +1,4 @@
+{ "utc": "20261206T142332.356774Z", "time": "2026-12-06 22:23+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "AddCoinDialog 加宽 + 两弹窗 resize 宽度跳变修复", "detail": ["AddCoinDialog：insetPadding 水平 40 + minWidth 360 兜底 + maxWidth 480（桌面 resize 到最大弹层宽）——合约地址 42 字符一行放得下", "老板验收时发现 resize 跳变：两弹窗在屏宽 600 处 minWidth 从 360 突跳 480，拉伸过断点猛跳一格", "修复：minWidth 改连续跟随可用宽 (屏宽-80).clamp(360, 480)——窄窗吃满→360~480 平滑→480 封顶，无断点；set_lock_dialog 轴标注几何同源 clamp", "老板验收通过"] }
+  ] }

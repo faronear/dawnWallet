@@ -107,17 +107,25 @@ class _SetLockDialogState extends State<SetLockDialog> {
 
   int get _axisSeconds => _lockSecondsFromT(_axisT);
 
-  // —— 弹窗宽度策略（einz 同款）——
+  // —— 弹窗宽度策略（老板 2026-12-06：连续宽度，无 resize 跳变）——
+  // 旧版在屏宽 600 处 minWidth 从 360 突跳到 480（拉伸过断点时弹窗猛跳一格）。
+  // 现改为 minWidth 连续跟随可用宽：窄窗吃满可用宽 → 360~480 区间平滑变宽 →
+  // 480 封顶（与最大弹层同宽），全程单调连续。
   static const double _kDialogInsetH = 40;
-  static const double _kDialogMinWidthPhone = 360;
+  static const double _kDialogMinWidth = 360;
   static const double _kDialogWidthDesktop = 480;
-  static const double _kDialogWideBreakpoint = 600;
   static const double _kDialogContentPadH = 24;
   static const double _kCardPadH = 14;
 
+  /// 弹窗实际宽度（与 AlertDialog 的 constraints 同一套 clamp 逻辑）：
+  /// 可用宽（屏宽 - 两侧 inset）夹在 [minWidth, 480] 区间。轴下标注定位
+  /// 与 constraints 必须同源，否则标注对不准刻度。
+  double _dialogWidthFor(double screenWidth) =>
+      (screenWidth - 2 * _kDialogInsetH).clamp(_kDialogMinWidth, _kDialogWidthDesktop);
+
   /// 分组卡片内宽（轴下标注定位用）。
-  double _setLockAxisWidth(double screenWidth, double dialogMinWidth) {
-    final dialogWidth = math.min(screenWidth - 2 * _kDialogInsetH, dialogMinWidth);
+  double _setLockAxisWidth(double screenWidth) {
+    final dialogWidth = _dialogWidthFor(screenWidth);
     return dialogWidth - 2 * _kDialogContentPadH - 2 * _kCardPadH;
   }
 
@@ -560,9 +568,8 @@ class _SetLockDialogState extends State<SetLockDialog> {
     final colors = Theme.of(context).colorScheme;
     final clearing = _hasPin && _setLockTab == 1; // 当前在「清除锁屏码」标签页
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final dialogMinWidth = screenWidth >= _kDialogWideBreakpoint
-        ? _kDialogWidthDesktop
-        : _kDialogMinWidthPhone;
+    // 连续宽度（无 600 断点跳变）：可用宽夹在 [360, 480]，见 [_dialogWidthFor]
+    final dialogWidth = _dialogWidthFor(screenWidth);
     return AlertDialog(
       // 已设锁屏码：标题行换成双标签（更换锁屏码 / 清除锁屏码）；
       // 未设锁屏码：保持「设置锁屏码」单标题（没有可清除的东西）
@@ -575,7 +582,8 @@ class _SetLockDialogState extends State<SetLockDialog> {
           : const EdgeInsets.fromLTRB(24, 4, 24, 24),
       insetPadding:
           const EdgeInsets.symmetric(horizontal: _kDialogInsetH, vertical: 24),
-      constraints: BoxConstraints(minWidth: dialogMinWidth, maxWidth: _kDialogWidthDesktop),
+      constraints: BoxConstraints(
+          minWidth: dialogWidth, maxWidth: _kDialogWidthDesktop),
       // 三组卡片比"提示+三框+轴"高：小屏（或键盘弹起挤压高度）时允许滚动，
       // 错误红字固定在按钮区上方不随内容滚走（einz 同款）
       content: Column(
@@ -680,7 +688,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
                       _lockAxisLabels(
                         l10n,
                         colors,
-                        _setLockAxisWidth(screenWidth, dialogMinWidth),
+                        _setLockAxisWidth(screenWidth),
                       ),
                     ],
                   ),

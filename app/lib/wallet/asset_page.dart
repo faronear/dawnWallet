@@ -613,6 +613,7 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                             : coin.name,
                         balance: _coinBalanceText(coin),
                         testnet: coin.isTestnet,
+                        customToken: coin.custom,
                         iconAsset: coin.iconAsset,
                         onTap: () async {
                           // ethereum（含 sepolia 测试链）与 bitcoin 已上线；
@@ -661,6 +662,7 @@ class _CoinCard extends StatelessWidget {
     required this.onTap,
     this.balance,
     this.testnet = false,
+    this.customToken = false,
     this.iconAsset,
   });
 
@@ -675,6 +677,10 @@ class _CoinCard extends StatelessWidget {
 
   /// 测试链（sepolia 等）：名称旁挂琥珀色「测试」徽标，防与真钱混淆。
   final bool testnet;
+
+  /// 用户自添代币：名称旁挂青色「自添」徽标，与预置币/测试网区分
+  /// （老板 2026-12-06：自定义代币要有标识方案，像测试网一样区分开）。
+  final bool customToken;
 
   /// 官方图标资源路径（预置币）；null = 无图标（回退币种名首字母头像）。
   final String? iconAsset;
@@ -739,6 +745,28 @@ class _CoinCard extends StatelessWidget {
                                   fontSize: 10,
                                   fontWeight: FontWeight.w600,
                                   color: Color(0xFFB07800)),
+                            ),
+                          ),
+                        ],
+                        // 自添代币徽标（品牌青系小圆角，与测试网琥珀区分）：
+                        // 标识"这是用户自己添加的合约代币"（老板 2026-12-06）
+                        if (customToken) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: colors.tertiary
+                                  .withValues(alpha: 0.15),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              AppLocalizations.of(context)!
+                                  .assetPageCustomTokenBadge,
+                              style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.onTertiaryContainer),
                             ),
                           ),
                         ],

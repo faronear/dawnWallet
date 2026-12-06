@@ -238,6 +238,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageTestnetBadge => '测试';
 
   @override
+  String get assetPageCustomTokenBadge => '自添';
+
+  @override
   String get assetPageBtcSegwitLabel => 'SegWit (bc1)';
 
   @override

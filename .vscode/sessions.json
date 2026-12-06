@@ -1,0 +1,35 @@
+{
+  "$schema": "https://cdn.149159.xyz/schema/v12/terminal-keeper.json",
+  "theme": "tribe",
+  "active": "dawnWallet",
+  "activateOnStartup": true,
+  "keepExistingTerminals": true,
+  "sessions": {
+    "dawnWallet": [
+      [
+        {
+          "name": "atomcode",
+          "autoExecuteCommands": true,
+          "color": "terminal.ansiGreen",
+          "commands": [
+            "cd ~/ln/dawnWallet && atom -c -y"
+          ]
+        },
+        {
+          "name": "macos debug",
+          "autoExecuteCommands": true,
+          "commands": [
+            "cd ~/ln/dawnWallet && npm run app-mac-run"
+          ]
+        },
+        {
+          "name": "terminal",
+          "autoExecuteCommands": true,
+          "commands": [
+            "cd ~/ln/dawnWallet"
+          ]
+        }
+      ]
+    ]
+  }
+}

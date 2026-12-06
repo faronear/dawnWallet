@@ -606,8 +606,9 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                     if (!_hidden.contains(coin.key))
                       _CoinCard(
                         symbol: coin.symbol,
-                        // 添加的代币：币种名 / 宿主链名（如 USDT / Ethereum）
-                        name: coin.custom
+                        // 代币（用户自添或预置，凡带合约地址）：币种名 /
+                        // 宿主链名（如 USDT / Ethereum）；原生币显示全名
+                        name: coin.contractAddress != null
                             ? '${coin.symbol} / ${chainDisplayName(coin.chain)}'
                             : coin.name,
                         balance: _coinBalanceText(coin),

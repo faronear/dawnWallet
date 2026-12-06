@@ -57,6 +57,9 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
   DateTime _lastActivity = DateTime.now();
   Timer? _idleTicker;
   final LockTimer _lockTimer = LockTimer();
+  // 锁屏覆盖层是否已在栈上：ticker 与生命周期回调都靠它防重入——
+  // 锁屏页停留期间 ticker 仍在走，不加闸会每过一个时长又叠推一层
+  bool _lockOverlayOpen = false;
   // —— 币种列表（全局共享：默认币种 + 用户添加的合约代币）——
   List<WalletCoin> _coins = WalletCoinStore.builtinCoins;
   final Map<String, String> _tokenBalances = {}; // contract → 显示余额
@@ -98,8 +101,14 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
   void _startIdleTicker() {
     _idleTicker?.cancel();
     _idleTicker = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!_hasPin) return;
+      // 锁屏覆盖层盖着期间不判定（_lockOverlayOpen 闸门 + isCurrent 兜底，einz 同款）
+      if (!_hasPin || _lockOverlayOpen) return;
       if (DateTime.now().difference(_lastActivity).inSeconds >= _lockSeconds) {
+        // 页面被弹层/对话框盖着：重置计时等它关掉后重判，不硬锁
+        if (!_canLockNow()) {
+          _markActivity();
+          return;
+        }
         _lastActivity = DateTime.now(); // 只触发一次
         _lockNow();
       }
@@ -150,12 +159,20 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
   /// 一键立即锁屏：推严格锁屏覆盖层，解锁后 pop 回资产页（einz 同款）。
   /// 推入前/返回后都重置空闲计时：锁屏页上的操作不会到达本页 Listener，
   /// 不重置的话解锁回来下一秒就被 ticker 再次锁上（= 输对了也出不去）。
+  /// [_lockOverlayOpen] 闸门防重入 + ticker 在锁屏盖着期间跳过判定（einz 同款）。
   Future<void> _lockNow() async {
+    if (_lockOverlayOpen) return;
+    _lockOverlayOpen = true;
     _markActivity();
     await Navigator.of(context).push(MaterialPageRoute(
         builder: (_) => const LockPage(asOverlay: true, canDismiss: false)));
+    _lockOverlayOpen = false;
     if (mounted) _markActivity();
   }
+
+  /// idle 到点触发前的兜底复查（einz _fireIdleLock 同款）：页面被弹层/对话框
+  /// 盖着时不硬锁——重排新窗口，等它关掉后自然触发下一次判定。
+  bool _canLockNow() => ModalRoute.of(context)?.isCurrent == true;
 
   /// 币种卡右端显示文本：null = 未上线币种（显示"即将支持"）。
   String? _coinBalanceText(WalletCoin coin) {

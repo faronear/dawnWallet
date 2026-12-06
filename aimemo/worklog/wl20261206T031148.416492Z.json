@@ -1,0 +1,4 @@
+{ "utc": "20261206T031148.416492Z", "time": "2026-12-06 11:11+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "修复自动锁屏叠推多层锁屏页", "detail": ["根因：锁屏覆盖层停留期间 ticker 仍在判定且 _lastActivity 不被重置，每过一个时长就叠推一层锁屏，离开越久堆得越多", "复刻 einz _pushLockOverlay 三层保险：_lockOverlayOpen 闸门防重入 + ticker 在锁屏盖着期间跳过判定 + _canLockNow（isCurrent）兜底被弹层盖住时不硬锁", "验收通过，老板确认"] }
+  ] }

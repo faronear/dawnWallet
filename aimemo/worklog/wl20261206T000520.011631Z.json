@@ -1,0 +1,5 @@
+{ "utc": "20261206T000520.011631Z", "time": "2026-12-06 08:05+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "「添加币种」移入设置弹层", "detail": "wallet_settings_sheet 加添加入口（即时生效不走提交）；asset_page 删除独立按钮与 _showAddCoinDialog，经 onCoinAdded 回调刷新" },
+    { "brief": "我的账户弹层布局固定两端", "detail": "标题行钉顶、添加账户按钮钉底、中间列表 Flexible 限高滚动（矮屏适配）" }
+  ] }

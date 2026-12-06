@@ -24,7 +24,6 @@ import '../widgets/menu_scrim.dart';
 import '../widgets/set_lock_dialog.dart';
 import '../widgets/sheet_close_button.dart';
 import 'coin_sheet.dart';
-import 'add_coin_dialog.dart';
 import 'rpc_client.dart';
 import 'wallet_coin_store.dart';
 import 'wallet_settings_sheet.dart';
@@ -126,19 +125,6 @@ class _AssetPageState extends State<AssetPage> {
   /// 账户的隐藏币种 key 集合（随账户持久化在 Keychain）。
   Set<String> get _hidden => _current?.hiddenCoins.toSet() ?? {};
 
-  /// 「添加币种」弹窗：选宿主链 + 输合约地址，提交后刷新列表与余额。
-  Future<void> _showAddCoinDialog() async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => const AddCoinDialog(),
-    );
-    if (ok == true && mounted) {
-      await _loadCoins();
-      await _refreshBalance();
-      await _refreshTokenBalances();
-    }
-  }
-
   /// 长按锁屏徽标 → 锁屏码设置弹窗（einz 同款）；关闭后刷新 PIN/时长显示。
   Future<void> _showSetLockDialog() async {
     await showWalletSetLockDialog(
@@ -235,6 +221,7 @@ class _AssetPageState extends State<AssetPage> {
               // 顶边 0：标题自己的 Padding 负责上 14 留白（同 einz space_switcher）
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Column(
+                // 弹层撑满可用高度：矮屏时标题/添加按钮钉在两端，列表内部滚动
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -256,7 +243,7 @@ class _AssetPageState extends State<AssetPage> {
                       ],
                     ),
                   ),
-                  // 卡片列表（矮窗内部滚动）
+                  // 卡片列表（限高滚动：矮窗时标题/添加按钮固定，列表内部滚）
                   Flexible(
                     child: SingleChildScrollView(
                       child: Column(
@@ -279,20 +266,21 @@ class _AssetPageState extends State<AssetPage> {
                                 await _renameAccount(a);
                               },
                             ),
-                          // 底部「＋ 添加账户」通往向导（einz space_switcher 同款位置）
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: OutlinedButton.icon(
-                              onPressed: () {
-                                Navigator.pop(context);
-                                _openWizard();
-                              },
-                              icon: const Icon(Icons.add),
-                              label: const Text('添加账户'),
-                            ),
-                          ),
                         ],
                       ),
+                    ),
+                  ),
+                  // 底部「＋ 添加账户」通往向导（einz space_switcher 同款位置，
+                  // 固定在弹层底部不随列表滚动）
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        _openWizard();
+                      },
+                      icon: const Icon(Icons.add),
+                      label: const Text('添加账户'),
                     ),
                   ),
                 ],
@@ -410,24 +398,25 @@ class _AssetPageState extends State<AssetPage> {
               child: ListView(
                 padding: const EdgeInsets.all(24),
                 children: [
-                  // 币种列表右上方：设置 + 添加币种按钮（老板 2026-12-05）
+                  // 币种列表右上方：设置按钮（含「添加币种」入口，老板 2026-12-05）
                   Row(
                     children: [
                       const Spacer(),
                       TextButton.icon(
                         onPressed: () async {
                           await showWalletSettingsSheet(context,
-                              account: account);
+                              account: account,
+                              onCoinAdded: () {
+                                if (mounted) {
+                                  _loadCoins();
+                                  _refreshBalance();
+                                  _refreshTokenBalances();
+                                }
+                              });
                           if (mounted) _loadCoins();
                         },
                         icon: const Icon(Icons.tune, size: 18),
                         label: Text(AppLocalizations.of(context)!.assetPageSettings),
-                      ),
-                      TextButton.icon(
-                        onPressed: _showAddCoinDialog,
-                        icon: const Icon(Icons.add, size: 18),
-                        label:
-                            Text(AppLocalizations.of(context)!.assetPageAddCoin),
                       ),
                     ],
                   ),

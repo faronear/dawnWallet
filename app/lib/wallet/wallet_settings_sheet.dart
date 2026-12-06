@@ -1,36 +1,43 @@
 /// 账户设置弹层（老板 2026-12-05）：标题 = 账户名称；中间 = 币种列表
-/// （显示开关 + 上下拖拽排序）；底部 = 提交按钮。**提交才生效**，
-/// 关闭（下滑/点关闭钮）即取消本轮改动。
+/// （显示开关 + 上下拖拽排序 + 「添加币种」入口）；底部 = 提交按钮。
+/// **提交才生效**，关闭（下滑/点关闭钮）即取消本轮改动。
 ///
 /// 排序与显示开关都是全局币种列表的属性（所有账户共享），但"是否隐藏"
 /// 的开关状态随账户持久化（WalletAccount.hiddenCoins，存 Keychain）。
+///
+/// 「添加币种」不走提交：立即存入 WalletCoinStore（与显示/排序的"提交才生效"
+/// 不同——添加动作本身是明确的单步操作），提交时把新币种一并纳入排序/显示编辑。
+/// 添加成功通过 [onCoinAdded] 通知调用方刷新资产页。
 library;
 
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../widgets/sheet_close_button.dart';
+import 'add_coin_dialog.dart';
 import 'wallet_coin_store.dart';
 import 'wallet_store.dart';
 
-/// 弹出账户设置弹层。
+/// 弹出账户设置弹层。[onCoinAdded]：添加币种成功后回调（刷新资产页用）。
 Future<void> showWalletSettingsSheet(
   BuildContext context, {
   required WalletAccount account,
+  VoidCallback? onCoinAdded,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (context) => SafeArea(
-      child: _SettingsSheetBody(account: account),
+      child: _SettingsSheetBody(account: account, onCoinAdded: onCoinAdded),
     ),
   );
 }
 
 class _SettingsSheetBody extends StatefulWidget {
-  const _SettingsSheetBody({required this.account});
+  const _SettingsSheetBody({required this.account, this.onCoinAdded});
 
   final WalletAccount account;
+  final VoidCallback? onCoinAdded;
 
   @override
   State<_SettingsSheetBody> createState() => _SettingsSheetBodyState();
@@ -56,6 +63,20 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
       _hidden = widget.account.hiddenCoins.toSet();
       _loaded = true;
     });
+  }
+
+  /// 「添加币种」：弹添加弹窗，成功后立即重载列表（新币种进入排序/显示编辑）
+  /// 并通过 [onCoinAdded] 通知调用方。
+  Future<void> _showAddCoin() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => const AddCoinDialog(),
+    );
+    if (ok != true || !mounted) return;
+    widget.onCoinAdded?.call();
+    final coins = await WalletCoinStore.loadCoins();
+    if (!mounted) return;
+    setState(() => _coins = coins);
   }
 
   /// 提交：排序存全局（WalletCoinStore），隐藏集合存账户（Keychain）。
@@ -131,6 +152,15 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                           _coins.insert(newIndex, coin);
                         }),
                       ),
+              ),
+            ),
+            // 「添加币种」入口：立即弹添加弹窗（不走提交，见文件头注释）
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+              child: TextButton.icon(
+                onPressed: _showAddCoin,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(AppLocalizations.of(context)!.assetPageAddCoin),
               ),
             ),
             // 底部提交按钮

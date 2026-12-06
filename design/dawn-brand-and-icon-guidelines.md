@@ -206,6 +206,11 @@ These are visual directions, not final production colour tokens. Exact
 HEX, RGB and gradient-stop values should be sampled and standardised
 during the vector-asset production stage.
 
+For the app UI colour palette actually in use (theme seed, surface
+containers, accents, etc.), **`app/lib/main.dart` (`ThemeData` in
+`DawnApp.build`) is the single source of truth** — this document covers
+icon/brand direction only.
+
 ### Background gradient (in-app screens) — "sunrise coast"
 
 **Approved (老板 2026-12-06, 经多轮对比选定):** three-stop linear gradient,

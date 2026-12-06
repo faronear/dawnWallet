@@ -1,0 +1,4 @@
+{ "utc": "20261206T143939.464894Z", "time": "2026-12-06 22:39+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "币种设置弹层背景与卡片底色交换", "detail": ["弹层背景：surfaceContainerLow（#F3F5FA）→ 白色（showModalBottomSheet backgroundColor）", "币种卡片：surfaceContainerLowest（白）→ surfaceContainerLow（原弹层背景色）——白弹层托浅灰卡层次反转", "老板热重载验收后确认提交"] }
+  ] }

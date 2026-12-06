@@ -28,6 +28,8 @@ Future<void> showWalletSettingsSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
+    // 弹层背景白色（老板 2026-12-06：与币种卡片交换层级——白弹层托浅灰卡）
+    backgroundColor: Colors.white,
     builder: (context) => SafeArea(
       child: _SettingsSheetBody(account: account, onCoinAdded: onCoinAdded),
     ),
@@ -191,7 +193,9 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
       key: ValueKey(coin.key),
       margin: const EdgeInsets.only(bottom: 8),
       decoration: BoxDecoration(
-        color: colors.surfaceContainerLowest,
+        // 卡片底色 = 原弹层背景色 surfaceContainerLow（老板 2026-12-06：
+        // 弹层换白后卡片改用这档浅蓝白，白卡浅灰底层次反转）
+        color: colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(12),
         border:
             Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),

@@ -606,13 +606,14 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                     if (!_hidden.contains(coin.key))
                       _CoinCard(
                         symbol: coin.symbol,
-                        // 代币（用户自添或预置，凡带合约地址）：币种名 /
-                        // 宿主链名（如 USDT / Ethereum）；原生币显示全名
+                        // 代币（用户自添或预置，凡带合约地址）：币种名 @
+                        // 宿主链名（如 USDT @ Ethereum）；原生币显示全名
                         name: coin.contractAddress != null
-                            ? '${coin.symbol} / ${chainDisplayName(coin.chain)}'
+                            ? '${coin.symbol} @ ${chainDisplayName(coin.chain)}'
                             : coin.name,
                         balance: _coinBalanceText(coin),
                         testnet: coin.isTestnet,
+                        iconAsset: coin.iconAsset,
                         onTap: () async {
                           // ethereum（含 sepolia 测试链）与 bitcoin 已上线；
                           // 其余链占位提示
@@ -660,6 +661,7 @@ class _CoinCard extends StatelessWidget {
     required this.onTap,
     this.balance,
     this.testnet = false,
+    this.iconAsset,
   });
 
   final String symbol;
@@ -673,6 +675,9 @@ class _CoinCard extends StatelessWidget {
 
   /// 测试链（sepolia 等）：名称旁挂琥珀色「测试」徽标，防与真钱混淆。
   final bool testnet;
+
+  /// 官方图标资源路径（预置币）；null = 无图标（回退币种名首字母头像）。
+  final String? iconAsset;
 
   @override
   Widget build(BuildContext context) {
@@ -691,18 +696,21 @@ class _CoinCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
           child: Row(
             children: [
-              // 左侧：币种图标 + 名称
-              CircleAvatar(
-                radius: 20,
-                backgroundColor: colors.primaryContainer,
-                child: Text(
-                  symbol.substring(0, 1),
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: colors.onPrimaryContainer),
-                ),
-              ),
+              // 左侧：币种图标。预置币用官方图标（iconAsset），用户自添代币
+              // 无图标——回退币种名首字母头像（老板 2026-12-06）
+              if (iconAsset != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.asset(
+                    iconAsset!,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => _coinLetterAvatar(colors),
+                  ),
+                )
+              else
+                _coinLetterAvatar(colors),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -757,6 +765,19 @@ class _CoinCard extends StatelessWidget {
       ),
     );
   }
+
+  /// 无官方图标的币种（用户自添代币）回退：币种名首字母圆形头像。
+  Widget _coinLetterAvatar(ColorScheme colors) => CircleAvatar(
+        radius: 20,
+        backgroundColor: colors.primaryContainer,
+        child: Text(
+          symbol.substring(0, 1),
+          style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: colors.onPrimaryContainer),
+        ),
+      );
 }
 
 /// 账户卡片（einz space_switcher 的 _SpaceCard 钱包版）：

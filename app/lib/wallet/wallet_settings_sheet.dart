@@ -207,7 +207,7 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
           ),
           Expanded(
             child: Text(
-              '${coin.symbol} / ${chainDisplayName(coin.chain)}',
+              '${coin.symbol} @ ${chainDisplayName(coin.chain)}',
               style:
                   const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),

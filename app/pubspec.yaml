@@ -95,6 +95,9 @@ flutter:
   assets:
     - assets/logo.png
     - assets/spinnerLogo.png
+    # 预置币种官方图标（ETH/BTC/USDT，cryptologos.cc 源，128px）：builtinCoins
+    # 的 iconAsset 引用；用户自添代币无图标（UI 回退首字母头像）
+    - assets/coins/
     # 演示秘境插画（2026-10-24）：2 个卡通头像 + 1 张日出照片，预生成 PNG——
     # 运行时 toImage 绘制在 Intel iMac（x86_64+Impeller）出全透明空图，
     # 演示画面必须全设备可靠，见 lib/data/demo_art.dart 头注；

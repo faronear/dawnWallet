@@ -19,6 +19,7 @@ class WalletCoin {
     this.contractAddress,
     this.decimals = 18,
     this.sortOrder = 0,
+    this.iconAsset,
   });
 
   /// 宿主链：`ethereum` / `bitcoin` / `sepolia`（测试网）。
@@ -42,6 +43,10 @@ class WalletCoin {
   /// 用户添加的合约代币。
   final bool custom;
 
+  /// 官方图标资源路径（`assets/coins/*.png`）；null = 无图标（UI 回退币种
+  /// 名称首字母头像）。预置币带官方图标，用户自添代币一律 null。
+  final String? iconAsset;
+
   /// 排序（设置模式拖拽后持久化；越小越靠前）。
   final int sortOrder;
 
@@ -56,6 +61,7 @@ class WalletCoin {
         'contract_address': contractAddress,
         'decimals': decimals,
         'sort_order': sortOrder,
+        'icon_asset': iconAsset,
       };
 
   static WalletCoin fromJson(Map<String, dynamic> json) => WalletCoin(
@@ -66,6 +72,7 @@ class WalletCoin {
         contractAddress: json['contract_address'] as String?,
         decimals: (json['decimals'] as num?)?.toInt() ?? 18,
         sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
+        iconAsset: json['icon_asset'] as String?,
       );
 }
 
@@ -77,8 +84,16 @@ class WalletCoinStore {
 
   /// 默认币种（恒在列表最前，不持久化——代码内建）。
   /// 预置代币（如 USDT）带合约地址与 decimals，与用户自添代币同路径查余额。
+  /// 预置币带官方图标（assets/coins/，cryptologos.cc 源，128px）；用户自添代币
+  /// 一律无图标（UI 回退首字母头像）。
   static const List<WalletCoin> builtinCoins = [
-    WalletCoin(chain: 'ethereum', symbol: 'ETH', name: 'Ethereum', custom: false),
+    WalletCoin(
+      chain: 'ethereum',
+      symbol: 'ETH',
+      name: 'Ethereum',
+      custom: false,
+      iconAsset: 'assets/coins/eth.png',
+    ),
     WalletCoin(
       chain: 'ethereum',
       symbol: 'USDT',
@@ -87,9 +102,22 @@ class WalletCoinStore {
       // Tether USD（Ethereum 主网）官方合约；decimals=6（USDT 特例，非 18）
       contractAddress: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
       decimals: 6,
+      iconAsset: 'assets/coins/usdt.png',
     ),
-    WalletCoin(chain: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', custom: false),
-    WalletCoin(chain: 'sepolia', symbol: 'ETH', name: 'Ethereum Sepolia', custom: false),
+    WalletCoin(
+      chain: 'bitcoin',
+      symbol: 'BTC',
+      name: 'Bitcoin',
+      custom: false,
+      iconAsset: 'assets/coins/btc.png',
+    ),
+    WalletCoin(
+      chain: 'sepolia',
+      symbol: 'ETH',
+      name: 'Ethereum Sepolia',
+      custom: false,
+      iconAsset: 'assets/coins/eth.png',
+    ),
   ];
 
   static LocalDatabase get _db => LocalDatabase.shared;

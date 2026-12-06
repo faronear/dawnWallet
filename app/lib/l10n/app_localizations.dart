@@ -596,6 +596,12 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get assetPageSettings;
 
+  /// No description provided for @assetPageCoinsSettingsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Show, hide and reorder coins — hidden coins won\'t appear on the asset page.'**
+  String get assetPageCoinsSettingsHint;
+
   /// No description provided for @addCoinChainLabel.
   ///
   /// In en, this message translates to:

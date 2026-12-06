@@ -191,6 +191,7 @@
   },
   "assetPageAddCoin": "Add coin",
   "assetPageSettings": "Settings",
+  "assetPageCoinsSettingsHint": "Show, hide and reorder coins — hidden coins won't appear on the asset page.",
   "addCoinChainLabel": "Chain",
   "addCoinContractLabel": "Contract address (0x...)",
   "addCoinInvalidAddress": "Invalid contract address"

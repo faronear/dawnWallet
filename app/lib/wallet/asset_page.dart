@@ -423,11 +423,12 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                       ],
                     ),
                   ),
-                  // 标题下的安全说明（einz 许多弹层同款节奏）
+                  // 标题下的安全说明（einz 许多弹层同款节奏；老板 2026-12-06：居中）
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                     child: Text(
                       AppLocalizations.of(context)!.assetPageAccountsMnemonicHint,
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: 12,
                           color: Theme.of(context).colorScheme.outline),
@@ -667,6 +668,9 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                       ),
                     ],
                   ),
+                  // Settings 按钮行与币种列表之间的间距（老板 2026-12-06：
+                  // 原先贴在一起不好看）
+                  const SizedBox(height: 12),
                   // 币种卡片列表（老板 2026-12-05）：每个币种一张卡，左币种名 /
                   // 右余额；点击弹出币种弹层（收款/转账）。隐藏的币种不显示。
                   for (final coin in _coins)

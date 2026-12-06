@@ -130,6 +130,17 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                 ],
               ),
             ),
+            // 标题下的操作说明（账户弹层同款节奏；老板 2026-12-06：居中）
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+              child: Text(
+                AppLocalizations.of(context)!.assetPageCoinsSettingsHint,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.outline),
+              ),
+            ),
             // 币种列表：显示开关 + 上下拖拽排序（限高，币种多时可滚动）
             Flexible(
               child: ConstrainedBox(

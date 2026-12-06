@@ -1,0 +1,4 @@
+{ "utc": "20261206T145507.480692Z", "time": "2026-12-06 22:55+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "弹层说明文字与间距打磨", "detail": ["资产页 Settings 按钮与币种列表间加 12px 间距", "币种设置弹层标题下加操作说明（assetPageCoinsSettingsHint：开启/关闭显示、拖动排序；AI 拟稿老板认可）", "账户弹层安全说明同步加（此前已有）；两处说明文字均居中（老板要求）", "热重载验收通过"] }
+  ] }

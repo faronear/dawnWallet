@@ -295,6 +295,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageSettings => 'Settings';
 
   @override
+  String get assetPageCoinsSettingsHint =>
+      'Show, hide and reorder coins — hidden coins won\'t appear on the asset page.';
+
+  @override
   String get addCoinChainLabel => 'Chain';
 
   @override

@@ -1,0 +1,4 @@
+{ "utc": "20261206T083124.044919Z", "time": "2026-12-06 16:31+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "币种列表整卡可拖 + 导入完成卡死修复", "detail": ["wallet_settings_sheet：币种卡片外层包 ReorderableDragStartListener（与账户列表同款整卡点住即拖），移除嵌套的把手 listener（内层截获手势），Switch 点击不受干扰", "lock_page：导入完成卡死修复——onDone 闭包捕获的 mounted 随锁屏路由卸载恒 false，改为 pushReplacement 前捕获根 Navigator", "验收：老板确认"] }
+  ] }

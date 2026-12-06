@@ -145,8 +145,15 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                         buildDefaultDragHandles: false,
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         children: [
-                          for (final coin in _coins)
-                            _coinRow(coin, colors),
+                          for (var i = 0; i < _coins.length; i++)
+                            // 整卡按住即拖（与账户列表同款）；把手区同包无冲突
+                            //（内层 listener 先命中）；显示开关在拖拽监听之外，
+                            // 点击不受干扰
+                            ReorderableDragStartListener(
+                              key: ValueKey(_coins[i].key),
+                              index: i,
+                              child: _coinRow(_coins[i], colors),
+                            ),
                         ],
                         onReorderItem: (oldIndex, newIndex) => setState(() {
                           final coin = _coins.removeAt(oldIndex);
@@ -191,14 +198,12 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
       ),
       child: Row(
         children: [
-          // 拖拽把手（长按/按住拖动）
-          ReorderableDragStartListener(
-            index: _coins.indexOf(coin),
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-              child:
-                  Icon(Icons.drag_indicator, size: 20, color: colors.outline),
-            ),
+          // 拖拽把手图标（纯视觉提示；拖由整卡外层 ReorderableDragStartListener
+          // 承接——嵌套两个 drag listener 会让内层截获手势，故这里不再包）
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+            child:
+                Icon(Icons.drag_indicator, size: 20, color: colors.outline),
           ),
           Expanded(
             child: Text(

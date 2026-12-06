@@ -119,12 +119,15 @@ class _LockPageState extends State<LockPage> {
     final accounts = await WalletStore.loadAccounts();
     if (!mounted) return;
     if (accounts.isEmpty) {
-      Navigator.of(context).pushReplacement(MaterialPageRoute(
+      // 在替换路由**之前**捕获根 Navigator：pushReplacement 后本 State 已卸载，
+      // onDone 里再用 `mounted`/`context` 都会失效（2026-12-06 实测：导入完成
+      // 后卡死在向导页——闭包里的 if (!mounted) return 短路了进资产页的导航）。
+      final navigator = Navigator.of(context);
+      navigator.pushReplacement(MaterialPageRoute(
         builder: (_) => WalletWizard(onDone: (_) async {
           // 向导完成=账户已写入 WalletStore → 直接进资产页（不再回启动门）
           final fresh = await WalletStore.loadAccounts();
-          if (!mounted) return;
-          Navigator.of(context).pushReplacement(MaterialPageRoute(
+          navigator.pushReplacement(MaterialPageRoute(
             builder: (_) => AssetPage(initialAccountId: fresh.keys.first),
           ));
         }),

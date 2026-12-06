@@ -1,0 +1,5 @@
+{ "utc": "20261206T013720.045527Z", "time": "2026-12-06 09:37+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "品牌渐变背景覆盖全 app", "detail": ["新建 widgets/brand_gradient_background.dart（电蓝→金，wizard 同款）", "资产页/锁屏页套用；AppBar 透明+elevation 0 让渐变盖到顶栏", "锁屏页 PIN 输入框改白底（渐变上透明底看不清）"] },
+    { "brief": "自动锁屏接入与解锁死循环修复", "detail": ["资产页接入 WidgetsBindingObserver（后台超时）+ 空闲计时器（前台无操作超时）→ 推严格锁屏", "修复：锁屏覆盖层上操作不会重置本页空闲计时，解锁回来下一秒又被锁上——_lockNow 推入前/返回后都重置 _lastActivity", "遗留观察：writePinVault 先写 SQLite 后清 Keychain 明文，Keychain 授权报错会留半完成状态（PIN 实际可用），原子性待后续设计"] }
+  ] }

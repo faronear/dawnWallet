@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'widgets/cancel_button.dart';
 import 'widgets/dialog_keyboard.dart';
 import 'brand_logo.dart';
+import 'widgets/brand_gradient_background.dart';
 import 'main.dart' show StartupGate;
 import 'wallet/asset_page.dart';
 import 'wallet/wallet_store.dart';
@@ -330,14 +331,20 @@ class _LockPageState extends State<LockPage> {
       );
     }
     final locked = _lockSeconds > 0;
-    return MenuScrim(
+    // 品牌渐变背景（wizard 同款）+ 菜单蒙版
+    return BrandGradientBackground(
+      child: MenuScrim(
       visible: _menuOpen,
       child: PopScope(
       // 手动锁屏（canDismiss=false）：返回手势/返回键不生效，只能输对 PIN 回去
       // （解锁走 _enterChat 的 Navigator.pop——直接 pop 不受 PopScope 限制）
       canPop: canDismiss,
       child: Scaffold(
+        backgroundColor: Colors.transparent,
         appBar: AppBar(
+          // 透明：让渐变背景透上来（渐变在 Scaffold 之下铺满整屏含顶栏）
+          backgroundColor: Colors.transparent,
+          elevation: 0,
           // 严格锁屏不显示返回箭头（点了也会被挡，留着只会误导）
           automaticallyImplyLeading: canDismiss,
           // 与其他页面一致：Logo 在标题栏左侧 + 标题（页面中间不再放大 Logo）
@@ -394,6 +401,9 @@ class _LockPageState extends State<LockPage> {
                   // 无 labelText（老板 2026-09-15）：上边框里不再挂"锁屏码"提示——
                   // 提示已在上方 lockPagePinPrompt 说过一遍，输入框只管输数字
                   border: OutlineInputBorder(),
+                  // 白底：渐变背景上透明底看不清输入内容（老板 2026-12-06）
+                  filled: true,
+                  fillColor: Colors.white,
                   // 上下加高，字大之后不至于挤边
                   contentPadding: EdgeInsets.symmetric(vertical: 18),
                 ),
@@ -411,6 +421,7 @@ class _LockPageState extends State<LockPage> {
             ],
           ),
         ),
+      ),
       ),
       ),
     );

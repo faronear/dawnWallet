@@ -11,6 +11,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../l10n/app_localizations.dart';
 import '../widgets/sheet_close_button.dart';
+import 'btc_client.dart';
 import 'rpc_client.dart';
 import 'wallet_coin_store.dart';
 import 'wallet_core.dart';
@@ -47,8 +48,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   bool _loading = false;
   String? _error;
 
+  /// BTC 收款地址类型：0 = Native SegWit（bc1...，默认，费率低），
+  /// 1 = Legacy（1...，老服务兼容）。
+  int _btcAddressType = 0;
+
   /// 默认卡号地址（BIP44 index 0）。
   String get _address => deriveEthereumAddress(widget.account.mnemonic, index: 0);
+
+  /// BTC 地址对（legacy + segwit，index 0）。
+  BtcWallet get _btc => deriveBtcAddress(widget.account.mnemonic, index: 0);
+
+  /// 当前展示的 BTC 收款地址（按 [_btcAddressType] 选格式）。
+  String get _btcAddress =>
+      _btcAddressType == 0 ? _btc.segwitAddress : _btc.legacyAddress;
+
+  bool get _isBtc => widget.coin.chain == 'bitcoin';
 
   bool get _isToken => widget.coin.contractAddress != null;
 
@@ -69,7 +83,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     });
     try {
       String display;
-      if (_isToken) {
+      if (_isBtc) {
+        // BTC：blockstream/mempool 公共 API（segwit 地址查，legacy 同钱包）
+        final sats = await fetchBtcBalanceSats(_btc.segwitAddress);
+        display = satoshiToBtcString(sats);
+      } else if (_isToken) {
         // 合约代币：balanceOf（最小单位）→ 按 decimals 换算显示
         final raw = await _client.getTokenBalance(widget.coin.contractAddress!, _address);
         display = formatTokenAmount(raw, widget.coin.decimals);
@@ -103,6 +121,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -157,11 +176,34 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                         child: Text(_error!,
                             style: const TextStyle(color: Colors.red))),
                   const SizedBox(height: 24),
-                  // 收款地址（SelectableText 长按可复制）
-                  Text(AppLocalizations.of(context)!.assetPageReceiveAddress,
-                      style: Theme.of(context).textTheme.labelMedium),
+                  // 收款地址（SelectableText 长按可复制）。BTC 有双格式：
+                  // 顶部 SegmentedButton 切换（默认 bc1 费率低；1... 老服务兼容）
+                  if (_isBtc)
+                    Center(
+                      child: SegmentedButton<int>(
+                        style: SegmentedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        segments: [
+                          ButtonSegment(
+                            value: 0,
+                            label: Text(l10n.assetPageBtcSegwitLabel),
+                          ),
+                          ButtonSegment(
+                            value: 1,
+                            label: Text(l10n.assetPageBtcLegacyLabel),
+                          ),
+                        ],
+                        selected: {_btcAddressType},
+                        onSelectionChanged: (s) =>
+                            setState(() => _btcAddressType = s.first),
+                      ),
+                    )
+                  else
+                    Text(AppLocalizations.of(context)!.assetPageReceiveAddress,
+                        style: Theme.of(context).textTheme.labelMedium),
                   const SizedBox(height: 4),
-                  SelectableText(_address,
+                  SelectableText(_isBtc ? _btcAddress : _address,
                       style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 24),
                   Row(
@@ -173,8 +215,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                         label:
                             Text(AppLocalizations.of(context)!.assetPageReceive),
                       ),
+                      // BTC 转账未上线（签名/广播需 PSBT 构造，老板定：分两步）：
+                      // 占位提示，不进转账弹窗
                       FilledButton.icon(
-                        onPressed: _showSendDialog,
+                        onPressed: _isBtc
+                            ? () => ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                      content: Text(AppLocalizations.of(context)!
+                                          .assetPageBtcTransferSoon)),
+                                )
+                            : _showSendDialog,
                         icon: const Icon(Icons.send),
                         label:
                             Text(AppLocalizations.of(context)!.assetPageTransfer),
@@ -192,7 +242,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
 
   /// 收款弹窗：收款地址二维码（chat_page._InviteQrCode 同款方案：
   /// QrCode+QrPainter，避开 QrImageView 的 LayoutBuilder/固有尺寸坑）。
+  /// BTC 用当前选中的地址格式（[_btcAddress]）。
   void _showReceive() {
+    final address = _isBtc ? _btcAddress : _address;
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
@@ -206,14 +258,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               child: CustomPaint(
                 painter: QrPainter.withQr(
                   qr: QrCode.fromData(
-                    data: _address,
+                    data: address,
                     errorCorrectLevel: QrErrorCorrectLevel.L,
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 12),
-            SelectableText(_address),
+            SelectableText(address),
           ],
         ),
         actions: [

@@ -506,6 +506,24 @@ abstract class AppLocalizations {
   /// **'Test'**
   String get assetPageTestnetBadge;
 
+  /// No description provided for @assetPageBtcSegwitLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'SegWit (bc1)'**
+  String get assetPageBtcSegwitLabel;
+
+  /// No description provided for @assetPageBtcLegacyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Legacy (1...)'**
+  String get assetPageBtcLegacyLabel;
+
+  /// No description provided for @assetPageBtcTransferSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'BTC transfer coming soon'**
+  String get assetPageBtcTransferSoon;
+
   /// No description provided for @assetPageReceive.
   ///
   /// In en, this message translates to:

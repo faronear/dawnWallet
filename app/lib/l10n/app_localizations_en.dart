@@ -246,6 +246,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageTestnetBadge => 'Test';
 
   @override
+  String get assetPageBtcSegwitLabel => 'SegWit (bc1)';
+
+  @override
+  String get assetPageBtcLegacyLabel => 'Legacy (1...)';
+
+  @override
+  String get assetPageBtcTransferSoon => 'BTC transfer coming soon';
+
+  @override
   String get assetPageReceive => 'Receive';
 
   @override

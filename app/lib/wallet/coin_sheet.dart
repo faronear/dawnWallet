@@ -52,6 +52,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
 
   bool get _isToken => widget.coin.contractAddress != null;
 
+  /// 按当前币种链构造 RPC（sepolia 走测试网端点 + chainId）。
+  EthRpcClient get _client => _rpc ??= rpcClientForChain(widget.coin.chain);
+
   @override
   void initState() {
     super.initState();
@@ -68,12 +71,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       String display;
       if (_isToken) {
         // 合约代币：balanceOf（最小单位）→ 按 decimals 换算显示
-        final raw = await (_rpc ??= EthRpcClient())
-            .getTokenBalance(widget.coin.contractAddress!, _address);
+        final raw = await _client.getTokenBalance(widget.coin.contractAddress!, _address);
         display = formatTokenAmount(raw, widget.coin.decimals);
       } else {
         // 原生币（ETH）：getBalance
-        final wei = await (_rpc ??= EthRpcClient()).getBalance(_address);
+        final wei = await _client.getBalance(_address);
         display = wei.getInWei.toEtherString();
       }
       if (!mounted) return;
@@ -263,7 +265,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                 try {
                   final toHex = toController.text.trim();
                   final hash = _isToken
-                      ? await (_rpc ??= EthRpcClient()).sendTokenTransfer(
+                      ? await _client.sendTokenTransfer(
                           wallet: deriveEthereumCredentials(
                               widget.account.mnemonic),
                           contractHex: widget.coin.contractAddress!,
@@ -271,7 +273,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                           amount: _parseAmount(amountController.text,
                               widget.coin.decimals),
                         )
-                      : await (_rpc ??= EthRpcClient()).sendTransfer(
+                      : await _client.sendTransfer(
                           wallet: deriveEthereumCredentials(
                               widget.account.mnemonic),
                           toHex: toHex,

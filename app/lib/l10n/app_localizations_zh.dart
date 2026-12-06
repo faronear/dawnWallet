@@ -235,6 +235,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageMoreChainsSoon => '更多链即将支持';
 
   @override
+  String get assetPageTestnetBadge => '测试';
+
+  @override
   String get assetPageReceive => '收款';
 
   @override

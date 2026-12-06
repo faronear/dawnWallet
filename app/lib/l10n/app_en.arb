@@ -161,6 +161,7 @@
   "assetPageAccountsMnemonicHint": "Each account is controlled by a unique mnemonic or key — never disclose it.",
   "assetPageNoAccounts": "No accounts",
   "assetPageMoreChainsSoon": "More chains coming soon",
+  "assetPageTestnetBadge": "Test",
   "assetPageReceive": "Receive",
   "assetPageTransfer": "Transfer",
   "assetPageReceiveAddress": "Receive address",

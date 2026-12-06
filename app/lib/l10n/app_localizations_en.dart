@@ -243,6 +243,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageMoreChainsSoon => 'More chains coming soon';
 
   @override
+  String get assetPageTestnetBadge => 'Test';
+
+  @override
   String get assetPageReceive => 'Receive';
 
   @override

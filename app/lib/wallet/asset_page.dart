@@ -47,6 +47,8 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
   Map<String, WalletAccount>? _accounts;
   String? _currentId;
   String _balance = '...';
+  // Sepolia 测试网原生币余额（独立状态；失败显示 '--'）
+  String _sepoliaBalance = '...';
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
   // —— 锁屏（einz chat_page 同款）——已设锁屏码才在顶栏显示锁屏徽标；
@@ -178,7 +180,10 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
   /// 币种卡右端显示文本：null = 未上线币种（显示"即将支持"）。
   String? _coinBalanceText(WalletCoin coin) {
     if (coin.chain == 'bitcoin') return null; // 未上线链：占位
-    if (coin.contractAddress == null) return _balance; // 原生 ETH
+    if (coin.contractAddress == null) {
+      // 原生币：主网读 _balance；Sepolia 读 _sepoliaBalance
+      return coin.isTestnet ? _sepoliaBalance : _balance;
+    }
     return _tokenBalances[coin.contractAddress!];
   }
 
@@ -230,6 +235,23 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
         _error = '余额获取失败';
         _balance = '--';
       });
+    }
+    // Sepolia 余额独立拉取（公共 RPC 限流严，失败不阻断主流程）
+    await _refreshSepoliaBalance(account);
+  }
+
+  /// Sepolia 测试网原生币余额（独立于主网 _balance）。
+  Future<void> _refreshSepoliaBalance(WalletAccount account) async {
+    try {
+      final address = deriveEthereumAddress(account.mnemonic, index: 0);
+      final client = rpcClientForChain('sepolia');
+      final wei = await client.getBalance(address);
+      client.dispose();
+      if (!mounted) return;
+      setState(() => _sepoliaBalance = wei.getInWei.toEtherString());
+    } catch (_) {
+      // 测试网余额失败不影响主网（卡片显示 '--' 即可）
+      if (mounted) setState(() => _sepoliaBalance = '--');
     }
   }
 
@@ -573,8 +595,9 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                             ? '${coin.symbol} / ${chainDisplayName(coin.chain)}'
                             : coin.name,
                         balance: _coinBalanceText(coin),
+                        testnet: coin.isTestnet,
                         onTap: () async {
-                          if (coin.chain != 'ethereum') {
+                          if (coin.chain != 'ethereum' && !coin.isTestnet) {
                             // 未上线链（如 BTC）：占位卡，点击提示
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
@@ -616,6 +639,7 @@ class _CoinCard extends StatelessWidget {
     required this.name,
     required this.onTap,
     this.balance,
+    this.testnet = false,
   });
 
   final String symbol;
@@ -626,6 +650,9 @@ class _CoinCard extends StatelessWidget {
 
   /// 设置模式：null = 不可点击。
   final Future<void> Function()? onTap;
+
+  /// 测试链（sepolia 等）：名称旁挂琥珀色「测试」徽标，防与真钱混淆。
+  final bool testnet;
 
   @override
   Widget build(BuildContext context) {
@@ -661,9 +688,34 @@ class _CoinCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(symbol,
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w700)),
+                    Row(
+                      children: [
+                        Text(symbol,
+                            style: const TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.w700)),
+                        // 测试链徽标（琥珀底小圆角）：防测试币与真钱混淆
+                        if (testnet) ...[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFB930)
+                                  .withValues(alpha: 0.18),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              AppLocalizations.of(context)!
+                                  .assetPageTestnetBadge,
+                              style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFFB07800)),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
                     Text(name,
                         style: TextStyle(
                             fontSize: 12, color: colors.onSurfaceVariant)),

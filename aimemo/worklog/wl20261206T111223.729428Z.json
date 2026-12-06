@@ -1,0 +1,4 @@
+{ "utc": "20261206T111223.729428Z", "time": "2026-12-06 19:12+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "Sepolia 测试链接入（方案 B：直接进币种列表）", "detail": ["builtinCoins 加 sepolia ETH；WalletCoin.isTestnet + chainDisplayName 'Sepolia'", "rpc_client：sepoliaRpcs 公共端点（publicnode/rpc.sepolia.org/tenderly）+ sepoliaChainId=11155111 + rpcClientForChain 按链构造（转账签名必须带对 chainId）", "资产页：_sepoliaBalance 独立拉取（失败 '--' 不阻断主网）；卡片点击放行 sepolia；_CoinCard 测试徽标（琥珀底「测试」/「Test」l10n）", "coin_sheet：_client 按币链构造 RPC，余额/转账同链"] }
+  ] }

@@ -500,6 +500,12 @@ abstract class AppLocalizations {
   /// **'More chains coming soon'**
   String get assetPageMoreChainsSoon;
 
+  /// No description provided for @assetPageTestnetBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get assetPageTestnetBadge;
+
   /// No description provided for @assetPageReceive.
   ///
   /// In en, this message translates to:

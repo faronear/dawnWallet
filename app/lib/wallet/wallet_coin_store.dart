@@ -21,8 +21,11 @@ class WalletCoin {
     this.sortOrder = 0,
   });
 
-  /// 宿主链：`ethereum` / `bitcoin`。
+  /// 宿主链：`ethereum` / `bitcoin` / `sepolia`（测试网）。
   final String chain;
+
+  /// 是否测试链（UI 用「测试」徽标 + 琥珀色区分，防测试币与真钱混淆）。
+  bool get isTestnet => chain == 'sepolia';
 
   /// 币种符号（ETH/BTC/USDT…）。
   final String symbol;
@@ -76,6 +79,7 @@ class WalletCoinStore {
   static const List<WalletCoin> builtinCoins = [
     WalletCoin(chain: 'ethereum', symbol: 'ETH', name: 'Ethereum', custom: false),
     WalletCoin(chain: 'bitcoin', symbol: 'BTC', name: 'Bitcoin', custom: false),
+    WalletCoin(chain: 'sepolia', symbol: 'ETH', name: 'Ethereum Sepolia', custom: false),
   ];
 
   static LocalDatabase get _db => LocalDatabase.shared;
@@ -138,6 +142,8 @@ String chainDisplayName(String chain) {
       return 'Ethereum';
     case 'bitcoin':
       return 'Bitcoin';
+    case 'sepolia':
+      return 'Sepolia';
     default:
       return chain;
   }

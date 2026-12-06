@@ -21,8 +21,29 @@ const List<String> defaultEthereumRpcs = [
   'https://cloudflare-eth.com',
 ];
 
+/// Sepolia 测试网公共 RPC（匿名、免 key；顺序即优先级）。
+const List<String> sepoliaRpcs = [
+  'https://ethereum-sepolia-rpc.publicnode.com',
+  'https://rpc.sepolia.org',
+  'https://sepolia.gateway.tenderly.co',
+];
+
 /// 以太坊主网 chain id（EIP-155 签名重放保护用）。
 const int ethereumMainnetChainId = 1;
+
+/// Sepolia 测试网 chain id（签名重放保护用）。
+const int sepoliaChainId = 11155111;
+
+/// 按链名构造 [EthRpcClient]：选对 RPC 端点与 chainId（主网/sepolia）。
+///
+/// 未知链回退主网（调用方应先拦掉未上线链）。转账签名必须带对的 chainId，
+/// 否则主网签名广播到 sepolia（或反之）会被节点拒绝。
+EthRpcClient rpcClientForChain(String chain) {
+  if (chain == 'sepolia') {
+    return EthRpcClient(rpcUrl: sepoliaRpcs.first, chainId: sepoliaChainId);
+  }
+  return EthRpcClient(); // 主网默认
+}
 
 /// ERC-20 最小 ABI（balanceOf / decimals / symbol / transfer）。
 const String erc20AbiJson =

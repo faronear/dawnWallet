@@ -138,6 +138,26 @@ class WalletCoinStore {
     for (final b in builtinCoins) {
       if (!persisted.any((c) => c.key == b.key)) persisted.add(b);
     }
+    // 内建币种字段回填：老持久化条目没有 icon_asset（图标是后加的字段）——
+    // 按 builtin 同步，否则升级后官方图标不显示（老板 2026-12-06 实测）。
+    // 用户自添代币（custom=true）不在 builtin 里，不受影响。
+    for (final c in persisted) {
+      if (c.custom) continue;
+      final builtin = builtinCoins.where((b) => b.key == c.key).firstOrNull;
+      if (builtin == null) continue;
+      if (c.iconAsset != builtin.iconAsset) {
+        persisted[persisted.indexOf(c)] = WalletCoin(
+          chain: c.chain,
+          symbol: c.symbol,
+          name: c.name,
+          custom: c.custom,
+          contractAddress: c.contractAddress,
+          decimals: c.decimals,
+          sortOrder: c.sortOrder,
+          iconAsset: builtin.iconAsset,
+        );
+      }
+    }
     return _cache = persisted;
   }
 

@@ -1,0 +1,4 @@
+{ "utc": "20261206T124557.099298Z", "time": "2026-12-06 20:45+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "币种官方图标修复 + 彩色 ETH 图标", "detail": ["根因：iconAsset 是后加字段，老持久化币种条目没有该字段，loadCoins 合并只追加不回填 → 图标不显示；加内建币种字段回填（custom 用户代币不受影响）", "ETH 图标换彩色版（trustwallet assets 源 128px，替换 cryptologos 灰度版；BTC/USDT 本就是彩色）", "验证：analyze 无问题；老板验收图标显示正常"] }
+  ] }

@@ -1,0 +1,19 @@
+{
+  "utc": "20261207T132716.040389Z",
+  "time": "2026-12-07 21:27:16 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "币种卡 hover/点击高亮改金色系",
+      "detail": [
+        "asset_page.dart 的 _CoinCard InkWell：hoverColor = #FFC84A@0.30（淡金），highlightColor = #FFC84A@0.55（按下整块蒙版更浓的金），splashColor = #FFB930@0.45（水波纹，测试网徽标同系琥珀）",
+        "起因：InkWell 默认高亮是 onSurface 低透明度灰，叠在测试网灰底卡上糊成一片；金色系可同时与白卡/灰卡拉出对比",
+        "老板 2026-12-07 验收：悬停淡金色 OK，点击时不要灰色蒙版、要更金 → 补 highlightColor/splashColor",
+        "flutter analyze 0 issues"
+      ]
+    }
+  ]
+}

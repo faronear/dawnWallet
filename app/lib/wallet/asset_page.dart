@@ -730,6 +730,12 @@ class _CoinCard extends StatelessWidget {
       child: InkWell(
         mouseCursor: SystemMouseCursors.click,
         borderRadius: BorderRadius.circular(14),
+        // hover 高亮改金色系（与测试网徽标琥珀 #FFB930 同系）：默认的
+        // onSurface 灰色高亮叠在测试链灰底上会糊成一片，金色调能拉开
+        hoverColor: const Color(0xFFFFC84A).withValues(alpha: 0.30),
+        // 按下蒙版与水波纹走更浓的金，避免默认灰色蒙版盖住底色
+        highlightColor: const Color(0xFFFFC84A).withValues(alpha: 0.55),
+        splashColor: const Color(0xFFFFB930).withValues(alpha: 0.45),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

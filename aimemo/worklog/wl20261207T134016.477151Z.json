@@ -1,0 +1,18 @@
+{
+  "utc": "20261207T134016.477151Z",
+  "time": "2026-12-07 21:40:16 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "评审 P3 修复：TON 派生结果缓存，避免 build 路径反复全量派生",
+      "detail": [
+        "code_review 发现：coin_sheet 的 _tonAddressFormats getter 每次访问都调 deriveTonAddress（完整 SLIP-0010 派生 + StateInit 计算），build/切档/开二维码重复 2 次以上，全在 UI isolate 同步执行（旧 _tonAddress 已有同样模式，多格式改动放大了频次）",
+        "修法：late final TonWallet _ton 派生一次缓存复用，格式列表/展示/二维码全走缓存",
+        "验证：flutter analyze 0；ton_derive_test + wallet_core_test 15 项全过"
+      ]
+    }
+  ]
+}

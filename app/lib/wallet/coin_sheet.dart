@@ -72,20 +72,24 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   bool get _isTon =>
       widget.coin.chain == 'ton' || widget.coin.chain == 'ton-testnet';
 
+  /// TON 派生结果缓存：SLIP-0010 派生 + StateInit 计算不便宜，派生一次供
+  /// 格式列表/展示/二维码复用，避免每次 build/切档重复执行（评审 P3）。
+  late final TonWallet _ton =
+      deriveTonAddress(widget.account.mnemonic, index: 0);
+
   /// TON 全部常见格式（按币种 chain 选主网/测试网）：raw + non-bounceable +
   /// bounceable，同一账户哈希的不同写法（oddsgame 同款口径）。
   List<(String, String)> get _tonAddressFormats {
-    final ton = deriveTonAddress(widget.account.mnemonic, index: 0);
     return widget.coin.chain == 'ton-testnet'
         ? [
-            ('raw', ton.rawAddress),
-            ('0Q', ton.testnetAddress),
-            ('kQ', ton.testnetBounceableAddress),
+            ('raw', _ton.rawAddress),
+            ('0Q', _ton.testnetAddress),
+            ('kQ', _ton.testnetBounceableAddress),
           ]
         : [
-            ('raw', ton.rawAddress),
-            ('UQ', ton.mainnetAddress),
-            ('EQ', ton.mainnetBounceableAddress),
+            ('raw', _ton.rawAddress),
+            ('UQ', _ton.mainnetAddress),
+            ('EQ', _ton.mainnetBounceableAddress),
           ];
   }
 

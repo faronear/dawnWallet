@@ -1,0 +1,21 @@
+{
+  "utc": "20261207T142019.623521Z",
+  "time": "2026-12-07 22:20+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复拖拽排序时卡片连同下方白边一起浮起（账户列表 + 币种设置列表）",
+      "detail": [
+        "现象：账户列表、币种设置列表拖拽时，卡片连同卡片下方一条白边一起被拖起来，不好看",
+        "根因：卡片间距来自自身的透明 margin-bottom（账户 10px、币种 8px）；Flutter 3.47 的 ReorderableListView 拖拽浮层抬起整个 item（含透明 margin），露出弹层白底，看着像白边跟着浮起",
+        "修法：两处 ReorderableListView 加 proxyDecorator，浮起副本重建为无 margin 的卡片本体；_AccountCard、_coinRow 新增 margin 参数",
+        "币种列表按 child 自带 key 找币种重建，不用 index——松手动画期间 _coins 已按新顺序 setState，index 会指到别的币种导致闪错",
+        "验证：flutter analyze 0 issues；仅改浮起副本视觉，排序/点击/编辑/显示开关逻辑未动",
+        "老板要求 commit（2026-12-07），未推送"
+      ]
+    }
+  ]
+}

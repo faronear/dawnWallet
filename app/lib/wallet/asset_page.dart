@@ -374,6 +374,30 @@ class _AssetPageState extends State<AssetPage> {
                       shrinkWrap: true,
                       // 仅拖拽把手可拖（卡片点击/编辑不受干扰）
                       buildDefaultDragHandles: false,
+                      // 拖拽浮起时只抬卡片本体，不抬卡片下方 10px 的透明间距
+                      //（否则那条间距露出弹层白底，看着像一张白边跟着浮起）
+                      //（老板 2026-12-07）
+                      proxyDecorator: (child, index, animation) {
+                        if (child is! ReorderableDragStartListener ||
+                            child.child is! _AccountCard) {
+                          return child;
+                        }
+                        final card = child.child as _AccountCard;
+                        final handle = card.dragHandle;
+                        return Material(
+                          type: MaterialType.transparency,
+                          child: _AccountCard(
+                            account: card.account,
+                            current: card.current,
+                            onTap: () {},
+                            onEdit: () {},
+                            margin: EdgeInsets.zero,
+                            dragHandle: handle is ReorderableDragStartListener
+                                ? handle.child
+                                : handle,
+                          ),
+                        );
+                      },
                       children: [
                         for (final a in _sortedAccounts(accounts))
                         // 整卡点住即拖（与把手一致，无需长按）；
@@ -856,6 +880,7 @@ class _AccountCard extends StatelessWidget {
     required this.onTap,
     required this.onEdit,
     this.dragHandle,
+    this.margin = const EdgeInsets.only(bottom: 10),
   });
 
   final WalletAccount account;
@@ -869,6 +894,9 @@ class _AccountCard extends StatelessWidget {
   /// 把手自带 ReorderableDragStartListener（仅把手可发起拖拽，卡片点击不受干扰）。
   final Widget? dragHandle;
 
+  /// 卡片外间距；拖拽浮起的副本会传 EdgeInsets.zero，避免白边跟着浮起。
+  final EdgeInsetsGeometry margin;
+
   @override
   Widget build(BuildContext context) {
     // 选中态配色（老板 2026-12-06）：实心电光蓝底 + 白字白图标——与选项弹层
@@ -876,7 +904,7 @@ class _AccountCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final selected = current ? BrandTokens.activeColor : null;
     return Card(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: margin,
       color: selected,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),

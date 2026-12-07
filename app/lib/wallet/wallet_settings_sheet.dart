@@ -158,6 +158,32 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                         shrinkWrap: true,
                         // 仅拖拽把手可拖（开关点击不受干扰）
                         buildDefaultDragHandles: false,
+                        // 拖拽浮起时只抬卡片本体，不抬卡片下方 8px 的透明间距
+                        //（否则那条间距露出弹层白底，看着像一张白边跟着浮起）
+                        //（与账户列表同款修复，老板 2026-12-07）
+                        proxyDecorator: (child, index, animation) {
+                          // 按 child 自带 key 找币种，别用 index——松手动画期间
+                          // _coins 已按新顺序 setState，index 会指到别的币种
+                          Widget decorated = child;
+                          if (child is ReorderableDragStartListener &&
+                              child.child is Container &&
+                              (child.child as Container).key
+                                  is ValueKey<String>) {
+                            final coinKey =
+                                (child.child as Container).key as ValueKey<String>;
+                            for (final coin in _coins) {
+                              if (coin.key == coinKey.value) {
+                                decorated =
+                                    _coinRow(coin, colors, margin: EdgeInsets.zero);
+                                break;
+                              }
+                            }
+                          }
+                          return Material(
+                            type: MaterialType.transparency,
+                            child: decorated,
+                          );
+                        },
                         padding: const EdgeInsets.symmetric(horizontal: 16),
                         children: [
                           for (var i = 0; i < _coins.length; i++)
@@ -201,10 +227,11 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
   }
 
   /// 币种行：拖拽把手 + 币种名（含宿主链）+ 显示开关。
-  Widget _coinRow(WalletCoin coin, ColorScheme colors) {
+  Widget _coinRow(WalletCoin coin, ColorScheme colors,
+      {EdgeInsetsGeometry margin = const EdgeInsets.only(bottom: 8)}) {
     return Container(
       key: ValueKey(coin.key),
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: margin,
       decoration: BoxDecoration(
         // 卡片底色 = 原弹层背景色 surfaceContainerLow（老板 2026-12-06：
         // 弹层换白后卡片改用这档浅蓝白，白卡浅灰底层次反转）

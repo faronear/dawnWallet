@@ -48,6 +48,14 @@ Future<void> _closeMenu(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// 模拟 showWalletSetLockDialog 落盘后的集中回报（写库 → 回报执法器）。
+/// 与真实路径一致：setPinStatus + setSeconds 各广播一次。
+Future<void> _reportConfigAfterWrite(LocalDatabase db) async {
+  final service = AppLockService(db);
+  AppLockEnforcer.instance.setPinStatus(await service.isSetup);
+  AppLockEnforcer.instance.setSeconds(await service.loadLockSeconds());
+}
+
 void main() {
   setUpAll(() async {
     await sodium();
@@ -72,7 +80,7 @@ void main() {
     await _closeMenu(tester);
     // 模拟向导页清除 PIN：showWalletSetLockDialog 落盘后的同款集中回报
     await AppLockService(db).clearPackage();
-    AppLockEnforcer.instance.setPinStatus(false);
+    await _reportConfigAfterWrite(db);
     await tester.pumpAndSettle();
 
     await _openMenu(tester);
@@ -80,5 +88,27 @@ void main() {
         reason: '广播后菜单自查 DB → 时长消失，不等宿主 rebuild');
     expect(find.byIcon(Icons.lock_outline), findsOneWidget,
         reason: 'PIN 行常驻，只是不再显示时长');
+  });
+
+  testWidgets('清 PIN 的集中回报只产生两次广播：监听方自查不回报（无回环）',
+      (tester) async {
+    final db = LocalDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+    await AppLockService(db).setPin('1234', payload: _payload);
+
+    await _pumpMenu(tester, db: db);
+    final before = AppLockEnforcer.instance.configRevision.value;
+
+    await AppLockService(db).clearPackage();
+    await _reportConfigAfterWrite(db);
+    // 有限步进而非 pumpAndSettle：若有人把会回报的方法挂到广播监听上，
+    // configRevision 会持续自增，下面断言即可捕获，不必等测试超时
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(AppLockEnforcer.instance.configRevision.value - before, 2,
+        reason: 'setPinStatus + setSeconds 各广播一次；'
+            '监听方只读 DB 不回报，无"广播→回报→广播"回环');
   });
 }

@@ -108,6 +108,7 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
   }
 
   /// 任何路径改 PIN/时长都会回报执法器并广播；这里以 DB 为唯一真相源自查。
+  /// 只读不回报：回报要走写库路径，挂在这里会形成广播回环。
   void _onConfigChanged() {
     if (widget.showPin) _reload();
   }

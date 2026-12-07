@@ -42,6 +42,7 @@ class _LockAppBarButtonState extends State<LockAppBarButton> {
   }
 
   /// 执法器广播配置变更 → 重新读库自查（DB 是唯一真相源）。
+  /// 只读不回报：回报要走写库路径，挂在这里会形成广播回环。
   void _onConfigChanged() => _reload();
 
   @override

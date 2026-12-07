@@ -113,6 +113,10 @@ class _AssetPageState extends State<AssetPage> {
 
   /// 读锁屏状态并同步回报根部执法器（PIN 状态/阈值即时生效）。
   /// 弹窗关闭后 setState 让主菜单的 PIN 行重读；顶栏锁按钮自查自治。
+  ///
+  /// 只在初始化/写库后调用，**不要挂到 configRevision 监听上**：本方法会
+  /// 回报 setPinStatus/setSeconds，挂上就是"广播→回报→广播"回环。
+  /// 监听方（顶栏按钮、主菜单 PIN 行）只读 DB + setState，不回报。
   Future<void> _loadLockStatus() async {
     final lock = AppLockService(LocalDatabase.shared);
     final hasPin = await lock.isSetup;

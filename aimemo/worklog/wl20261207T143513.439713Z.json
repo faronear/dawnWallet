@@ -1,0 +1,21 @@
+{
+  "utc": "20261207T143513.439713Z",
+  "time": "2026-12-07 22:35+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "补锁屏广播回环防护的约束注释与广播增量回归测试",
+      "detail": [
+        "老板对照 einz 同类 bug 修复意见后要求补两项：约束注释 + 广播增量测试",
+        "注释：configRevision 契约写明「只在写库路径回报、监听方只读 DB 不回报」，并说明无条件自增（不比对缓存）是为避免缓存失同步时漏掉纠正广播；LockAppBarButton/WalletMainMenuButton 的 _onConfigChanged、asset_page._loadLockStatus 各自就近标注「不可把会回报的方法挂到广播监听上」",
+        "测试：wallet_main_menu_test.dart 新增'清 PIN 的集中回报只产生两次广播'——模拟 showWalletSetLockDialog 落盘回报，用有限步进而非 pumpAndSettle，断言 configRevision 增量恰为 2；有人误挂回报方法导致回环时增量会持续自增，断言即失败而不必等超时",
+        "两份测试均按真实场景写：清 PIN → 再开菜单 → 断言时长消失（PopupMenu 行打开瞬间构建，打开期间不随 setState 刷新）",
+        "验证：wallet_main_menu_test 2 例通过；flutter test 全量 67 例通过；我改动的文件 analyze 无问题",
+        "注意：app/test/_ton_probe_tmp_test.dart 是并行出现的未跟踪临时文件（非我创建），其 11 条 analyze info 与该文件的 print 有关，未动也未提交"
+      ]
+    }
+  ]
+}

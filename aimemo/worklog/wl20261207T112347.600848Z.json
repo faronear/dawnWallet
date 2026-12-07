@@ -1,0 +1,26 @@
+{
+  "utc": "20261207T112347.600848Z",
+  "time": "2026-12-07 19:23:47 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "移植 einz 3577cd77：锁屏弹窗落盘后集中回报根部执法器",
+      "detail": [
+        "排查老板点题的『向导页锁屏同样问题』：LockAppBarButton 已由并行会话移植进向导/资产页，但 einz 3577cd77 修的 P2 未跟——showWalletSetLockDialog 原先连弹窗结果都没接，向导页 _showSetLockDialog 关弹窗后也不回报；只有资产页路径走 _loadLockStatus 回报执法器",
+        "后果与 einz 同：向导页长按清 PIN/改时长后执法器仍持旧值——继续按旧阈值布防，清 PIN 后到点弹『尚未设置锁屏码』的无效锁屏，重启 App 才恢复",
+        "修法照 einz 集中化：showWalletSetLockDialog 改 Future<bool>，弹窗返回 true 后以库为准回报 AppLockEnforcer.setPinStatus + setSeconds；调用方（向导/资产页）无需各自记得同步",
+        "资产页 _showSetLockDialog 原有的 _loadLockStatus 回报保留（幂等无害，且它还负责刷新主菜单 PIN 行，与 einz chat_page 同口径）"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 0 issues",
+        "锁相关 + 向导 5 个测试文件 32 项全过（app_lock_enforcer/app_lock/lock_app_bar_button/lock_timer/wallet_wizard；LIBSODIUM_PATH=/opt/homebrew/lib/libsodium.dylib）"
+      ]
+    }
+  ]
+}

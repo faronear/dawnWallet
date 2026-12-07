@@ -15,6 +15,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../app_lock_enforcer.dart';
 import '../data/app_lock.dart';
 import '../data/local_database.dart';
 import '../data/lock_timer.dart';
@@ -29,7 +30,13 @@ import 'passphrase_field.dart';
 import 'top_notice.dart';
 
 /// 弹出锁屏码设置弹窗。[payload] 由调用方构造（钱包占位包）；[db] 测试注入用。
-Future<void> showWalletSetLockDialog(
+/// 返回 true = 有设置/清除动作落盘。
+///
+/// 落盘后**集中回报根部执法器**（einz 3577cd77 同款，2026-12-07）：PIN 有无与
+/// 锁屏时长以库为准同步给 [AppLockEnforcer]，否则向导页长按清 PIN/改时长后
+/// 执法器仍持旧值——继续按旧阈值布防，到点弹"尚未设置锁屏码"的无效锁屏，
+/// 重启 App 才恢复。回报放在这里，任何调用方都不再需要自己记得同步。
+Future<bool> showWalletSetLockDialog(
   BuildContext context, {
   required AppLockPayload payload,
   LocalDatabase? db,
@@ -38,8 +45,8 @@ Future<void> showWalletSetLockDialog(
   // 是否已设锁屏码**在开弹窗前读好再传进去**（einz 同款：弹窗里要据此决定
   // 出不出现"当前锁屏码"验证框，异步读会有毫秒级窗口让验证被跳过）
   final hasPin = await AppLockService(database).isSetup;
-  if (!context.mounted) return;
-  await showEscDialog<bool>(
+  if (!context.mounted) return false;
+  final ok = await showEscDialog<bool>(
     context: context,
     // 含输入框：禁误触关闭（点外面/系统返回都不行），必须点按钮（老板 2026-10-15）
     barrierDismissible: false,
@@ -48,6 +55,11 @@ Future<void> showWalletSetLockDialog(
       child: SetLockDialog(payload: payload, db: database, hasPin: hasPin),
     ),
   );
+  if (ok != true) return false;
+  final service = AppLockService(database);
+  AppLockEnforcer.instance.setPinStatus(await service.isSetup);
+  AppLockEnforcer.instance.setSeconds(await service.loadLockSeconds());
+  return true;
 }
 
 /// 锁屏码设置弹窗本体（einz 同款：三张分组卡 + 时长对数轴 + 更换/清除双标签）。

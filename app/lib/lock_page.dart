@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'widgets/menu_metrics.dart';
+import 'widgets/sheet_metrics.dart';
 import 'dart:io' show exit;
 
+import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -63,9 +65,10 @@ class _LockPageState extends State<LockPage> {
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
 
-  /// 输入区最大宽度：与其他弹窗一致（480，见 add_coin_dialog / set_lock_dialog），
-  /// 宽窗口下 PIN 表单不跟着无限拉宽（老板 2026-12-07）。
-  static const double _kContentMaxWidth = 480;
+  /// 锁屏内容顶部留白的自适应范围（屏高 6% 钳到此区间，einz 同款，老板
+  /// 2026-12-07）：桌面全屏/大屏取上限 50，小屏/键盘弹出时落到下限 16。
+  static const double _kTopGapMin = 16;
+  static const double _kTopGapMax = 50;
 
   @override
   void initState() {
@@ -401,13 +404,24 @@ class _LockPageState extends State<LockPage> {
         ),
         body: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: _kContentMaxWidth),
+            constraints: const BoxConstraints(maxWidth: kSheetMaxWidth),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(8, 12, 8, 12), // 与 einz 最新锁屏方案一致（上下 12，左右仍与其他页统一 8）
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(l10n.lockPagePinPrompt,
+              child: Builder(builder: (context) {
+                // 顶部留白 = 可用屏高的 6%，钳在 _kTopGapMin~_kTopGapMax：
+                // 桌面全屏/大屏接近 50，输入区不再"挤在上方"；小屏或键盘弹出
+                // （可用高度骤减）时落到 16（einz 同款，老板 2026-12-07）。
+                final availableHeight = MediaQuery.sizeOf(context).height -
+                    MediaQuery.viewInsetsOf(context).bottom;
+                final topGap = clampDouble(
+                    availableHeight * 0.06, _kTopGapMin, _kTopGapMax);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Flexible（loose）：空间富余时取满 topGap；小屏/键盘弹出把
+                    // 可用高度挤到连 16px 都放不下时，留白自动收缩让位、不溢出。
+                    Flexible(child: SizedBox(height: topGap)),
+                    Text(l10n.lockPagePinPrompt,
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w600)),
                   const SizedBox(height: 24),
@@ -471,8 +485,9 @@ class _LockPageState extends State<LockPage> {
                         textAlign: TextAlign.center,
                         style: const TextStyle(color: Colors.red, fontSize: 13)),
                   ],
-                ],
-              ),
+                  ],
+                );
+              }),
             ),
           ),
         ),

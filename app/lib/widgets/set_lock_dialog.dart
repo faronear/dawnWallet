@@ -23,6 +23,7 @@ import 'cancel_button.dart';
 import 'clickable.dart';
 import '../theme/brand_tokens.dart';
 import 'dialog_keyboard.dart';
+import 'sheet_metrics.dart';
 import 'editable_field.dart';
 import 'passphrase_field.dart';
 import 'top_notice.dart';
@@ -111,9 +112,6 @@ class _SetLockDialogState extends State<SetLockDialog> {
   // 旧版在屏宽 600 处 minWidth 从 360 突跳到 480（拉伸过断点时弹窗猛跳一格）。
   // 现改为 minWidth 连续跟随可用宽：窄窗吃满可用宽 → 360~480 区间平滑变宽 →
   // 480 封顶（与最大弹层同宽），全程单调连续。
-  static const double _kDialogInsetH = 40;
-  static const double _kDialogMinWidth = 360;
-  static const double _kDialogWidthDesktop = 480;
   static const double _kDialogContentPadH = 24;
   static const double _kCardPadH = 14;
 
@@ -121,7 +119,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
   /// 可用宽（屏宽 - 两侧 inset）夹在 [minWidth, 480] 区间。轴下标注定位
   /// 与 constraints 必须同源，否则标注对不准刻度。
   double _dialogWidthFor(double screenWidth) =>
-      (screenWidth - 2 * _kDialogInsetH).clamp(_kDialogMinWidth, _kDialogWidthDesktop);
+      (screenWidth - 2 * kSheetInsetH).clamp(kSheetMinWidth, kSheetMaxWidth);
 
   /// 分组卡片内宽（轴下标注定位用）。
   double _setLockAxisWidth(double screenWidth) {
@@ -581,9 +579,9 @@ class _SetLockDialogState extends State<SetLockDialog> {
           ? EdgeInsets.fromLTRB(_kDialogContentPadH, 0, _kDialogContentPadH, 16)
           : const EdgeInsets.fromLTRB(24, 4, 24, 24),
       insetPadding:
-          const EdgeInsets.symmetric(horizontal: _kDialogInsetH, vertical: 24),
+          const EdgeInsets.symmetric(horizontal: kSheetInsetH, vertical: 24),
       constraints: BoxConstraints(
-          minWidth: dialogWidth, maxWidth: _kDialogWidthDesktop),
+          minWidth: dialogWidth, maxWidth: kSheetMaxWidth),
       // 三组卡片比"提示+三框+轴"高：小屏（或键盘弹起挤压高度）时允许滚动，
       // 错误红字固定在按钮区上方不随内容滚走（einz 同款）
       content: Column(

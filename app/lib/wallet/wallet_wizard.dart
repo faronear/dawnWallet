@@ -205,7 +205,7 @@ class _WalletWizardState extends State<WalletWizard> {
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(8, 24, 8, 24),
-            child: Column(
+            child: _constrainWizardWidth(Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 // AppBar 浮于渐变上：内容从工具栏高度下方开始
@@ -298,10 +298,23 @@ class _WalletWizardState extends State<WalletWizard> {
                   ],
                 ),
             ],
+            )),
           ),
         ),
       ),
       ),
+    );
+  }
+
+  /// 桌面宽窗口下把向导内容（进度点 + 白卡 + 上一步/下一步）一起限宽并横向居中
+  ///（einz 同款，老板 2026-12-07）。只限白卡的话，宽屏上底部按钮会留在窗口
+  /// 两端、与卡片脱节。窄屏（<640）不受影响，照旧吃满。
+  Widget _constrainWizardWidth(Widget child) {
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 640),
+        child: child,
       ),
     );
   }

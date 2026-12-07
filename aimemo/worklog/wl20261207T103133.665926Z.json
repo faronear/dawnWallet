@@ -1,0 +1,34 @@
+{
+  "utc": "20261207T103133.665926Z",
+  "time": "2026-12-07 18:31:33 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "参考 einz 最新 commit：向导限宽 640 + 锁屏顶部自适应留白",
+      "detail": [
+        "wallet_wizard.dart 新增 _constrainWizardWidth()：进度点 + 白卡 + 上一步/下一步整列 Align(topCenter)+ConstrainedBox(maxWidth:640) 横向居中（einz 5a7bf709 同款）。只限白卡会让底部按钮留在窗口两端与卡片脱节，故整列一起限；窄屏(<640)不受影响",
+        "einz 的邀请码等宽 18px 部分未搬——dawnWallet 向导是助记词流程，无 47 字符邀请码字段",
+        "lock_page.dart PIN 输入区顶部留白 = 可用屏高(屏高 - MediaQuery.viewInsets.bottom) × 6%，clampDouble 钳 16~50（einz e753ffc7 同款）：桌面全屏/大屏接近 50 不再顶在上方，小屏/键盘弹出自动收到 16",
+        "留白包 Flexible(loose)：空间挤到连 16px 都放不下时自动收缩让位、不溢出；用 Builder 取 MediaQuery 算 topGap",
+        "_noLock（未设 PIN 提示页）分支保持原样，内容仅两行无需留白"
+      ]
+    },
+    {
+      "brief": "合成一个 commit（老板拍板）：并带入并行会话的限宽常量单一源",
+      "detail": [
+        "lock_page.dart 里我的顶部留白与并行会话的限宽单一源缠在同一 hunk（删 _kContentMaxWidth 处恰是我加 _kTopGapMin/_kTopGapMax 处），无法分文件干净拆开；老板 2026-12-07 决定合成一个 commit",
+        "并行会话改动完整自洽：新增 widgets/sheet_metrics.dart（kSheetMaxWidth 480 / kSheetMinWidth 360 / kSheetInsetH 40），add_coin_dialog / set_lock_dialog / lock_page 统一引用，对应 einz 6972cd73 限宽常量单一源"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 0 issues（覆盖全部改动文件）",
+        "界面改动未跑自动化测试，留老板自测验收（按规范小改动先验收再定）"
+      ]
+    }
+  ]
+}

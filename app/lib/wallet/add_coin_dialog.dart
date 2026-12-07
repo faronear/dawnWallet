@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../widgets/sheet_metrics.dart';
 import 'rpc_client.dart';
 import 'wallet_coin_store.dart';
 
@@ -74,17 +75,14 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
     // insetPadding 水平 40（Dialog 默认两侧留白）；minWidth 连续跟随可用宽
     // （窄窗吃满 → 360~480 平滑变宽 → 480 封顶，与最大弹层同宽），
     // 全程单调连续无跳变。
-    const double kDialogInsetH = 40; // 与 Dialog 默认 insetPadding 一致
-    const double kDialogMinWidth = 360; // 兜底：内容窄也不缩过此宽
-    const double kDialogWidthDesktop = 480; // 桌面最大宽（与弹层一致）
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final dialogWidth = (screenWidth - 2 * kDialogInsetH)
-        .clamp(kDialogMinWidth, kDialogWidthDesktop);
+    final dialogWidth = (screenWidth - 2 * kSheetInsetH)
+        .clamp(kSheetMinWidth, kSheetMaxWidth);
     return AlertDialog(
       insetPadding:
-          const EdgeInsets.symmetric(horizontal: kDialogInsetH, vertical: 24),
+          const EdgeInsets.symmetric(horizontal: kSheetInsetH, vertical: 24),
       constraints: BoxConstraints(
-          minWidth: dialogWidth, maxWidth: kDialogWidthDesktop),
+          minWidth: dialogWidth, maxWidth: kSheetMaxWidth),
       title: Text(l10n.assetPageAddCoin),
       content: Column(
         mainAxisSize: MainAxisSize.min,

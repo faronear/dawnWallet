@@ -121,19 +121,19 @@ class AppLockEnforcer with WidgetsBindingObserver {
 
   /// PIN 状态确定/变化时回报（资产页刷新、设置弹窗改动后）。
   void setPinStatus(bool has) {
-    final changed = _hasPin != has;
     _hasPin = has;
     _arm();
-    if (changed) configRevision.value++;
+    // 无条件广播：缓存可能与实际库状态不同步（正是此类 bug 的根源），
+    // 不能拿"缓存值没变"当"配置没变"。监听方自查 DB 才是唯一真相源。
+    configRevision.value++;
   }
 
   /// 用户自选时长变化时回报。
   void setSeconds(int seconds) {
-    final changed = lockSeconds != seconds;
     lockSeconds = seconds;
     _lockTimer.backgroundLockSeconds = seconds;
     _arm();
-    if (changed) configRevision.value++;
+    configRevision.value++;
   }
 
   /// 冷启动锁屏页出现/消失时由 LockPage 回报。它和 enforcer push 的覆盖页

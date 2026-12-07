@@ -1,0 +1,24 @@
+{
+  "utc": "20261207T133928.993557Z",
+  "time": "2026-12-07 21:39:28 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "加固锁按钮刷新广播：配置回报不再依赖缓存比对",
+      "detail": [
+        "修 einz 同类 bug 时发现：之前 configRevision 只在执法器缓存值真变化时才自增，若缓存本就与库失同步（缓存 false、库里有 PIN，用户清除后回报 false），就不会广播，按钮仍不刷新",
+        "dawnWallet 同步改为 setPinStatus/setSeconds 每次回报都 configRevision.value++，监听方自查 DB 作唯一真相源",
+        "flutter test 全量 64 例通过，与 einz 修复保持一致"
+      ]
+    },
+    {
+      "brief": "提交范围控制",
+      "detail": [
+        "工作区另有 app/lib/wallet/coin_sheet.dart 改动（并行会话），按规范不代提交"
+      ]
+    }
+  ]
+}

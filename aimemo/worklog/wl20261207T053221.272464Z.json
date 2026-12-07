@@ -1,0 +1,18 @@
+{
+  "utc": "20261207T053221.272464Z",
+  "time": "2026-12-07 13:32:21 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "资产页 Settings 行固定 + 顶栏滚动变色",
+      "detail": [
+        "body 改成 Column：Settings 行独立固定在顶部（Padding fromLTRB(24,24,24,0)），币种列表放进 Expanded 的 RefreshIndicator + ListView（padding fromLTRB(24,0,24,24)），滚动时 Settings 不再被顶上去",
+        "滚动时顶栏突然出现蒙版：AppBar 只设了 elevation:0，Flutter 仍套用默认 scrolledUnderElevation:3；加 scrolledUnderElevation:0 保持常驻透明",
+        "flutter analyze 通过；老板验收通过，提交"
+      ]
+    }
+  ]
+}

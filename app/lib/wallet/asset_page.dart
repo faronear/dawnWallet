@@ -560,6 +560,9 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
         // 透明：让渐变背景透上来（渐变在 Scaffold 之下铺满整屏含顶栏）
         backgroundColor: Colors.transparent,
         elevation: 0,
+        // 列表滚动时 Flutter 默认会套用 scrolledUnderElevation（3）在顶栏上
+        // 蒙一层表面色/投影；这里保持常驻透明，滚动时不再突然变色
+        scrolledUnderElevation: 0,
         // einz 聊天页同款布局（todo.md）：Logo 在左（→关于弹层），
         // 旁边是账户名+下拉箭头（→账户切换/添加弹层）
         titleSpacing: 0,
@@ -641,13 +644,12 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
       ),
       body: account == null
           ? Center(child: Text(AppLocalizations.of(context)!.assetPageNoAccounts))
-          : RefreshIndicator(
-              onRefresh: _refreshBalance,
-              child: ListView(
-                padding: const EdgeInsets.all(24),
-                children: [
-                  // 币种列表右上方：设置按钮（含「添加币种」入口，老板 2026-12-05）
-                  Row(
+          : Column(
+              children: [
+                // Settings 行固定在顶部：币种列表滚动时不跟着顶上去（老板 2026-12-07）
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
+                  child: Row(
                     children: [
                       const Spacer(),
                       TextButton.icon(
@@ -668,56 +670,64 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                       ),
                     ],
                   ),
-                  // Settings 按钮行与币种列表之间的间距（老板 2026-12-06：
-                  // 原先贴在一起不好看）
-                  const SizedBox(height: 12),
-                  // 币种卡片列表（老板 2026-12-05）：每个币种一张卡，左币种名 /
-                  // 右余额；点击弹出币种弹层（收款/转账）。隐藏的币种不显示。
-                  for (final coin in _coins)
-                    if (!_hidden.contains(coin.key))
-                      _CoinCard(
-                        symbol: coin.symbol,
-                        // 代币（用户自添或预置，凡带合约地址）：币种名 @
-                        // 宿主链名（如 USDT @ Ethereum）；原生币显示全名
-                        name: coin.contractAddress != null
-                            ? '${coin.symbol} @ ${chainDisplayName(coin.chain)}'
-                            : coin.name,
-                        balance: _coinBalanceText(coin),
-                        testnet: coin.isTestnet,
-                        customToken: coin.custom,
-                        iconAsset: coin.iconAsset,
-                        onTap: () async {
-                          // ethereum（含 sepolia 测试链）、bitcoin、polygon、
-                          // ton（主网）已上线；ton-testnet 走 isTestnet 放行；
-                          // 其余链占位提示
-                          if (coin.chain != 'ethereum' &&
-                              !coin.isTestnet &&
-                              coin.chain != 'bitcoin' &&
-                              coin.chain != 'polygon' &&
-                              coin.chain != 'ton') {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                  content: Text(AppLocalizations.of(context)!
-                                      .assetPageMoreChainsSoon)),
-                            );
-                            return;
-                          }
-                          await showCoinSheet(context, account: account, coin: coin);
-                          if (mounted) {
-                            await _refreshBalance();
-                            await _refreshTokenBalances();
-                          }
-                        },
-                      ),
-                  if (_error != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Center(
-                          child: Text(_error!,
-                              style: const TextStyle(color: Colors.red))),
+                ),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _refreshBalance,
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                      children: [
+                        // 币种卡片列表（老板 2026-12-05）：每个币种一张卡，左币种名 /
+                        // 右余额；点击弹出币种弹层（收款/转账）。隐藏的币种不显示。
+                        for (final coin in _coins)
+                          if (!_hidden.contains(coin.key))
+                            _CoinCard(
+                              symbol: coin.symbol,
+                              // 代币（用户自添或预置，凡带合约地址）：币种名 @
+                              // 宿主链名（如 USDT @ Ethereum）；原生币显示全名
+                              name: coin.contractAddress != null
+                                  ? '${coin.symbol} @ ${chainDisplayName(coin.chain)}'
+                                  : coin.name,
+                              balance: _coinBalanceText(coin),
+                              testnet: coin.isTestnet,
+                              customToken: coin.custom,
+                              iconAsset: coin.iconAsset,
+                              onTap: () async {
+                                // ethereum（含 sepolia 测试链）、bitcoin、polygon、
+                                // ton（主网）已上线；ton-testnet 走 isTestnet 放行；
+                                // 其余链占位提示
+                                if (coin.chain != 'ethereum' &&
+                                    !coin.isTestnet &&
+                                    coin.chain != 'bitcoin' &&
+                                    coin.chain != 'polygon' &&
+                                    coin.chain != 'ton') {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                        content: Text(AppLocalizations.of(context)!
+                                            .assetPageMoreChainsSoon)),
+                                  );
+                                  return;
+                                }
+                                await showCoinSheet(context, account: account, coin: coin);
+                                if (mounted) {
+                                  await _refreshBalance();
+                                  await _refreshTokenBalances();
+                                }
+                              },
+                            ),
+                        if (_error != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 12),
+                            child: Center(
+                                child: Text(_error!,
+                                    style: const TextStyle(color: Colors.red))),
+                          ),
+                      ],
                     ),
-                ],
-              ),
+                  ),
+                ),
+              ],
             ),
       ),
       ),

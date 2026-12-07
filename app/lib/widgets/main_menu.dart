@@ -65,12 +65,17 @@ class WalletMainMenuButton extends StatelessWidget {
     super.key,
     this.onOpened,
     this.onCanceled,
+    this.onPinChanged,
     this.showPin = false,
   });
 
   /// 菜单展开/收起回调：页面用它开合背景蒙版（einz 1e09358b 同步）。
   final VoidCallback? onOpened;
   final VoidCallback? onCanceled;
+
+  /// 「锁屏码」行改完 PIN/时长后回调：页面据此刷新顶栏锁屏徽标等状态
+  ///（否则要重启 app 才出现/消失，老板 2026-12-07）。
+  final VoidCallback? onPinChanged;
 
   final bool showPin;
 
@@ -112,7 +117,10 @@ class WalletMainMenuButton extends StatelessWidget {
         // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言崩溃）
         Future<void>.delayed(const Duration(milliseconds: 300), () {
           if (!context.mounted) return;
-          if (value == 'setLock') _showSetLock(context);
+          if (value == 'setLock') {
+            // 弹窗关闭即通知页面重载锁屏状态（徽标/自动锁计时即时生效）
+            _showSetLock(context).then((_) => onPinChanged?.call());
+          }
           if (value == 'locale') showWalletLocalePicker(context);
           if (value == 'about') showWalletAboutSheet(context);
           if (value == 'exit') showWalletExitDialog(context);

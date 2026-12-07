@@ -1,0 +1,30 @@
+{
+  "utc": "20261207T054915.181115Z",
+  "time": "2026-12-07 13:49:15 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "资产页 Settings 行左侧账户名 + 顶栏固定标题",
+      "detail": [
+        "Settings 行左侧加当前账户名 + Icons.settings_outlined，Clickable 有手型/反馈但 onTap 暂空实现（老板 2026-12-07）",
+        "顶栏标题文字改为固定 DAWN Wallet；下拉箭头保留——它是唯一的账户切换入口（_showAccountSwitcher）",
+        "顶栏 Logo 三页统一：资产页原为 size:28 + Padding(8,10)，锁屏页/向导页补齐显式 size:28 + 同款 padding（向导此前是裸 Logo 贴边显小）"
+      ]
+    },
+    {
+      "brief": "三页标题栏字体统一",
+      "detail": "资产页标题显式 17/w700，向导页与锁屏页原依赖主题默认 20/w700；两页补上同样的 TextStyle(fontSize:17, fontWeight:w700)，只改字号字重不改颜色"
+    },
+    {
+      "brief": "主菜单设 PIN 后锁屏徽标不即时出现",
+      "detail": [
+        "根因：设 PIN 有两条路径——长按顶栏徽标（asset_page._showSetLockDialog 关闭后调 _loadLockStatus 刷新）和主菜单「锁屏码」行（main_menu._showSetLock 弹完窗无人通知页面，要重启才显示）",
+        "WalletMainMenuButton 新增可选 onPinChanged 回调，在 setLock 弹窗关闭后触发；资产页传 _loadLockStatus，徽标与自动锁时长即时刷新；菜单内 FutureBuilder 随父页 rebuild 重读",
+        "用 .then 而非 async/await 回调，避免其余菜单分支跨 async gap 使用 BuildContext"
+      ]
+    }
+  ]
+}

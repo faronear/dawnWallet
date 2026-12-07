@@ -260,13 +260,16 @@ class _LockPageState extends State<LockPage> {
             child: const Padding(
               // 给按住/长按的半透明高亮留出边距（否则会紧贴 logo 边缘）
               padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-              child: BrandLogo(),
+              child: BrandLogo(size: 28),
             ),
           ),
         const SizedBox(width: 10),
         Flexible(
           child: Text(l10n.lockPageTitle,
-              maxLines: 1, overflow: TextOverflow.ellipsis),
+              // 与资产页同款标题字体（20 是主题默认值，资产页显式 17/w700）
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis),
         ),
       ],
     );

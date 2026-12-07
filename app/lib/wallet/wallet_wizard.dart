@@ -162,9 +162,15 @@ class _WalletWizardState extends State<WalletWizard> {
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const BrandLogo(),
+            // 与资产页/锁屏页同款 Logo 尺寸与边距（28 + 8/10 padding）
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+              child: BrandLogo(size: 28),
+            ),
             const SizedBox(width: 10),
-            const Text('DAWN Wallet'),
+            // 与资产页同款标题字体（20 是主题默认值，资产页显式 17/w700）
+            const Text('DAWN Wallet',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           ],
         ),
         // 右上角常驻主菜单（语言/关于/退出，资产页同款）

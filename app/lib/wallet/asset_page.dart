@@ -578,7 +578,8 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                 child: BrandLogo(size: 28),
               ),
             ),
-            // 账户名 + 下拉箭头 → 账户切换/添加弹层
+            // 固定标题 DAWN Wallet + 下拉箭头 → 账户切换/添加弹层
+            //（账户名已移到下方 Settings 行左侧，老板 2026-12-07）
             Flexible(
               child: Clickable(
                 onTap: _showAccountSwitcher,
@@ -588,13 +589,9 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Flexible(
-                        child: Text(
-                          account?.name ?? '...',
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                      const Text(
+                        'DAWN Wallet',
+                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                       ),
                       const SizedBox(width: 6),
                       const Icon(Icons.expand_more, size: 20),
@@ -639,6 +636,7 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
             showPin: true,
             onOpened: () => setState(() => _menuOpen = true),
             onCanceled: () => setState(() => _menuOpen = false),
+            onPinChanged: _loadLockStatus,
           ),
         ],
       ),
@@ -651,6 +649,31 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                   padding: const EdgeInsets.fromLTRB(24, 24, 24, 0),
                   child: Row(
                     children: [
+                      // 左侧：当前账户名 + 设置图标（占位，暂不挂操作，老板 2026-12-07）
+                      Clickable(
+                        onTap: () {},
+                        behavior: HitTestBehavior.opaque,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(maxWidth: 180),
+                                child: Text(
+                                  account.name,
+                                  style: const TextStyle(
+                                      fontSize: 16, fontWeight: FontWeight.w600),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              const Icon(Icons.settings_outlined, size: 18),
+                            ],
+                          ),
+                        ),
+                      ),
                       const Spacer(),
                       TextButton.icon(
                         onPressed: () async {

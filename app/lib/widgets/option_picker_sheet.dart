@@ -136,6 +136,7 @@ class _OptionPickerSheetState extends State<OptionPickerSheet> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
               child: Stack(
                 alignment: Alignment.center,
+                clipBehavior: Clip.none, // 关闭钮上移 10px 后不被 Stack 裁掉
                 children: [
                   Center(
                     child: Text(widget.title,
@@ -143,7 +144,8 @@ class _OptionPickerSheetState extends State<OptionPickerSheet> {
                             fontWeight: FontWeight.w600, fontSize: 16)),
                   ),
                   Positioned(
-                    right: 0,
+                    right: -10,
+                    top: -10,
                     child: const SheetCloseButton(),
                   ),
                 ],

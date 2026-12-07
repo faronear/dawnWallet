@@ -119,7 +119,7 @@
     }
   },
   "burnAxisOffLabel": "关闭",
-  "lockPageTitle": "锁屏",
+  "lockPageTitle": "DAWN Wallet",
   "lockPagePinPrompt": "输入锁屏码",
   "lockPageLockedSeconds": "已锁定 {seconds} 秒",
   "@lockPageLockedSeconds": {

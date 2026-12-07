@@ -395,7 +395,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockPageTitle.
   ///
   /// In en, this message translates to:
-  /// **'Lock Screen'**
+  /// **'DAWN Wallet'**
   String get lockPageTitle;
 
   /// No description provided for @lockPagePinPrompt.

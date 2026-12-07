@@ -17,6 +17,7 @@ import 'package:flutter/material.dart';
 import '../brand_logo.dart';
 import '../theme/brand_tokens.dart';
 import '../widgets/brand_gradient_background.dart';
+import '../widgets/clickable.dart';
 import '../widgets/main_menu.dart';
 import '../widgets/menu_scrim.dart';
 import 'wallet_core.dart';
@@ -158,14 +159,33 @@ class _WalletWizardState extends State<WalletWizard> {
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white, // 渐变上的抬头栏文字/图标用白
+        // 不覆盖 foregroundColor：返回箭头/主菜单用主题默认深色，与标题文字及
+        // 资产页/锁屏页一致（原先写白，和深色标题撞色，老板 2026-12-07）
+        // 自带 BackButton 默认带「返回」tooltip；本 app 沿用 einz 策略不要
+        // tooltip（除非有特殊价值），换成空 tooltip 的显式按钮
+        automaticallyImplyLeading: false,
+        leading: IconButton(
+          icon: const BackButtonIcon(),
+          tooltip: '',
+          onPressed: () => Navigator.of(context).maybePop(),
+        ),
+        // titleSpacing:0 去掉框架默认 16px，让 Logo 左边距与资产页一致
+        titleSpacing: 0,
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // 与资产页/锁屏页同款 Logo 尺寸与边距（28 + 8/10 padding）
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-              child: BrandLogo(size: 28),
+            // 与资产页/锁屏页同款：Logo 可点开「关于」，高亮区离窗口 8px
+            Padding(
+              padding: const EdgeInsets.only(left: 8),
+              child: Clickable(
+                onTap: () => showWalletAboutSheet(context),
+                // 高亮：42×42 圆角正方形，高度与标题高亮一致（28 Logo + 四周 7 留白）
+                borderRadius: BorderRadius.circular(12),
+                child: const Padding(
+                  padding: EdgeInsets.all(7),
+                  child: BrandLogo(size: 28),
+                ),
+              ),
             ),
             const SizedBox(width: 10),
             // 与资产页同款标题字体（20 是主题默认值，资产页显式 17/w700）
@@ -184,7 +204,7 @@ class _WalletWizardState extends State<WalletWizard> {
         decoration: BrandGradientBackground.decoration,
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(8, 24, 8, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

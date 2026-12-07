@@ -103,77 +103,82 @@ class WalletMainMenuButton extends StatelessWidget {
     required bool hasPin,
     required int lockSeconds,
   }) {
-    return PopupMenuButton<String>(
-      tooltip: '',
-      onOpened: onOpened,
-      onCanceled: onCanceled,
-      icon: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: const Icon(Icons.menu),
-      ),
-      onSelected: (value) {
-        // 菜单因「选中」而关闭时 onCanceled 不会触发——这里同样收起蒙版
-        onCanceled?.call();
-        // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言崩溃）
-        Future<void>.delayed(const Duration(milliseconds: 300), () {
-          if (!context.mounted) return;
-          if (value == 'setLock') {
-            // 弹窗关闭即通知页面重载锁屏状态（徽标/自动锁计时即时生效）
-            _showSetLock(context).then((_) => onPinChanged?.call());
-          }
-          if (value == 'locale') showWalletLocalePicker(context);
-          if (value == 'about') showWalletAboutSheet(context);
-          if (value == 'exit') showWalletExitDialog(context);
-        });
-      },
-      itemBuilder: (context) {
-        final l10n = AppLocalizations.of(context)!;
-        final langCode = Localizations.localeOf(context).languageCode;
-        return [
-          PopupMenuItem(
-            mouseCursor: SystemMouseCursors.click,
-            height: kMenuRowHeight,
-            value: 'locale',
-            child: MenuLocaleRow(
-              label: l10n.chatPageMenuLocaleLabel,
-              value: kLocaleLabels[langCode] ?? langCode,
-            ),
-          ),
-          // 语言与 PIN 之间不放分割线（老板 2026-12-06）——同组操作紧凑排列；
-          // PIN 项之后的分割线（与 About/Exit 分组之间）保留
-          if (showPin) ...[
+    return Padding(
+      // 高亮区离窗口边缘留 8px（与标题 Logo / 返回箭头一致），图标位置不变
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: PopupMenuButton<String>(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        tooltip: '',
+        onOpened: onOpened,
+        onCanceled: onCanceled,
+        icon: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: const Icon(Icons.menu),
+        ),
+        onSelected: (value) {
+          // 菜单因「选中」而关闭时 onCanceled 不会触发——这里同样收起蒙版
+          onCanceled?.call();
+          // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言崩溃）
+          Future<void>.delayed(const Duration(milliseconds: 300), () {
+            if (!context.mounted) return;
+            if (value == 'setLock') {
+              // 弹窗关闭即通知页面重载锁屏状态（徽标/自动锁计时即时生效）
+              _showSetLock(context).then((_) => onPinChanged?.call());
+            }
+            if (value == 'locale') showWalletLocalePicker(context);
+            if (value == 'about') showWalletAboutSheet(context);
+            if (value == 'exit') showWalletExitDialog(context);
+          });
+        },
+        itemBuilder: (context) {
+          final l10n = AppLocalizations.of(context)!;
+          final langCode = Localizations.localeOf(context).languageCode;
+          return [
             PopupMenuItem(
               mouseCursor: SystemMouseCursors.click,
               height: kMenuRowHeight,
-              value: 'setLock',
-              child: Row(
-                children: [
-                  Text(l10n.chatPagePinLabel, style: menuLabelStyle(context)),
-                  const Spacer(),
-                  Icon(Icons.lock_outline, size: 18, color: menuLabelStyle(context).color),
-                  if (hasPin) ...[
-                    const SizedBox(width: 4),
-                    menuValue(lockBadgeText(lockSeconds), menuValueStyle(context)),
-                  ],
-                ],
+              value: 'locale',
+              child: MenuLocaleRow(
+                label: l10n.chatPageMenuLocaleLabel,
+                value: kLocaleLabels[langCode] ?? langCode,
               ),
             ),
-            const PopupMenuDivider(height: kMenuDividerHeight),
-          ],
-          PopupMenuItem(
-            mouseCursor: SystemMouseCursors.click,
-            height: kMenuRowHeight,
-            value: 'about',
-            child: MenuAboutRow(label: l10n.assetPageMenuAbout),
-          ),
-          PopupMenuItem(
-            mouseCursor: SystemMouseCursors.click,
-            height: kMenuRowHeight,
-            value: 'exit',
-            child: MenuExitRow(label: l10n.chatPageMenuExit),
-          ),
-        ];
-      },
+            // 语言与 PIN 之间不放分割线（老板 2026-12-06）——同组操作紧凑排列；
+            // PIN 项之后的分割线（与 About/Exit 分组之间）保留
+            if (showPin) ...[
+              PopupMenuItem(
+                mouseCursor: SystemMouseCursors.click,
+                height: kMenuRowHeight,
+                value: 'setLock',
+                child: Row(
+                  children: [
+                    Text(l10n.chatPagePinLabel, style: menuLabelStyle(context)),
+                    const Spacer(),
+                    Icon(Icons.lock_outline, size: 18, color: menuLabelStyle(context).color),
+                    if (hasPin) ...[
+                      const SizedBox(width: 4),
+                      menuValue(lockBadgeText(lockSeconds), menuValueStyle(context)),
+                    ],
+                  ],
+                ),
+              ),
+              const PopupMenuDivider(height: kMenuDividerHeight),
+            ],
+            PopupMenuItem(
+              mouseCursor: SystemMouseCursors.click,
+              height: kMenuRowHeight,
+              value: 'about',
+              child: MenuAboutRow(label: l10n.assetPageMenuAbout),
+            ),
+            PopupMenuItem(
+              mouseCursor: SystemMouseCursors.click,
+              height: kMenuRowHeight,
+              value: 'exit',
+              child: MenuExitRow(label: l10n.chatPageMenuExit),
+            ),
+          ];
+        },
+      ),
     );
   }
 }
@@ -193,6 +198,7 @@ Future<void> showWalletAboutSheet(BuildContext context) {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             child: Stack(
               alignment: Alignment.center,
+              clipBehavior: Clip.none, // 关闭钮上移 10px 后不被 Stack 裁掉
               children: [
                 Center(
                   child: Text(AppLocalizations.of(context)!.aboutPageTitle,
@@ -200,7 +206,8 @@ Future<void> showWalletAboutSheet(BuildContext context) {
                           fontWeight: FontWeight.w600, fontSize: 16)),
                 ),
                 Positioned(
-                  right: 0,
+                  right: -10,
+                  top: -10,
                   child: const SheetCloseButton(),
                 ),
               ],

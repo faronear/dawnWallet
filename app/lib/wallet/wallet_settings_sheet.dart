@@ -117,6 +117,7 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
               child: Stack(
                 alignment: Alignment.center,
+                clipBehavior: Clip.none, // 关闭钮上移 10px 后不被 Stack 裁掉
                 children: [
                   Center(
                     child: Text(widget.account.name,
@@ -124,7 +125,8 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                             fontWeight: FontWeight.w600, fontSize: 16)),
                   ),
                   Positioned(
-                    right: 0,
+                    right: -10,
+                    top: -10,
                     child: SheetCloseButton(),
                   ),
                 ],

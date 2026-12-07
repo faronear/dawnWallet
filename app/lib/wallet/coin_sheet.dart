@@ -151,6 +151,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             child: Stack(
               alignment: Alignment.center,
+              clipBehavior: Clip.none, // 关闭钮上移 10px 后不被 Stack 裁掉
               children: [
                 Center(
                   child: Text(widget.coin.name,
@@ -158,7 +159,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                           fontWeight: FontWeight.w600, fontSize: 16)),
                 ),
                 const Positioned(
-                  right: 0,
+                  right: -10,
+                  top: -10,
                   child: SheetCloseButton(),
                 ),
               ],

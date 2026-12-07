@@ -180,7 +180,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get burnAxisOffLabel => 'Off';
 
   @override
-  String get lockPageTitle => 'Lock Screen';
+  String get lockPageTitle => 'DAWN Wallet';
 
   @override
   String get lockPagePinPrompt => 'Enter PIN to unlock';

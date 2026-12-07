@@ -1,0 +1,40 @@
+{
+  "utc": "20261207T071603.334428Z",
+  "time": "2026-12-07 15:16:03 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "弹层关闭按钮与标题行",
+      "detail": [
+        "SheetCloseButton 可点区/圆形底最终定为 32×32（中途试过 36/44：44 撑高标题行、36 仍偏大，老板定回 32）",
+        "五个弹层标题 Stack：Positioned right:-10 / top:-10 把关闭钮推向右上；Stack 默认 Clip.hardEdge（Flutter 3.47 basic.dart:4753）会裁溢出，加 clipBehavior:Clip.none；删掉为放大按钮加的 SizedBox(36) 占位，标题行恢复文字自然高度"
+      ]
+    },
+    {
+      "brief": "标题栏细节对齐（三页）",
+      "detail": [
+        "Logo 与标题间距：Logo 外层 padding 从 horizontal:8 改 only(left:8)，右侧 8 与标题 padding 叠加导致间距比 einz 大 7px",
+        "Logo 高亮：42×42 圆角正方形（28 Logo + 四周 7），标题高亮 borderRadius 12；可点区离窗口边缘 8px（外层 padding 只留左），主菜单按钮同样 inset 8px",
+        "锁屏页有独立 _buildMenu（不走共享 WalletMainMenuButton），单独加了同样的 8px inset",
+        "锁屏页/向导页 AppBar 补 titleSpacing:0（原先默认 16px，Logo 比资产页靠右一截）",
+        "向导页 Logo 改为可点开关于弹层；锁屏页 Logo 的 InkWell 原本只有 click 光标没有 onTap，补上 showWalletAboutSheet"
+      ]
+    },
+    {
+      "brief": "向导页/资产页其他调整",
+      "detail": [
+        "向导页去掉自动 implied BackButton 的「返回」tooltip：换 IconButton(BackButtonIcon, tooltip:'')；随后去掉 foregroundColor:Colors.white，箭头/菜单恢复主题深色",
+        "三页 body 左右边距统一 8px、上下 24px（资产页 Settings 行与列表、锁屏页两分支、向导页）",
+        "资产页账户名加白 55% 胶囊底、深色字；标题栏浅色蒙版试过后按老板要求撤掉，保持透明",
+        "币种列表包 ShaderMask 顶部 24px 渐隐，列表顶部 padding 24 与渐隐等高；标题栏滚动不再变色（scrolledUnderElevation:0）"
+      ]
+    },
+    {
+      "brief": "文案",
+      "detail": "lockPageTitle 中英文改为 DAWN Wallet，与三页标题统一（工作区已有改动，一并提交）"
+    }
+  ]
+}

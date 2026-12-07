@@ -119,7 +119,7 @@
     }
   },
   "burnAxisOffLabel": "Off",
-  "lockPageTitle": "Lock Screen",
+  "lockPageTitle": "DAWN Wallet",
   "lockPagePinPrompt": "Enter PIN to unlock",
   "lockPageLockedSeconds": "Locked for {seconds}s",
   "@lockPageLockedSeconds": {

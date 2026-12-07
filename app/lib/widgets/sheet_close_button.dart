@@ -13,12 +13,12 @@ class SheetCloseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return IconButton(
-      visualDensity: VisualDensity.compact,
-      // 圆形淡灰底（与「添加秘境」等淡灰大按钮同色系）；尺寸收紧不喧宾夺主
+      // 圆形淡灰底（与「添加秘境」等淡灰大按钮同色系）
       style: IconButton.styleFrom(
         backgroundColor: Colors.black.withValues(alpha: 0.05),
         shape: const CircleBorder(),
       ),
+      // 32×32 圆形背景/可点区（老板 2026-12-07：回到原尺寸看效果）
       constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
       padding: EdgeInsets.zero,
       iconSize: 18,

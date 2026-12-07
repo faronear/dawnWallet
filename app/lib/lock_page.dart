@@ -166,56 +166,61 @@ class _LockPageState extends State<LockPage> {
   /// 顶栏 ☰：语言切换 + 退出应用（与对话页菜单同款布局：标签靠左、
   /// 当前值靠右，标签用 onSurfaceVariant 淡色）。
   Widget _buildMenu(AppLocalizations l10n) {
-    return PopupMenuButton<String>(
-      // tooltip:'' 压掉 Material 内置默认提示"Show menu/显示菜单"
-      // （老板 2026-10-24：删 tooltip 决策的漏网——不传时框架自动加默认）
-      tooltip: '',
-      // 菜单按钮：框架内部用 InkWell 且不接受 mouseCursor 参数，只能自己包一层
-      // （覆盖视觉上的可点区＝图标本身；外圈 12px 留白仍是箭头）
-      icon: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: const Icon(Icons.menu),
-      ),
-      onSelected: (value) {
-        // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言崩溃）
-        Future<void>.delayed(const Duration(milliseconds: 300), () {
-          if (!mounted) return;
-          // 菜单因「选中」而关闭时 onCanceled 不会触发——同样收起蒙版
-          setState(() => _menuOpen = false);
-          if (value == 'locale') _showLocalePicker();
-          if (value == 'about') showWalletAboutSheet(context);
-          if (value == 'exit') _showExitAppDialog();
-        });
-      },
-      onOpened: () => setState(() => _menuOpen = true),
-      onCanceled: () => setState(() => _menuOpen = false),
-      itemBuilder: (context) {
-        // 语言当前值：取实际生效 locale 的语言码 → 中文/English 名
-        final langCode = Localizations.localeOf(context).languageCode;
-        // 三行菜单的样式与组件均与对话页共用（menu_action_rows.dart）
-        return [
-          PopupMenuItem(mouseCursor: SystemMouseCursors.click,
-            height: kMenuRowHeight,
-            value: 'locale',
-            child: MenuLocaleRow(
-              label: l10n.chatPageMenuLocaleLabel,
-              value: kLocaleLabels[langCode] ?? langCode,
+    return Padding(
+      // 高亮区离窗口边缘留 8px（与共享主菜单/标题 Logo 一致），图标位置不变
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: PopupMenuButton<String>(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        // tooltip:'' 压掉 Material 内置默认提示"Show menu/显示菜单"
+        // （老板 2026-10-24：删 tooltip 决策的漏网——不传时框架自动加默认）
+        tooltip: '',
+        // 菜单按钮：框架内部用 InkWell 且不接受 mouseCursor 参数，只能自己包一层
+        // （覆盖视觉上的可点区＝图标本身；外圈 12px 留白仍是箭头）
+        icon: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: const Icon(Icons.menu),
+        ),
+        onSelected: (value) {
+          // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言崩溃）
+          Future<void>.delayed(const Duration(milliseconds: 300), () {
+            if (!mounted) return;
+            // 菜单因「选中」而关闭时 onCanceled 不会触发——同样收起蒙版
+            setState(() => _menuOpen = false);
+            if (value == 'locale') _showLocalePicker();
+            if (value == 'about') showWalletAboutSheet(context);
+            if (value == 'exit') _showExitAppDialog();
+          });
+        },
+        onOpened: () => setState(() => _menuOpen = true),
+        onCanceled: () => setState(() => _menuOpen = false),
+        itemBuilder: (context) {
+          // 语言当前值：取实际生效 locale 的语言码 → 中文/English 名
+          final langCode = Localizations.localeOf(context).languageCode;
+          // 三行菜单的样式与组件均与对话页共用（menu_action_rows.dart）
+          return [
+            PopupMenuItem(mouseCursor: SystemMouseCursors.click,
+              height: kMenuRowHeight,
+              value: 'locale',
+              child: MenuLocaleRow(
+                label: l10n.chatPageMenuLocaleLabel,
+                value: kLocaleLabels[langCode] ?? langCode,
+              ),
             ),
-          ),
-          const PopupMenuDivider(height: kMenuDividerHeight),
-          // 关于与退出一组（都在分割线下方，退出垫底）——与对话页/向导页菜单一致
-          PopupMenuItem(mouseCursor: SystemMouseCursors.click,
-            height: kMenuRowHeight,
-            value: 'about',
-            child: MenuAboutRow(label: l10n.assetPageMenuAbout),
-          ),
-          PopupMenuItem(mouseCursor: SystemMouseCursors.click,
-            height: kMenuRowHeight,
-            value: 'exit',
-            child: MenuExitRow(label: l10n.chatPageMenuExit),
-          ),
-        ];
-      },
+            const PopupMenuDivider(height: kMenuDividerHeight),
+            // 关于与退出一组（都在分割线下方，退出垫底）——与对话页/向导页菜单一致
+            PopupMenuItem(mouseCursor: SystemMouseCursors.click,
+              height: kMenuRowHeight,
+              value: 'about',
+              child: MenuAboutRow(label: l10n.assetPageMenuAbout),
+            ),
+            PopupMenuItem(mouseCursor: SystemMouseCursors.click,
+              height: kMenuRowHeight,
+              value: 'exit',
+              child: MenuExitRow(label: l10n.chatPageMenuExit),
+            ),
+          ];
+        },
+      ),
     );
   }
 
@@ -254,15 +259,20 @@ class _LockPageState extends State<LockPage> {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        InkWell(
+        // 高亮区离窗口边缘留 8px（与返回箭头一致），Logo 位置不变
+        Padding(
+          padding: const EdgeInsets.only(left: 8),
+          child: InkWell(
+            onTap: () => showWalletAboutSheet(context),
             mouseCursor: SystemMouseCursors.click,
-            borderRadius: BorderRadius.circular(10),
+            // 高亮：42×42 圆角正方形，高度与标题高亮一致（28 Logo + 四周 7 留白）
+            borderRadius: BorderRadius.circular(12),
             child: const Padding(
-              // 给按住/长按的半透明高亮留出边距（否则会紧贴 logo 边缘）
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+              padding: EdgeInsets.all(7),
               child: BrandLogo(size: 28),
             ),
           ),
+        ),
         const SizedBox(width: 10),
         Flexible(
           child: Text(l10n.lockPageTitle,
@@ -326,11 +336,13 @@ class _LockPageState extends State<LockPage> {
         child: Scaffold(
         appBar: AppBar(
           // 与其他页面一致：Logo 在标题栏左侧 + 标题（页面中间不再放大 Logo）
+          // titleSpacing:0 去掉框架默认 16px，让 Logo 左边距与资产页一致
+          titleSpacing: 0,
           title: _buildAppBarTitle(l10n),
           actions: [_buildMenu(l10n)],
         ),
         body: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.fromLTRB(8, 24, 8, 24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -363,11 +375,13 @@ class _LockPageState extends State<LockPage> {
           // 严格锁屏不显示返回箭头（点了也会被挡，留着只会误导）
           automaticallyImplyLeading: canDismiss,
           // 与其他页面一致：Logo 在标题栏左侧 + 标题（页面中间不再放大 Logo）
+          // titleSpacing:0 去掉框架默认 16px，让 Logo 左边距与资产页一致
+          titleSpacing: 0,
           title: _buildAppBarTitle(l10n),
           actions: [_buildMenu(l10n)],
         ),
         body: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.fromLTRB(8, 24, 8, 24),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [

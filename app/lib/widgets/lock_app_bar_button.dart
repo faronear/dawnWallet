@@ -1,0 +1,90 @@
+import 'package:flutter/material.dart';
+
+import '../app_lock_enforcer.dart';
+import '../data/app_lock.dart';
+import '../data/local_database.dart';
+import '../data/lock_timer.dart' show kLockSeconds;
+import 'main_menu.dart' show lockBadgeText;
+
+/// 顶栏锁屏按钮（资产页 / 向导页共用，2026-12-07 参照 einz 抽取）：
+/// 锁图标 + 锁屏时长徽标（量纲单位 d/h/m/s，复用 [lockBadgeText]）。
+///
+/// - 单击 = 根部执法器立即锁屏（盖住当前任何页面/弹窗）；
+/// - 长按 = [onConfigure] 由宿主注入的锁屏码设置/清除弹窗；
+/// - PIN 状态与时长组件自查自治，未设 PIN 恒隐藏；回调完成后自动重查刷新。
+class LockAppBarButton extends StatefulWidget {
+  const LockAppBarButton({super.key, this.db, this.onConfigure});
+
+  /// 测试注入用；默认 `LocalDatabase.shared`。
+  final LocalDatabase? db;
+
+  /// 长按回调：打开锁屏码设置/清除弹窗。完成后组件自动重查 PIN/时长。
+  final Future<void> Function()? onConfigure;
+
+  @override
+  State<LockAppBarButton> createState() => _LockAppBarButtonState();
+}
+
+class _LockAppBarButtonState extends State<LockAppBarButton> {
+  bool _hasPin = false;
+  int _lockSeconds = kLockSeconds;
+
+  @override
+  void initState() {
+    super.initState();
+    _reload();
+  }
+
+  Future<void> _reload() async {
+    // 徽标是可选入口：读不到 PIN 状态（例如 widget 测试没注入 db、平台通道
+    // 不可用）就当未设 PIN 隐藏它，别让 initState 抛未捕获异常拖垮整页。
+    bool hasPin;
+    int seconds;
+    try {
+      final service = AppLockService(widget.db ?? LocalDatabase.shared);
+      hasPin = await service.isSetup;
+      seconds = await service.loadLockSeconds();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _hasPin = false);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _hasPin = hasPin;
+      _lockSeconds = seconds;
+    });
+  }
+
+  Future<void> _configure() async {
+    await widget.onConfigure?.call();
+    await _reload(); // 设置/清除/改时长后标签即时刷新
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_hasPin) return const SizedBox.shrink();
+    // IconButton 没有长按回调，包 GestureDetector 补上。
+    return GestureDetector(
+      onLongPress: widget.onConfigure == null ? null : _configure,
+      child: InkWell(
+        mouseCursor: SystemMouseCursors.click,
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => AppLockEnforcer.instance.lockNow(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.lock_outline, size: 24),
+              const SizedBox(width: 1),
+              Text(lockBadgeText(_lockSeconds),
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

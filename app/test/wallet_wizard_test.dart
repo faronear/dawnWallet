@@ -4,11 +4,15 @@
 // UnsupportedError → SecureStore.read 捕获返回 null → 空账户。
 // 但 saveAccount 的写路径在测试环境会抛（UnsupportedError 未被 write 捕获），
 // 故完成路径的断言只到「校验与页面流转」，落盘由真机验证。
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:einz/data/local_database.dart';
 import 'package:einz/wallet/wallet_core.dart';
 import 'package:einz/wallet/wallet_wizard.dart';
+
+LocalDatabase _testDb() => LocalDatabase.forTesting(NativeDatabase.memory());
 
 void main() {
   testWidgets('创建流：入口 → 展示助记词 → 勾选备份 → 抄写确认 → 命名', (tester) async {
@@ -16,7 +20,7 @@ void main() {
     // ignore: unused_local_variable
     String? doneId;
     await tester.pumpWidget(MaterialApp(
-      home: WalletWizard(onDone: (id) => doneId = id),
+      home: WalletWizard(onDone: (id) => doneId = id, db: _testDb()),
     ));
 
     // 入口页两张卡
@@ -54,7 +58,7 @@ void main() {
 
   testWidgets('导入流：非法助记词不放行', (tester) async {
     await tester.pumpWidget(MaterialApp(
-      home: WalletWizard(onDone: (_) {}),
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
     ));
     await tester.tap(find.text('导入已有钱包'));
     await tester.pumpAndSettle();

@@ -252,7 +252,7 @@ class _StartupGateState extends State<StartupGate> {
         }
         final accounts = snap.data ?? {};
         if (accounts.isEmpty) {
-          return WalletWizard(onDone: (_) => _check());
+          return WalletWizard(onDone: (_) => _check(), db: _db);
         }
         // 冷启动后新建的首个账户：默认进它（accounts map 保序，first = 最先建的；
         // 新建完成回这里时 accounts 已含新账户，AssetPage 自己以 initialAccountId

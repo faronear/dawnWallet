@@ -1,0 +1,34 @@
+{
+  "utc": "20261207T111955.541044Z",
+  "time": "2026-12-07 19:19:55 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "抽取共享顶栏锁屏按钮 LockAppBarButton，资产页与向导页共用",
+      "detail": [
+        "新增 widgets/lock_app_bar_button.dart：锁图标+时长徽标（复用 lockBadgeText 量纲 d/h/m/s），单击根部执法器立即锁屏，长按调宿主注入的 onConfigure（设置/清除弹窗），回调后自动重查 PIN/时长刷新",
+        "组件自查自治：initState 读 AppLockService.isSetup/loadLockSeconds，未设 PIN 恒隐藏；读不到 db（如 widget 测试无注入）按未设 PIN 处理，不让 initState 抛异常拖垮整页",
+        "asset_page.dart 删掉内联锁按钮与 _hasPin/_lockSeconds/_lockNow 状态，顶栏改用 LockAppBarButton(onConfigure: _showSetLockDialog)；_loadLockStatus 仍回报根部执法器 PIN/时长，setState 仅用于菜单 PIN 行重读",
+        "wallet_wizard.dart 顶栏接入 LockAppBarButton（老板 2026-12-07）：已设 PIN 时常驻，长按打开 showWalletSetLockDialog，钱包用 walletPlaceholderPayload 占位（锁包只管 PIN/时长，钱包数据在 WalletStore），与资产页同款"
+      ]
+    },
+    {
+      "brief": "WalletWizard 增加可选 db 注入参数",
+      "detail": [
+        "WalletWizard({db}) 供测试注入 LocalDatabase，生产由 StartupGate / 资产页传 LocalDatabase.shared；main.dart 启动门与 asset_page 新建钱包入口均显式传 db",
+        "LockAppBarButton(db) 同样支持注入，锁屏入口在向导页可测试"
+      ]
+    },
+    {
+      "brief": "新增/更新单测并验证",
+      "detail": [
+        "新增 test/lock_app_bar_button_test.dart 3 例：已设 PIN 显示徽标且单击弹严格覆盖锁屏（无返回箭头）、未设 PIN 恒不显示、长按清除 PIN 后组件自查按钮消失",
+        "wallet_wizard_test.dart 两处 WalletWizard 构造注入 _testDb()（NativeDatabase.memory）",
+        "flutter test 两文件 5 例全绿（drift 多实例 warning 为测试各建内存库所致，无害）；flutter analyze 0 issues"
+      ]
+    }
+  ]
+}

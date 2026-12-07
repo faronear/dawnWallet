@@ -15,10 +15,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../brand_logo.dart';
+import '../data/local_database.dart';
 import '../theme/brand_tokens.dart';
 import '../widgets/brand_gradient_background.dart';
 import '../widgets/clickable.dart';
+import '../widgets/lock_app_bar_button.dart';
 import '../widgets/main_menu.dart';
+import '../widgets/set_lock_dialog.dart';
 import '../widgets/menu_scrim.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
@@ -26,10 +29,13 @@ import 'wallet_store.dart';
 /// 流程页页码从 1 起（0 = 入口页）；创建流 3 页、导入流 2 页。
 
 class WalletWizard extends StatefulWidget {
-  const WalletWizard({super.key, required this.onDone});
+  const WalletWizard({super.key, required this.onDone, this.db});
 
   /// 完成回调（参数 = 新账户 id）。由启动门接住并切到资产页。
   final ValueChanged<String> onDone;
+
+  /// 测试注入用本地库；生产由 StartupGate / 资产页传共享实例。
+  final LocalDatabase? db;
 
   @override
   State<WalletWizard> createState() => _WalletWizardState();
@@ -115,6 +121,16 @@ class _WalletWizardState extends State<WalletWizard> {
     }
   }
 
+  /// 顶栏锁屏按钮长按：锁屏码设置/清除弹窗。钱包用占位 payload（锁包只管
+  /// PIN 与时长，钱包数据都在 WalletStore），与资产页同款。
+  Future<void> _showSetLockDialog() async {
+    await showWalletSetLockDialog(
+      context,
+      payload: walletPlaceholderPayload(),
+      db: widget.db ?? LocalDatabase.shared,
+    );
+  }
+
   void _next() {
     final flow = _flow!;
     // 每轮「下一步」先清红字，再按当前页校验（einz 同款：校验失败红字停留本页）
@@ -194,10 +210,15 @@ class _WalletWizardState extends State<WalletWizard> {
           ],
         ),
         // 右上角常驻主菜单（语言/关于/退出，资产页同款）
-        actions: [WalletMainMenuButton(
-          onOpened: () => setState(() => _menuOpen = true),
-          onCanceled: () => setState(() => _menuOpen = false),
-        )],
+        actions: [
+          // 锁屏入口（老板 2026-12-07）：向导页也接入——根部执法器覆盖任何页面，
+          // 已设 PIN 时常驻锁屏按钮；长按打开锁屏码设置弹窗（钱包占位包）
+          LockAppBarButton(db: widget.db, onConfigure: _showSetLockDialog),
+          WalletMainMenuButton(
+            onOpened: () => setState(() => _menuOpen = true),
+            onCanceled: () => setState(() => _menuOpen = false),
+          ),
+        ],
       ),
       body: Container(
         // 品牌渐变：电蓝 → 薰衣草紫 → 玫粉（共享组件，老板 2026-12-06 调色）

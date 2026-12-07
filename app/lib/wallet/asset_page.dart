@@ -15,11 +15,11 @@ import '../app_lock_enforcer.dart';
 import '../brand_logo.dart';
 import '../data/app_lock.dart';
 import '../data/local_database.dart';
-import '../data/lock_timer.dart' show kLockSeconds;
 import '../l10n/app_localizations.dart';
 import '../theme/brand_tokens.dart';
 import '../widgets/brand_gradient_background.dart';
 import '../widgets/clickable.dart';
+import '../widgets/lock_app_bar_button.dart';
 import '../widgets/main_menu.dart';
 import '../widgets/menu_scrim.dart';
 import '../widgets/set_lock_dialog.dart';
@@ -62,12 +62,9 @@ class _AssetPageState extends State<AssetPage> {
   String _tonTestnetBalance = '...';
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
-  // —— 锁屏（einz chat_page 同款）——已设锁屏码才在顶栏显示锁屏徽标；
-  // _lockSeconds = 用户自选的自动锁屏时长（设置弹窗的对数轴写入）。
-  bool _hasPin = false;
-  int _lockSeconds = kLockSeconds;
   // —— 自动锁屏 ——计时/后台重锁已上收根部 AppLockEnforcer（2026-12-07 方案 A）：
-  // 停在任何弹窗/向导/弹层上也照锁。本页只回报 PIN 状态与自选时长。
+  // 停在任何弹窗/向导/弹层上也照锁。本页只回报 PIN 状态与自选时长；
+  // 顶栏锁按钮由共享 LockAppBarButton 自查自治。
   // —— 币种列表（全局共享：默认币种 + 用户添加的合约代币）——
   List<WalletCoin> _coins = WalletCoinStore.builtinCoins;
   final Map<String, String> _tokenBalances = {}; // contract → 显示余额
@@ -114,24 +111,16 @@ class _AssetPageState extends State<AssetPage> {
     }
   }
 
-  /// 读锁屏状态：是否已设 PIN + 用户自选的锁屏时长（设置弹窗改完也要刷新）。
-  /// 同步回报根部执法器—— PIN 状态/阈值即时生效，不必等下次自查。
+  /// 读锁屏状态并同步回报根部执法器（PIN 状态/阈值即时生效）。
+  /// 弹窗关闭后 setState 让主菜单的 PIN 行重读；顶栏锁按钮自查自治。
   Future<void> _loadLockStatus() async {
     final lock = AppLockService(LocalDatabase.shared);
     final hasPin = await lock.isSetup;
     final seconds = await lock.loadLockSeconds();
     AppLockEnforcer.instance.setPinStatus(hasPin);
     AppLockEnforcer.instance.setSeconds(seconds);
-    if (!mounted) return;
-    setState(() {
-      _hasPin = hasPin;
-      _lockSeconds = seconds;
-    });
+    if (mounted) setState(() {});
   }
-
-  /// 一键立即锁屏：交给根部执法器在根 Navigator 盖严格锁屏页，解锁后
-  /// 由它重排一个完整 idle 窗口（本页不再自己 push/管闸门）。
-  void _lockNow() => AppLockEnforcer.instance.lockNow();
 
   /// 币种卡右端显示文本：null = 未上线币种（显示"即将支持"）。
   String? _coinBalanceText(WalletCoin coin) {
@@ -471,7 +460,7 @@ class _AssetPageState extends State<AssetPage> {
     Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => WalletWizard(onDone: (id) {
+        builder: (_) => WalletWizard(db: LocalDatabase.shared, onDone: (id) {
           setState(() => _currentId = id);
           _load();
         }),
@@ -543,34 +532,8 @@ class _AssetPageState extends State<AssetPage> {
           ],
         ),
         actions: [
-          // 锁屏（einz chat_page 同款）：一键立即锁屏，放在下拉菜单图标左侧。
-          // 仅在已设置锁屏码时出现——没设 PIN 时锁屏不激活（LockPage 只会显示
-          // "尚未设置锁屏码"提示页），摆一个按了没用的按钮反而误导。
-          if (_hasPin)
-            // 单击=立即锁屏；长按=锁屏码设置弹窗（einz 2026-11-21 同款）。
-            // IconButton 没有长按回调，包 GestureDetector 补上。样式对齐阅后即焚
-            // 顶栏标记：图标 + 时长量纲文字（d/h/m/s）。
-            GestureDetector(
-              onLongPress: _showSetLockDialog,
-              child: InkWell(
-                mouseCursor: SystemMouseCursors.click,
-                borderRadius: BorderRadius.circular(16),
-                onTap: _lockNow,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.lock_outline, size: 24),
-                      const SizedBox(width: 1),
-                      Text(lockBadgeText(_lockSeconds),
-                          style: const TextStyle(
-                              fontSize: 13, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+          // 锁屏入口（与向导页共用组件；仅已设 PIN 时出现）
+          LockAppBarButton(onConfigure: _showSetLockDialog),
           // 主菜单（einz 同款：☰ → PIN/语言/关于/退出；资产页传 showPin 显示 PIN 行）
           WalletMainMenuButton(
             showPin: true,

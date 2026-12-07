@@ -1,0 +1,18 @@
+{
+  "utc": "20261207T091803.619296Z",
+  "time": "2026-12-07 17:18:03 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "资产页 Settings 栏收紧 + 锁屏页 PIN 表单限宽 480",
+      "detail": [
+        "资产页 Settings 栏距顶栏 padding-top 24→6（与栏下方 SizedBox 6 一致）；币种列表顶部留白与 ShaderMask 渐隐区同步 24→12，两者继续等高，避免首卡被渐隐吃掉",
+        "锁屏页 body 包 Center + ConstrainedBox(maxWidth: 480)，与其他弹窗（add_coin_dialog / set_lock_dialog）的最大宽度一致：宽窗口下 PIN 表单不再无限拉宽，窄屏仍自适应吃满",
+        "flutter analyze 0；中途误用 dart format 造成整文件 churn，已 checkout 回退后仅保留最小 diff"
+      ]
+    }
+  ]
+}

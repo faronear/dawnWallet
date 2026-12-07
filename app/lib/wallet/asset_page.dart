@@ -655,7 +655,7 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                 // Settings 行固定在顶部：币种列表滚动时不跟着顶上去（老板 2026-12-07）
                 Padding(
                   // 左右 8px 与标题栏 Logo/主菜单的边距对齐（老板 2026-12-07）
-                  padding: const EdgeInsets.fromLTRB(8, 24, 8, 0),
+                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
                   child: Row(
                     children: [
                       // 左侧：当前账户名 + 设置图标（占位，暂不挂操作，老板 2026-12-07）
@@ -712,7 +712,7 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 6),
                 Expanded(
                   child: RefreshIndicator(
                     onRefresh: _refreshBalance,
@@ -722,12 +722,12 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
                         colors: const [Colors.transparent, Colors.white],
-                      ).createShader(Rect.fromLTWH(0, 0, bounds.width, 24)),
+                      ).createShader(Rect.fromLTWH(0, 0, bounds.width, 12)),
                       blendMode: BlendMode.dstIn,
                       child: ListView(
                         // 顶部留白与渐隐区等高：静止时首卡完整清晰，滚动后才淡出；
                         // 左右 8px 与标题栏对齐
-                        padding: const EdgeInsets.fromLTRB(8, 24, 8, 24),
+                        padding: const EdgeInsets.fromLTRB(8, 12, 8, 24),
                         children: [
                           // 币种卡片列表（老板 2026-12-05）：每个币种一张卡，左币种名 /
                           // 右余额；点击弹出币种弹层（收款/转账）。隐藏的币种不显示。

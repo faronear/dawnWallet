@@ -201,12 +201,13 @@ class _AssetPageState extends State<AssetPage> {
   Future<void> _refreshTonBalances(WalletAccount account) async {
     try {
       final ton = deriveTonAddress(account.mnemonic, index: 0);
-      final mainNanoton = await fetchTonBalanceNanoton(ton.mainnetAddress);
+      final mainNanoton =
+          await fetchTonBalanceNanoton(ton.v5.mainnetAddress);
       if (mounted) setState(() => _tonBalance = nanotonToTonString(mainNanoton));
       // 测试网独立 try：主网成功但测试网失败不应连带把主网也显示 '--'
       try {
-        final testNanoton =
-            await fetchTonBalanceNanoton(ton.testnetAddress, testnet: true);
+        final testNanoton = await fetchTonBalanceNanoton(
+            ton.v5.testnetAddress, testnet: true);
         if (mounted) {
           setState(() => _tonTestnetBalance = nanotonToTonString(testNanoton));
         }

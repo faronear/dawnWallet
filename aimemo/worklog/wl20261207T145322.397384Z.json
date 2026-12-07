@@ -1,0 +1,5 @@
+{ "utc": "20261207T145322.397384Z", "time": "2026-12-07 22:53+08:00", "host": "DoomBase", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "TON 地址与外部工具不一致，定位为钱包合约版本差异", "detail": ["老板用 oddsgame 助记词对照外部 TEP-0003 工具，地址对不上", "纯 Python 标准库独立实现 BIP39 seed + SLIP-0010 Ed25519 仲裁：dawn 派生私钥 fec092a6… 与标准一致，派生环节无 bug", "同公钥分别算 V4R2/V5R1 地址：期望的 0:705c008f… 正是 WalletV5R1（subwalletNumber=0）；dawn 原来用 V4R2 → 差异根源是合约版本，不是派生"] },
+    { "brief": "改为 V5R1+V4R2 双版本地址并排", "detail": ["wallet_core.dart：TonWallet 拆成 v5/v4 两个 TonAddressSet（raw/mainnet/testnet × bounceable），V5 主网/测试网是不同账户哈希（networkGlobalId 进 StateInit），V4 共享同一哈希", "coin_sheet：TON 收款地址格式 6 项并排（V5 UQ/EQ/raw + V4 UQ/EQ/raw），默认选 V5 friendly；asset_page 余额查询走 v5 地址", "回归测试向量更新：abandon 助记词 V5 主网 UQBHyu-o…、V4 raw 0:335996ba…；flutter test 5/5 过、analyzer 无问题", "教训：V4 向量曾误抄 oddsgame 助记词的值导致测试失配，实测重取后修正；临时探针文件已删"] }
+  ] }

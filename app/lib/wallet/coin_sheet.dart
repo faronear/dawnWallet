@@ -63,9 +63,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   String get _btcAddress =>
       _btcAddressType == 0 ? _btc.segwitAddress : _btc.legacyAddress;
 
-  /// TON 收款地址格式：0 = raw（0:…），1 = non-bounceable friendly（UQ/0Q，
-  /// 默认，钱包同款），2 = bounceable friendly（EQ/kQ，交易所/老服务兼容）。
-  int _tonAddressType = 1;
+  /// TON 收款地址格式：0 = V5R1 non-bounceable friendly（默认，Tonkeeper
+  /// 同款），1 = V5R1 bounceable，2 = V5R1 raw，3 = V4R2 non-bounceable，
+  /// 4 = V4R2 bounceable。V5R1 与 V4R2 是不同合约版本、不同账户哈希，均有效。
+  int _tonAddressType = 0;
 
   bool get _isBtc => widget.coin.chain == 'bitcoin';
 
@@ -77,19 +78,26 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   late final TonWallet _ton =
       deriveTonAddress(widget.account.mnemonic, index: 0);
 
-  /// TON 全部常见格式（按币种 chain 选主网/测试网）：raw + non-bounceable +
-  /// bounceable，同一账户哈希的不同写法（oddsgame 同款口径）。
+  /// TON 全部常见格式（按币种 chain 选主网/测试网）：V5R1 与 V4R2 两个
+  /// 合约版本并排——不同 StateInit、不同账户哈希，均有效；V5R1 是多链
+  /// 生态当前默认（Tonkeeper 同款），V4R2 部分老服务仍只认。
   List<(String, String)> get _tonAddressFormats {
     return widget.coin.chain == 'ton-testnet'
         ? [
-            ('raw', _ton.rawAddress),
-            ('0Q', _ton.testnetAddress),
-            ('kQ', _ton.testnetBounceableAddress),
+            ('V5 0Q', _ton.v5.testnetAddress),
+            ('V5 kQ', _ton.v5.testnetBounceableAddress),
+            ('V5 raw', _ton.v5.testnetRawAddress),
+            ('V4 0Q', _ton.v4.testnetAddress),
+            ('V4 kQ', _ton.v4.testnetBounceableAddress),
+            ('V4 raw', _ton.v4.testnetRawAddress),
           ]
         : [
-            ('raw', _ton.rawAddress),
-            ('UQ', _ton.mainnetAddress),
-            ('EQ', _ton.mainnetBounceableAddress),
+            ('V5 UQ', _ton.v5.mainnetAddress),
+            ('V5 EQ', _ton.v5.mainnetBounceableAddress),
+            ('V5 raw', _ton.v5.rawAddress),
+            ('V4 UQ', _ton.v4.mainnetAddress),
+            ('V4 EQ', _ton.v4.mainnetBounceableAddress),
+            ('V4 raw', _ton.v4.rawAddress),
           ];
   }
 

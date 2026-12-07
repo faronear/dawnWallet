@@ -128,23 +128,28 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
   return coin.createAddress(publicKey);
 }
 
-/// 一个 TON 卡号的地址对（2026-12-06 老板定：主网 + 测试网都要）。
-/// TON 地址 = WalletV4R2 合约 StateInit 哈希；同一公钥派生同一钱包状态。
-/// 同一账户有 5 种常见写法（见 deriveTonAddress）：raw + 主网/测试网 ×
-/// non-bounceable/bounceable 的 friendly 格式，全部指向同一账户。
+/// 一个 TON 卡号在同一钱包合约版本下的一组地址（2026-12-06 老板定：主网 +
+/// 测试网都要）。同一公钥 + 合约版本 → 同一 StateInit；V4 的主网/测试网
+/// 共享同一账户哈希（chain 只影响编码旗），V5 的 networkGlobalId 进入
+/// StateInit，故主网/测试网是不同账户哈希。每种 5 种常见写法：raw +
+/// 主网/测试网 × non-bounceable/bounceable 的 friendly 格式。
 /// **不存私钥**（收款场景只要地址；转账将来需要私钥时再单独派生）。
-class TonWallet {
-  const TonWallet({
+class TonAddressSet {
+  const TonAddressSet({
     required this.rawAddress,
+    required this.testnetRawAddress,
     required this.mainnetAddress,
     required this.mainnetBounceableAddress,
     required this.testnetAddress,
     required this.testnetBounceableAddress,
-    required this.index,
   });
 
   /// 原始格式：`0:<64 位十六进制账户 ID>`（部分服务/合约接口只要这种）。
   final String rawAddress;
+
+  /// 测试网 raw。V5 的 networkGlobalId 进 StateInit，主网/测试网哈希不同；
+  /// V4 二者相同（与 [rawAddress] 等值）。
+  final String testnetRawAddress;
 
   /// 主网 non-bounceable（`UQ...` 前缀，toncenter 主网 API 查余额）。
   final String mainnetAddress;
@@ -157,17 +162,30 @@ class TonWallet {
 
   /// 测试网 bounceable（`kQ...` 前缀）。
   final String testnetBounceableAddress;
+}
+
+/// 一个 TON 卡号：V5R1（多链生态当前默认，Tonkeeper 风格）与 V4R2（老合约，
+/// 部分交易所/服务仍只认）两个合约版本的地址都保留。
+class TonWallet {
+  const TonWallet({required this.v5, required this.v4, required this.index});
+
+  /// WalletV5R1 地址组——对外展示与余额查询的默认版本。
+  final TonAddressSet v5;
+
+  /// WalletV4R2 地址组（与 V5 不同账户哈希，二者都有效）。
+  final TonAddressSet v4;
 
   final int index;
 }
 
 /// 由助记词派生 TON 地址（BIP44 `m/44'/607'/{index}'`，TON 官方 TEP-0003
 /// 多链方案：SLIP-0010 Ed25519，三段全 hardened，无 /0/0 后缀）。
-/// [index] 是卡号序号（TON 的 subwallet index，与 BIP44 account index 同义）。
+/// [index] 是卡号序号（映射到 V5R1 的 subwalletNumber，与 BIP44 account 同义）。
 ///
 /// 实现：blockchain_utils 的 Bip32Slip10Ed25519 做 SLIP-0010 Ed25519 HD 派生
 /// （bip32_plus 只支持 secp256k1，不支持 Ed25519，故用 ton_dart 的依赖链），
-/// ton_dart 的 WalletV4.create 从公钥算 WalletV4R2 地址。
+/// ton_dart 的 WalletV5R1 从公钥算地址（WalletV5 是当前多链钱包生态
+/// Tonkeeper 等的默认合约版本；曾用 V4R2 导致与外部工具地址不一致）。
 TonWallet deriveTonAddress(String mnemonic, {int index = 0}) {
   final seed = bip39.mnemonicToSeed(mnemonic.trim().toLowerCase());
   // SLIP-0010 主密钥（ed25519）
@@ -176,30 +194,55 @@ TonWallet deriveTonAddress(String mnemonic, {int index = 0}) {
   final tonKey = master.derivePath("m/44'/$tonCoinType'/$index'");
   final pubBytes = List<int>.from(tonKey.publicKey.toPublicKeyBytes());
 
-  // WalletV4R2 主网地址（basechain，non-bounceable，Trust Wallet 风格）
-  final mainWallet = WalletV4.create(
-    publicKey: pubBytes,
-    workchain: TonWorkChain.basechain,
-    chainId: TonChainId.mainnet,
-  );
-  // 测试网地址（同钱包状态，chain 标志不同 → 0Q... 前缀）
-  final testWallet = WalletV4.create(
-    publicKey: pubBytes,
-    workchain: TonWorkChain.basechain,
-    chainId: TonChainId.testnet,
-  );
+  // WalletV5R1（basechain，non-bounceable，Tonkeeper 风格）：networkGlobalId
+  // 进入 StateInit，故主网/测试网是不同的账户哈希。
+  TonAddress walletV5(TonChainId chainId) => WalletV5R1.create(
+        context: V5R1ClientContext(
+          subwalletNumber: index,
+          chainId: chainId,
+          workchain: TonWorkChain.basechain,
+        ),
+        publicKey: pubBytes,
+        workchain: TonWorkChain.basechain,
+        chainId: chainId,
+      ).address;
+
+  // WalletV4R2：主网/测试网共享同一账户哈希（chain 只影响编码旗）。
+  TonAddress walletV4(TonChainId chainId) => WalletV4.create(
+        publicKey: pubBytes,
+        workchain: TonWorkChain.basechain,
+        chainId: chainId,
+      ).address;
+
+  // 基础地址是 non-bounceable friendly（UQ/0Q）；bounceable 变体（EQ/kQ）用
+  // ovverideBounceable 重编码——同一账户哈希，只换友好编码的两面旗。
+  TonAddressSet encodeSet({
+    required TonAddress Function() main,
+    required TonAddress Function() test,
+  }) {
+    final mainAddr = main();
+    final testAddr = test();
+    return TonAddressSet(
+      rawAddress: mainAddr.toRawAddress(),
+      testnetRawAddress: testAddr.toRawAddress(),
+      mainnetAddress: mainAddr.toString(),
+      mainnetBounceableAddress:
+          TonAddress(mainAddr.address, ovverideBounceable: true).toString(),
+      testnetAddress: testAddr.toString(),
+      testnetBounceableAddress:
+          TonAddress(testAddr.address, ovverideBounceable: true).toString(),
+    );
+  }
+
   return TonWallet(
-    // 基础地址是 non-bounceable friendly（UQ/0Q）；bounceable 变体（EQ/kQ）用
-    // ovverideBounceable 重编码——同一账户哈希，只换友好编码的两面旗。
-    rawAddress: mainWallet.address.toRawAddress(),
-    mainnetAddress: mainWallet.address.toString(),
-    mainnetBounceableAddress:
-        TonAddress(mainWallet.address.address, ovverideBounceable: true)
-            .toString(),
-    testnetAddress: testWallet.address.toString(),
-    testnetBounceableAddress:
-        TonAddress(testWallet.address.address, ovverideBounceable: true)
-            .toString(),
+    v5: encodeSet(
+      main: () => walletV5(TonChainId.mainnet),
+      test: () => walletV5(TonChainId.testnet),
+    ),
+    v4: encodeSet(
+      main: () => walletV4(TonChainId.mainnet),
+      test: () => walletV4(TonChainId.testnet),
+    ),
     index: index,
   );
 }

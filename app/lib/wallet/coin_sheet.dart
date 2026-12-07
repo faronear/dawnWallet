@@ -63,18 +63,34 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   String get _btcAddress =>
       _btcAddressType == 0 ? _btc.segwitAddress : _btc.legacyAddress;
 
+  /// TON 收款地址格式：0 = raw（0:…），1 = non-bounceable friendly（UQ/0Q，
+  /// 默认，钱包同款），2 = bounceable friendly（EQ/kQ，交易所/老服务兼容）。
+  int _tonAddressType = 1;
+
   bool get _isBtc => widget.coin.chain == 'bitcoin';
 
   bool get _isTon =>
       widget.coin.chain == 'ton' || widget.coin.chain == 'ton-testnet';
 
-  /// TON 地址（主网/测试网按币种 chain 选）。
-  String get _tonAddress {
+  /// TON 全部常见格式（按币种 chain 选主网/测试网）：raw + non-bounceable +
+  /// bounceable，同一账户哈希的不同写法（oddsgame 同款口径）。
+  List<(String, String)> get _tonAddressFormats {
     final ton = deriveTonAddress(widget.account.mnemonic, index: 0);
     return widget.coin.chain == 'ton-testnet'
-        ? ton.testnetAddress
-        : ton.mainnetAddress;
+        ? [
+            ('raw', ton.rawAddress),
+            ('0Q', ton.testnetAddress),
+            ('kQ', ton.testnetBounceableAddress),
+          ]
+        : [
+            ('raw', ton.rawAddress),
+            ('UQ', ton.mainnetAddress),
+            ('EQ', ton.mainnetBounceableAddress),
+          ];
   }
+
+  /// 当前选中的 TON 收款地址（余额查询/二维码用同一份）。
+  String get _tonSelectedAddress => _tonAddressFormats[_tonAddressType].$2;
 
   bool get _isToken => widget.coin.contractAddress != null;
 
@@ -102,7 +118,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       } else if (_isTon) {
         // TON：toncenter v2（主网/测试网端点按 chain 选）
         final nanoton = await fetchTonBalanceNanoton(
-          _tonAddress,
+          _tonSelectedAddress,
           testnet: widget.coin.chain == 'ton-testnet',
         );
         display = nanotonToTonString(nanoton);
@@ -197,8 +213,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                         child: Text(_error!,
                             style: const TextStyle(color: Colors.red))),
                   const SizedBox(height: 24),
-                  // 收款地址（SelectableText 长按可复制）。BTC 有双格式：
-                  // 顶部 SegmentedButton 切换（默认 bc1 费率低；1... 老服务兼容）
+                  // 收款地址（SelectableText 长按可复制）。BTC/TON 有多格式：
+                  // 顶部 SegmentedButton 切换（BTC 默认 bc1 费率低；TON 默认
+                  // UQ/0Q 钱包同款，raw/EQ/kQ 供不同服务要求）
                   if (_isBtc)
                     Center(
                       child: SegmentedButton<int>(
@@ -220,6 +237,23 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                             setState(() => _btcAddressType = s.first),
                       ),
                     )
+                  else if (_isTon)
+                    Center(
+                      child: SegmentedButton<int>(
+                        style: SegmentedButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                        segments: _tonAddressFormats
+                            .map((f) => ButtonSegment(
+                                  value: _tonAddressFormats.indexOf(f),
+                                  label: Text(f.$1),
+                                ))
+                            .toList(),
+                        selected: {_tonAddressType},
+                        onSelectionChanged: (s) =>
+                            setState(() => _tonAddressType = s.first),
+                      ),
+                    )
                   else
                     Text(AppLocalizations.of(context)!.assetPageReceiveAddress,
                         style: Theme.of(context).textTheme.labelMedium),
@@ -227,7 +261,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                   SelectableText(
                       _isBtc
                           ? _btcAddress
-                          : (_isTon ? _tonAddress : _address),
+                          : (_isTon ? _tonSelectedAddress : _address),
                       style: Theme.of(context).textTheme.bodySmall),
                   const SizedBox(height: 24),
                   Row(
@@ -265,9 +299,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
 
   /// 收款弹窗：收款地址二维码（chat_page._InviteQrCode 同款方案：
   /// QrCode+QrPainter，避开 QrImageView 的 LayoutBuilder/固有尺寸坑）。
-  /// BTC 用当前选中的地址格式（[_btcAddress]）；TON 用主网/测试网地址。
+  /// BTC/TON 用当前选中的地址格式。
   void _showReceive() {
-    final address = _isBtc ? _btcAddress : (_isTon ? _tonAddress : _address);
+    final address =
+        _isBtc ? _btcAddress : (_isTon ? _tonSelectedAddress : _address);
     showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(

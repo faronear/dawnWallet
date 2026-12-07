@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:einz/wallet/wallet_core.dart';
 import 'package:einz/vendor/bip39/bip39.dart' as bip39;
 import 'package:blockchain_utils/blockchain_utils.dart';
+import 'package:ton_dart/ton_dart.dart';
 
 /// TON 派生回归测试：bip39 seed → SLIP-0010 Ed25519（m/44'/607'）→ WalletV4R2。
 /// 已知答案向量（2026-12-06 探针实测固化）：标准测试助记词 index 0 派生出的
@@ -21,6 +22,19 @@ void main() {
     // 48 字符 = 首字符标签 + 47 字符主体）
     expect(w.mainnetAddress, matches(r'^[UE][A-Za-z0-9_-]{47}$'));
     expect(w.testnetAddress, matches(r'^[0k][A-Za-z0-9_-]{47}$'));
+  });
+
+  test('TON 地址多格式：raw/EQ/kQ 与 UQ/0Q 同账户', () {
+    final w = deriveTonAddress(testMnemonic, index: 0);
+    expect(w.rawAddress, startsWith('0:'));
+    expect(w.mainnetBounceableAddress, startsWith('EQ'));
+    expect(w.testnetBounceableAddress, startsWith('kQ'));
+    // 五种写法解码到同一账户哈希——friendly 变体只是重编码两面旗
+    final raw = TonAddress(w.mainnetAddress).toRawAddress();
+    expect(TonAddress(w.rawAddress).toRawAddress(), raw);
+    expect(TonAddress(w.mainnetBounceableAddress).toRawAddress(), raw);
+    expect(TonAddress(w.testnetAddress).toRawAddress(), raw);
+    expect(TonAddress(w.testnetBounceableAddress).toRawAddress(), raw);
   });
 
   test('TON 派生：稳定性与 index 区分', () {

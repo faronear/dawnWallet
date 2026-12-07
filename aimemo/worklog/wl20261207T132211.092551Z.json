@@ -1,0 +1,26 @@
+{
+  "utc": "20261207T132211.092551Z",
+  "time": "2026-12-07 21:22:11 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "TON 弹窗列出全部常见地址格式（raw/UQ/EQ 与 raw/0Q/kQ）",
+      "detail": [
+        "老板在 oddsgame 学到 TON 同一账户有 raw + friendly（bounceable/non-bounceable × 主网/测试网）多种写法（0:…/UQ…/EQ…/0Q…/kQ…），要求 TON 弹窗全列出",
+        "wallet_core.dart：TonWallet 从 2 格式扩到 5（新增 rawAddress、mainnetBounceableAddress EQ、testnetBounceableAddress kQ）——bounceable 变体用 ton_dart 的 TonAddress(ovverideBounceable:) 重编码，同一账户哈希只换友好编码两面旗；raw 用 toRawAddress()",
+        "coin_sheet.dart：TON 弹窗照 BTC 同款 SegmentedButton 三档切换（raw/UQ/EQ 或 raw/0Q/kQ），默认 UQ/0Q 钱包同款；地址文本与收款二维码跟随所选格式",
+        "ton_derive_test.dart 新增多格式一致性测试：5 种写法解码到同一账户哈希、前缀正确"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 0 issues",
+        "ton_derive_test + wallet_core_test 15 项全过（LIBSODIUM_PATH=/opt/homebrew/lib/libsodium.dylib）"
+      ]
+    }
+  ]
+}

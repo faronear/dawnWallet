@@ -129,21 +129,34 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
 }
 
 /// 一个 TON 卡号的地址对（2026-12-06 老板定：主网 + 测试网都要）。
-/// TON 地址 = WalletV4R2 合约 StateInit 哈希；同一公钥派生同一钱包状态，
-/// 主网/测试网只是 friendly 格式的 chain 标志不同（UQ.../0Q... 前缀）。
+/// TON 地址 = WalletV4R2 合约 StateInit 哈希；同一公钥派生同一钱包状态。
+/// 同一账户有 5 种常见写法（见 deriveTonAddress）：raw + 主网/测试网 ×
+/// non-bounceable/bounceable 的 friendly 格式，全部指向同一账户。
 /// **不存私钥**（收款场景只要地址；转账将来需要私钥时再单独派生）。
 class TonWallet {
   const TonWallet({
+    required this.rawAddress,
     required this.mainnetAddress,
+    required this.mainnetBounceableAddress,
     required this.testnetAddress,
+    required this.testnetBounceableAddress,
     required this.index,
   });
 
-  /// 主网地址（`UQ...`/`EQ...` 前缀，toncenter 主网 API 查余额）。
+  /// 原始格式：`0:<64 位十六进制账户 ID>`（部分服务/合约接口只要这种）。
+  final String rawAddress;
+
+  /// 主网 non-bounceable（`UQ...` 前缀，toncenter 主网 API 查余额）。
   final String mainnetAddress;
 
-  /// 测试网地址（`0Q...`/`kQ...` 前缀，toncenter 测试网 API 查余额）。
+  /// 主网 bounceable（`EQ...` 前缀）——交易所/老服务常要这种。
+  final String mainnetBounceableAddress;
+
+  /// 测试网 non-bounceable（`0Q...` 前缀，toncenter 测试网 API 查余额）。
   final String testnetAddress;
+
+  /// 测试网 bounceable（`kQ...` 前缀）。
+  final String testnetBounceableAddress;
 
   final int index;
 }
@@ -176,8 +189,17 @@ TonWallet deriveTonAddress(String mnemonic, {int index = 0}) {
     chainId: TonChainId.testnet,
   );
   return TonWallet(
+    // 基础地址是 non-bounceable friendly（UQ/0Q）；bounceable 变体（EQ/kQ）用
+    // ovverideBounceable 重编码——同一账户哈希，只换友好编码的两面旗。
+    rawAddress: mainWallet.address.toRawAddress(),
     mainnetAddress: mainWallet.address.toString(),
+    mainnetBounceableAddress:
+        TonAddress(mainWallet.address.address, ovverideBounceable: true)
+            .toString(),
     testnetAddress: testWallet.address.toString(),
+    testnetBounceableAddress:
+        TonAddress(testWallet.address.address, ovverideBounceable: true)
+            .toString(),
     index: index,
   );
 }

@@ -1,0 +1,25 @@
+{
+  "utc": "20261207T133136.154142Z",
+  "time": "2026-12-07 21:31:36 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修复：设完 PIN 顶栏锁屏按钮不出现（历史问题复发）",
+      "detail": [
+        "老板实测：长按顶栏锁图标后徽标消失，重新设 PIN 后按钮仍不出现；此前已修过一次又复发",
+        "根因：2026-12-07 抽取 LockAppBarButton 为自查自治组件时，把 _hasPin 从资产页搬进按钮内部；旧修复靠 asset_page._loadLockStatus（长按路径）与 WalletMainMenuButton.onPinChanged（主菜单路径）通知页面刷新，重构后主菜单路径只触发页面 rebuild，按钮内部 _hasPin 仍是 initState 时的旧值",
+        "修法：AppLockEnforcer 新增 configRevision（ValueNotifier<int>），setPinStatus/setSeconds 在值真变化时自增；LockAppBarButton initState 监听、dispose 退订，收到广播后自查 DB 重读 PIN/时长。所有设 PIN 路径都经 showWalletSetLockDialog 集中回报执法器，故两条路径统一覆盖，不再依赖宿主回调",
+        "新增回归单测：初始无 PIN → 写库 + setPinStatus(true) 模拟主菜单路径 → 按钮自动出现；lock_app_bar_button_test 4 例全绿，flutter test 全量 64 例通过，flutter analyze 0 issues"
+      ]
+    },
+    {
+      "brief": "教训：共享组件自查状态时，外部变更通知不能被丢",
+      "detail": [
+        "把状态从页面搬进自治组件时，必须同步迁移/替代原有的外部刷新链路（这里旧链路是 onPinChanged → _loadLockStatus）；只搬状态不搬通知就会让非组件入口的变更失效。集中广播（执法器）比逐个宿主回调更不易复发"
+      ]
+    }
+  ]
+}

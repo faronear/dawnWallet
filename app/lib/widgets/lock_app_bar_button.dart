@@ -11,7 +11,9 @@ import 'main_menu.dart' show lockBadgeText;
 ///
 /// - 单击 = 根部执法器立即锁屏（盖住当前任何页面/弹窗）；
 /// - 长按 = [onConfigure] 由宿主注入的锁屏码设置/清除弹窗；
-/// - PIN 状态与时长组件自查自治，未设 PIN 恒隐藏；回调完成后自动重查刷新。
+/// - PIN 状态与时长组件自查自治，未设 PIN 恒隐藏；回调完成后自动重查刷新，
+///   并监听执法器 [AppLockEnforcer.configRevision]——主菜单等其他设 PIN 路径
+///   也会即时出现/消失。
 class LockAppBarButton extends StatefulWidget {
   const LockAppBarButton({super.key, this.db, this.onConfigure});
 
@@ -32,7 +34,20 @@ class _LockAppBarButtonState extends State<LockAppBarButton> {
   @override
   void initState() {
     super.initState();
+    // 监听执法器配置变更：设 PIN 有长按徽标、主菜单两条路径，且任何路径
+    // 改完都会集中回报执法器（setPinStatus/setSeconds）。只靠长按回调自查
+    // 会漏掉主菜单路径——历史上"设完 PIN 顶栏不出现按钮"即此因复发。
+    AppLockEnforcer.instance.configRevision.addListener(_onConfigChanged);
     _reload();
+  }
+
+  /// 执法器广播配置变更 → 重新读库自查（DB 是唯一真相源）。
+  void _onConfigChanged() => _reload();
+
+  @override
+  void dispose() {
+    AppLockEnforcer.instance.configRevision.removeListener(_onConfigChanged);
+    super.dispose();
   }
 
   Future<void> _reload() async {

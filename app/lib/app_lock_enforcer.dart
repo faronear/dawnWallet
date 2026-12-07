@@ -66,6 +66,14 @@ class AppLockEnforcer with WidgetsBindingObserver {
   /// 前台无操作阈值（秒），与后台锁共用一个用户自选值。
   int lockSeconds = kLockSeconds;
 
+  /// PIN / 时长配置变更版本号：任何路径改完锁配置并回报
+  /// [setPinStatus]/[setSeconds] 时自增，供顶栏锁按钮等 UI 自查刷新。
+  ///
+  /// 设 PIN 有两条路径（长按顶栏徽标、主菜单「锁屏码」行），只靠宿主回调
+  /// 通知按钮会漏——历史上因此复发过"设完 PIN 顶栏不出现按钮"。统一由
+  /// 执法器广播，按钮监听后自查 DB，任何入口都自动跟上。
+  final ValueNotifier<int> configRevision = ValueNotifier<int>(0);
+
   /// 启动执法：挂生命周期监听 + 读用户自选时长 + 自查 PIN 状态。幂等。
   void start({LocalDatabase? db}) {
     _db = db;
@@ -113,15 +121,19 @@ class AppLockEnforcer with WidgetsBindingObserver {
 
   /// PIN 状态确定/变化时回报（资产页刷新、设置弹窗改动后）。
   void setPinStatus(bool has) {
+    final changed = _hasPin != has;
     _hasPin = has;
     _arm();
+    if (changed) configRevision.value++;
   }
 
   /// 用户自选时长变化时回报。
   void setSeconds(int seconds) {
+    final changed = lockSeconds != seconds;
     lockSeconds = seconds;
     _lockTimer.backgroundLockSeconds = seconds;
     _arm();
+    if (changed) configRevision.value++;
   }
 
   /// 冷启动锁屏页出现/消失时由 LockPage 回报。它和 enforcer push 的覆盖页

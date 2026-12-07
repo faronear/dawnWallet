@@ -198,6 +198,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockPageUnlock => 'Unlock';
 
   @override
+  String get lockPageWrongPin => 'Incorrect PIN';
+
+  @override
   String lockPageTooManyAttempts(int seconds) {
     return 'Too many attempts, try again in ${seconds}s';
   }

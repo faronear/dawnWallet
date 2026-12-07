@@ -154,7 +154,13 @@ class _LockPageState extends State<LockPage> {
       setState(() => _error = AppLocalizations.of(context)!.lockPageTooManyAttempts(e.remainingSeconds));
     } on AppLockException catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.message);
+      final l10n = AppLocalizations.of(context)!;
+      // 异常里带的是中文技术串，按下机器码取本地化文案再显示
+      setState(() => _error = switch (e.code) {
+            AppLockErrorCode.wrongPin => l10n.lockPageWrongPin,
+            AppLockErrorCode.noPin => l10n.lockPageNoPinSet,
+            AppLockErrorCode.other => l10n.lockPageUnlockFailed(e.message),
+          });
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = AppLocalizations.of(context)!.lockPageUnlockFailed('$e'));
@@ -342,7 +348,7 @@ class _LockPageState extends State<LockPage> {
           actions: [_buildMenu(l10n)],
         ),
         body: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 24, 8, 24),
+          padding: const EdgeInsets.fromLTRB(8, 12, 8, 12), // 与 einz 最新锁屏方案一致（上下 12，左右仍与其他页统一 8）
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -381,7 +387,7 @@ class _LockPageState extends State<LockPage> {
           actions: [_buildMenu(l10n)],
         ),
         body: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 24, 8, 24),
+            padding: const EdgeInsets.fromLTRB(8, 12, 8, 12), // 与 einz 最新锁屏方案一致（上下 12，左右仍与其他页统一 8）
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -445,7 +451,9 @@ class _LockPageState extends State<LockPage> {
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 13)),
+                Text(_error!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.red, fontSize: 13)),
               ],
             ],
           ),

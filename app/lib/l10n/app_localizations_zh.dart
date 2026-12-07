@@ -192,6 +192,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get lockPageUnlock => '解锁';
 
   @override
+  String get lockPageWrongPin => '锁屏码错误';
+
+  @override
   String lockPageTooManyAttempts(int seconds) {
     return '尝试次数过多，请 $seconds 秒后再试';
   }

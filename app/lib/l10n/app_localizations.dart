@@ -422,6 +422,12 @@ abstract class AppLocalizations {
   /// **'Unlock'**
   String get lockPageUnlock;
 
+  /// No description provided for @lockPageWrongPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect PIN'**
+  String get lockPageWrongPin;
+
   /// No description provided for @lockPageTooManyAttempts.
   ///
   /// In en, this message translates to:

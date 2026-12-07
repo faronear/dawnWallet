@@ -131,6 +131,7 @@
   },
   "lockPageNoPinSet": "No PIN set (lock screen activates only with a PIN)",
   "lockPageUnlock": "Unlock",
+  "lockPageWrongPin": "Incorrect PIN",
   "lockPageTooManyAttempts": "Too many attempts, try again in {seconds}s",
   "@lockPageTooManyAttempts": {
     "placeholders": {

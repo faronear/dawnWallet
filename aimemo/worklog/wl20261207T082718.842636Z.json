@@ -1,0 +1,19 @@
+{
+  "utc": "20261207T082718.842636Z",
+  "time": "2026-12-07 16:27:18 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "解锁错误提示本地化 + 锁屏页对齐 einz 最新布局",
+      "detail": [
+        "根因：AppLockException('锁屏码 错误') 的中文 message 被 lock_page 直接显示；给异常加 AppLockErrorCode（wrongPin/noPin/other），message 降级为技术串，unlockVault 两处抛异常带码",
+        "lock_page 按机器码取本地化文案：wrongPin→新增 lockPageWrongPin（锁屏码错误/Incorrect PIN）、noPin→lockPageNoPinSet、other→lockPageUnlockFailed；flutter gen-l10n 重新生成三份 localizations",
+        "锁屏页红字错误加 textAlign:center；body 上下 padding 24→12（对齐 einz 9000ec10 最小方案：输入框页面高度一致），左右仍保持三页统一的 8px",
+        "flutter analyze 0；app_lock_test.dart 16 项全过"
+      ]
+    }
+  ]
+}

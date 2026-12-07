@@ -131,6 +131,7 @@
   },
   "lockPageNoPinSet": "尚未设置锁屏码（为空时不启用）",
   "lockPageUnlock": "解锁",
+  "lockPageWrongPin": "锁屏码错误",
   "lockPageTooManyAttempts": "尝试次数过多，请 {seconds} 秒后再试",
   "@lockPageTooManyAttempts": {
     "placeholders": {

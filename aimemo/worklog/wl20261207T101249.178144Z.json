@@ -1,0 +1,27 @@
+{
+  "utc": "20261207T101249.178144Z",
+  "time": "2026-12-07 18:12:49 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "锁屏执法上收根部（方案 A）",
+      "detail": [
+        "参照 einz 81ecc137/ac64bdfb/6972cd73 移植 AppLockEnforcer：单例 + 根 navigatorKey + 一次性 idle Timer + 生命周期后台重锁；冷启动锁屏追踪（不叠第二层）；held owner 化复位",
+        "安全洞根因：资产页旧 _canLockNow() 用 ModalRoute.isCurrent，被向导/新建账户弹窗/路由式弹层盖着时只重排不硬锁——停在弹窗上永不锁屏",
+        "main.dart 挂 navigatorKey + 根部 Listener/ScrollUpdateNotification/键盘事件喂交互；资产页删掉局部 ticker/_lockTimer/_lockOverlayOpen/_canLockNow/Listener/Focus，PIN/时长改回报 enforcer，手动锁走 enforcer.lockNow()",
+        "LockPage 冷启动（asOverlay=false）initState/dispose 回报 setColdStartLockVisible"
+      ]
+    },
+    {
+      "brief": "回归测试与失败测试修复",
+      "detail": [
+        "新增 app_lock_enforcer_test.dart 6 项：闲置照锁、整页路由盖着照锁、路由式弹窗盖着照锁、无 PIN 不锁、冷启动不叠层、held 归属",
+        "wallet_wizard_test 原有失败：白卡 DecoratedBox 盖住 CheckboxListTile 的 ink/选中底色（Flutter debug 断言）；给 CheckboxListTile 包透明 Material 修复",
+        "flutter analyze 0；全量 flutter test 59 项全过"
+      ]
+    }
+  ]
+}

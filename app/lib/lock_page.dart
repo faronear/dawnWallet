@@ -5,6 +5,7 @@ import 'dart:io' show exit;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'app_lock_enforcer.dart';
 import 'widgets/cancel_button.dart';
 import 'widgets/dialog_keyboard.dart';
 import 'brand_logo.dart';
@@ -69,6 +70,11 @@ class _LockPageState extends State<LockPage> {
   @override
   void initState() {
     super.initState();
+    // 冷启动锁屏页（asOverlay=false）也是"屏幕已锁"：回报根部执法器，
+    // 期间不排 idle timer（不叠第二层锁屏）；离场时给它一个完整新窗口。
+    if (!widget.asOverlay && AppLockEnforcer.instance.isStarted) {
+      AppLockEnforcer.instance.setColdStartLockVisible(true);
+    }
     _lock = AppLockService(widget.db ?? LocalDatabase.shared);
     // 锁屏仅在设置过 PIN（有锁包）时激活：无锁包（向导跳过 PIN 的明文配置）
     // 不显示解锁表单，避免"无法解锁、跳不出去"的死锁
@@ -81,6 +87,9 @@ class _LockPageState extends State<LockPage> {
 
   @override
   void dispose() {
+    if (!widget.asOverlay && AppLockEnforcer.instance.isStarted) {
+      AppLockEnforcer.instance.setColdStartLockVisible(false);
+    }
     _ticker?.cancel();
     _pin.dispose();
     _pinFocus.dispose();

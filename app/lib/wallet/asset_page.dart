@@ -9,15 +9,14 @@
 /// 只读展示 + 本地状态；出错给重试。
 library;
 
-import 'dart:async';
 import 'package:flutter/material.dart';
 
+import '../app_lock_enforcer.dart';
 import '../brand_logo.dart';
 import '../data/app_lock.dart';
 import '../data/local_database.dart';
-import '../data/lock_timer.dart';
+import '../data/lock_timer.dart' show kLockSeconds;
 import '../l10n/app_localizations.dart';
-import '../lock_page.dart';
 import '../theme/brand_tokens.dart';
 import '../widgets/brand_gradient_background.dart';
 import '../widgets/clickable.dart';
@@ -45,7 +44,7 @@ class AssetPage extends StatefulWidget {
   State<AssetPage> createState() => _AssetPageState();
 }
 
-class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
+class _AssetPageState extends State<AssetPage> {
   Map<String, WalletAccount>? _accounts;
   String? _currentId;
   String _balance = '...';
@@ -67,14 +66,8 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
   // _lockSeconds = 用户自选的自动锁屏时长（设置弹窗的对数轴写入）。
   bool _hasPin = false;
   int _lockSeconds = kLockSeconds;
-  // —— 自动锁屏 ——上次用户活动的时刻（前台无操作超时 → 推严格锁屏）；
-  // 后台超时（切走太久回来也要锁）用 LockTimer 判断。
-  DateTime _lastActivity = DateTime.now();
-  Timer? _idleTicker;
-  final LockTimer _lockTimer = LockTimer();
-  // 锁屏覆盖层是否已在栈上：ticker 与生命周期回调都靠它防重入——
-  // 锁屏页停留期间 ticker 仍在走，不加闸会每过一个时长又叠推一层
-  bool _lockOverlayOpen = false;
+  // —— 自动锁屏 ——计时/后台重锁已上收根部 AppLockEnforcer（2026-12-07 方案 A）：
+  // 停在任何弹窗/向导/弹层上也照锁。本页只回报 PIN 状态与自选时长。
   // —— 币种列表（全局共享：默认币种 + 用户添加的合约代币）——
   List<WalletCoin> _coins = WalletCoinStore.builtinCoins;
   final Map<String, String> _tokenBalances = {}; // contract → 显示余额
@@ -88,49 +81,11 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addObserver(this);
     _currentId = widget.initialAccountId;
     _load();
     _loadLockStatus();
     _loadCoins();
-    _startIdleTicker();
   }
-
-  @override
-  void didChangeAppLifecycleState(AppLifecycleState state) {
-    // 后台超时回前台：离开超过用户自选时长 → 推严格锁屏
-    if (state == AppLifecycleState.resumed) {
-      if (_hasPin &&
-          _lockTimer.shouldRelock(now: DateTime.now())) {
-        _lockTimer.clear();
-        _lockNow();
-      }
-    } else if (state == AppLifecycleState.paused ||
-        state == AppLifecycleState.hidden) {
-      _lockTimer.recordBackgrounded(DateTime.now());
-    }
-  }
-
-  /// 前台无操作锁屏：每秒查一次，超过自选时长且有 PIN → 推严格锁屏。
-  /// 任何指针/按键活动都会重置 _lastActivity（Listener 包在 Scaffold 上）。
-  void _startIdleTicker() {
-    _idleTicker?.cancel();
-    _idleTicker = Timer.periodic(const Duration(seconds: 1), (_) {
-      // 锁屏覆盖层盖着期间不判定（_lockOverlayOpen 闸门 + isCurrent 兜底，einz 同款）
-      if (!_hasPin || _lockOverlayOpen) return;
-      if (DateTime.now().difference(_lastActivity).inSeconds >= _lockSeconds) {
-        // 页面被弹层/对话框盖着：重置计时等它关掉后重判，不硬锁
-        if (!_canLockNow()) {
-          _markActivity();
-          return;
-        }
-        _lastActivity = DateTime.now(); // 只触发一次
-        _lockNow();
-      }
-    });
-  }
-
-  void _markActivity() => _lastActivity = DateTime.now();
 
   /// 读全局币种列表（默认币种 + 用户添加的代币），并刷新代币余额。
   Future<void> _loadCoins() async {
@@ -160,10 +115,13 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
   }
 
   /// 读锁屏状态：是否已设 PIN + 用户自选的锁屏时长（设置弹窗改完也要刷新）。
+  /// 同步回报根部执法器—— PIN 状态/阈值即时生效，不必等下次自查。
   Future<void> _loadLockStatus() async {
     final lock = AppLockService(LocalDatabase.shared);
     final hasPin = await lock.isSetup;
     final seconds = await lock.loadLockSeconds();
+    AppLockEnforcer.instance.setPinStatus(hasPin);
+    AppLockEnforcer.instance.setSeconds(seconds);
     if (!mounted) return;
     setState(() {
       _hasPin = hasPin;
@@ -171,23 +129,9 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
     });
   }
 
-  /// 一键立即锁屏：推严格锁屏覆盖层，解锁后 pop 回资产页（einz 同款）。
-  /// 推入前/返回后都重置空闲计时：锁屏页上的操作不会到达本页 Listener，
-  /// 不重置的话解锁回来下一秒就被 ticker 再次锁上（= 输对了也出不去）。
-  /// [_lockOverlayOpen] 闸门防重入 + ticker 在锁屏盖着期间跳过判定（einz 同款）。
-  Future<void> _lockNow() async {
-    if (_lockOverlayOpen) return;
-    _lockOverlayOpen = true;
-    _markActivity();
-    await Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => const LockPage(asOverlay: true, canDismiss: false)));
-    _lockOverlayOpen = false;
-    if (mounted) _markActivity();
-  }
-
-  /// idle 到点触发前的兜底复查（einz _fireIdleLock 同款）：页面被弹层/对话框
-  /// 盖着时不硬锁——重排新窗口，等它关掉后自然触发下一次判定。
-  bool _canLockNow() => ModalRoute.of(context)?.isCurrent == true;
+  /// 一键立即锁屏：交给根部执法器在根 Navigator 盖严格锁屏页，解锁后
+  /// 由它重排一个完整 idle 窗口（本页不再自己 push/管闸门）。
+  void _lockNow() => AppLockEnforcer.instance.lockNow();
 
   /// 币种卡右端显示文本：null = 未上线币种（显示"即将支持"）。
   String? _coinBalanceText(WalletCoin coin) {
@@ -217,8 +161,6 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    WidgetsBinding.instance.removeObserver(this);
-    _idleTicker?.cancel();
     _rpc?.dispose();
     super.dispose();
   }
@@ -545,17 +487,7 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
     return BrandGradientBackground(
       child: MenuScrim(
       visible: _menuOpen,
-      child: Listener(
-      // 任何指针活动都重置空闲计时（自动锁屏的"用户在操作"判据）；
-      // 键盘活动由 Focus 的 onKeyEvent 处理（见下 Focus）
-      onPointerDown: (_) => _markActivity(),
-      onPointerMove: (_) => _markActivity(),
-      child: Focus(
-      autofocus: true,
-      onKeyEvent: (_, event) {
-        _markActivity();
-        return KeyEventResult.ignored;
-      },
+      // 交互信号由 main.dart 根部 Listener/滚动通知/键盘事件统一喂执法器
       child: Scaffold(
       backgroundColor: Colors.transparent,
       appBar: AppBar(
@@ -781,8 +713,6 @@ class _AssetPageState extends State<AssetPage> with WidgetsBindingObserver {
                 ),
               ],
             ),
-      ),
-      ),
       ),
       ),
     );

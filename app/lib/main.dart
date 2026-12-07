@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'brand_logo.dart';
+import 'app_lock_enforcer.dart';
 import 'theme/brand_tokens.dart';
 import 'data/app_lock.dart';
 import 'data/local_database.dart';
@@ -35,6 +36,9 @@ class _DawnAppState extends State<DawnApp> {
     super.initState();
     _initLocale();
     localeNotifier.addListener(_onLocaleChanged);
+    // 根部锁屏执法器（2026-12-07 方案 A）：闲置计时/后台重锁不再依赖资产页，
+    // 到点在根 Navigator 上盖 LockPage——向导、任何弹窗/弹层上都照锁。
+    AppLockEnforcer.instance.start();
   }
 
   @override
@@ -61,6 +65,31 @@ class _DawnAppState extends State<DawnApp> {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'DAWN Wallet',
+      // 根部锁屏执法器用它抓根 Navigator push 锁屏覆盖页
+      navigatorKey: AppLockEnforcer.navigatorKey,
+      // 根部交互信号（2026-12-07 方案 A）：点/滑由根 Listener 抓（含二级页、
+      // 弹窗、弹层），滚轮滚动由滚动通知抓（指针事件抓不到滚轮）；打字由
+      // 键盘事件抓（输入框在向导/弹窗里，没有本页控制器可挂）。
+      builder: (context, child) {
+        child = NotificationListener<ScrollUpdateNotification>(
+          onNotification: (_) {
+            AppLockEnforcer.instance.notifyInteraction();
+            return false;
+          },
+          child: Focus(
+            onKeyEvent: (_, _) {
+              AppLockEnforcer.instance.notifyInteraction();
+              return KeyEventResult.ignored;
+            },
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) => AppLockEnforcer.instance.notifyInteraction(),
+              child: child,
+            ),
+          ),
+        );
+        return child;
+      },
       // 关掉 Flutter 默认的 DEBUG 角标（右上角斜条）：该角标只是 debug 模式
       // 提示，正式 App Store 截图/提审不允许出现（有被拒先例）；
       // debug 与正式包的其他差异（性能、断言）不受影响。

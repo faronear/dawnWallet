@@ -431,13 +431,18 @@ class _WalletWizardState extends State<WalletWizard> {
           ),
         ),
         const SizedBox(height: 12),
-        CheckboxListTile(
-          value: _ackedBackup,
-          onChanged: (v) {
-            setState(() => _ackedBackup = v ?? false);
-            _error = null;
-          },
-          title: const Text('我已抄写并确认备份'),
+        // 白卡是 DecoratedBox：ListTile 的选中底色/ink 画在最近 Material 上，
+        // 不自带 Material 会被卡片背景盖掉（Flutter debug 断言也会报）
+        Material(
+          color: Colors.transparent,
+          child: CheckboxListTile(
+            value: _ackedBackup,
+            onChanged: (v) {
+              setState(() => _ackedBackup = v ?? false);
+              _error = null;
+            },
+            title: const Text('我已抄写并确认备份'),
+          ),
         ),
       ],
     );

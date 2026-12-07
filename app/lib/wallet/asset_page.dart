@@ -704,7 +704,8 @@ class _CoinCard extends StatelessWidget {
   /// 设置模式：null = 不可点击。
   final Future<void> Function()? onTap;
 
-  /// 测试链（sepolia 等）：名称旁挂琥珀色「测试」徽标，防与真钱混淆。
+  /// 测试链（sepolia 等）：卡片背景改灰色（与主网白卡拉开对比），
+  /// 名称旁另挂琥珀色「测试」徽标，防与真钱混淆。
   final bool testnet;
 
   /// 用户自添代币：名称旁挂青色「自添」徽标，与预置币/测试网区分
@@ -719,6 +720,9 @@ class _CoinCard extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
+      // 测试链卡片用冷灰底，与正式链白卡（surfaceContainerLow）拉开对比；
+      // 主网保持 null 走主题默认卡色。
+      color: testnet ? const Color(0xFFD6DBE6) : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),

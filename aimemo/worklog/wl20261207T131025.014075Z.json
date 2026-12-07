@@ -1,0 +1,24 @@
+{
+  "utc": "20261207T131025.014075Z",
+  "time": "2026-12-07 21:10:25 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "测试链卡片加灰底，与主网白卡拉对比",
+      "detail": [
+        "asset_page.dart 的 _CoinCard：Card 增加 color: testnet ? Color(0xFFD6DBE6) : null——测试链（sepolia/polygon-amoy/ton-testnet）用冷灰底，正式链保持 null 走主题默认卡色（surfaceContainerLow #F3F5FA）",
+        "原先仅靠琥珀「测试」徽标区分，现在卡面本身可一眼分辨测试币与真钱",
+        "flutter analyze 0 issues；flutter test（wallet_wizard + lock_app_bar_button）5 例全绿"
+      ]
+    },
+    {
+      "brief": "提交范围控制",
+      "detail": [
+        "工作区另有并行会话改动（pin_prompt.dart、aimemo/20261207_sepEnvelopeHardening.zhcn.md），按规范不代提交，本次只提交 asset_page.dart 与本 worklog"
+      ]
+    }
+  ]
+}

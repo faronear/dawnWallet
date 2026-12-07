@@ -246,3 +246,31 @@ TonWallet deriveTonAddress(String mnemonic, {int index = 0}) {
     index: index,
   );
 }
+
+/// 币种卡片地址行用的「最通用收款地址」（老板 2026-12-07）：一条链可能有
+/// 多种地址写法（BTC legacy/segwit、TON 十种组合），列表卡片只挂一种。
+/// 各链取法：
+/// - EVM（ethereum / sepolia / polygon / polygon-amoy 及合约代币）：EIP-55 的
+///   `0x` 地址（所有 EVM 链共用同一地址）
+/// - bitcoin：legacy `1...`（Base58Check；老钱包/老服务都认，最通用）
+/// - ton：V5R1 raw `0:<64 hex>`（账户原始格式，没有 bounceable/网络旗的编码歧义）
+/// - ton-testnet：V5R1 测试网 raw（V5 的 networkGlobalId 进 StateInit，哈希不同）
+///
+/// 未上线的链返回 null（卡片不显示地址行）。
+String? deriveDisplayAddress(String chain, String mnemonic, {int index = 0}) {
+  switch (chain) {
+    case 'ethereum':
+    case 'sepolia':
+    case 'polygon':
+    case 'polygon-amoy':
+      return deriveEthereumAddress(mnemonic, index: index);
+    case 'bitcoin':
+      return deriveBtcAddress(mnemonic, index: index).legacyAddress;
+    case 'ton':
+      return deriveTonAddress(mnemonic, index: index).v5.rawAddress;
+    case 'ton-testnet':
+      return deriveTonAddress(mnemonic, index: index).v5.testnetRawAddress;
+    default:
+      return null;
+  }
+}

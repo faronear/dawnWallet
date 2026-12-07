@@ -1,0 +1,35 @@
+{
+  "utc": "20261207T153253.324064Z",
+  "time": "2026-12-07 23:32+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "需求：余额列表每张卡片加一行地址",
+      "detail": "老板 2026-12-07 口头需求：币种卡片在币种名/余额下方加一行收款地址；一条链有多种地址写法时只取一种最通用的。老板明确 TON 选 V5R1 raw（0:<64 hex>）而不是 UQ 友好地址。"
+    },
+    {
+      "brief": "新增 deriveDisplayAddress（wallet_core.dart）",
+      "detail": [
+        "EVM 系（ethereum/sepolia/polygon/polygon-amoy 及合约代币）→ EIP-55 0x 地址",
+        "bitcoin → legacy 1... 地址（Base58Check，老钱包/老服务都认）",
+        "ton → v5.rawAddress；ton-testnet → v5.testnetRawAddress",
+        "未上线链返回 null，卡片不渲染地址行"
+      ]
+    },
+    {
+      "brief": "_CoinCard 布局改为 Column",
+      "detail": "原单行 Row 外包 Column：上行仍为图标+币种名+余额，下行新增地址行（fontSize 12、单行省略、占满卡片宽度）。地址在窄屏会截断，看完整地址仍点卡片进币种弹层。"
+    },
+    {
+      "brief": "派生结果按账户+链缓存",
+      "detail": "_addressCache key = '账户id|链'，避免 build 路径反复跑 SLIP-0010 Ed25519 派生（同 cee4678 的 TON 缓存思路）。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 0 issue；新增 app/test/display_address_test.dart（4 项）+ ton/btc/wallet_core 既有测试共 20 项全过（LIBSODIUM_PATH 照旧）。未提交，等老板验收界面。"
+    }
+  ]
+}

@@ -30,6 +30,8 @@ DAWN Wallet：从 einz 聊天应用裁剪重塑而来的极简区块链钱包。
   - 左上 Logo（→关于弹层）旁账户名+下拉箭头（→账户切换/添加弹层，对应原秘境列表弹层）。
   - 右上 ☰ 主菜单：界面语言 / 关于 / 退出本应用（einz 同款，见上方总方针）。
   - 账户名下一行：区块链选择器（MVP 仅 Ethereum，UI 留位）。
+  - 币种卡片列表：每卡两行——币种名/余额 + 一行最通用收款地址
+    （`deriveDisplayAddress`：EVM 0x / BTC legacy `1…` / TON V5R1 raw `0:hex`，老板 2026-12-07）。
 
 ## 状态
 - `[已实现]` 品牌重塑：bundle id faronear.dawn.wallet（macOS debug .dev）、DAWN navy 主题、图标、应用名、l10n 去 einz 化（74ed2364 / 4f1719d2 / 0f267497）。

@@ -68,6 +68,10 @@ class _AssetPageState extends State<AssetPage> {
   // —— 币种列表（全局共享：默认币种 + 用户添加的合约代币）——
   List<WalletCoin> _coins = WalletCoinStore.builtinCoins;
   final Map<String, String> _tokenBalances = {}; // contract → 显示余额
+  // 卡片地址行缓存：key = `账户id|链`。地址只跟账户助记词和链有关，与合约、
+  // 余额、网络无关；SLIP-0010 Ed25519 派生不便宜，build 路径只派生一次
+  // （与 TON 弹层的 late final 缓存同理，老板 2026-12-07）。
+  final Map<String, String> _addressCache = {};
   String? _error;
   EthRpcClient? _rpc;
 
@@ -136,6 +140,19 @@ class _AssetPageState extends State<AssetPage> {
     if (coin.chain == 'ton-testnet') return _tonTestnetBalance;
     if (coin.contractAddress == null) return _balance; // 原生 ETH
     return _tokenBalances[coin.contractAddress!];
+  }
+
+  /// 币种卡片的地址行文本（最通用的一种写法，见 deriveDisplayAddress）。
+  /// 未上线的链返回 null——卡片不显示地址行。
+  String? _coinAddress(WalletCoin coin) {
+    final account = _current;
+    if (account == null) return null;
+    final cacheKey = '${account.id}|${coin.chain}';
+    final cached = _addressCache[cacheKey];
+    if (cached != null) return cached;
+    final address = deriveDisplayAddress(coin.chain, account.mnemonic);
+    if (address != null) _addressCache[cacheKey] = address;
+    return address;
   }
 
   /// 账户的隐藏币种 key 集合（随账户持久化在 Keychain）。
@@ -664,6 +681,7 @@ class _AssetPageState extends State<AssetPage> {
                                     ? '${coin.symbol} @ ${chainDisplayName(coin.chain)}'
                                     : coin.name,
                                 balance: _coinBalanceText(coin),
+                                address: _coinAddress(coin),
                                 testnet: coin.isTestnet,
                                 customToken: coin.custom,
                                 iconAsset: coin.iconAsset,
@@ -718,6 +736,7 @@ class _CoinCard extends StatelessWidget {
     required this.name,
     required this.onTap,
     this.balance,
+    this.address,
     this.testnet = false,
     this.customToken = false,
     this.iconAsset,
@@ -728,6 +747,10 @@ class _CoinCard extends StatelessWidget {
 
   /// 余额展示文本；null = 未上线币种（右端显示"即将支持"）。
   final String? balance;
+
+  /// 收款地址（每链取一种最通用写法，见 deriveDisplayAddress）；
+  /// null = 未上线的链或暂无账户——不渲染地址行。
+  final String? address;
 
   /// 设置模式：null = 不可点击。
   final Future<void> Function()? onTap;
@@ -767,93 +790,114 @@ class _CoinCard extends StatelessWidget {
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 左侧：币种图标。预置币用官方图标（iconAsset），用户自添代币
-              // 无图标——回退币种名首字母头像（老板 2026-12-06）
-              if (iconAsset != null)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(20),
-                  child: Image.asset(
-                    iconAsset!,
-                    width: 40,
-                    height: 40,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => _coinLetterAvatar(colors),
-                  ),
-                )
-              else
-                _coinLetterAvatar(colors),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
+              Row(
+                children: [
+                  // 左侧：币种图标。预置币用官方图标（iconAsset），用户自添代币
+                  // 无图标——回退币种名首字母头像（老板 2026-12-06）
+                  if (iconAsset != null)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Image.asset(
+                        iconAsset!,
+                        width: 40,
+                        height: 40,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => _coinLetterAvatar(colors),
+                      ),
+                    )
+                  else
+                    _coinLetterAvatar(colors),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(symbol,
-                            style: const TextStyle(
-                                fontSize: 16, fontWeight: FontWeight.w700)),
-                        // 测试链徽标（琥珀底小圆角）：防测试币与真钱混淆
-                        if (testnet) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFFFB930)
-                                  .withValues(alpha: 0.18),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              AppLocalizations.of(context)!
-                                  .assetPageTestnetBadge,
-                              style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: Color(0xFFB07800)),
-                            ),
-                          ),
-                        ],
-                        // 自添代币徽标（品牌青系小圆角，与测试网琥珀区分）：
-                        // 标识"这是用户自己添加的合约代币"（老板 2026-12-06）
-                        if (customToken) ...[
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: colors.tertiary
-                                  .withValues(alpha: 0.15),
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              AppLocalizations.of(context)!
-                                  .assetPageCustomTokenBadge,
-                              style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.onTertiaryContainer),
-                            ),
-                          ),
-                        ],
+                        Row(
+                          children: [
+                            Text(symbol,
+                                style: const TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.w700)),
+                            // 测试链徽标（琥珀底小圆角）：防测试币与真钱混淆
+                            if (testnet) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFFFFB930)
+                                      .withValues(alpha: 0.18),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  AppLocalizations.of(context)!
+                                      .assetPageTestnetBadge,
+                                  style: const TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFFB07800)),
+                                ),
+                              ),
+                            ],
+                            // 自添代币徽标（品牌青系小圆角，与测试网琥珀区分）：
+                            // 标识"这是用户自己添加的合约代币"（老板 2026-12-06）
+                            if (customToken) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: colors.tertiary
+                                      .withValues(alpha: 0.15),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  AppLocalizations.of(context)!
+                                      .assetPageCustomTokenBadge,
+                                  style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w600,
+                                      color: colors.onTertiaryContainer),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                        Text(name,
+                            style: TextStyle(
+                                fontSize: 12, color: colors.onSurfaceVariant)),
                       ],
                     ),
-                    Text(name,
+                  ),
+                  // 右侧：资金余额；未上线币种显示"即将支持"
+                  if (balance != null)
+                    Text(balance!,
+                        style: const TextStyle(
+                            fontSize: 16, fontWeight: FontWeight.w600))
+                  else
+                    Text(AppLocalizations.of(context)!.assetPageMoreChainsSoon,
                         style: TextStyle(
                             fontSize: 12, color: colors.onSurfaceVariant)),
-                  ],
-                ),
+                ],
               ),
-              // 右侧：资金余额；未上线币种显示"即将支持"
-              if (balance != null)
-                Text(balance!,
-                    style: const TextStyle(
-                        fontSize: 16, fontWeight: FontWeight.w600))
-              else
-                Text(AppLocalizations.of(context)!.assetPageMoreChainsSoon,
-                    style: TextStyle(
-                        fontSize: 12, color: colors.onSurfaceVariant)),
+              // 地址行（老板 2026-12-07）：每张卡挂一条最通用的收款地址，
+              // 占满卡片宽度、单行省略；长地址（ETH 42 / TON raw 66 字符）
+              // 在窄屏上会截断，需要完整地址时点卡片进弹层。
+              if (address != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  address!,
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      fontSize: 12,
+                      letterSpacing: 0.2,
+                      color: colors.onSurfaceVariant),
+                ),
+              ],
             ],
           ),
         ),

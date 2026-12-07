@@ -1,0 +1,20 @@
+{
+  "utc": "20261207T150211.849302Z",
+  "time": "2026-12-07 23:02+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "可拖拽列表的鼠标光标：币种行抓手、账户卡片保持食指",
+      "detail": [
+        "老板反馈：币种列表可拖拽，悬停/点按应是手型；先按项目惯例给了食指 click，老板要求改抓手 grab",
+        "币种设置行（不可单击、只拖拽+开关）改用 SystemMouseCursors.grab；MouseRegion 包在 Container 内部，保持 Container 仍是 ReorderableDragStartListener 的直接 child，proxyDecorator 按 key 找币种的逻辑不受影响",
+        "账户卡片试过 grab 后老板指出整卡单击切换账户是主操作，改回 SystemMouseCursors.click（食指）——光标跟主操作一致：能单击的用食指，只能拖的用抓手",
+        "验证：flutter analyze 两个文件 0 issues",
+        "未跟踪的 app/test/_ton_probe_tmp_test.dart 非我创建，未动未提交"
+      ]
+    }
+  ]
+}

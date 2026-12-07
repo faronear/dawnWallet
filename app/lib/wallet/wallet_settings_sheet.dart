@@ -240,35 +240,41 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
         border:
             Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
       ),
-      child: Row(
-        children: [
-          // 拖拽把手图标（纯视觉提示；拖由整卡外层 ReorderableDragStartListener
-          // 承接——嵌套两个 drag listener 会让内层截获手势，故这里不再包）
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-            child:
-                Icon(Icons.drag_indicator, size: 20, color: colors.outline),
-          ),
-          Expanded(
-            child: Text(
-              '${coin.symbol} @ ${chainDisplayName(coin.chain)}',
-              style:
-                  const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+      // 整卡可拖：悬停/点按显示抓手光标（老板 2026-12-07）。MouseRegion 包在
+      // Container 内部，保持 Container 仍是 ReorderableDragStartListener 的
+      // 直接 child——proxyDecorator 靠它按 key 找币种重建无间距浮起副本
+      child: MouseRegion(
+        cursor: SystemMouseCursors.grab,
+        child: Row(
+          children: [
+            // 拖拽把手图标（纯视觉提示；拖由整卡外层 ReorderableDragStartListener
+            // 承接——嵌套两个 drag listener 会让内层截获手势，故这里不再包）
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+              child:
+                  Icon(Icons.drag_indicator, size: 20, color: colors.outline),
             ),
-          ),
-          // 显示开关：开=在资产列表显示。开启态轨道用电光蓝（品牌主色同源常量；
-          // 只染 track 不动 thumb——2026-12-06 全局 switchTheme 试验过整块实心
-          // 发紫被否决，开关保持 Material 形态）
-          Switch(
-            value: !_hidden.contains(coin.key),
-            trackColor: WidgetStateProperty.resolveWith((states) =>
-                states.contains(WidgetState.selected)
-                    ? BrandTokens.activeColor
-                    : null),
-            onChanged: (visible) => setState(() =>
-                visible ? _hidden.remove(coin.key) : _hidden.add(coin.key)),
-          ),
-        ],
+            Expanded(
+              child: Text(
+                '${coin.symbol} @ ${chainDisplayName(coin.chain)}',
+                style:
+                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+            ),
+            // 显示开关：开=在资产列表显示。开启态轨道用电光蓝（品牌主色同源常量；
+            // 只染 track 不动 thumb——2026-12-06 全局 switchTheme 试验过整块实心
+            // 发紫被否决，开关保持 Material 形态）
+            Switch(
+              value: !_hidden.contains(coin.key),
+              trackColor: WidgetStateProperty.resolveWith((states) =>
+                  states.contains(WidgetState.selected)
+                      ? BrandTokens.activeColor
+                      : null),
+              onChanged: (visible) => setState(() =>
+                  visible ? _hidden.remove(coin.key) : _hidden.add(coin.key)),
+            ),
+          ],
+        ),
       ),
     );
   }

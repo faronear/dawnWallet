@@ -917,6 +917,8 @@ class _AccountCard extends StatelessWidget {
             : BorderSide.none, // 实心底已足够醒目，不再加描边
       ),
       child: InkWell(
+        // 整卡单击切换账户是主操作：保持食指光标（抓手只给不可单击的
+        // 币种设置行，老板 2026-12-07）
         mouseCursor: SystemMouseCursors.click,
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,

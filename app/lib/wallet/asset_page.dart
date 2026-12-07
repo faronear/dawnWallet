@@ -563,7 +563,6 @@ class _AssetPageState extends State<AssetPage> {
             showPin: true,
             onOpened: () => setState(() => _menuOpen = true),
             onCanceled: () => setState(() => _menuOpen = false),
-            onPinChanged: _loadLockStatus,
           ),
         ],
       ),

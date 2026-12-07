@@ -1,0 +1,29 @@
+{
+  "utc": "20261207T142751.466083Z",
+  "time": "2026-12-07 22:27+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复：向导页清 PIN 后资产页主菜单仍显示锁屏时长（同类 bug 第三次复发）",
+      "detail": [
+        "老板实测：向导页清除 PIN → 返回资产页，主菜单 PIN 行仍带锁图标+时长；过一会儿再打开才消失",
+        "根因：WalletMainMenuButton 是 StatelessWidget，只在 build 时 FutureBuilder 读一次 PIN 状态，靠宿主 onPinChanged 回调刷新；向导页的清 PIN 路径没有该回调，资产页没 rebuild，菜单就一直显示旧快照，直到别处触发 rebuild",
+        "修法：WalletMainMenuButton 改 StatefulWidget，与 LockAppBarButton 同款监听 AppLockEnforcer.configRevision + 自查 DB；删掉 onPinChanged（集中广播已覆盖所有路径），asset_page 对应调用一并删",
+        "showPin=false 的向导/启动页不读库——否则注入测试 DB 的页面会意外实例化 LocalDatabase.shared，触发 path_provider MissingPluginException（startup_gate_test 踩到并已修）",
+        "新增回归单测 wallet_main_menu_test.dart：外部路径清 PIN 后宿主不 rebuild，重开菜单时长即消失；flutter test 全量 65 例通过，flutter analyze 0 issues",
+        "未推送"
+      ]
+    },
+    {
+      "brief": "教训：同类 bug 三次复发的共同根因",
+      "detail": [
+        "设/清 PIN 的 UI 入口已有三处（顶栏长按、主菜单 PIN 行、向导页顶栏），任何一处只靠宿主回调刷新都会漏路径",
+        "正确做法统一为：写库后 showWalletSetLockDialog 集中回报执法器 → configRevision 广播 → 各 UI 组件自查 DB；新增锁相关 UI 必须接这条广播，别再加宿主回调",
+        "目前 LockAppBarButton 与 WalletMainMenuButton 均已接入"
+      ]
+    }
+  ]
+}

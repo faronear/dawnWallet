@@ -12,6 +12,7 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import '../app_lock_enforcer.dart';
 import '../brand_logo.dart';
 import '../data/app_lock.dart';
 import '../data/local_database.dart';
@@ -48,11 +49,11 @@ String lockBadgeText(int seconds) {
 }
 
 /// 弹出锁屏码设置弹窗（设置/更换/清除 PIN + 自动锁屏时长）。
-Future<void> _showSetLock(BuildContext context) async {
+Future<void> _showSetLock(BuildContext context, {LocalDatabase? db}) async {
   await showWalletSetLockDialog(
     context,
     payload: walletPlaceholderPayload(),
-    db: LocalDatabase.shared,
+    db: db ?? LocalDatabase.shared,
   );
 }
 
@@ -60,42 +61,79 @@ Future<void> _showSetLock(BuildContext context) async {
 ///
 /// [showPin]：资产页传 true——菜单多一行「锁屏码」（右侧锁图标 + 当前时长，
 /// 点击弹设置弹窗）。wizard/lock 页不传：PIN 与那些页面无关（老板 2026-12-04）。
-class WalletMainMenuButton extends StatelessWidget {
+///
+/// PIN 行自查自治：与顶栏 [LockAppBarButton] 同款，监听执法器 configRevision
+/// 并从 DB 重读。旧版只在 build 时 FutureBuilder 读一次、靠宿主 onPinChanged
+/// 回调刷新——向导页清 PIN 后资产页没 rebuild，菜单就一直显示旧的时长，
+/// 要等别处触发 rebuild 才消失（老板 2026-12-07）。
+class WalletMainMenuButton extends StatefulWidget {
   const WalletMainMenuButton({
     super.key,
     this.onOpened,
     this.onCanceled,
-    this.onPinChanged,
     this.showPin = false,
+    this.db,
   });
 
   /// 菜单展开/收起回调：页面用它开合背景蒙版（einz 1e09358b 同步）。
   final VoidCallback? onOpened;
   final VoidCallback? onCanceled;
 
-  /// 「锁屏码」行改完 PIN/时长后回调：页面据此刷新顶栏锁屏徽标等状态
-  ///（否则要重启 app 才出现/消失，老板 2026-12-07）。
-  final VoidCallback? onPinChanged;
-
   final bool showPin;
+
+  /// 测试注入用；默认 `LocalDatabase.shared`。
+  final LocalDatabase? db;
+
+  @override
+  State<WalletMainMenuButton> createState() => _WalletMainMenuButtonState();
+}
+
+class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
+  bool _hasPin = false;
+  int _lockSeconds = kLockSeconds;
+
+  @override
+  void initState() {
+    super.initState();
+    AppLockEnforcer.instance.configRevision.addListener(_onConfigChanged);
+    // 向导/启动页 showPin=false 不显示 PIN 行，别无谓读库：
+    // 这些页面可能用注入的测试 DB，读 LocalDatabase.shared 会触发平台通道
+    if (widget.showPin) _reload();
+  }
+
+  @override
+  void dispose() {
+    AppLockEnforcer.instance.configRevision.removeListener(_onConfigChanged);
+    super.dispose();
+  }
+
+  /// 任何路径改 PIN/时长都会回报执法器并广播；这里以 DB 为唯一真相源自查。
+  void _onConfigChanged() {
+    if (widget.showPin) _reload();
+  }
+
+  Future<void> _reload() async {
+    bool hasPin;
+    int seconds;
+    try {
+      final service = AppLockService(widget.db ?? LocalDatabase.shared);
+      hasPin = await service.isSetup;
+      seconds = await service.loadLockSeconds();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _hasPin = false);
+      return;
+    }
+    if (!mounted) return;
+    setState(() {
+      _hasPin = hasPin;
+      _lockSeconds = seconds;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
-    if (!showPin) {
-      return _buildMenu(context, hasPin: false, lockSeconds: kLockSeconds);
-    }
-    // 已设锁屏码才有「立即锁屏」徽标项；PIN 行始终显示（右侧带当前时长）
-    return FutureBuilder<(bool, int)>(
-      future: () async {
-        final lock = AppLockService(LocalDatabase.shared);
-        return (await lock.isSetup, await lock.loadLockSeconds());
-      }(),
-      builder: (context, snapshot) {
-        final hasPin = snapshot.data?.$1 ?? false;
-        final lockSeconds = snapshot.data?.$2 ?? kLockSeconds;
-        return _buildMenu(context, hasPin: hasPin, lockSeconds: lockSeconds);
-      },
-    );
+    return _buildMenu(context, hasPin: _hasPin, lockSeconds: _lockSeconds);
   }
 
   Widget _buildMenu(
@@ -109,21 +147,21 @@ class WalletMainMenuButton extends StatelessWidget {
       child: PopupMenuButton<String>(
         padding: const EdgeInsets.symmetric(vertical: 8),
         tooltip: '',
-        onOpened: onOpened,
-        onCanceled: onCanceled,
+        onOpened: widget.onOpened,
+        onCanceled: widget.onCanceled,
         icon: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: const Icon(Icons.menu),
         ),
         onSelected: (value) {
           // 菜单因「选中」而关闭时 onCanceled 不会触发——这里同样收起蒙版
-          onCanceled?.call();
+          widget.onCanceled?.call();
           // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言崩溃）
           Future<void>.delayed(const Duration(milliseconds: 300), () {
             if (!context.mounted) return;
             if (value == 'setLock') {
-              // 弹窗关闭即通知页面重载锁屏状态（徽标/自动锁计时即时生效）
-              _showSetLock(context).then((_) => onPinChanged?.call());
+              // 弹窗落盘后集中回报执法器并广播；本组件自行监听重读 DB
+              _showSetLock(context, db: widget.db);
             }
             if (value == 'locale') showWalletLocalePicker(context);
             if (value == 'about') showWalletAboutSheet(context);
@@ -145,7 +183,7 @@ class WalletMainMenuButton extends StatelessWidget {
             ),
             // 语言与 PIN 之间不放分割线（老板 2026-12-06）——同组操作紧凑排列；
             // PIN 项之后的分割线（与 About/Exit 分组之间）保留
-            if (showPin) ...[
+            if (widget.showPin) ...[
               PopupMenuItem(
                 mouseCursor: SystemMouseCursors.click,
                 height: kMenuRowHeight,

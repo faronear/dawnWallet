@@ -1,0 +1,26 @@
+{
+  "utc": "20261207T233505.345828Z",
+  "time": "2026-12-08 07:35+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "需求：地址用等宽字体",
+      "detail": "老板 2026-12-08：显示地址用等宽字体。新增 app/lib/theme/type_tokens.dart：monospaceFontFamily 按平台取 Menlo(Apple)/Consolas(Windows)/monospace(Android/Linux)，不打包字体文件；monospaceStyle(base) 供各处套用。已用于 TON 三行地址、BTC/ETH 收款地址、收款二维码弹窗地址、资产页卡片地址行。"
+    },
+    {
+      "brief": "问题：resize 时末尾 1-2 字符被吃掉",
+      "detail": [
+        "老板反馈换等宽字体后 resize 时末尾字符被裁掉。根因有两个：① MiddleEllipsisText 用 `style ?? DefaultTextStyle` 量宽，而 Text 是 `DefaultTextStyle.merge(style)`——只传 fontFamily 时上层 fontSize/字重没进测量，量偏窄；② 等宽字体字宽常是小数（Menlo 12px ≈ 7.2px），RenderParagraph 按整像素取整，边界处会多吃一字。",
+        "修复：测量样式改为 DefaultTextStyle.of(context).style.merge(style)；可用宽度留 2px 余量；TextPainter 量宽 ceil() 取整。",
+        "修复是否因为换等宽字体：等宽字体的小数 advance 放大了边界误差，是诱因；根因是测量样式没合并 + 无像素余量，非等宽字体本身。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 0 issue；middle_ellipsis_text_test 新增 resize 连续变窄回归（160/140/120/100/90 宽度下尾部保留且排版宽度不超可用宽度）；全套 74 项测试通过。未提交，等老板验收。"
+    }
+  ]
+}

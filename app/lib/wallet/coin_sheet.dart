@@ -6,10 +6,15 @@
 /// 后续接浏览器 API 或本地落库）。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../l10n/app_localizations.dart';
+import '../theme/type_tokens.dart';
+import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/sheet_close_button.dart';
 import 'btc_client.dart';
 import 'rpc_client.dart';
@@ -63,10 +68,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   String get _btcAddress =>
       _btcAddressType == 0 ? _btc.segwitAddress : _btc.legacyAddress;
 
-  /// TON 收款地址格式：0 = V5R1 non-bounceable friendly（默认，Tonkeeper
-  /// 同款），1 = V5R1 bounceable，2 = V5R1 raw，3 = V4R2 non-bounceable，
-  /// 4 = V4R2 bounceable。V5R1 与 V4R2 是不同合约版本、不同账户哈希，均有效。
-  int _tonAddressType = 0;
+  /// TON 合约版本标签：0 = V5R1（默认，Tonkeeper 同款），1 = V4R2（老合约，
+  /// 部分交易所/老服务仍只认）。两者是不同账户哈希，均有效（老板 2026-12-07：
+  /// 只分 V5/V4 两个标签，标签下列出该版本的全部三种地址写法）。
+  int _tonContractVersion = 0;
 
   bool get _isBtc => widget.coin.chain == 'bitcoin';
 
@@ -78,31 +83,28 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   late final TonWallet _ton =
       deriveTonAddress(widget.account.mnemonic, index: 0);
 
-  /// TON 全部常见格式（按币种 chain 选主网/测试网）：V5R1 与 V4R2 两个
-  /// 合约版本并排——不同 StateInit、不同账户哈希，均有效；V5R1 是多链
-  /// 生态当前默认（Tonkeeper 同款），V4R2 部分老服务仍只认。
-  List<(String, String)> get _tonAddressFormats {
+  /// 当前标签（合约版本）下的三种地址写法，一行一个：friendly
+  /// non-bounceable（主网 UQ / 测试网 0Q）、friendly bounceable（EQ / kQ）、
+  /// raw（`0:<64 hex>`）。主网/测试网按币种 chain 选。
+  List<String> get _tonAddressList {
+    final set = _tonContractVersion == 0 ? _ton.v5 : _ton.v4;
     return widget.coin.chain == 'ton-testnet'
         ? [
-            ('V5 0Q', _ton.v5.testnetAddress),
-            ('V5 kQ', _ton.v5.testnetBounceableAddress),
-            ('V5 raw', _ton.v5.testnetRawAddress),
-            ('V4 0Q', _ton.v4.testnetAddress),
-            ('V4 kQ', _ton.v4.testnetBounceableAddress),
-            ('V4 raw', _ton.v4.testnetRawAddress),
+            set.testnetAddress,
+            set.testnetBounceableAddress,
+            set.testnetRawAddress,
           ]
         : [
-            ('V5 UQ', _ton.v5.mainnetAddress),
-            ('V5 EQ', _ton.v5.mainnetBounceableAddress),
-            ('V5 raw', _ton.v5.rawAddress),
-            ('V4 UQ', _ton.v4.mainnetAddress),
-            ('V4 EQ', _ton.v4.mainnetBounceableAddress),
-            ('V4 raw', _ton.v4.rawAddress),
+            set.mainnetAddress,
+            set.mainnetBounceableAddress,
+            set.rawAddress,
           ];
   }
 
-  /// 当前选中的 TON 收款地址（余额查询/二维码用同一份）。
-  String get _tonSelectedAddress => _tonAddressFormats[_tonAddressType].$2;
+  /// 余额查询/二维码用的地址：取第一条 friendly non-bounceable。三种写法是
+  /// 同一个账户哈希的不同编码（UQ/EQ 只差 bounceable 旗，raw 是原始格式），
+  /// 查余额、出二维码用哪个都等价。
+  String get _tonSelectedAddress => _tonAddressList.first;
 
   bool get _isToken => widget.coin.contractAddress != null;
 
@@ -225,10 +227,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                         child: Text(_error!,
                             style: const TextStyle(color: Colors.red))),
                   const SizedBox(height: 24),
-                  // 收款地址（SelectableText 长按可复制）。BTC/TON 有多格式：
-                  // 顶部 SegmentedButton 切换（BTC 默认 bc1 费率低；TON 默认
-                  // UQ/0Q 钱包同款，raw/EQ/kQ 供不同服务要求）
-                  if (_isBtc)
+                  // 收款地址（SelectableText 长按可复制）。BTC 有两种格式，
+                  // TON 按合约版本分 V5/V4 两个标签（老板 2026-12-07）。
+                  if (_isBtc) ...[
                     Center(
                       child: SegmentedButton<int>(
                         style: SegmentedButton.styleFrom(
@@ -248,33 +249,39 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                         onSelectionChanged: (s) =>
                             setState(() => _btcAddressType = s.first),
                       ),
-                    )
-                  else if (_isTon)
+                    ),
+                    const SizedBox(height: 4),
+                    SelectableText(_btcAddress,
+                        style:
+                            monospaceStyle(Theme.of(context).textTheme.bodySmall)),
+                  ] else if (_isTon) ...[
+                    // 标签只分合约版本（V5R1 / V4R2）；标签下把该版本的三种
+                    // 地址写法全列出来，一行一个、可省略、末尾拷贝。
                     Center(
                       child: SegmentedButton<int>(
                         style: SegmentedButton.styleFrom(
                           visualDensity: VisualDensity.compact,
                         ),
-                        segments: _tonAddressFormats
-                            .map((f) => ButtonSegment(
-                                  value: _tonAddressFormats.indexOf(f),
-                                  label: Text(f.$1),
-                                ))
-                            .toList(),
-                        selected: {_tonAddressType},
+                        segments: const [
+                          ButtonSegment(value: 0, label: Text('V5')),
+                          ButtonSegment(value: 1, label: Text('V4')),
+                        ],
+                        selected: {_tonContractVersion},
                         onSelectionChanged: (s) =>
-                            setState(() => _tonAddressType = s.first),
+                            setState(() => _tonContractVersion = s.first),
                       ),
-                    )
-                  else
+                    ),
+                    const SizedBox(height: 8),
+                    for (final address in _tonAddressList)
+                      _TonAddressRow(address: address),
+                  ] else ...[
                     Text(AppLocalizations.of(context)!.assetPageReceiveAddress,
                         style: Theme.of(context).textTheme.labelMedium),
-                  const SizedBox(height: 4),
-                  SelectableText(
-                      _isBtc
-                          ? _btcAddress
-                          : (_isTon ? _tonSelectedAddress : _address),
-                      style: Theme.of(context).textTheme.bodySmall),
+                    const SizedBox(height: 4),
+                    SelectableText(_address,
+                        style:
+                            monospaceStyle(Theme.of(context).textTheme.bodySmall)),
+                  ],
                   const SizedBox(height: 24),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -335,7 +342,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               ),
             ),
             const SizedBox(height: 12),
-            SelectableText(address),
+            SelectableText(address, style: monospaceStyle(null)),
           ],
         ),
         actions: [
@@ -426,3 +433,62 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     );
   }
 }
+
+/// TON 地址行（老板 2026-12-07）：地址单行省略，末尾拷贝钮。点拷贝后图标
+/// 短暂变对勾做反馈——弹层里弹 SnackBar 会被弹层自身盖住，看不见。
+class _TonAddressRow extends StatefulWidget {
+  const _TonAddressRow({required this.address});
+
+  final String address;
+
+  @override
+  State<_TonAddressRow> createState() => _TonAddressRowState();
+}
+
+class _TonAddressRowState extends State<_TonAddressRow> {
+  bool _copied = false;
+  Timer? _resetTimer;
+
+  @override
+  void dispose() {
+    _resetTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.address));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _resetTimer?.cancel();
+    _resetTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Expanded(
+          child: MiddleEllipsisText(
+            widget.address,
+            style: monospaceStyle(Theme.of(context).textTheme.bodySmall),
+          ),
+        ),
+        IconButton(
+          onPressed: _copy,
+          icon: Icon(
+            _copied ? Icons.check : Icons.copy_rounded,
+            size: 18,
+            color: _copied ? colors.primary : colors.onSurfaceVariant,
+          ),
+          visualDensity: VisualDensity.compact,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+        ),
+      ],
+    );
+  }
+}
+

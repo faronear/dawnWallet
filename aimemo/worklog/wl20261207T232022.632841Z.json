@@ -1,0 +1,30 @@
+{
+  "utc": "20261207T232022.632841Z",
+  "time": "2026-12-08 07:20+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "需求：省略号放地址中间，保首尾",
+      "detail": "老板 2026-12-07：地址行不要末尾省略，要中间省略，确保首尾都能看到。"
+    },
+    {
+      "brief": "新增 MiddleEllipsisText 组件",
+      "detail": [
+        "app/lib/widgets/middle_ellipsis_text.dart：LayoutBuilder 拿可用宽度，TextPainter 量宽二分出能放下的「头+…+尾」；头多留一个字符",
+        "文件名用 snake_case——仓库 lint(file_names) 约束，Dart 惯例优先于 aimemo 的 camelCase 规则",
+        "放得下时原样返回；极窄宽度至少显示 …，不崩"
+      ]
+    },
+    {
+      "brief": "替换两处地址文本",
+      "detail": "coin_sheet 的 _TonAddressRow 与 asset_page 币种卡片的地址行都改用该组件（卡片行也一并对齐老板的中间省略要求）。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 0 issue；新增 middle_ellipsis_text_test（3 项：够宽原样 / 窄宽度首尾保留且 … 在中间 / 极窄不崩）；全套 73 项测试通过。未提交，等验收。"
+    }
+  ]
+}

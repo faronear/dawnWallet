@@ -17,11 +17,13 @@ import '../data/app_lock.dart';
 import '../data/local_database.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/brand_tokens.dart';
+import '../theme/type_tokens.dart';
 import '../widgets/brand_gradient_background.dart';
 import '../widgets/clickable.dart';
 import '../widgets/lock_app_bar_button.dart';
 import '../widgets/main_menu.dart';
 import '../widgets/menu_scrim.dart';
+import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/set_lock_dialog.dart';
 import '../widgets/sheet_close_button.dart';
 import 'coin_sheet.dart';
@@ -887,14 +889,11 @@ class _CoinCard extends StatelessWidget {
               // 在窄屏上会截断，需要完整地址时点卡片进弹层。
               if (address != null) ...[
                 const SizedBox(height: 8),
-                Text(
+                MiddleEllipsisText(
                   address!,
-                  maxLines: 1,
-                  softWrap: false,
-                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
+                      fontFamily: monospaceFontFamily,
                       fontSize: 12,
-                      letterSpacing: 0.2,
                       color: colors.onSurfaceVariant),
                 ),
               ],

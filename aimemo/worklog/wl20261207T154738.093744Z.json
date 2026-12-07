@@ -1,0 +1,27 @@
+{
+  "utc": "20261207T154738.093744Z",
+  "time": "2026-12-07 23:47+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "需求：TON 弹层只分 V5/V4 两个标签",
+      "detail": "老板 2026-12-07：选中标签下把该版本三种地址写法全列出来，一行一个、可省略号、末尾拷贝图标。原实现是 6 档 SegmentedButton（V5 0Q/kQ/raw + V4 0Q/kQ/raw）只显示所选那一个。"
+    },
+    {
+      "brief": "coin_sheet.dart 改动",
+      "detail": [
+        "_tonAddressType(0..5) → _tonContractVersion(0=V5R1,1=V4R2)；标签文案 V5 / V4 硬编码（协议名不翻译）",
+        "_tonAddressFormats → _tonAddressList，返回当前版本的三条：主网 UQ / EQ / raw，测试网 0Q / kQ / raw",
+        "_tonSelectedAddress 取列表第一条（friendly non-bounceable），余额查询与收款二维码用；三种写法同一账户哈希，等价",
+        "新增 _TonAddressRow（StatefulWidget）：地址单行省略 + 末尾 IconButton 拷贝，点后图标 1.2s 变对勾；弹层里 SnackBar 会被盖住所以不用 SnackBar 反馈"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 0 issue；flutter test 全套 70 项通过（LIBSODIUM_PATH 照旧）。未提交，等老板验收。"
+    }
+  ]
+}

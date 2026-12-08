@@ -1,0 +1,11 @@
+{
+  "utc": "20261208T073359.398528Z",
+  "time": "2026-12-08 15:33+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "拖拽恢复点住即拖", "detail": "钱包卡 LongPressDraggable(150ms) 换 Draggable：点住即拖，原地松手仍算单击切换（旧版 ReorderableDragStartListener 同款手势裁决）；曾用长按是担心与单击误触冲突，实际手势裁决已解好，不该退化" }
+  ]
+}

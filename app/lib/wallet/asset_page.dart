@@ -1029,9 +1029,10 @@ class _WalletGridState extends State<_WalletGrid> {
             },
             builder: (context, candidate, rejected) {
               final a = _list[i];
-              return LongPressDraggable<String>(
+              // 点住即拖（无需长按，旧版 ReorderableDragStartListener 同款
+              // 手势裁决：原地松手仍算单击切换），拖经其他卡实时挪位
+              return Draggable<String>(
                 data: a.id,
-                delay: const Duration(milliseconds: 150),
                 onDragEnd: (_) => _persist(),
                 feedback: Material(
                   elevation: 6,

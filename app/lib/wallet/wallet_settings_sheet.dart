@@ -148,13 +148,32 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
               ),
             ),
             // 「添加币种」入口：立即弹添加弹窗（不走提交，见文件头注释）。
-            // 放列表上方（老板 2026-12-08：新增币默认排列表最前，入口跟随）
+            // 放列表上方（老板 2026-12-08：新增币默认排列表最前，入口跟随）。
+            // 常态淡灰底常显（老板 2026-12-08：与资产页「添加账户」同款，
+            // 提示"这里可以点"，悬浮/按住再渐变加深）
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: TextButton.icon(
-                onPressed: _showAddCoin,
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(AppLocalizations.of(context)!.assetPageAddCoin),
+              child: Material(
+                color: Colors.black.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(12),
+                clipBehavior: Clip.antiAlias, // 让 ink 跟着圆角裁
+                child: InkWell(
+                  mouseCursor: SystemMouseCursors.click,
+                  hoverColor: Colors.black.withValues(alpha: 0.10),
+                  highlightColor: Colors.black.withValues(alpha: 0.14),
+                  onTap: _showAddCoin,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.add, size: 18),
+                        const SizedBox(width: 6),
+                        Text(AppLocalizations.of(context)!.assetPageAddCoin),
+                      ],
+                    ),
+                  ),
+                ),
               ),
             ),
             // 币种列表：显示开关 + 上下拖拽排序（限高，币种多时可滚动）。

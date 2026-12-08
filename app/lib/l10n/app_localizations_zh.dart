@@ -290,7 +290,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageSettings => '币种';
 
   @override
-  String get assetPageCoinsSettingsHint => '开启或关闭币种的显示，拖动调整顺序——关闭的币种不在资产页显示。';
+  String get assetPageCoinsSettingsHint => '长按拖拽排序；共享给所有钱包';
 
   @override
   String get addCoinChainLabel => '宿主链';

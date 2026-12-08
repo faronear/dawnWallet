@@ -192,7 +192,7 @@
   },
   "assetPageAddCoin": "Add coin",
   "assetPageSettings": "Coins",
-  "assetPageCoinsSettingsHint": "Show, hide and reorder coins — hidden coins won't appear on the asset page.",
+  "assetPageCoinsSettingsHint": "Long-press to drag & sort. Settings shared with all wallets",
   "addCoinChainLabel": "Chain",
   "addCoinContractLabel": "Contract address (0x...)",
   "addCoinJettonAddressLabel": "Jetton master address",

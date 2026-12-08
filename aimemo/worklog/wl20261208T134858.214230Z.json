@@ -1,0 +1,18 @@
+{
+  "utc": "20261208T134858.214230Z",
+  "time": "2026-12-08 21:48+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "「添加币种」按钮换常显淡灰底",
+      "detail": "wallet_settings_sheet 的 TextButton 换成与资产页「添加账户」同款 Material+InkWell：常态黑5%常显、悬浮10%、按住14%，内容居中，点击流程不变"
+    },
+    {
+      "brief": "l10n 币种设置提示文案更新",
+      "detail": "assetPageCoinsSettingsHint 改为「长按拖拽排序；共享给所有钱包」（en/zh 同步）"
+    }
+  ]
+}

@@ -214,6 +214,22 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               ],
             ),
           ),
+          // 合约地址（老板 2026-12-08）：合约币在标题下显示一行，等宽字体
+          // 居中，省略号在中间（MiddleEllipsisText），长按可复制。
+          if (_isToken)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
+              child: Center(
+                child: MiddleEllipsisText(
+                  widget.coin.contractAddress!,
+                  style: TextStyle(
+                    fontFamily: monospaceFontFamily,
+                    fontSize: 11,
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                ),
+              ),
+            ),
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),

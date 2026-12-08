@@ -699,15 +699,14 @@ class _AssetPageState extends State<AssetPage> {
                             if (!_hidden.contains(coin.key))
                               _CoinCard(
                                 symbol: coin.symbol,
-                                // 代币（用户自添或预置，凡带合约地址）：币种名 @
-                                // 宿主链名（如 USDT @ Ethereum）；原生币显示全名
-                                name: coin.contractAddress != null
-                                    ? '${coin.symbol} @ ${chainDisplayName(coin.chain)}'
-                                    : coin.name,
+                                // 首行小字：@ 链名（老板 2026-12-08：链名并入
+                                // 首行，原第二行副标题删除）
+                                name: '@ ${chainDisplayName(coin.chain)}',
                                 balance: _coinBalanceText(coin),
                                 address: _coinAddress(coin),
                                 testnet: coin.isTestnet,
                                 customToken: coin.custom,
+                                contractToken: coin.contractAddress != null,
                                 iconAsset: coin.iconAsset,
                                 onTap: () async {
                                   // ethereum（含 sepolia 测试链）、bitcoin、polygon、
@@ -763,8 +762,12 @@ class _CoinCard extends StatelessWidget {
     this.address,
     this.testnet = false,
     this.customToken = false,
+    this.contractToken = false,
     this.iconAsset,
   });
+
+  /// 合约代币（自添或预置如 USDT）：名称旁挂青色「合约」徽标。
+  final bool contractToken;
 
   final String symbol;
   final String name;
@@ -863,6 +866,16 @@ class _CoinCard extends StatelessWidget {
                                     fontSize: 16,
                                     fontWeight: FontWeight.w700,
                                     color: primaryText)),
+                            // @ 链名小字（老板 2026-12-08：链名并入首行，
+                            // 原第二行副标题删除）；@ 后链名用第二行原小字样式
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Text(name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                      fontSize: 12, color: secondaryText)),
+                            ),
                             // 测试链徽标（琥珀底小圆角）：防测试币与真钱混淆
                             if (testnet) ...[
                               const SizedBox(width: 6),
@@ -888,37 +901,33 @@ class _CoinCard extends StatelessWidget {
                                 ),
                               ),
                             ],
-                            // 自添代币徽标（品牌青系小圆角，与测试网琥珀区分）：
-                            // 标识"这是用户自己添加的合约代币"（老板 2026-12-06）
-                            if (customToken) ...[
+                            // 合约代币徽标（品牌青系小圆角，与测试网琥珀区分）：
+                            // 标识"这是合约代币"（自添+预置如 USDT，老板
+                            // 2026-12-08）；黑底卡配浅青字保持可读
+                            if (contractToken) ...[
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: testnet
-                                      ? Colors.white.withValues(alpha: 0.12)
-                                      : colors.tertiary
-                                          .withValues(alpha: 0.15),
+                                  color: colors.tertiary.withValues(
+                                      alpha: darkCard ? 0.16 : 0.15),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
                                   AppLocalizations.of(context)!
-                                      .assetPageCustomTokenBadge,
+                                      .assetPageContractBadge,
                                   style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600,
-                                      color: testnet
-                                          ? Colors.white70
+                                      color: darkCard
+                                          ? const Color(0xFF7ED4DE)
                                           : colors.onTertiaryContainer),
                                 ),
                               ),
                             ],
                           ],
                         ),
-                        Text(name,
-                            style: TextStyle(
-                                fontSize: 12, color: secondaryText)),
                       ],
                     ),
                   ),

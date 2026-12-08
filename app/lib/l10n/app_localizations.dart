@@ -512,11 +512,11 @@ abstract class AppLocalizations {
   /// **'Test'**
   String get assetPageTestnetBadge;
 
-  /// No description provided for @assetPageCustomTokenBadge.
+  /// No description provided for @assetPageContractBadge.
   ///
   /// In en, this message translates to:
-  /// **'Custom'**
-  String get assetPageCustomTokenBadge;
+  /// **'Contract'**
+  String get assetPageContractBadge;
 
   /// No description provided for @assetPageBtcSegwitLabel.
   ///

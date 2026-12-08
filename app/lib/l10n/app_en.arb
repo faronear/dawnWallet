@@ -163,7 +163,7 @@
   "assetPageNoAccounts": "No accounts",
   "assetPageMoreChainsSoon": "More chains coming soon",
   "assetPageTestnetBadge": "Test",
-  "assetPageCustomTokenBadge": "Custom",
+  "assetPageContractBadge": "Contract",
   "assetPageBtcSegwitLabel": "SegWit (bc1)",
   "assetPageBtcLegacyLabel": "Legacy (1...)",
   "assetPageBtcTransferSoon": "BTC transfer coming soon",

@@ -249,7 +249,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageTestnetBadge => 'Test';
 
   @override
-  String get assetPageCustomTokenBadge => 'Custom';
+  String get assetPageContractBadge => 'Contract';
 
   @override
   String get assetPageBtcSegwitLabel => 'SegWit (bc1)';

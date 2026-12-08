@@ -163,7 +163,7 @@
   "assetPageNoAccounts": "没有账户",
   "assetPageMoreChainsSoon": "更多链即将支持",
   "assetPageTestnetBadge": "测试",
-  "assetPageCustomTokenBadge": "自添",
+  "assetPageContractBadge": "合约",
   "assetPageBtcSegwitLabel": "SegWit (bc1)",
   "assetPageBtcLegacyLabel": "Legacy (1...)",
   "assetPageBtcTransferSoon": "BTC 转账即将支持",

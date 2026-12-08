@@ -1026,27 +1026,32 @@ class _WalletGridState extends State<_WalletGrid> {
               final a = _list[i];
               // 点住即拖（无需长按，旧版 ReorderableDragStartListener 同款
               // 手势裁决：原地松手仍算单击切换），拖经其他卡实时挪位
-              return Draggable<String>(
-                data: a.id,
-                onDragEnd: (_) => _persist(),
-                feedback: Material(
-                  elevation: 6,
-                  borderRadius: BorderRadius.circular(14),
-                  child: SizedBox(
-                    width: 100,
-                    height: 100,
-                    child: _WalletCard(
-                      account: a,
-                      current: a.id == widget.currentId,
-                      onTap: () {},
-                      onRename: () {},
+              return LayoutBuilder(builder: (context, box) {
+                // 拖影按实际卡片 0.8 倍等比缩小（einz 17cb0a74 同款），
+                // "拎起来"的感觉；固定 100px 在大窗大方块里会显小
+                final cell = box.biggest;
+                return Draggable<String>(
+                  data: a.id,
+                  onDragEnd: (_) => _persist(),
+                  feedback: Material(
+                    elevation: 6,
+                    borderRadius: BorderRadius.circular(14),
+                    child: SizedBox(
+                      width: cell.width * 0.8,
+                      height: cell.height * 0.8,
+                      child: _WalletCard(
+                        account: a,
+                        current: a.id == widget.currentId,
+                        onTap: () {},
+                        onRename: () {},
+                      ),
                     ),
                   ),
-                ),
-                childWhenDragging:
-                    Opacity(opacity: 0.35, child: _card(a)),
-                child: _card(a),
-              );
+                  childWhenDragging:
+                      Opacity(opacity: 0.35, child: _card(a)),
+                  child: _card(a),
+                );
+              });
             },
           ),
       ],

@@ -1,0 +1,11 @@
+{
+  "utc": "20261208T080219.383995Z",
+  "time": "2026-12-08 16:02+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "拖影 0.8 倍等比缩放", "detail": "钱包卡拖影从固定 100×100 改为实际格子尺寸（LayoutBuilder）×0.8 等比（einz 17cb0a74 同款），大窗大方块里不再显小" }
+  ]
+}

@@ -159,7 +159,7 @@
   "promptLockCodeHint": "Enter PIN to proceed",
   "assetPageRenameTitle": "Rename account",
   "assetPageMyAccounts": "My accounts",
-  "assetPageAccountsMnemonicHint": "Each account is controlled by a unique mnemonic or key — never disclose it.",
+  "assetPageAccountsMnemonicHint": "Tap to switch wallet, long-press to drag & sort",
   "assetPageNoAccounts": "No accounts",
   "assetPageMoreChainsSoon": "More chains coming soon",
   "assetPageTestnetBadge": "Test",

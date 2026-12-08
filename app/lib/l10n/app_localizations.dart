@@ -491,7 +491,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageAccountsMnemonicHint.
   ///
   /// In en, this message translates to:
-  /// **'Each account is controlled by a unique mnemonic or key — never disclose it.'**
+  /// **'Tap to switch wallet, long-press to drag & sort'**
   String get assetPageAccountsMnemonicHint;
 
   /// No description provided for @assetPageNoAccounts.

@@ -439,14 +439,34 @@ class _AssetPageState extends State<AssetPage> {
                   // 底部「＋ 添加账户」通往向导（einz space_switcher 同款位置，
                   // 固定在弹层底部不随列表滚动）
                   Padding(
-                    padding: const EdgeInsets.only(top: 4),
-                    child: OutlinedButton.icon(
-                      onPressed: () {
-                        Navigator.pop(context);
-                        _openWizard();
-                      },
-                      icon: const Icon(Icons.add),
-                      label: const Text('添加账户'),
+                    // 上方留白与弹层底部一致（老板 2026-12-08：上 16 = 下 16）
+                    padding: const EdgeInsets.only(top: 16),
+                    // einz space_switcher「添加另一个秘境」同款：常态淡灰底
+                    // 提示"这里可以点"，悬浮/按住再渐变加深；图标+文字整体居中
+                    child: Material(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      borderRadius: BorderRadius.circular(12),
+                      clipBehavior: Clip.antiAlias, // 让 ink 跟着圆角裁
+                      child: InkWell(
+                        mouseCursor: SystemMouseCursors.click,
+                        hoverColor: Colors.black.withValues(alpha: 0.10),
+                        highlightColor: Colors.black.withValues(alpha: 0.14),
+                        onTap: () {
+                          Navigator.pop(context);
+                          _openWizard();
+                        },
+                        child: const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 12),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.add),
+                              SizedBox(width: 6),
+                              Text('添加账户'),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ],
@@ -843,10 +863,14 @@ class _CoinCard extends StatelessWidget {
         mouseCursor: SystemMouseCursors.click,
         borderRadius: BorderRadius.circular(14),
         // hover/点按效果统一金色系（老板 2026-12-08：黑底自添卡与预置卡
-        // 同款偏向金黄色的反馈，不再用白色蒙版）
-        hoverColor: const Color(0xFFFFC84A).withValues(alpha: 0.30),
-        highlightColor: const Color(0xFFFFC84A).withValues(alpha: 0.55),
-        splashColor: const Color(0xFFFFB930).withValues(alpha: 0.45),
+        // 同款偏向金黄色的反馈，不再用白色蒙版）；色值/透明度统一在
+        // BrandTokens.ink* 一处定义，改配色不遗漏
+        hoverColor:
+            BrandTokens.inkHoverColor.withValues(alpha: BrandTokens.inkHoverOpacity),
+        highlightColor: BrandTokens.inkHighlightColor
+            .withValues(alpha: BrandTokens.inkHighlightOpacity),
+        splashColor:
+            BrandTokens.inkSplashColor.withValues(alpha: BrandTokens.inkSplashOpacity),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -1024,7 +1048,7 @@ class _WalletGrid extends StatefulWidget {
 }
 
 class _WalletGridState extends State<_WalletGrid> {
-  /// 工作副本：拖拽中实时重排只动它，松手才写回本地库。
+  /// 工作副本：拖拽期间不动，松手提交顺序后写回本地库。
   late List<WalletAccount> _list;
 
   /// 拖拽排序进行中（长按已激发拖拽）：桌面端鼠标全程抓手（einz ab498380）。
@@ -1126,7 +1150,7 @@ class _WalletGridState extends State<_WalletGrid> {
                       final a = _list[i];
                       // 长按（150ms）启动拖拽：多钱包时网格内部要能竖向滚动，
                       // 点住即拖会抢走手势仲裁导致滚不动（einz b754c7a4 教训）。
-                      // 原地松手仍是单击切换，拖经其他卡实时挪位
+                      // 原地松手仍是单击切换，拖经其他卡实时补位（一路补位）。
                       return LongPressDraggable<String>(
                         data: a.id,
                         delay: const Duration(milliseconds: 150),
@@ -1167,15 +1191,27 @@ class _WalletGridState extends State<_WalletGrid> {
                             child: Material(
                               elevation: 6,
                               borderRadius: BorderRadius.circular(14),
-                              child: SizedBox(
-                                width: cellW,
-                                height: cellH,
-                                child: _WalletCard(
-                                  account: a,
-                                  current: a.id == widget.currentId,
-                                  onTap: () {},
-                                  onRename: () {},
-                                  mouseCursor: SystemMouseCursors.grabbing,
+                              child: Container(
+                                // 拖影保持悬停时的金黄配色（老板
+                                // 2026-12-08）：前景遮罩模拟 hover 态，
+                                // 持续整个拖拽过程直到松手
+                                foregroundDecoration: BoxDecoration(
+                                  color: BrandTokens.inkHoverColor
+                                      .withValues(
+                                          alpha: BrandTokens.inkHoverOpacity),
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                                child: SizedBox(
+                                  width: cellW,
+                                  height: cellH,
+                                  child: _WalletCard(
+                                    account: a,
+                                    current: a.id == widget.currentId,
+                                    onTap: () {},
+                                    onRename: () {},
+                                    mouseCursor:
+                                        SystemMouseCursors.grabbing,
+                                  ),
                                 ),
                               ),
                             ),
@@ -1236,11 +1272,21 @@ class _WalletCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Card(
       margin: EdgeInsets.zero,
-      color: current ? BrandTokens.activeColor : null,
+      // 卡底浅金黄、选中高亮金黄（老板 2026-12-08：不再白底），色值在
+      // BrandTokens 一处定义
+      color: current ? BrandTokens.walletCardActiveColor : BrandTokens.walletCardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: InkWell(
         // 光标由外层传入：常态五指抓手、拖拽中 grabbing（老板 2026-12-08）
         mouseCursor: mouseCursor,
+        // 悬停/点按金黄反馈：与余额列表共用 BrandTokens.ink* 一套
+        //（老板 2026-12-08：不再用默认灰蒙版）
+        hoverColor:
+            BrandTokens.inkHoverColor.withValues(alpha: BrandTokens.inkHoverOpacity),
+        highlightColor: BrandTokens.inkHighlightColor
+            .withValues(alpha: BrandTokens.inkHighlightOpacity),
+        splashColor:
+            BrandTokens.inkSplashColor.withValues(alpha: BrandTokens.inkSplashOpacity),
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Padding(
@@ -1255,7 +1301,7 @@ class _WalletCard extends StatelessWidget {
                 child: Icon(Icons.lock_outline,
                     size: 12,
                     color: current
-                        ? Colors.white.withValues(alpha: 0.85)
+                        ? scheme.onSurface
                         : scheme.onSurfaceVariant),
               ),
               // 居中主体：总额（主角）+ 名称 + 改名入口（仅当前钱包）
@@ -1269,7 +1315,7 @@ class _WalletCard extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
-                      color: current ? Colors.white : scheme.onSurface,
+                      color: scheme.onSurface,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
@@ -1279,23 +1325,25 @@ class _WalletCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 12,
+                      fontSize: 14,
                       fontWeight: FontWeight.w600,
                       color: current
-                          ? Colors.white.withValues(alpha: 0.9)
+                          ? scheme.onSurface
                           : scheme.onSurfaceVariant,
                     ),
                   ),
                   SizedBox(
-                    height: 18,
+                    height: 36,
                     child: current
                         ? Clickable(
                             behavior: HitTestBehavior.opaque,
                             onTap: onRename,
-                            child: Padding(
-                              padding: const EdgeInsets.all(2),
-                              child: Icon(Icons.edit_outlined,
-                                  size: 14, color: Colors.white),
+                            circle: true, // 悬停/按压遮罩跟随 36px 圆形底
+                            child: SizedBox(
+                              width: 36,
+                              height: 36,
+                              child: const Icon(Icons.edit_outlined,
+                                  size: 16, color: Colors.black87),
                             ),
                           )
                         : null,

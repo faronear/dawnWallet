@@ -229,7 +229,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageMyAccounts => '我的账户';
 
   @override
-  String get assetPageAccountsMnemonicHint => '每个账户都由一个唯一的助记词或密钥控制，严禁泄漏';
+  String get assetPageAccountsMnemonicHint => '点击切换钱包，长按拖拽排序';
 
   @override
   String get assetPageNoAccounts => '没有账户';

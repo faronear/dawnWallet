@@ -237,7 +237,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assetPageAccountsMnemonicHint =>
-      'Each account is controlled by a unique mnemonic or key — never disclose it.';
+      'Tap to switch wallet, long-press to drag & sort';
 
   @override
   String get assetPageNoAccounts => 'No accounts';

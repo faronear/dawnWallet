@@ -1,0 +1,34 @@
+{
+  "utc": "20261208T133957.418469Z",
+  "time": "2026-12-08 21:39+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "钱包卡悬停/点按金色反馈统一到 BrandTokens",
+      "detail": "新建 BrandTokens.inkHover/Highlight/SplashColor+Opacity 一套常量，余额列表与钱包列表卡片共用，改色只动一处"
+    },
+    {
+      "brief": "钱包卡换浅金黄底、选中高亮金黄",
+      "detail": "walletCardColor 0xFFFFF4DB / walletCardActiveColor 0xFFFFD24D（老板要求选中更浓更亮）；选中卡文字/锁图标从白改深色（浅金底白字看不清）"
+    },
+    {
+      "brief": "拖拽交互修正：作废注释清理 + 拖影保持悬停配色",
+      "detail": "清掉 3 处描述旧'拖经即挪位'实现的过时注释（asset_page/wallet_settings_sheet）；拖影卡叠 inkHover 前景遮罩（Container.foregroundDecoration），从拖起持续整个拖拽过程直到松手——老板拍板拖拽期间原卡仍隐藏，不保留金卡占位"
+    },
+    {
+      "brief": "添加账户按钮照抄 einz「添加另一个秘境」",
+      "detail": "OutlinedButton 换 Material+InkWell：常态黑5%淡底、悬浮10%、按住14%，内容居中；上方留白调 16 与弹层底部一致"
+    },
+    {
+      "brief": "编辑图标圆形悬停背景 + 钱包名字号",
+      "detail": "改名入口用 Clickable circle:true，悬停才出现 36px 圆形淡底（老板否掉常驻圆底）；钱包名 12→14"
+    },
+    {
+      "brief": "l10n 文案更新",
+      "detail": "assetPageAccountsMnemonicHint 改为'点按切换钱包，长按拖拽排序'语义（en/zh 同步）"
+    }
+  ]
+}

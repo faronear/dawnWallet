@@ -158,8 +158,8 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
               ),
             ),
             // 币种列表：显示开关 + 上下拖拽排序（限高，币种多时可滚动）。
-            // 自绘拖拽（DragTarget + LongPressDraggable，与钱包卡同款）：
-            // 长按 150ms 激发、拖经实时挪位、光标全程可控
+            // ReorderableListView 自定义拖拽：长按激发、拖到哪补到哪、
+            // 光标全程可控
             Flexible(
               child: ConstrainedBox(
                 constraints: BoxConstraints(

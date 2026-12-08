@@ -28,4 +28,24 @@ abstract final class BrandTokens {
   /// - 危险操作（清除/删除）——`colorScheme.error` / `secondary`；
   /// - 第二动作区分色（向导「导入」卡的紫）——独立色值。
   static const Color activeColor = brandPrimary;
+
+  /// 卡片悬停 / 点按反馈色（金黄系，老板 2026-12-08 定）——余额列表与钱包
+  /// 列表共用一套，改配色只改这里一处，不遗漏：
+  /// - [inkHoverColor] 悬停（浅金，弱反馈）
+  /// - [inkHighlightColor] 按住高亮（深金，强反馈）
+  /// - [inkSplashColor] 水波纹（品牌琥珀金）
+  static const Color inkHoverColor = Color(0xFFFFC84A);
+  static const Color inkHighlightColor = Color(0xFFFFC84A);
+  static const Color inkSplashColor = Color(0xFFFFB930);
+
+  /// 透明度档位（与上面三个色值配套，一处改全局跟）：
+  /// 悬停 0.30 / 按住 0.55 / 水波纹 0.45。
+  static const double inkHoverOpacity = 0.30;
+  static const double inkHighlightOpacity = 0.55;
+  static const double inkSplashOpacity = 0.45;
+
+  /// 钱包卡底色（老板 2026-12-08：不再白底灰框）：
+  /// 常态浅金黄，选中高亮金黄（更浓更亮）。
+  static const Color walletCardColor = Color(0xFFFFF4DB);
+  static const Color walletCardActiveColor = Color(0xFFFFD24D);
 }

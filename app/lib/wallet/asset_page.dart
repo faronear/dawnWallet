@@ -1030,6 +1030,23 @@ class _WalletGridState extends State<_WalletGrid> {
   /// 拖拽排序进行中（长按已激发拖拽）：桌面端鼠标全程抓手（einz ab498380）。
   bool _dragActive = false;
 
+  /// 拖拽中的原始槽位与当前悬停目标槽位（老板 2026-12-08：拖到哪补到哪
+  /// 的"一路补位"）。拖拽期间 _list 不动，只让其他卡按让位后的视觉槽位
+  /// 动画滑动，松手才提交顺序——与系统 ReorderableListView 同款体验。
+  int? _draggingFrom;
+  int? _dragTargetIndex;
+
+  /// 卡 i 在拖拽中的**视觉槽位**：被拖卡显示在目标槽位，其间的卡依次让位。
+  int _displayedSlot(int cardIndex) {
+    final o = _draggingFrom;
+    final t = _dragTargetIndex;
+    if (o == null || t == null) return cardIndex;
+    if (cardIndex == o) return t;
+    if (t < o && cardIndex >= t && cardIndex < o) return cardIndex + 1;
+    if (t > o && cardIndex > o && cardIndex <= t) return cardIndex - 1;
+    return cardIndex;
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1090,21 +1107,20 @@ class _WalletGridState extends State<_WalletGrid> {
                   key: ValueKey(_list[i].id),
                   duration: const Duration(milliseconds: 200),
                   curve: Curves.easeOut,
-                  left: (i % 3) * (cellW + gap),
-                  top: (i ~/ 3) * (cellH + gap),
+                  left: (_displayedSlot(i) % 3) * (cellW + gap),
+                  top: (_displayedSlot(i) ~/ 3) * (cellH + gap),
                   width: cellW,
                   height: cellH,
                   child: DragTarget<String>(
                     onWillAcceptWithDetails: (details) =>
                         details.data != _list[i].id,
-                    onAcceptWithDetails: (details) {
-                      final fromId = details.data;
-                      final from = _list.indexWhere((a) => a.id == fromId);
-                      if (from < 0 || from == i) return;
-                      setState(() {
-                        final moved = _list.removeAt(from);
-                        _list.insert(i, moved);
-                      });
+                    // 拖拽期间 _list 不动：悬停只更新目标槽位，其他卡按
+                    // 让位槽位动画滑过去（"一路补位"）；松手才提交顺序
+                    onMove: (details) {
+                      final slot = _displayedSlot(i);
+                      if (_dragTargetIndex != slot) {
+                        setState(() => _dragTargetIndex = slot);
+                      }
                     },
                     builder: (context, candidate, rejected) {
                       final a = _list[i];
@@ -1114,14 +1130,29 @@ class _WalletGridState extends State<_WalletGrid> {
                       return LongPressDraggable<String>(
                         data: a.id,
                         delay: const Duration(milliseconds: 150),
-                        onDragStarted: () =>
-                            setState(() => _dragActive = true),
+                        onDragStarted: () => setState(() {
+                          _dragActive = true;
+                          _draggingFrom = i;
+                          _dragTargetIndex = i;
+                        }),
                         onDragEnd: (_) {
                           setState(() => _dragActive = false);
+                          // 落定：被拖卡挪到目标槽位
+                          final from = _draggingFrom;
+                          final to = _dragTargetIndex;
+                          if (from != null && to != null && from != to) {
+                            final moved = _list.removeAt(from);
+                            _list.insert(to, moved);
+                          }
+                          _draggingFrom = null;
+                          _dragTargetIndex = null;
                           _persist();
                         },
-                        onDraggableCanceled: (_, _) =>
-                            setState(() => _dragActive = false),
+                        onDraggableCanceled: (_, _) => setState(() {
+                          _dragActive = false;
+                          _draggingFrom = null;
+                          _dragTargetIndex = null;
+                        }),
                         feedback: MouseRegion(
                           // 拖拽进行中显示抓取光标（老板 2026-12-08）
                           cursor: SystemMouseCursors.grabbing,

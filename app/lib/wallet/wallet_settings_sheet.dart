@@ -177,65 +177,51 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                         cursor: _dragActive
                             ? SystemMouseCursors.grabbing
                             : MouseCursor.defer,
-                        child: ListView.builder(
-                          shrinkWrap: true,
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          itemCount: _coins.length,
-                          itemBuilder: (context, i) => DragTarget<String>(
-                            onWillAcceptWithDetails: (details) =>
-                                details.data != _coins[i].key,
-                            onAcceptWithDetails: (details) {
-                              final fromId = details.data;
-                              final from =
-                                  _coins.indexWhere((c) => c.key == fromId);
-                              if (from < 0 || from == i) return;
-                              setState(() {
-                                final moved = _coins.removeAt(from);
-                                _coins.insert(i, moved);
-                              });
-                            },
-                            builder: (context, candidate, rejected) {
-                              final coin = _coins[i];
-                              // 拖影按实际行宽 0.9 倍 + 浮起阴影（老板
-                              // 2026-12-08：激发拖拽要有缩放变化提示）
-                              return LayoutBuilder(builder: (context, box) {
-                                // 拖拽悬停盖住的卡变灰（与钱包列表同款）
-                                final covered = candidate.isNotEmpty;
-                                return LongPressDraggable<String>(
-                                data: coin.key,
-                                delay: const Duration(milliseconds: 150),
-                                onDragStarted: () =>
-                                    setState(() => _dragActive = true),
-                                onDragEnd: (_) =>
-                                    setState(() => _dragActive = false),
-                                onDraggableCanceled: (_, _) =>
-                                    setState(() => _dragActive = false),
-                                feedback: MouseRegion(
-                                  cursor: SystemMouseCursors.grabbing,
-                                  child: Material(
-                                    elevation: 6,
-                                    borderRadius: BorderRadius.circular(14),
-                                    child: SizedBox(
-                                      width: box.biggest.width * 0.9,
-                                      child: _coinRow(coin, colors,
-                                          margin: EdgeInsets.zero),
-                                    ),
-                                  ),
-                                ),
-                                // 原卡拖拽期间完全消失，只留缩小的拖影
-                                //（老板 2026-12-08：比变灰更自然）；占位
-                                // 保留原尺寸，行高不跳
-                                childWhenDragging: Opacity(
-                                    opacity: 0, child: _coinRow(coin, colors)),
-                                child: Opacity(
-                                  opacity: covered ? 0.35 : 1,
-                                  child: _coinRow(coin, colors),
-                                ),
-                              );
-                              });
-                            },
-                          ),
-                        ),
+                        child: ReorderableListView(
+                        shrinkWrap: true,
+                        // 仅长按可拖（开关点击不受干扰）
+                        buildDefaultDragHandles: false,
+                        // 拖拽浮起副本：1.0 → 0.9 动态缩放（老板 2026-12-08
+                        // 激发拖拽要有"拎起"提示）+ 握拳光标
+                        proxyDecorator: (child, index, animation) {
+                          return Material(
+                            type: MaterialType.transparency,
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.grabbing,
+                              child: AnimatedBuilder(
+                                animation: animation,
+                                builder: (context, _) {
+                                  final scale = 1.0 - 0.1 * animation.value;
+                                  return Transform.scale(
+                                      scale: scale, child: child);
+                                },
+                              ),
+                            ),
+                          );
+                        },
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        children: [
+                          for (var i = 0; i < _coins.length; i++)
+                            // 长按（延迟）启动拖拽：列表限高内部要能竖向滚动，
+                            // 点住即拖会抢走手势仲裁导致滚不动（einz b754c7a4
+                            // 教训）；把手区按住同效
+                            ReorderableDelayedDragStartListener(
+                              key: ValueKey(_coins[i].key),
+                              index: i,
+                              child: _coinRow(_coins[i], colors),
+                            ),
+                        ],
+                        onReorderItem: (oldIndex, newIndex) => setState(() {
+                          final coin = _coins.removeAt(oldIndex);
+                          _coins.insert(newIndex, coin);
+                        }),
+                        // 拖拽期间行光标 grab → grabbing，松手还原
+                        //（老板 2026-12-08）
+                        onReorderStart: (_) =>
+                            setState(() => _dragActive = true),
+                        onReorderEnd: (_) =>
+                            setState(() => _dragActive = false),
+                      ),
                       ),
               ),
             ),

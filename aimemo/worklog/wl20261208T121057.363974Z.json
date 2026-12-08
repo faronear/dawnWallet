@@ -1,0 +1,13 @@
+{
+  "utc": "20261208T121057.363974Z",
+  "time": "2026-12-08 20:10+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "一路补位机制落地", "detail": "钱包网格拖拽重构：拖拽期间 _list 不动，只记录目标槽位（_draggingFrom/_dragTargetIndex），其他卡按让位后的视觉槽位用 AnimatedPositioned 平滑滑动，松手才提交顺序并持久化——对齐系统 ReorderableListView 的'拖到哪补到哪'体验；此前'拖经即改写顺序'导致补位动画断链" },
+    { "brief": "光标时序确认保留", "detail": "常态食指（click）、长按激发拖拽后全程握拳（grabbing）：老板评估代码量约10行、无性能影响，值得保留" },
+    { "brief": "方案对比暂收尾", "detail": "币种设置列表保留系统 ReorderableListView 版本（grab/grabbing+0.9 缩放浮起），钱包列表自研版（长按+中心缩放+一路补位）；两套并存供长期体验，后续倾向哪个再统一" }
+  ]
+}

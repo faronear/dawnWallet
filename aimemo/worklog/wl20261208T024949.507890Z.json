@@ -1,0 +1,10 @@
+{ "utc": "20261208T024942.6NZ", "time": "2026-12-08 10:49+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "TON 地址 friendly 前缀讨论", "detail": ["主网 UQ/EQ、测试网 0Q/kQ 由首字节标志位决定；V4 主/测网共享账户哈希（raw 相同），friendly 差异只是旗标+CRC；V5 networkGlobalId 进 StateInit 是两套真地址", "已写入 aimemo/20261207_tonAddressLayers.zhcn.md"] },
+    { "brief": "配色三版迭代", "detail": ["最终：用户自添代币黑底白字（优先于测试网）、预置测试网灰底黑字、预置主网币主题白卡；测试徽标灰底用深琥珀字、黑底用浅琥珀字"] },
+    { "brief": "TON 更名 GRAM", "detail": ["2026-06-15 官方更名 Toncoin→GRAM（链仍叫 TON）；内建币 symbol/name 改 GRAM/Gram，链名 chainDisplayName 保持 TON/TON Testnet", "曾因老持久化条目 key(ton:TON) 与新内建 key(ton:GRAM) 不匹配出现 GRAM+TON 四卡并存"] },
+    { "brief": "币种 key 重构为稳定身份", "detail": ["key 从 chain:symbol 改为：原生币=chain、代币=chain:合约地址（key 是运行时 getter，老数据自动按新 key 解读无需迁移）；官方更名不再产生重复条目"] },
+    { "brief": "UI 细节系列", "detail": ["新添加代币插自添区最前；添加币种按钮移列表上方；合约徽标（Contract/合约）覆盖所有合约币，Custom 徽标删除；弹层标题挂测试/合约徽标；弹层合约地址居中等宽显示", "币种弹层地址行统一为中间省略+拷贝钮（_TonAddressRow 泛化为 _AddressRow）"] },
+    { "brief": "name/symbol 分开保存", "detail": ["ERC-20 补读 name()（缺失/revert 兜底 symbol）；TON jetton 启用已解析的 meta.name；用户添加的合约币不再 name=symbol"] },
+    { "brief": "flutter pid 文件更新", "detail": ["老板终端 flutter run 的 pid 文件为 /tmp/dawnWallet_flutter_macos.pid（/tmp/einz_flutter.pid 已失效）；改完 UI 须主动热重启"] }
+  ] }

@@ -303,4 +303,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get addCoinInvalidAddress => '合约地址格式不正确';
+
+  @override
+  String get loadingOpeningWallet => '正在打开钱包…';
+
+  @override
+  String get loadingAccounts => '正在加载账户…';
 }

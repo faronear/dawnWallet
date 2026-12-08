@@ -631,6 +631,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Invalid contract address'**
   String get addCoinInvalidAddress;
+
+  /// No description provided for @loadingOpeningWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening wallet…'**
+  String get loadingOpeningWallet;
+
+  /// No description provided for @loadingAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading accounts…'**
+  String get loadingAccounts;
 }
 
 class _AppLocalizationsDelegate

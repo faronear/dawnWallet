@@ -312,4 +312,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addCoinInvalidAddress => 'Invalid contract address';
+
+  @override
+  String get loadingOpeningWallet => 'Opening wallet…';
+
+  @override
+  String get loadingAccounts => 'Loading accounts…';
 }

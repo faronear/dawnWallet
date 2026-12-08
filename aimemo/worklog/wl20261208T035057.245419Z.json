@@ -1,0 +1,13 @@
+{
+  "utc": "20261208T035057.245419Z",
+  "time": "2026-12-08 11:50+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "启动闪屏统一", "detail": "首屏到资产页全程金蓝渐变+旋转Logo：asset_page build 在 _accounts==null 时整页提前返回加载画面（含顶栏），加载完顶栏与内容一起出现；main.dart 抽 _BrandLoadingBody 共用" },
+    { "brief": "加载小字说明", "detail": "Logo 下 16px 浮现 13px 白色小字说明进度；新增 l10n 键 loadingOpeningWallet（正在打开钱包…）/loadingAccounts（正在加载账户…），gen-l10n 重新生成" },
+    { "brief": "黄线修复", "detail": "asset_page 加载态整页改为裸 Container 后无 Material 祖先，Text 套上 MaterialApp 兜底样式的黄色双下划线；style 显式加 decoration: TextDecoration.none 修复（einz 语音转写文案同根因）" }
+  ]
+}

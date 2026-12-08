@@ -196,5 +196,7 @@
   "addCoinChainLabel": "Chain",
   "addCoinContractLabel": "Contract address (0x...)",
   "addCoinJettonAddressLabel": "Jetton master address",
-  "addCoinInvalidAddress": "Invalid contract address"
+  "addCoinInvalidAddress": "Invalid contract address",
+  "loadingOpeningWallet": "Opening wallet…",
+  "loadingAccounts": "Loading accounts…"
 }

@@ -28,6 +28,7 @@ import '../widgets/set_lock_dialog.dart';
 import '../widgets/sheet_close_button.dart';
 import 'coin_sheet.dart';
 import 'btc_client.dart';
+import 'jetton_client.dart';
 import 'rpc_client.dart';
 import 'ton_client.dart';
 import 'wallet_coin_store.dart';
@@ -69,13 +70,17 @@ class _AssetPageState extends State<AssetPage> {
   // 顶栏锁按钮由共享 LockAppBarButton 自查自治。
   // —— 币种列表（全局共享：默认币种 + 用户添加的合约代币）——
   List<WalletCoin> _coins = WalletCoinStore.builtinCoins;
-  final Map<String, String> _tokenBalances = {}; // contract → 显示余额
+  // 代币余额：key 用 coin.key（chain:合约），同地址跨链不串味
+  final Map<String, String> _tokenBalances = {};
   // 卡片地址行缓存：key = `账户id|链`。地址只跟账户助记词和链有关，与合约、
   // 余额、网络无关；SLIP-0010 Ed25519 派生不便宜，build 路径只派生一次
   // （与 TON 弹层的 late final 缓存同理，老板 2026-12-07）。
   final Map<String, String> _addressCache = {};
   String? _error;
   EthRpcClient? _rpc;
+  // TON jetton 只读客户端（主/测试网各一个，复用 HTTP 连接池）
+  final TonJettonClient _jettonMainnet = TonJettonClient(testnet: false);
+  final TonJettonClient _jettonTestnet = TonJettonClient(testnet: true);
 
   WalletAccount? get _current =>
       _accounts?[_currentId] ??
@@ -98,18 +103,32 @@ class _AssetPageState extends State<AssetPage> {
     await _refreshTokenBalances();
   }
 
-  /// 逐个拉取代币余额（以太坊系合约币）；单个失败不打断其余卡片。
+  /// 逐个拉取代币余额（EVM ERC-20 + TON jetton）；单个失败不打断其余卡片。
   Future<void> _refreshTokenBalances() async {
     final account = _current;
     if (account == null) return;
-    final address = deriveEthereumAddress(account.mnemonic, index: 0);
-    for (final coin in _coins.where(
-        (c) => c.chain == 'ethereum' && c.contractAddress != null)) {
+    final evmAddress = deriveEthereumAddress(account.mnemonic, index: 0);
+    final ton = deriveTonAddress(account.mnemonic, index: 0);
+    for (final coin in _coins.where((c) => c.contractAddress != null)) {
       try {
-        final raw = await (_rpc ??= EthRpcClient())
-            .getTokenBalance(coin.contractAddress!, address);
+        late final BigInt raw;
+        if (coin.chain == 'ton' || coin.chain == 'ton-testnet') {
+          final testnet = coin.chain == 'ton-testnet';
+          raw = await (testnet ? _jettonTestnet : _jettonMainnet).fetchBalance(
+            coin.contractAddress!,
+            testnet ? ton.v5.testnetRawAddress : ton.v5.rawAddress,
+          );
+        } else {
+          final client = rpcClientForChain(coin.chain);
+          try {
+            raw = await client.getTokenBalance(
+                coin.contractAddress!, evmAddress);
+          } finally {
+            client.dispose();
+          }
+        }
         if (!mounted) return;
-        setState(() => _tokenBalances[coin.contractAddress!] =
+        setState(() => _tokenBalances[coin.key] =
             formatTokenAmount(raw, coin.decimals));
       } catch (_) {
         // 单个代币余额失败（网络/合约异常）不打断其余卡片
@@ -134,14 +153,15 @@ class _AssetPageState extends State<AssetPage> {
 
   /// 币种卡右端显示文本：null = 未上线币种（显示"即将支持"）。
   String? _coinBalanceText(WalletCoin coin) {
+    // 代币优先：链上原生币余额不能当成该链合约代币的余额（老板 2026-12-08）
+    if (coin.contractAddress != null) return _tokenBalances[coin.key];
     if (coin.chain == 'sepolia') return _sepoliaBalance;
     if (coin.chain == 'bitcoin') return _btcBalance;
     if (coin.chain == 'polygon') return _polygonBalance;
     if (coin.chain == 'polygon-amoy') return _polygonAmoyBalance;
     if (coin.chain == 'ton') return _tonBalance;
     if (coin.chain == 'ton-testnet') return _tonTestnetBalance;
-    if (coin.contractAddress == null) return _balance; // 原生 ETH
-    return _tokenBalances[coin.contractAddress!];
+    return _balance; // 原生 ETH
   }
 
   /// 币种卡片的地址行文本（最通用的一种写法，见 deriveDisplayAddress）。
@@ -174,6 +194,8 @@ class _AssetPageState extends State<AssetPage> {
   @override
   void dispose() {
     _rpc?.dispose();
+    _jettonMainnet.dispose();
+    _jettonTestnet.dispose();
     super.dispose();
   }
 

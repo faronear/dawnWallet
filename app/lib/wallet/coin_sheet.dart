@@ -17,6 +17,7 @@ import '../theme/type_tokens.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/sheet_close_button.dart';
 import 'btc_client.dart';
+import 'jetton_client.dart';
 import 'rpc_client.dart';
 import 'ton_client.dart';
 import 'wallet_coin_store.dart';
@@ -130,12 +131,29 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         final sats = await fetchBtcBalanceSats(_btc.segwitAddress);
         display = satoshiToBtcString(sats);
       } else if (_isTon) {
-        // TON：toncenter v2（主网/测试网端点按 chain 选）
-        final nanoton = await fetchTonBalanceNanoton(
-          _tonSelectedAddress,
-          testnet: widget.coin.chain == 'ton-testnet',
-        );
-        display = nanotonToTonString(nanoton);
+        final testnet = widget.coin.chain == 'ton-testnet';
+        if (_isToken) {
+          // TON 合约代币（jetton）：master.get_wallet_address → jetton wallet
+          // 的 get_wallet_data；持有者地址沿用当前 V5 收款地址
+          final jetton = TonJettonClient(testnet: testnet);
+          late final BigInt raw;
+          try {
+            raw = await jetton.fetchBalance(
+              widget.coin.contractAddress!,
+              _tonSelectedAddress,
+            );
+          } finally {
+            jetton.dispose();
+          }
+          display = formatTokenAmount(raw, widget.coin.decimals);
+        } else {
+          // 原生 TON：toncenter v2（主网/测试网端点按 chain 选）
+          final nanoton = await fetchTonBalanceNanoton(
+            _tonSelectedAddress,
+            testnet: testnet,
+          );
+          display = nanotonToTonString(nanoton);
+        }
       } else if (_isToken) {
         // 合约代币：balanceOf（最小单位）→ 按 decimals 换算显示
         final raw = await _client.getTokenBalance(widget.coin.contractAddress!, _address);

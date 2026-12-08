@@ -299,5 +299,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addCoinContractLabel => '合约地址 (0x...)';
 
   @override
+  String get addCoinJettonAddressLabel => 'Jetton 主合约地址';
+
+  @override
   String get addCoinInvalidAddress => '合约地址格式不正确';
 }

@@ -1,0 +1,36 @@
+{
+  "utc": "20261208T003110.255665Z",
+  "time": "2026-12-08 08:31+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "需求：添加合约代币支持 5 个新宿主链",
+      "detail": "老板 2026-12-08：下拉新增 ETH testnet(Sepolia)、POL、POL testnet(Amoy)、TON、TON testnet；老板明确选择「TON 完整可用」（不是占位），即 jetton 元数据与余额都要真读。"
+    },
+    {
+      "brief": "新增 jetton_client.dart",
+      "detail": [
+        "用 ton_dart 的 TonProvider + 自建免 key toncenter v2 service（runGetMethod 走 POST）读 master 的 get_jetton_data；MinterWalletState.fromTupple + TokneMetadataUtils.loadContent 解析 content。",
+        "链上 content、off-chain URI JSON、半链上（USDT 式：content 带 uri）三种都支持；symbol/decimals 自动补全，缺字段兜底（9 位 / 地址前 4 位）。",
+        "余额：master.get_wallet_address(owner) → jetton wallet.get_wallet_data；未部署的 wallet 视为 0。",
+        "地址归一化：UQ/EQ/0Q/kQ/0:raw 统一存 raw；只用 get 方法的轻量合约壳，不需要私钥，不签名不广播。",
+        "实测：USDT master EQCxE6... → raw 0:b113a994...，symbol USD₮、decimals 6；余额查询路径返回 0（未部署 wallet）正常。"
+      ]
+    },
+    {
+      "brief": "UI 与状态适配",
+      "detail": [
+        "AddCoinDialog：宿主链下拉 6 项（含 ETH 主网），按链切换合约地址校验与元数据读取路径；新增 l10n addCoinJettonAddressLabel 并 gen-l10n。",
+        "asset_page：代币余额按 coin.key 缓存（同合约地址跨链不串味），EVM 各链用 rpcClientForChain，TON 用 jetton 客户端；_coinBalanceText 代币优先于原生币链余额（修复代币误显示宿主链余额）。",
+        "coin_sheet：TON 代币余额走 jetton，原生 TON 走 toncenter；转账仍按 TON 未上线占位。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 0 issue；新增 jetton_client_test（地址归一化 2 项）；全套 76 项测试通过；已自动热重载 macOS app。未提交，等老板验收。"
+    }
+  ]
+}

@@ -308,5 +308,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addCoinContractLabel => 'Contract address (0x...)';
 
   @override
+  String get addCoinJettonAddressLabel => 'Jetton master address';
+
+  @override
   String get addCoinInvalidAddress => 'Invalid contract address';
 }

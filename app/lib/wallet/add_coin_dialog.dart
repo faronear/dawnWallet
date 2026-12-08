@@ -1,15 +1,26 @@
-/// 添加币种弹窗（老板 2026-12-05）：选宿主链（MVP 仅以太坊）+ 输入合约地址。
-///
-/// 提交时从合约读取 symbol/decimals 自动补全币种信息，存入全局共享币种列表
-///（WalletCoinStore）。地址非法/合约读取失败 → 红字提示，不发半成品数据。
+/// 添加币种弹窗（老板 2026-12-05，2026-12-08 扩展宿主链）：选宿主链 +
+/// 输入合约地址。EVM 链读 ERC-20 的 symbol/decimals；TON 链读 jetton master
+/// 的链上/URI 元数据。提交后存入全局共享币种列表（WalletCoinStore）。
+/// 地址非法/合约读取失败 → 红字提示，不发半成品数据。
 library;
 
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../widgets/sheet_metrics.dart';
+import 'jetton_client.dart';
 import 'rpc_client.dart';
 import 'wallet_coin_store.dart';
+
+/// 可作为合约代币宿主的链（原生币 BTC 不在此列）。
+const List<String> addCoinChains = [
+  'ethereum',
+  'sepolia',
+  'polygon',
+  'polygon-amoy',
+  'ton',
+  'ton-testnet',
+];
 
 /// 添加币种弹窗。
 class AddCoinDialog extends StatefulWidget {
@@ -27,6 +38,8 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
 
   static final _addressRegExp = RegExp(r'^0x[0-9a-fA-F]{40}$');
 
+  bool get _isTon => _chain == 'ton' || _chain == 'ton-testnet';
+
   @override
   void dispose() {
     _contractCtrl.dispose();
@@ -36,25 +49,63 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context)!;
     final addr = _contractCtrl.text.trim();
-    if (!_addressRegExp.hasMatch(addr)) {
+    if (addr.isEmpty) {
       setState(() => _error = l10n.addCoinInvalidAddress);
       return;
     }
+
     setState(() {
       _busy = true;
       _error = null;
     });
+    // 合约地址统一规范化：EVM 必须 0x40hex；TON 接受 UQ/EQ/0Q/kQ/raw，
+    // 存 raw 供余额查询复用（同一账户哈希，写法不同）。
+    String contractAddress = addr;
+    if (_isTon) {
+      try {
+        contractAddress = TonJettonClient(testnet: _chain == 'ton-testnet')
+            .normalizeMasterAddress(addr);
+      } catch (_) {
+        setState(() {
+          _busy = false;
+          _error = l10n.addCoinInvalidAddress;
+        });
+        return;
+      }
+    } else if (!_addressRegExp.hasMatch(addr)) {
+      setState(() {
+        _busy = false;
+        _error = l10n.addCoinInvalidAddress;
+      });
+      return;
+    }
+
+    EthRpcClient? rpc;
     try {
-      final rpc = EthRpcClient();
-      // 从合约读取 symbol/decimals 自动补全（读取失败 = 合约地址无效/非 ERC-20）
-      final symbol = await rpc.getTokenSymbol(addr);
-      final decimals = await rpc.getTokenDecimals(addr);
+      final String symbol;
+      final int decimals;
+      JettonMetadata? meta;
+      if (_isTon) {
+        final jetton = TonJettonClient(testnet: _chain == 'ton-testnet');
+        try {
+          meta = await jetton.fetchMetadata(contractAddress);
+        } finally {
+          jetton.dispose();
+        }
+        symbol = meta.symbol;
+        decimals = meta.decimals;
+      } else {
+        rpc = rpcClientForChain(_chain);
+        // 从合约读取 symbol/decimals 自动补全（读取失败 = 合约地址无效/非 ERC-20）
+        symbol = await rpc.getTokenSymbol(addr);
+        decimals = await rpc.getTokenDecimals(addr);
+      }
       await WalletCoinStore.addToken(WalletCoin(
         chain: _chain,
         symbol: symbol,
         name: symbol,
         custom: true,
-        contractAddress: addr,
+        contractAddress: contractAddress,
         decimals: decimals,
       ));
       if (!mounted) return;
@@ -63,6 +114,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
       if (!mounted) return;
       setState(() => _error = l10n.setPinDialogSetupFailed('$e'));
     } finally {
+      rpc?.dispose();
       if (mounted) setState(() => _busy = false);
     }
   }
@@ -88,21 +140,33 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 宿主链：MVP 仅以太坊（下拉留位，后续加链在这里扩展）
+          // 宿主链：EVM 各主/测试网 + TON 各主/测试网（老板 2026-12-08）
           DropdownButtonFormField<String>(
             initialValue: _chain,
             decoration: InputDecoration(labelText: l10n.addCoinChainLabel),
-            items: const [
-              DropdownMenuItem(value: 'ethereum', child: Text('Ethereum')),
+            items: [
+              for (final chain in addCoinChains)
+                DropdownMenuItem(
+                  value: chain,
+                  child: Text(chainDisplayName(chain)),
+                ),
             ],
-            onChanged: (value) =>
-                value == null ? null : setState(() => _chain = value),
+            onChanged: (value) => value == null
+                ? null
+                : setState(() {
+                    _chain = value;
+                    _error = null;
+                  }),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _contractCtrl,
             autofocus: true,
-            decoration: InputDecoration(labelText: l10n.addCoinContractLabel),
+            decoration: InputDecoration(
+              labelText: _isTon
+                  ? l10n.addCoinJettonAddressLabel
+                  : l10n.addCoinContractLabel,
+            ),
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),

@@ -620,6 +620,12 @@ abstract class AppLocalizations {
   /// **'Contract address (0x...)'**
   String get addCoinContractLabel;
 
+  /// No description provided for @addCoinJettonAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Jetton master address'**
+  String get addCoinJettonAddressLabel;
+
   /// No description provided for @addCoinInvalidAddress.
   ///
   /// In en, this message translates to:

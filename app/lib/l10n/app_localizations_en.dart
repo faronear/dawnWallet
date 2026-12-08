@@ -292,10 +292,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get assetPageAddCoin => 'Add coin';
+  String get assetPageAddCoin => 'Add new token';
 
   @override
-  String get assetPageSettings => 'Coins';
+  String get assetPageSettings => 'Settings';
 
   @override
   String get assetPageCoinsSettingsHint =>

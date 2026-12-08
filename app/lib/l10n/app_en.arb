@@ -190,8 +190,8 @@
       }
     }
   },
-  "assetPageAddCoin": "Add coin",
-  "assetPageSettings": "Coins",
+  "assetPageAddCoin": "Add new token",
+  "assetPageSettings": "Settings",
   "assetPageCoinsSettingsHint": "Long-press to drag & sort. Settings apply for all wallets",
   "addCoinChainLabel": "Chain",
   "addCoinContractLabel": "Contract address (0x...)",

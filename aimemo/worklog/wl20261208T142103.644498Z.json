@@ -1,0 +1,18 @@
+{
+  "utc": "20261208T142103.644498Z",
+  "time": "2026-12-08 22:21+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "全局关闭水波纹",
+      "detail": "main.dart ThemeData 加 splashFactory: NoSplash.splashFactory——只去点击扩散波纹，悬停/按住变色反馈保留；个别需要波纹处可单点覆盖 InkRipple"
+    },
+    {
+      "brief": "l10n 英文文案调整",
+      "detail": "assetPageAddCoin: Add coin → Add new token；assetPageSettings: Coins → Settings"
+    }
+  ]
+}

@@ -593,13 +593,13 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageAddCoin.
   ///
   /// In en, this message translates to:
-  /// **'Add coin'**
+  /// **'Add new token'**
   String get assetPageAddCoin;
 
   /// No description provided for @assetPageSettings.
   ///
   /// In en, this message translates to:
-  /// **'Coins'**
+  /// **'Settings'**
   String get assetPageSettings;
 
   /// No description provided for @assetPageCoinsSettingsHint.

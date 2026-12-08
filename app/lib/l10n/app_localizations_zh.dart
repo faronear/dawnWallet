@@ -284,10 +284,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get assetPageAddCoin => '添加币种';
+  String get assetPageAddCoin => '添加新币种';
 
   @override
-  String get assetPageSettings => '币种';
+  String get assetPageSettings => '设置';
 
   @override
   String get assetPageCoinsSettingsHint => '长按拖拽排序；应用于所有钱包';

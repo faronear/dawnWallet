@@ -154,6 +154,9 @@ class _DawnAppState extends State<DawnApp> {
           surfaceContainerHighest: const Color(0xFFE1E5F0),
         ),
         scaffoldBackgroundColor: const Color(0xFFF7F8FC), // 冷白纸感背景（navy 系亮面）
+        // 全局关闭水波纹（老板 2026-12-08）：只去掉点击扩散波纹，悬停/按住
+        // 变色反馈不受影响；个别想要波纹的地方可单点覆盖 InkRipple
+        splashFactory: NoSplash.splashFactory,
         appBarTheme: const AppBarTheme(
           backgroundColor: Color(0xFFF7F8FC),
           elevation: 0,

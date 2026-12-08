@@ -833,8 +833,7 @@ class _CoinCard extends StatelessWidget {
                                       fontSize: 12, color: secondaryText)),
                             ),
                             // 测试链徽标（琥珀底小圆角）：防测试币与真钱混淆
-                            if (testnet) ...[
-                              const SizedBox(width: 6),
+                            if (testnet) ...[                              const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
@@ -884,6 +883,19 @@ class _CoinCard extends StatelessWidget {
                             ],
                           ],
                         ),
+                        // 地址（老板 2026-12-08 移到图标右侧、名称下方）：
+                        // 每卡一条最通用收款地址，单行中省略；需要完整
+                        // 地址时点卡片进弹层。
+                        if (address != null) ...[
+                          const SizedBox(height: 4),
+                          MiddleEllipsisText(
+                            address!,
+                            style: TextStyle(
+                                fontFamily: monospaceFontFamily,
+                                fontSize: 12,
+                                color: secondaryText),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -900,19 +912,6 @@ class _CoinCard extends StatelessWidget {
                             fontSize: 12, color: secondaryText)),
                 ],
               ),
-              // 地址行（老板 2026-12-07）：每张卡挂一条最通用的收款地址，
-              // 占满卡片宽度、单行省略；长地址（ETH 42 / TON raw 66 字符）
-              // 在窄屏上会截断，需要完整地址时点卡片进弹层。
-              if (address != null) ...[
-                const SizedBox(height: 8),
-                MiddleEllipsisText(
-                  address!,
-                  style: TextStyle(
-                      fontFamily: monospaceFontFamily,
-                      fontSize: 12,
-                      color: secondaryText),
-                ),
-              ],
             ],
           ),
         ),

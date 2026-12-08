@@ -287,7 +287,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageAddCoin => '添加币种';
 
   @override
-  String get assetPageSettings => '设置';
+  String get assetPageSettings => '币种';
 
   @override
   String get assetPageCoinsSettingsHint => '开启或关闭币种的显示，拖动调整顺序——关闭的币种不在资产页显示。';

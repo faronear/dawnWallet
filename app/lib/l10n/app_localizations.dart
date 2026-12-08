@@ -599,7 +599,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageSettings.
   ///
   /// In en, this message translates to:
-  /// **'Settings'**
+  /// **'Coins'**
   String get assetPageSettings;
 
   /// No description provided for @assetPageCoinsSettingsHint.

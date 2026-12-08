@@ -1,0 +1,14 @@
+{
+  "utc": "20261208T083803.380759Z",
+  "time": "2026-12-08 16:38+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "Settings 改 Coins", "detail": "l10n 键 assetPageSettings 中英文改 Coins/币种，指向币种列表管理更明确" },
+    { "brief": "币种设置行余额卡同款", "detail": "wallet_settings_sheet _coinRow 重写：官方图标/首字母头像 + symbol @ 链名 + 测试/合约徽标，右侧把手+显示开关；不显示地址余额；配色规则同余额卡" },
+    { "brief": "徽标黑底配色统一", "detail": "设置行黑底卡的测试/合约徽标与余额卡完全一致（浅琥珀 0xFFFFD98A / 浅青 0xFF7ED4DE），不另造白色方案（老板否决过白字方案）" },
+    { "brief": "地址移位", "detail": "余额卡收款地址从占满宽度独立行移到图标右侧、名称下方（12px 等宽中省略），布局更紧凑" }
+  ]
+}

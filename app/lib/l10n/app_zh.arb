@@ -191,7 +191,7 @@
     }
   },
   "assetPageAddCoin": "添加币种",
-  "assetPageSettings": "设置",
+  "assetPageSettings": "币种",
   "assetPageCoinsSettingsHint": "开启或关闭币种的显示，拖动调整顺序——关闭的币种不在资产页显示。",
   "addCoinChainLabel": "宿主链",
   "addCoinContractLabel": "合约地址 (0x...)",

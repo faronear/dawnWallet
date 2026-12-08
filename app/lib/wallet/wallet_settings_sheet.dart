@@ -227,56 +227,156 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
     );
   }
 
-  /// 币种行：拖拽把手 + 币种名（含宿主链）+ 显示开关。
+  /// 币种行：与资产页币种余额卡几乎同款样式（图标 + symbol @ 链名 +
+  /// 徽标配色，老板 2026-12-08），差异仅：不显示地址/余额，右侧放拖拽
+  /// 把手和显示开关。
   Widget _coinRow(WalletCoin coin, ColorScheme colors,
       {EdgeInsetsGeometry margin = const EdgeInsets.only(bottom: 8)}) {
+    // 配色与余额卡同规则：自添代币黑底白字（优先）> 测试网灰底 > 主题白卡
+    final darkCard = coin.custom;
     return Container(
       key: ValueKey(coin.key),
       margin: margin,
       decoration: BoxDecoration(
-        // 卡片底色 = 原弹层背景色 surfaceContainerLow（老板 2026-12-06：
-        // 弹层换白后卡片改用这档浅蓝白，白卡浅灰底层次反转）
-        color: colors.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(12),
-        border:
-            Border.all(color: colors.outlineVariant.withValues(alpha: 0.6)),
+        color: darkCard
+            ? const Color(0xFF1B1B1F)
+            : (coin.isTestnet ? const Color(0xFFD6DBE6) : colors.surfaceContainerLow),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+            color: darkCard
+                ? Colors.white24
+                : colors.outlineVariant.withValues(alpha: 0.6)),
       ),
       // 整卡可拖：悬停/点按显示抓手光标（老板 2026-12-07）。MouseRegion 包在
       // Container 内部，保持 Container 仍是 ReorderableDragStartListener 的
       // 直接 child——proxyDecorator 靠它按 key 找币种重建无间距浮起副本
       child: MouseRegion(
         cursor: SystemMouseCursors.grab,
-        child: Row(
-          children: [
-            // 拖拽把手图标（纯视觉提示；拖由整卡外层 ReorderableDragStartListener
-            // 承接——嵌套两个 drag listener 会让内层截获手势，故这里不再包）
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
-              child:
-                  Icon(Icons.drag_indicator, size: 20, color: colors.outline),
-            ),
-            Expanded(
-              child: Text(
-                '${coin.symbol} @ ${chainDisplayName(coin.chain)}',
-                style:
-                    const TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(
+            children: [
+              // 左侧图标：官方图标（预置币）/ 首字母头像（自添），余额卡同款
+              if (coin.iconAsset != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(20),
+                  child: Image.asset(
+                    coin.iconAsset!,
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => _letterAvatar(coin, colors, darkCard),
+                  ),
+                )
+              else
+                _letterAvatar(coin, colors, darkCard),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Row(
+                  children: [
+                    Text(coin.symbol,
+                        style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: darkCard ? Colors.white : colors.onSurface)),
+                    // @ 链名小字（余额卡同款：链名并入首行）
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text('@ ${chainDisplayName(coin.chain)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: darkCard
+                                  ? Colors.white70
+                                  : colors.onSurfaceVariant)),
+                    ),
+                    // 测试/合约徽标：余额卡同款（琥珀=测试、青=合约）；
+                    // 黑底卡上加深底色、文字改白（浅底配色在黑上看不清）
+                    if (coin.isTestnet) ...[
+                      const SizedBox(width: 6),
+                      _coinBadge(context,
+                          AppLocalizations.of(context)!.assetPageTestnetBadge,
+                          colors: colors,
+                          contract: false,
+                          darkCard: darkCard),
+                    ],
+                    if (coin.contractAddress != null) ...[
+                      const SizedBox(width: 6),
+                      _coinBadge(context,
+                          AppLocalizations.of(context)!.assetPageContractBadge,
+                          colors: colors,
+                          contract: true,
+                          darkCard: darkCard),
+                    ],
+                  ],
+                ),
               ),
-            ),
-            // 显示开关：开=在资产列表显示。开启态轨道用电光蓝（品牌主色同源常量；
-            // 只染 track 不动 thumb——2026-12-06 全局 switchTheme 试验过整块实心
-            // 发紫被否决，开关保持 Material 形态）
-            Switch(
-              value: !_hidden.contains(coin.key),
-              trackColor: WidgetStateProperty.resolveWith((states) =>
-                  states.contains(WidgetState.selected)
-                      ? BrandTokens.activeColor
-                      : null),
-              onChanged: (visible) => setState(() =>
-                  visible ? _hidden.remove(coin.key) : _hidden.add(coin.key)),
-            ),
-          ],
+              // 拖拽把手（纯视觉提示；拖由整卡外层 ReorderableDragStartListener
+              // 承接——嵌套两个 drag listener 会让内层截获手势，故这里不再包）
+              Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Icon(Icons.drag_indicator,
+                    size: 20,
+                    color: darkCard ? Colors.white70 : colors.outline),
+              ),
+              // 显示开关：开=在资产列表显示。开启态轨道用电光蓝（品牌主色同源常量；
+              // 只染 track 不动 thumb——2026-12-06 全局 switchTheme 试验过整块实心
+              // 发紫被否决，开关保持 Material 形态）
+              Switch(
+                value: !_hidden.contains(coin.key),
+                trackColor: WidgetStateProperty.resolveWith((states) =>
+                    states.contains(WidgetState.selected)
+                        ? BrandTokens.activeColor
+                        : null),
+                onChanged: (visible) => setState(() =>
+                    visible ? _hidden.remove(coin.key) : _hidden.add(coin.key)),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+
+  /// 测试/合约小徽标：与资产页余额卡 _coinBadge 完全同款（含黑底变体）——
+  /// 测试琥珀系、合约品牌青系；黑底卡浅琥珀/浅青字（老板 2026-12-08：
+  /// 与余额卡保持统一，不另造白色方案）。
+  Widget _coinBadge(BuildContext context, String label,
+      {required ColorScheme colors,
+      required bool contract,
+      bool darkCard = false}) {
+    final bg = contract
+        ? colors.tertiary.withValues(alpha: darkCard ? 0.16 : 0.15)
+        : const Color(0xFFFFB930).withValues(alpha: 0.18);
+    final fg = darkCard
+        ? (contract ? const Color(0xFF7ED4DE) : const Color(0xFFFFD98A))
+        : (contract ? colors.onTertiaryContainer : const Color(0xFF8A5A00));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(label,
+          style: TextStyle(
+              fontSize: 10, fontWeight: FontWeight.w600, color: fg)),
+    );
+  }
+
+  /// 无官方图标的币种（用户自添代币）回退：币种名首字母圆形头像（余额卡同款）。
+  Widget _letterAvatar(WalletCoin coin, ColorScheme colors, bool darkCard) =>
+      CircleAvatar(
+        radius: 20,
+        backgroundColor: darkCard
+            ? Colors.white.withValues(alpha: 0.18)
+            : colors.primaryContainer,
+        child: Text(
+          coin.symbol.substring(0, 1),
+          style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: darkCard ? Colors.white : colors.onPrimaryContainer),
+        ),
+      );
 }

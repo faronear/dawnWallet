@@ -244,6 +244,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageContractBadge => '合约';
 
   @override
+  String get assetPageHiddenCoinHint => '该币种已隐藏。打开显示开关，卡片会立即回到列表。';
+
+  @override
+  String get assetPageCoinShown => '已显示该币种';
+
+  @override
+  String get assetPageCoinHidden => '已隐藏该币种';
+
+  @override
   String get assetPageBtcSegwitLabel => 'SegWit (bc1)';
 
   @override

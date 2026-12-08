@@ -252,6 +252,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageContractBadge => 'Contract';
 
   @override
+  String get assetPageHiddenCoinHint =>
+      'This coin is hidden. Turn on the switch and its card will return to the list.';
+
+  @override
+  String get assetPageCoinShown => 'Coin shown';
+
+  @override
+  String get assetPageCoinHidden => 'Coin hidden';
+
+  @override
   String get assetPageBtcSegwitLabel => 'SegWit (bc1)';
 
   @override

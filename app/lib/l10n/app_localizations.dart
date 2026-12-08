@@ -518,6 +518,24 @@ abstract class AppLocalizations {
   /// **'Contract'**
   String get assetPageContractBadge;
 
+  /// No description provided for @assetPageHiddenCoinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This coin is hidden. Turn on the switch and its card will return to the list.'**
+  String get assetPageHiddenCoinHint;
+
+  /// No description provided for @assetPageCoinShown.
+  ///
+  /// In en, this message translates to:
+  /// **'Coin shown'**
+  String get assetPageCoinShown;
+
+  /// No description provided for @assetPageCoinHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Coin hidden'**
+  String get assetPageCoinHidden;
+
   /// No description provided for @assetPageBtcSegwitLabel.
   ///
   /// In en, this message translates to:

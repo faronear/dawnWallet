@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../l10n/app_localizations.dart';
+import '../theme/brand_tokens.dart';
 import '../theme/type_tokens.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/sheet_close_button.dart';
@@ -29,21 +30,40 @@ Future<void> showCoinSheet(
   BuildContext context, {
   required WalletAccount account,
   required WalletCoin coin,
+  bool hidden = false,
+  ValueChanged<bool>? onVisibilityChanged,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (context) => SafeArea(
-      child: _CoinSheetBody(account: account, coin: coin),
+      child: _CoinSheetBody(
+        account: account,
+        coin: coin,
+        hidden: hidden,
+        onVisibilityChanged: onVisibilityChanged,
+      ),
     ),
   );
 }
 
 class _CoinSheetBody extends StatefulWidget {
-  const _CoinSheetBody({required this.account, required this.coin});
+  const _CoinSheetBody({
+    required this.account,
+    required this.coin,
+    this.hidden = false,
+    this.onVisibilityChanged,
+  });
 
   final WalletAccount account;
   final WalletCoin coin;
+
+  /// 币种当前处于隐藏态（老板 2026-12-08）：隐藏弹层只显示信息 + 显示开关，
+  /// 无地址/收款/转账。
+  final bool hidden;
+
+  /// 显示开关切换回调（隐藏币恢复显示时当场展开完整 UI）。
+  final ValueChanged<bool>? onVisibilityChanged;
 
   @override
   State<_CoinSheetBody> createState() => _CoinSheetBodyState();
@@ -54,6 +74,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   String _balance = '...';
   bool _loading = false;
   String? _error;
+
+  /// 弹层内的显示状态（老板 2026-12-08）：初值取传入的 hidden；开关切换
+  /// 当场改它——隐藏→可见原地展开完整 UI，可见→隐藏原地收缩成开关卡。
+  late bool _visible = !widget.hidden;
 
   /// BTC 收款地址类型：0 = Native SegWit（bc1...，默认，费率低），
   /// 1 = Legacy（1...，老服务兼容）。
@@ -210,6 +234,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
+    // 弹层统一完整 UI（老板 2026-12-08）：隐藏信息已提前获取，不因隐藏态
+    // 收起任何区块；显示开关只改状态回调，不收展内容。
     return SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -227,11 +253,25 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Flexible(
-                        child: Text(widget.coin.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                                fontWeight: FontWeight.w600, fontSize: 16)),
+                        // 标题 SYMBOL @ chain name（老板 2026-12-08，与资产页
+                        // 卡片同款）；@ 链名部分小字
+                        child: Text.rich(
+                          TextSpan(children: [
+                            TextSpan(
+                                text: widget.coin.symbol,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 16)),
+                            TextSpan(
+                                text:
+                                    ' @ ${chainDisplayName(widget.coin.chain)}',
+                                style: TextStyle(
+                                    fontSize: 12,
+                                    color: colors.onSurfaceVariant)),
+                          ]),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                       if (widget.coin.isTestnet) ...[
                         const SizedBox(width: 6),
@@ -254,6 +294,34 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                   right: -10,
                   top: -10,
                   child: SheetCloseButton(),
+                ),
+              ],
+            ),
+          ),
+          // 显示开关（老板 2026-12-08）：所有币种弹层统一带开关，切换只改
+          // 状态回调（列表/托盘随持久化刷新），不收发展示内容。
+          Padding(
+            padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    AppLocalizations.of(context)!.assetPageHiddenCoinHint,
+                    style: TextStyle(
+                        fontSize: 12, color: colors.onSurfaceVariant),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Switch(
+                  value: _visible,
+                  trackColor: WidgetStateProperty.resolveWith((states) =>
+                      states.contains(WidgetState.selected)
+                          ? BrandTokens.activeColor
+                          : null),
+                  onChanged: (v) {
+                    setState(() => _visible = v);
+                    widget.onVisibilityChanged?.call(v);
+                  },
                 ),
               ],
             ),

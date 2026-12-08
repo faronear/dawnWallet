@@ -26,6 +26,7 @@ import '../widgets/menu_scrim.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/set_lock_dialog.dart';
 import '../widgets/sheet_close_button.dart';
+import '../widgets/top_notice.dart';
 import 'coin_sheet.dart';
 import 'btc_client.dart';
 import 'jetton_client.dart';
@@ -77,6 +78,46 @@ class _AssetPageState extends State<AssetPage> {
   // （与 TON 弹层的 late final 缓存同理，老板 2026-12-07）。
   final Map<String, String> _addressCache = {};
   String? _error;
+
+  /// 当前显示的币种（剔除隐藏）——ReorderableListView 的 children 顺序
+  /// 与拖拽 index 都按这个列表走。
+  List<WalletCoin> get _visibleCoins =>
+      _coins.where((c) => !_hidden.contains(c.key)).toList();
+
+  /// 隐藏的币种（隐藏币托盘圆卡用）。
+  List<WalletCoin> get _hiddenCoins =>
+      _coins.where((c) => _hidden.contains(c.key)).toList();
+
+  /// 弹层显示开关回调（老板 2026-12-08）：改内存集合 → 持久化 → 顶部通知
+  /// → 立即重载账户与币种（不等关弹层）。两个弹层入口共用。
+  Future<void> _onCoinVisibilityChanged(WalletCoin coin, bool visible) async {
+    setState(() {
+      visible ? _hidden.remove(coin.key) : _hidden.add(coin.key);
+    });
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final text = AppLocalizations.of(context)!
+        .assetPageCoinShown;
+    await _persistHidden();
+    showTopNoticeOn(overlay, text);
+    await _load();
+    await _loadCoins();
+  }
+
+  /// 隐藏集合写入账户（Keychain）。
+  Future<void> _persistHidden() async {
+    final account = _current;
+    if (account == null) return;
+    await WalletStore.saveAccount(WalletAccount(
+      id: account.id,
+      name: account.name,
+      mnemonic: account.mnemonic,
+      nextIndex: account.nextIndex,
+      passphrase: account.passphrase,
+      hiddenCoins: _hidden.toList(),
+      order: account.order,
+      createdAt: account.createdAt,
+    ));
+  }
   EthRpcClient? _rpc;
   // TON jetton 只读客户端（主/测试网各一个，复用 HTTP 连接池）
   final TonJettonClient _jettonMainnet = TonJettonClient(testnet: false);
@@ -727,30 +768,53 @@ class _AssetPageState extends State<AssetPage> {
                         colors: const [Colors.transparent, Colors.white],
                       ).createShader(Rect.fromLTWH(0, 0, bounds.width, 12)),
                       blendMode: BlendMode.dstIn,
-                      child: ListView(
-                        // 顶部留白与渐隐区等高：静止时首卡完整清晰，滚动后才淡出；
-                        // 左右 8px 与标题栏对齐
+                      child: ReorderableListView(
+                        shrinkWrap: true,
+                        // 仅长按可拖（卡片点击不受干扰，与设置弹层同款交互）
+                        buildDefaultDragHandles: false,
+                        // 拖拽浮起副本：0.9 缩放 + 握拳光标（设置弹层同款）
+                        proxyDecorator: (child, index, animation) {
+                          return Material(
+                            type: MaterialType.transparency,
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.grabbing,
+                              child: AnimatedBuilder(
+                                animation: animation,
+                                builder: (context, _) {
+                                  final scale = 1.0 - 0.1 * animation.value;
+                                  return Transform.scale(
+                                      scale: scale, child: child);
+                                },
+                              ),
+                            ),
+                          );
+                        },
                         padding: const EdgeInsets.fromLTRB(8, 12, 8, 24),
                         children: [
                           // 币种卡片列表（老板 2026-12-05）：每个币种一张卡，左币种名 /
                           // 右余额；点击弹出币种弹层（收款/转账）。隐藏的币种不显示。
-                          for (final coin in _coins)
-                            if (!_hidden.contains(coin.key))
-                              _CoinCard(
-                                symbol: coin.symbol,
-                                // 首行小字：@ 链名（老板 2026-12-08：链名并入
-                                // 首行，原第二行副标题删除）
-                                name: '@ ${chainDisplayName(coin.chain)}',
-                                balance: _coinBalanceText(coin),
-                                address: _coinAddress(coin),
-                                testnet: coin.isTestnet,
-                                customToken: coin.custom,
-                                contractToken: coin.contractAddress != null,
-                                iconAsset: coin.iconAsset,
+                          // index 必须用「可见列表」的位置——隐藏币跳过后 children
+                          // 顺序与 _coins 原索引错位，按原索引会拖错卡片（老板
+                          // 2026-12-08 实测长按缩放的是下方另一张卡）。
+                          for (var i = 0; i < _visibleCoins.length; i++)
+                            ReorderableDelayedDragStartListener(
+                              key: ValueKey(_visibleCoins[i].key),
+                              index: i,
+                              child: _CoinCard(
+                                  symbol: _visibleCoins[i].symbol,
+                                  // 首行小字：@ 链名（老板 2026-12-08：链名并入
+                                  // 首行，原第二行副标题删除）
+                                  name:
+                                      '@ ${chainDisplayName(_visibleCoins[i].chain)}',
+                                  balance: _coinBalanceText(_visibleCoins[i]),
+                                  address: _coinAddress(_visibleCoins[i]),
+                                  testnet: _visibleCoins[i].isTestnet,
+                                  customToken: _visibleCoins[i].custom,
+                                  contractToken:
+                                      _visibleCoins[i].contractAddress != null,
+                                  iconAsset: _visibleCoins[i].iconAsset,
                                 onTap: () async {
-                                  // ethereum（含 sepolia 测试链）、bitcoin、polygon、
-                                  // ton（主网）已上线；ton-testnet 走 isTestnet 放行；
-                                  // 其余链占位提示
+                                  final coin = _visibleCoins[i];
                                   if (coin.chain != 'ethereum' &&
                                       !coin.isTestnet &&
                                       coin.chain != 'bitcoin' &&
@@ -763,21 +827,86 @@ class _AssetPageState extends State<AssetPage> {
                                     );
                                     return;
                                   }
-                                  await showCoinSheet(context, account: account, coin: coin);
+                                  await showCoinSheet(
+                                    context,
+                                    account: account,
+                                    coin: coin,
+                                    // 弹层内切显示开关：立即持久化 + 重载列表
+                                    // + 顶部通知（老板 2026-12-08）
+                                    onVisibilityChanged: (visible) =>
+                                        _onCoinVisibilityChanged(
+                                            coin, visible),
+                                  );
                                   if (mounted) {
-                                    await _refreshBalance();
-                                    await _refreshTokenBalances();
+                                    // 弹层里可能切了显示开关（可见↔隐藏互转，
+                                    // 直接写 Keychain 账户）。_hidden 读的是
+                                    // _accounts 缓存里的旧 hiddenCoins，必须重载
+                                    // 账户列表才能刷新（老板 2026-12-08 实测：
+                                    // 关弹层后列表不变）。_loadCoins 不碰账户。
+                                    await _load();
+                                    await _loadCoins();
                                   }
                                 },
+                                ),
                               ),
                           if (_error != null)
                             Padding(
+                              // ReorderableListView 断言每个 child 必须有 key
+                              key: const ValueKey('__error__'),
                               padding: const EdgeInsets.only(top: 12),
                               child: Center(
                                   child: Text(_error!,
                                       style: const TextStyle(color: Colors.red))),
                             ),
+                          // 隐藏币托盘（老板 2026-12-08）：一排只含 symbol 的圆形
+                          // 小卡，自然排在可见列表下方随其滚动（footer，不固定底座）；
+                          // 点击弹层内打开显示开关当场展开成完整卡片（移到可见末尾）。
+                          if (_hiddenCoins.isNotEmpty)
+                            Wrap(
+                              key: const ValueKey('__hidden_tray__'),
+                              spacing: 10,
+                              runSpacing: 10,
+                              children: [
+                                for (final coin in _hiddenCoins)
+                                  _HiddenCoinChip(
+                                    coin: coin,
+                                    onTap: () => showCoinSheet(
+                                      context,
+                                      account: account,
+                                      coin: coin,
+                                      hidden: true,
+                                      // 开关打开：当场移出隐藏区（卡片出现在可见区末尾）。
+                                      // 与可见币入口共用统一回调（通知+重载）
+                                      onVisibilityChanged: (visible) =>
+                                          _onCoinVisibilityChanged(
+                                              coin, visible),
+                                    ),
+                                  ),
+                              ],
+                            ),
                         ],
+                    // 拖拽松手立即生效：更新顺序并持久化（老板 2026-12-08），
+                    // 不用等进设置弹层保存。oldIndex/newIndex 是可见列表
+                    // 的位置，需映射回 _coins 原索引再搬动。
+                    onReorderItem: (oldIndex, newIndex) {
+                      setState(() {
+                        final visible = _visibleCoins;
+                        final movedCoin = visible[oldIndex];
+                        // 插入锚点：可见序列中 newIndex 位置上的币；
+                        // newIndex==可见长度时移到整个列表末尾
+                        final anchorCoin = newIndex < visible.length
+                            ? visible[newIndex]
+                            : null;
+                        _coins.remove(movedCoin);
+                        if (anchorCoin == null) {
+                          _coins.insert(_coins.length, movedCoin);
+                        } else {
+                          _coins.insert(
+                              _coins.indexOf(anchorCoin), movedCoin);
+                        }
+                      });
+                      WalletCoinStore.saveOrder(_coins);
+                    },
                       ),
                     ),
                   ),
@@ -788,6 +917,52 @@ class _AssetPageState extends State<AssetPage> {
       ),
       ),
       ),
+      ),
+    );
+  }
+}
+
+/// 隐藏币圆卡（老板 2026-12-08）：只含 symbol 的圆形小卡，配色规则与
+/// 余额卡一致（自添黑底、测试网灰底、其余主题色）。点击弹层内开关恢复。
+class _HiddenCoinChip extends StatelessWidget {
+  const _HiddenCoinChip({required this.coin, required this.onTap});
+
+  final WalletCoin coin;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final darkCard = coin.custom;
+    return InkWell(
+      onTap: onTap,
+      mouseCursor: SystemMouseCursors.click,
+      customBorder: const CircleBorder(),
+      child: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: darkCard
+              ? const Color(0xFF1B1B1F)
+              : (coin.isTestnet ? const Color(0xFFD6DBE6) : colors.surfaceContainerLow),
+          border: Border.all(
+              color: darkCard
+                  ? Colors.white24
+                  : colors.outlineVariant.withValues(alpha: 0.6)),
+        ),
+        child: Center(
+          child: Text(
+            coin.symbol,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: darkCard ? Colors.white : colors.onSurface,
+            ),
+          ),
+        ),
       ),
     );
   }

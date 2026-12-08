@@ -1,0 +1,13 @@
+{
+  "utc": "20261208T054058.877702Z",
+  "time": "2026-12-08 13:40+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "币种弹层合约地址可复制", "detail": "coin_sheet.dart 标题下合约地址行复用 _AddressRow（中省略号+复制按钮+✓反馈），与收款地址行同款" },
+    { "brief": "复制按钮紧跟地址", "detail": "_AddressRow 改 MainAxisSize.min + Flexible：按钮紧跟地址文字不贴容器右缘，长地址中省略照常；曾加 centered 参数又移除（居中由外层 Center 处理）" },
+    { "brief": "按钮尺寸迭代", "detail": "命中区 28(32+compact)→40→36×36（老板复核定档），与地址文字间距 4px；图标本体 18 不变" }
+  ]
+}

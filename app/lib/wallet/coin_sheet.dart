@@ -259,19 +259,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             ),
           ),
           // 合约地址（老板 2026-12-08）：合约币在标题下显示一行，等宽字体
-          // 居中，省略号在中间（MiddleEllipsisText），长按可复制。
+          // 居中，省略号在中间（MiddleEllipsisText），带复制按钮（_AddressRow
+          // 同款：点复制 → ✓ 1.2s 反馈）
           if (_isToken)
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
               child: Center(
-                child: MiddleEllipsisText(
-                  widget.coin.contractAddress!,
-                  style: TextStyle(
-                    fontFamily: monospaceFontFamily,
-                    fontSize: 11,
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
-                ),
+                child: _AddressRow(widget.coin.contractAddress!),
               ),
             ),
           Flexible(
@@ -542,14 +536,19 @@ class _AddressRowState extends State<_AddressRow> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    // mainAxisSize.min：复制按钮紧跟地址文字，不贴容器右缘（老板 2026-12-08）；
+    // Flexible 保证长地址仍有界、MiddleEllipsisText 照常中省略
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(
+        Flexible(
           child: MiddleEllipsisText(
             widget.address,
             style: monospaceStyle(Theme.of(context).textTheme.bodySmall),
           ),
         ),
+        // 按钮与地址文字间距 4（老板 2026-12-08）
+        const SizedBox(width: 4),
         IconButton(
           onPressed: _copy,
           icon: Icon(
@@ -557,9 +556,9 @@ class _AddressRowState extends State<_AddressRow> {
             size: 18,
             color: _copied ? colors.primary : colors.onSurfaceVariant,
           ),
-          visualDensity: VisualDensity.compact,
           padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+          // 36×36 命中区（老板 2026-12-08 复核定档）
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
         ),
       ],
     );

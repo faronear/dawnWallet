@@ -1,0 +1,22 @@
+{
+  "utc": "20261208T001529.745581Z",
+  "time": "2026-12-08 08:15+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "排查：导入助记词的 TON V4 地址与文档不符",
+      "detail": [
+        "老板导入 `unknown patch forget soon avoid use arctic glare crisp glass wear increase`，看到 V5 测试网 raw 0:705c... 与文档一致，但 V4 raw 0:766ca83f... 与文档的 0:335996ba... 不符。",
+        "用 deriveTonAddress 实测该助记词全部地址：V5 测试网 raw = 0:705c008f...（吻合）；V5 主网 raw = 0:b7a48d95...；V4 raw = 0:766ca83f293e8565bfc206de10c2bc6c88f0f0aff24d846adb345ddf2c16a423，主网/测试网相同（V4 的 chainId 只影响 friendly 编码旗）。",
+        "结论：派生无 bug。文档 2×2 矩阵里 V4 格的 0:335996ba... 是 abandon…about 测试助记词的 V4R2 地址（ton_derive_test.dart 已知向量），被误抄进 oddsgame 助记词矩阵。"
+      ]
+    },
+    {
+      "brief": "已更正 aimemo/20261207_tonAddressLayers.zhcn.md",
+      "detail": "矩阵 TEP-0003/V4R2 格改为 0:766ca83f...；V5R1 格注明 0:705c008f... 是测试网 raw、主网 raw 为 0:b7a48d95...；表下加 2026-12-08 更正说明。该文件是 atomcode 的未跟踪文件，未提交。"
+    }
+  ]
+}

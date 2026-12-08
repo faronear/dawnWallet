@@ -51,8 +51,10 @@ class WalletCoin {
   /// 排序（设置模式拖拽后持久化；越小越靠前）。
   final int sortOrder;
 
-  /// 币种唯一 key（隐藏集合用）：`chain:合约地址`，原生币为 `chain:symbol`。
-  String get key => '$chain:${contractAddress ?? symbol}';
+  /// 币种稳定身份（隐藏集合/去重/余额缓存用）：`chain:合约地址`，
+  /// 原生币为 `chain`。不含 symbol——symbol 是显示名会随官方更名变化
+  /// （TON→GRAM 曾导致 key 变化产生重复条目，老板 2026-12-08）。
+  String get key => contractAddress != null ? '$chain:$contractAddress' : chain;
 
   Map<String, dynamic> toJson() => {
         'chain': chain,
@@ -135,15 +137,15 @@ class WalletCoinStore {
     ),
     WalletCoin(
       chain: 'ton',
-      symbol: 'TON',
-      name: 'TON',
+      symbol: 'GRAM',
+      name: 'Gram',
       custom: false,
       iconAsset: 'assets/coins/ton.png',
     ),
     WalletCoin(
       chain: 'ton-testnet',
-      symbol: 'TON',
-      name: 'TON Testnet',
+      symbol: 'GRAM',
+      name: 'Gram Testnet',
       custom: false,
       iconAsset: 'assets/coins/ton.png',
     ),
@@ -163,22 +165,26 @@ class WalletCoinStore {
     final persisted = (jsonDecode(raw) as List)
         .map((e) => WalletCoin.fromJson(e as Map<String, dynamic>))
         .toList();
-    // 合并：内建新币种（应用升级后新增）追加到末尾
+    // 合并：内建新币种（应用升级后新增）追加到末尾。key 不含 symbol（稳定
+    // 身份），官方更名（TON→GRAM）不会导致误判重复（老板 2026-12-08）。
     for (final b in builtinCoins) {
       if (!persisted.any((c) => c.key == b.key)) persisted.add(b);
     }
     // 内建币种字段回填：老持久化条目没有 icon_asset（图标是后加的字段）——
     // 按 builtin 同步，否则升级后官方图标不显示（老板 2026-12-06 实测）。
+    // symbol/name 同步：TON 改名 GRAM 等官方更名也要跟（老板 2026-12-08）。
     // 用户自添代币（custom=true）不在 builtin 里，不受影响。
     for (final c in persisted) {
       if (c.custom) continue;
       final builtin = builtinCoins.where((b) => b.key == c.key).firstOrNull;
       if (builtin == null) continue;
-      if (c.iconAsset != builtin.iconAsset) {
+      if (c.iconAsset != builtin.iconAsset ||
+          c.symbol != builtin.symbol ||
+          c.name != builtin.name) {
         persisted[persisted.indexOf(c)] = WalletCoin(
           chain: c.chain,
-          symbol: c.symbol,
-          name: c.name,
+          symbol: builtin.symbol,
+          name: builtin.name,
           custom: c.custom,
           contractAddress: c.contractAddress,
           decimals: c.decimals,
@@ -187,6 +193,10 @@ class WalletCoinStore {
         );
       }
     }
+    // 去重：改名期间可能残留同 key 的多条内建记录（老板机器上曾同时写入
+    // 旧 TON 条目与新 GRAM 条目）——保留第一条，其余剔除。
+    final seen = <String>{};
+    persisted.retainWhere((c) => c.custom || seen.add(c.key));
     return _cache = persisted;
   }
 
@@ -197,7 +207,12 @@ class WalletCoinStore {
         c.chain == coin.chain &&
         c.contractAddress?.toLowerCase() == coin.contractAddress?.toLowerCase());
     if (exists) return;
-    await saveOrder([...coins, coin]);
+    // 新加的币插到最前（老板 2026-12-08：最新添加的默认排最上方），
+    // 但仍在默认币种（custom=false，恒在列表最前的内建币）之后。
+    final firstCustomIndex =
+        coins.indexWhere((c) => c.custom);
+    final insertAt = firstCustomIndex == -1 ? coins.length : firstCustomIndex;
+    await saveOrder([...coins..insert(insertAt, coin)]);
   }
 
   /// 持久化币种顺序（设置模式拖拽排序后调用；全部币种含内建一起存，

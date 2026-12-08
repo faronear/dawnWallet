@@ -143,6 +143,16 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                     color: Theme.of(context).colorScheme.outline),
               ),
             ),
+            // 「添加币种」入口：立即弹添加弹窗（不走提交，见文件头注释）。
+            // 放列表上方（老板 2026-12-08：新增币默认排列表最前，入口跟随）
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: TextButton.icon(
+                onPressed: _showAddCoin,
+                icon: const Icon(Icons.add, size: 18),
+                label: Text(AppLocalizations.of(context)!.assetPageAddCoin),
+              ),
+            ),
             // 币种列表：显示开关 + 上下拖拽排序（限高，币种多时可滚动）
             Flexible(
               child: ConstrainedBox(
@@ -201,15 +211,6 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                           _coins.insert(newIndex, coin);
                         }),
                       ),
-              ),
-            ),
-            // 「添加币种」入口：立即弹添加弹窗（不走提交，见文件头注释）
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-              child: TextButton.icon(
-                onPressed: _showAddCoin,
-                icon: const Icon(Icons.add, size: 18),
-                label: Text(AppLocalizations.of(context)!.assetPageAddCoin),
               ),
             ),
             // 底部提交按钮

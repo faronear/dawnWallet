@@ -781,16 +781,11 @@ class _CoinCard extends StatelessWidget {
       child: InkWell(
         mouseCursor: SystemMouseCursors.click,
         borderRadius: BorderRadius.circular(14),
-        // 黑底自添卡 hover 改白色蒙版（金色叠深黑会发浑）；浅底卡用金色系。
-        hoverColor: darkCard
-            ? Colors.white.withValues(alpha: 0.08)
-            : const Color(0xFFFFC84A).withValues(alpha: 0.30),
-        highlightColor: darkCard
-            ? Colors.white.withValues(alpha: 0.14)
-            : const Color(0xFFFFC84A).withValues(alpha: 0.55),
-        splashColor: darkCard
-            ? Colors.white.withValues(alpha: 0.12)
-            : const Color(0xFFFFB930).withValues(alpha: 0.45),
+        // hover/点按效果统一金色系（老板 2026-12-08：黑底自添卡与预置卡
+        // 同款偏向金黄色的反馈，不再用白色蒙版）
+        hoverColor: const Color(0xFFFFC84A).withValues(alpha: 0.30),
+        highlightColor: const Color(0xFFFFC84A).withValues(alpha: 0.55),
+        splashColor: const Color(0xFFFFB930).withValues(alpha: 0.45),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

@@ -1,0 +1,27 @@
+{
+  "utc": "20261207T234249.050110Z",
+  "time": "2026-12-08 07:42+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "需求：测试网卡片加深底色、文字改浅",
+      "detail": [
+        "老板 2026-12-08：测试网卡片底色更深、字体更浅甚至白，和主网更有区分度。",
+        "背景由冷灰 0xFFD6DBE6 改深海军蓝 0xFF22304E，边框 white24；主符号/余额 white，次要文字（币名/地址/即将支持）white70。",
+        "「测试」徽标文字从深棕改浅琥珀 0xFFFFD98A（深底上原色看不清）；自添徽标在测试卡上改白字+white12 底。",
+        "字母头像在深卡上改 white18 底+白字；hover/highlight/splash 在深卡改用白色蒙版（金色叠深蓝发浑）。"
+      ]
+    },
+    {
+      "brief": "新增工作习惯：UI 改动后自动热重载",
+      "detail": "老板 2026-12-08 要求每次改界面后自动执行 LEVEL=1 npm run app-mac-reload，已写入长期记忆（feedback_ui_reload.md），本次已执行。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 0 issue；全套 74 项测试通过；热重载已发 SIGUSR1 给 macOS app。未提交，等验收。"
+    }
+  ]
+}

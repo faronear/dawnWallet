@@ -757,12 +757,13 @@ class _CoinCard extends StatelessWidget {
   /// 设置模式：null = 不可点击。
   final Future<void> Function()? onTap;
 
-  /// 测试链（sepolia 等）：卡片背景改灰色（与主网白卡拉开对比），
-  /// 名称旁另挂琥珀色「测试」徽标，防与真钱混淆。
+  /// 测试链（sepolia 等）：卡片背景改深色、文字改浅色（老板 2026-12-08：
+  /// 与白底主网卡拉开更大区分度），名称旁另挂琥珀色「测试」徽标。
   final bool testnet;
 
-  /// 用户自添代币：名称旁挂青色「自添」徽标，与预置币/测试网区分
-  /// （老板 2026-12-06：自定义代币要有标识方案，像测试网一样区分开）。
+  /// 用户自添代币：名称旁挂青色「自添」徽标，主网自添卡用原浅灰底
+  /// （老板 2026-12-08：浅灰底从测试网移交给用户自添代币）；若同时是
+  /// 测试网，底色仍按测试网走（测试网优先），身份靠「自添」徽标区分。
   final bool customToken;
 
   /// 官方图标资源路径（预置币）；null = 无图标（回退币种名首字母头像）。
@@ -771,24 +772,39 @@ class _CoinCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    // 测试网深色卡配浅色文字；主网维持主题的深色字/次要字（老板 2026-12-08）
+    final primaryText = testnet ? Colors.white : colors.onSurface;
+    final secondaryText = testnet ? Colors.white70 : colors.onSurfaceVariant;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      // 测试链卡片用冷灰底，与正式链白卡（surfaceContainerLow）拉开对比；
-      // 主网保持 null 走主题默认卡色。
-      color: testnet ? const Color(0xFFD6DBE6) : null,
+      // 底色优先级（老板 2026-12-08）：测试网深海军蓝 > 自添代币原浅灰 >
+      // 主网预置币 null（走主题默认白卡）。测试网与自添同时成立时深色优先，
+      // 自添身份靠徽标区分。
+      color: testnet
+          ? const Color(0xFF22304E)
+          : (customToken ? const Color(0xFFD6DBE6) : null),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
+        side: BorderSide(
+          color: testnet
+              ? Colors.white24
+              : colors.outlineVariant.withValues(alpha: 0.6),
+        ),
       ),
       child: InkWell(
         mouseCursor: SystemMouseCursors.click,
         borderRadius: BorderRadius.circular(14),
-        // hover 高亮改金色系（与测试网徽标琥珀 #FFB930 同系）：默认的
-        // onSurface 灰色高亮叠在测试链灰底上会糊成一片，金色调能拉开
-        hoverColor: const Color(0xFFFFC84A).withValues(alpha: 0.30),
-        // 按下蒙版与水波纹走更浓的金，避免默认灰色蒙版盖住底色
-        highlightColor: const Color(0xFFFFC84A).withValues(alpha: 0.55),
-        splashColor: const Color(0xFFFFB930).withValues(alpha: 0.45),
+        // 主网卡 hover 金色系（与品牌琥珀同系）；深底测试卡改白色蒙版，
+        // 金色叠深蓝会发浑，白蒙版才提得亮又不变色。
+        hoverColor: testnet
+            ? Colors.white.withValues(alpha: 0.08)
+            : const Color(0xFFFFC84A).withValues(alpha: 0.30),
+        highlightColor: testnet
+            ? Colors.white.withValues(alpha: 0.14)
+            : const Color(0xFFFFC84A).withValues(alpha: 0.55),
+        splashColor: testnet
+            ? Colors.white.withValues(alpha: 0.12)
+            : const Color(0xFFFFB930).withValues(alpha: 0.45),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -807,11 +823,12 @@ class _CoinCard extends StatelessWidget {
                         width: 40,
                         height: 40,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => _coinLetterAvatar(colors),
+                        errorBuilder: (_, _, _) =>
+                            _coinLetterAvatar(colors, testnet),
                       ),
                     )
                   else
-                    _coinLetterAvatar(colors),
+                    _coinLetterAvatar(colors, testnet),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -820,8 +837,10 @@ class _CoinCard extends StatelessWidget {
                         Row(
                           children: [
                             Text(symbol,
-                                style: const TextStyle(
-                                    fontSize: 16, fontWeight: FontWeight.w700)),
+                                style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: primaryText)),
                             // 测试链徽标（琥珀底小圆角）：防测试币与真钱混淆
                             if (testnet) ...[
                               const SizedBox(width: 6),
@@ -839,7 +858,8 @@ class _CoinCard extends StatelessWidget {
                                   style: const TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600,
-                                      color: Color(0xFFB07800)),
+                                      // 深底上用浅琥珀字，原深棕字会看不清
+                                      color: Color(0xFFFFD98A)),
                                 ),
                               ),
                             ],
@@ -851,8 +871,10 @@ class _CoinCard extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: colors.tertiary
-                                      .withValues(alpha: 0.15),
+                                  color: testnet
+                                      ? Colors.white.withValues(alpha: 0.12)
+                                      : colors.tertiary
+                                          .withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -861,7 +883,9 @@ class _CoinCard extends StatelessWidget {
                                   style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600,
-                                      color: colors.onTertiaryContainer),
+                                      color: testnet
+                                          ? Colors.white70
+                                          : colors.onTertiaryContainer),
                                 ),
                               ),
                             ],
@@ -869,19 +893,21 @@ class _CoinCard extends StatelessWidget {
                         ),
                         Text(name,
                             style: TextStyle(
-                                fontSize: 12, color: colors.onSurfaceVariant)),
+                                fontSize: 12, color: secondaryText)),
                       ],
                     ),
                   ),
                   // 右侧：资金余额；未上线币种显示"即将支持"
                   if (balance != null)
                     Text(balance!,
-                        style: const TextStyle(
-                            fontSize: 16, fontWeight: FontWeight.w600))
+                        style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: primaryText))
                   else
                     Text(AppLocalizations.of(context)!.assetPageMoreChainsSoon,
                         style: TextStyle(
-                            fontSize: 12, color: colors.onSurfaceVariant)),
+                            fontSize: 12, color: secondaryText)),
                 ],
               ),
               // 地址行（老板 2026-12-07）：每张卡挂一条最通用的收款地址，
@@ -894,7 +920,7 @@ class _CoinCard extends StatelessWidget {
                   style: TextStyle(
                       fontFamily: monospaceFontFamily,
                       fontSize: 12,
-                      color: colors.onSurfaceVariant),
+                      color: secondaryText),
                 ),
               ],
             ],
@@ -905,15 +931,17 @@ class _CoinCard extends StatelessWidget {
   }
 
   /// 无官方图标的币种（用户自添代币）回退：币种名首字母圆形头像。
-  Widget _coinLetterAvatar(ColorScheme colors) => CircleAvatar(
+  Widget _coinLetterAvatar(ColorScheme colors, bool darkCard) => CircleAvatar(
         radius: 20,
-        backgroundColor: colors.primaryContainer,
+        backgroundColor: darkCard
+            ? Colors.white.withValues(alpha: 0.18)
+            : colors.primaryContainer,
         child: Text(
           symbol.substring(0, 1),
           style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: colors.onPrimaryContainer),
+              color: darkCard ? Colors.white : colors.onPrimaryContainer),
         ),
       );
 }

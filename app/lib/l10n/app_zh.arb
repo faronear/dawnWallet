@@ -192,7 +192,7 @@
   },
   "assetPageAddCoin": "添加币种",
   "assetPageSettings": "币种",
-  "assetPageCoinsSettingsHint": "长按拖拽排序；共享给所有钱包",
+  "assetPageCoinsSettingsHint": "长按拖拽排序；应用于所有钱包",
   "addCoinChainLabel": "宿主链",
   "addCoinContractLabel": "合约地址 (0x...)",
   "addCoinJettonAddressLabel": "Jetton 主合约地址",

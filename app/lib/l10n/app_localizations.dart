@@ -605,7 +605,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageCoinsSettingsHint.
   ///
   /// In en, this message translates to:
-  /// **'Long-press to drag & sort. Settings shared with all wallets'**
+  /// **'Long-press to drag & sort. Settings apply for all wallets'**
   String get assetPageCoinsSettingsHint;
 
   /// No description provided for @addCoinChainLabel.

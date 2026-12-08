@@ -1,0 +1,22 @@
+{
+  "utc": "20261208T141315.243921Z",
+  "time": "2026-12-08 22:13+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "币种行删除拖拽把手图标",
+      "detail": "drag_indicator 纯视觉提示删除（老板 2026-12-08），整卡长按拖拽功能不变"
+    },
+    {
+      "brief": "「添加币种」按钮换黑底白字",
+      "detail": "0xFF1B1B1F 与自添代币卡同配色（老板：暗示新币会长这样），悬浮/按住用白色系蒙版 10%/14% 渐进加深"
+    },
+    {
+      "brief": "l10n 英文文案微调",
+      "detail": "assetPageCoinsSettingsHint: shared → apply for all wallets"
+    }
+  ]
+}

@@ -149,27 +149,28 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
             ),
             // 「添加币种」入口：立即弹添加弹窗（不走提交，见文件头注释）。
             // 放列表上方（老板 2026-12-08：新增币默认排列表最前，入口跟随）。
-            // 常态淡灰底常显（老板 2026-12-08：与资产页「添加账户」同款，
-            // 提示"这里可以点"，悬浮/按住再渐变加深）
+            // 常态黑底白字（老板 2026-12-08：与自添代币卡同配色，暗示新币
+            // 会长这样）；悬浮/按住用白色系蒙版渐进加深
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
               child: Material(
-                color: Colors.black.withValues(alpha: 0.05),
+                color: const Color(0xFF1B1B1F),
                 borderRadius: BorderRadius.circular(12),
                 clipBehavior: Clip.antiAlias, // 让 ink 跟着圆角裁
                 child: InkWell(
                   mouseCursor: SystemMouseCursors.click,
-                  hoverColor: Colors.black.withValues(alpha: 0.10),
-                  highlightColor: Colors.black.withValues(alpha: 0.14),
+                  hoverColor: Colors.white.withValues(alpha: 0.10),
+                  highlightColor: Colors.white.withValues(alpha: 0.14),
                   onTap: _showAddCoin,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 10),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Icon(Icons.add, size: 18),
+                        const Icon(Icons.add, size: 18, color: Colors.white),
                         const SizedBox(width: 6),
-                        Text(AppLocalizations.of(context)!.assetPageAddCoin),
+                        Text(AppLocalizations.of(context)!.assetPageAddCoin,
+                            style: const TextStyle(color: Colors.white)),
                       ],
                     ),
                   ),
@@ -346,14 +347,8 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                   ],
                 ),
               ),
-              // 拖拽把手（纯视觉提示；拖由整卡外层 ReorderableDragStartListener
-              // 承接——嵌套两个 drag listener 会让内层截获手势，故这里不再包）
-              Padding(
-                padding: const EdgeInsets.only(left: 8),
-                child: Icon(Icons.drag_indicator,
-                    size: 20,
-                    color: darkCard ? Colors.white70 : colors.outline),
-              ),
+              // 拖拽把手图标已删（老板 2026-12-08）：纯视觉提示作用不大，
+              // 拖拽仍由整卡外层 ReorderableDragStartListener 长按承接
               // 显示开关：开=在资产列表显示。开启态轨道用电光蓝（品牌主色同源常量；
               // 只染 track 不动 thumb——2026-12-06 全局 switchTheme 试验过整块实心
               // 发紫被否决，开关保持 Material 形态）

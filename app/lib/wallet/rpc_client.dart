@@ -159,6 +159,19 @@ class EthRpcClient {
     return result.first as String;
   }
 
+  /// 代币 name（合约读取）；部分老合约未实现 name()，失败返回 null。
+  Future<String?> getTokenName(String contractHex) async {
+    try {
+      final contract = _erc20Contract(contractHex);
+      final result = await _client.call(
+          contract: contract, function: contract.function('name'), params: []);
+      final name = result.first as String;
+      return name.isEmpty ? null : name;
+    } catch (_) {
+      return null; // name() 缺失或 revert 不是错误，symbol 才是必需项
+    }
+  }
+
   /// 代币 decimals（合约读取）。
   Future<int> getTokenDecimals(String contractHex) async {
     final contract = _erc20Contract(contractHex);

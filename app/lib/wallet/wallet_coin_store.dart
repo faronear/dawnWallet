@@ -100,7 +100,7 @@ class WalletCoinStore {
     WalletCoin(
       chain: 'ethereum',
       symbol: 'USDT',
-      name: 'USDT',
+      name: 'USD Tether',
       custom: false,
       // Tether USD（Ethereum 主网）官方合约；decimals=6（USDT 特例，非 18）
       contractAddress: '0xdAC17F958D2ee523a2206206994597C13D831ec7',
@@ -245,11 +245,11 @@ String chainDisplayName(String chain) {
     case 'bitcoin':
       return 'Bitcoin';
     case 'sepolia':
-      return 'Sepolia';
+      return 'Ethereum Sepolia';
     case 'polygon':
       return 'Polygon';
     case 'polygon-amoy':
-      return 'Amoy';
+      return 'Polygon Amoy';
     case 'ton':
       return 'TON';
     case 'ton-testnet':

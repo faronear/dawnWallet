@@ -83,6 +83,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
     EthRpcClient? rpc;
     try {
       final String symbol;
+      final String name;
       final int decimals;
       JettonMetadata? meta;
       if (_isTon) {
@@ -93,17 +94,20 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
           jetton.dispose();
         }
         symbol = meta.symbol;
+        name = meta.name ?? symbol; // name 缺失兜底用 symbol
         decimals = meta.decimals;
       } else {
         rpc = rpcClientForChain(_chain);
-        // 从合约读取 symbol/decimals 自动补全（读取失败 = 合约地址无效/非 ERC-20）
+        // 从合约读取 name/symbol/decimals 自动补全（读取失败 = 地址无效/非 ERC-20）；
+        // name 非必需（老合约可能没实现），缺失兜底用 symbol
         symbol = await rpc.getTokenSymbol(addr);
+        name = await rpc.getTokenName(addr) ?? symbol;
         decimals = await rpc.getTokenDecimals(addr);
       }
       await WalletCoinStore.addToken(WalletCoin(
         chain: _chain,
         symbol: symbol,
-        name: symbol,
+        name: name,
         custom: true,
         contractAddress: contractAddress,
         decimals: decimals,

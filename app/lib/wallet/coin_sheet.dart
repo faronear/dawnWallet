@@ -185,6 +185,27 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     return BigInt.parse('$whole$frac');
   }
 
+  /// 标题旁小徽标（测试/合约）：与 asset_page 卡片徽标同风格——
+  /// 测试琥珀系、合约品牌青系。
+  Widget _coinBadge(String label, {required bool contract}) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        decoration: BoxDecoration(
+          color: contract
+              ? colors.tertiary.withValues(alpha: 0.15)
+              : const Color(0xFFFFB930).withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: Text(label,
+            style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: contract
+                    ? colors.onTertiaryContainer
+                    : colors.outline)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -194,7 +215,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 标题行：币种名居中 + 右上关闭钮（einz 弹层同款）
+          // 标题行：币种名 + 测试/合约徽标居中 + 右上关闭钮（einz 弹层同款）
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
             child: Stack(
@@ -202,9 +223,32 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               clipBehavior: Clip.none, // 关闭钮上移 10px 后不被 Stack 裁掉
               children: [
                 Center(
-                  child: Text(widget.coin.name,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 16)),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(
+                        child: Text(widget.coin.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w600, fontSize: 16)),
+                      ),
+                      if (widget.coin.isTestnet) ...[
+                        const SizedBox(width: 6),
+                        _coinBadge(
+                          AppLocalizations.of(context)!.assetPageTestnetBadge,
+                          contract: false,
+                        ),
+                      ],
+                      if (widget.coin.contractAddress != null) ...[
+                        const SizedBox(width: 6),
+                        _coinBadge(
+                          AppLocalizations.of(context)!.assetPageContractBadge,
+                          contract: true,
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
                 const Positioned(
                   right: -10,
@@ -285,9 +329,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    SelectableText(_btcAddress,
-                        style:
-                            monospaceStyle(Theme.of(context).textTheme.bodySmall)),
+                    _AddressRow(_btcAddress),
                   ] else if (_isTon) ...[
                     // 标签只分合约版本（V5R1 / V4R2）；标签下把该版本的三种
                     // 地址写法全列出来，一行一个、可省略、末尾拷贝。
@@ -307,14 +349,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                     ),
                     const SizedBox(height: 8),
                     for (final address in _tonAddressList)
-                      _TonAddressRow(address: address),
+                      _AddressRow(address),
                   ] else ...[
                     Text(AppLocalizations.of(context)!.assetPageReceiveAddress,
                         style: Theme.of(context).textTheme.labelMedium),
                     const SizedBox(height: 4),
-                    SelectableText(_address,
-                        style:
-                            monospaceStyle(Theme.of(context).textTheme.bodySmall)),
+                    _AddressRow(_address),
                   ],
                   const SizedBox(height: 24),
                   Row(
@@ -468,18 +508,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   }
 }
 
-/// TON 地址行（老板 2026-12-07）：地址单行省略，末尾拷贝钮。点拷贝后图标
+/// 地址行（老板 2026-12-07）：地址单行省略，末尾拷贝钮。点拷贝后图标
 /// 短暂变对勾做反馈——弹层里弹 SnackBar 会被弹层自身盖住，看不见。
-class _TonAddressRow extends StatefulWidget {
-  const _TonAddressRow({required this.address});
+class _AddressRow extends StatefulWidget {
+  const _AddressRow(this.address);
 
   final String address;
 
   @override
-  State<_TonAddressRow> createState() => _TonAddressRowState();
+  State<_AddressRow> createState() => _AddressRowState();
 }
 
-class _TonAddressRowState extends State<_TonAddressRow> {
+class _AddressRowState extends State<_AddressRow> {
   bool _copied = false;
   Timer? _resetTimer;
 

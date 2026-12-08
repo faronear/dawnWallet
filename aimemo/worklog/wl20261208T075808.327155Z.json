@@ -1,0 +1,11 @@
+{
+  "utc": "20261208T075808.327155Z",
+  "time": "2026-12-08 15:58+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "语言切换重置修复", "detail": "StartupGate 的 FutureBuilder future 内联在 build 里，切语言整树重建时新建 future → 重置回加载页、AssetPage 状态全丢；改为 future 缓存 State、仅 _check()（向导新建账户回来自查）重建。einz 无此问题因其启动门 State 存结果不用 FutureBuilder" }
+  ]
+}

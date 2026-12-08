@@ -251,6 +251,11 @@ class _StartupGateState extends State<StartupGate> {
   LocalDatabase? _db;
   bool? _hasLock;
 
+  /// 账户加载 future 缓存在 State：语言切换等任何重建不再新建 future
+  /// （否则 FutureBuilder 重置回加载页、AssetPage 状态全丢，老板 2026-12-08）。
+  /// 仅 _check() 里按需重建（向导新建账户回来自查后需要重新读取）。
+  Future<Map<String, WalletAccount>>? _accountsFuture;
+
   @override
   void initState() {
     super.initState();
@@ -265,6 +270,7 @@ class _StartupGateState extends State<StartupGate> {
     setState(() {
       _db = db;
       _hasLock = hasLock;
+      _accountsFuture = WalletStore.loadAccounts();
     });
   }
 
@@ -280,7 +286,7 @@ class _StartupGateState extends State<StartupGate> {
     if (_hasLock!) return LockPage(canDismiss: false, db: _db);
     // 无锁：看本地有无助记词账户——有 → 资产页；无 → 钱包向导
     return FutureBuilder<Map<String, WalletAccount>>(
-      future: WalletStore.loadAccounts(),
+      future: _accountsFuture,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return Scaffold(

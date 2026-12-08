@@ -52,6 +52,10 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
   bool _loaded = false;
   bool _saving = false;
 
+  /// 拖拽排序进行中（长按已激发）：行光标从 grab 换 grabbing，
+  /// 松手还原（老板 2026-12-08）。
+  bool _dragActive = false;
+
   @override
   void initState() {
     super.initState();
@@ -153,7 +157,9 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                 label: Text(AppLocalizations.of(context)!.assetPageAddCoin),
               ),
             ),
-            // 币种列表：显示开关 + 上下拖拽排序（限高，币种多时可滚动）
+            // 币种列表：显示开关 + 上下拖拽排序（限高，币种多时可滚动）。
+            // 自绘拖拽（DragTarget + LongPressDraggable，与钱包卡同款）：
+            // 长按 150ms 激发、拖经实时挪位、光标全程可控
             Flexible(
               child: ConstrainedBox(
                 constraints: BoxConstraints(
@@ -164,52 +170,72 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                             width: 20,
                             height: 20,
                             child: CircularProgressIndicator(strokeWidth: 2)))
-                    : ReorderableListView(
-                        shrinkWrap: true,
-                        // 仅拖拽把手可拖（开关点击不受干扰）
-                        buildDefaultDragHandles: false,
-                        // 拖拽浮起时只抬卡片本体，不抬卡片下方 8px 的透明间距
-                        //（否则那条间距露出弹层白底，看着像一张白边跟着浮起）
-                        //（与账户列表同款修复，老板 2026-12-07）
-                        proxyDecorator: (child, index, animation) {
-                          // 按 child 自带 key 找币种，别用 index——松手动画期间
-                          // _coins 已按新顺序 setState，index 会指到别的币种
-                          Widget decorated = child;
-                          if (child is ReorderableDragStartListener &&
-                              child.child is Container &&
-                              (child.child as Container).key
-                                  is ValueKey<String>) {
-                            final coinKey =
-                                (child.child as Container).key as ValueKey<String>;
-                            for (final coin in _coins) {
-                              if (coin.key == coinKey.value) {
-                                decorated =
-                                    _coinRow(coin, colors, margin: EdgeInsets.zero);
-                                break;
-                              }
-                            }
-                          }
-                          return Material(
-                            type: MaterialType.transparency,
-                            child: decorated,
-                          );
-                        },
-                        padding: const EdgeInsets.symmetric(horizontal: 16),
-                        children: [
-                          for (var i = 0; i < _coins.length; i++)
-                            // 整卡按住即拖（与账户列表同款）；把手区同包无冲突
-                            //（内层 listener 先命中）；显示开关在拖拽监听之外，
-                            // 点击不受干扰
-                            ReorderableDragStartListener(
-                              key: ValueKey(_coins[i].key),
-                              index: i,
-                              child: _coinRow(_coins[i], colors),
-                            ),
-                        ],
-                        onReorderItem: (oldIndex, newIndex) => setState(() {
-                          final coin = _coins.removeAt(oldIndex);
-                          _coins.insert(newIndex, coin);
-                        }),
+                    // 外层 MouseRegion 包住整个列表区（含行间空隙）：
+                    // 拖拽进行中全程握拳（einz d31b0cbd 同款）；
+                    // 非拖拽时 defer，回退各行的 grab
+                    : MouseRegion(
+                        cursor: _dragActive
+                            ? SystemMouseCursors.grabbing
+                            : MouseCursor.defer,
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          itemCount: _coins.length,
+                          itemBuilder: (context, i) => DragTarget<String>(
+                            onWillAcceptWithDetails: (details) =>
+                                details.data != _coins[i].key,
+                            onAcceptWithDetails: (details) {
+                              final fromId = details.data;
+                              final from =
+                                  _coins.indexWhere((c) => c.key == fromId);
+                              if (from < 0 || from == i) return;
+                              setState(() {
+                                final moved = _coins.removeAt(from);
+                                _coins.insert(i, moved);
+                              });
+                            },
+                            builder: (context, candidate, rejected) {
+                              final coin = _coins[i];
+                              // 拖影按实际行宽 0.9 倍 + 浮起阴影（老板
+                              // 2026-12-08：激发拖拽要有缩放变化提示）
+                              return LayoutBuilder(builder: (context, box) {
+                                // 拖拽悬停盖住的卡变灰（与钱包列表同款）
+                                final covered = candidate.isNotEmpty;
+                                return LongPressDraggable<String>(
+                                data: coin.key,
+                                delay: const Duration(milliseconds: 150),
+                                onDragStarted: () =>
+                                    setState(() => _dragActive = true),
+                                onDragEnd: (_) =>
+                                    setState(() => _dragActive = false),
+                                onDraggableCanceled: (_, _) =>
+                                    setState(() => _dragActive = false),
+                                feedback: MouseRegion(
+                                  cursor: SystemMouseCursors.grabbing,
+                                  child: Material(
+                                    elevation: 6,
+                                    borderRadius: BorderRadius.circular(14),
+                                    child: SizedBox(
+                                      width: box.biggest.width * 0.9,
+                                      child: _coinRow(coin, colors,
+                                          margin: EdgeInsets.zero),
+                                    ),
+                                  ),
+                                ),
+                                // 原卡拖拽期间完全消失，只留缩小的拖影
+                                //（老板 2026-12-08：比变灰更自然）；占位
+                                // 保留原尺寸，行高不跳
+                                childWhenDragging: Opacity(
+                                    opacity: 0, child: _coinRow(coin, colors)),
+                                child: Opacity(
+                                  opacity: covered ? 0.35 : 1,
+                                  child: _coinRow(coin, colors),
+                                ),
+                              );
+                              });
+                            },
+                          ),
+                        ),
                       ),
               ),
             ),
@@ -247,11 +273,14 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
                 ? Colors.white24
                 : colors.outlineVariant.withValues(alpha: 0.6)),
       ),
-      // 整卡可拖：悬停/点按显示抓手光标（老板 2026-12-07）。MouseRegion 包在
+      // 整卡可拖：平时五指抓手（grab，老板 2026-12-08——本列表无单点操作），
+      // 长按激发拖拽后换握拳（grabbing）直到松手。MouseRegion 包在
       // Container 内部，保持 Container 仍是 ReorderableDragStartListener 的
       // 直接 child——proxyDecorator 靠它按 key 找币种重建无间距浮起副本
       child: MouseRegion(
-        cursor: SystemMouseCursors.grab,
+        cursor: _dragActive
+            ? SystemMouseCursors.grabbing
+            : SystemMouseCursors.grab,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Row(

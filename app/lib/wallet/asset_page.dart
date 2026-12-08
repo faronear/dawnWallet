@@ -470,6 +470,31 @@ class _AssetPageState extends State<AssetPage> {
     );
   }
 
+  // 横滑切换钱包的起点（onPointerDown 记录、onPointerUp 消费，见 build）。
+  Offset? _walletSwipeStart;
+
+  /// 横滑方向（老板 2026-12-08，参照 einz 13710bb8）：true = 右滑回上一个，
+  /// 新页**从左滑入**；false = 左滑/弹层点选，新页默认从右滑入——转场方向
+  /// 与手势方向一致，左右滑看起来才不一个样。
+  bool _walletEnterFromLeft = false;
+
+  /// 左右滑切换相邻钱包（einz 48926715 同款）：按钱包弹层的拖拽顺序
+  /// 循环切换（% n，最后一个再左滑回到第一个）；单钱包无动作。
+  /// 切换时整页滑入转场（AnimatedSwitcher，见 build）。
+  void _switchAdjacentWallet(int delta) {
+    final accounts = _accounts;
+    if (accounts == null || accounts.length < 2) return;
+    final list = _sortedAccounts(accounts);
+    final idx = list.indexWhere((a) => a.id == _currentId);
+    final next = list[(idx < 0 ? 0 : idx + delta) % list.length];
+    if (next.id == _currentId) return;
+    setState(() {
+      _walletEnterFromLeft = delta < 0;
+      _currentId = next.id;
+    });
+    _refreshBalance();
+  }
+
   @override
   Widget build(BuildContext context) {
     final account = _current;
@@ -502,7 +527,40 @@ class _AssetPageState extends State<AssetPage> {
     }
     // 品牌渐变背景（wizard 同款）+ 菜单蒙版：菜单弹出时连 AppBar 一起变暗
     //（einz 1e09358b 同款）
-    return BrandGradientBackground(
+    // 整页套 Listener 原始指针（einz 48926715 同款，避免手势竞技场打架）：
+    // 左右滑快速切换相邻钱包——阈值同款：横向 >80px 且 ≥2 倍纵向，
+    // 垂直滚动/点按不受影响。
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (e) => _walletSwipeStart = e.position,
+      onPointerUp: (e) {
+        final start = _walletSwipeStart;
+        _walletSwipeStart = null;
+        if (start == null) return;
+        final dx = e.position.dx - start.dx;
+        final dy = e.position.dy - start.dy;
+        if (dx.abs() < 80 || dx.abs() < dy.abs() * 2) return;
+        // 左滑（dx<0）下一个、右滑（dx>0）上一个，同 PageView 口径
+        _switchAdjacentWallet(dx < 0 ? 1 : -1);
+      },
+      // 整页滑入转场（einz 13710bb8 同款方向感）：切钱包时新页按手势方向
+      // 滑入——左滑从右进、右滑从左进，300ms easeOutCubic；含顶栏整页动，
+      // 才有"整页被滑进来"的实体感
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 300),
+        switchInCurve: Curves.easeOutCubic,
+        switchOutCurve: Curves.easeOutCubic.flipped,
+        transitionBuilder: (child, animation) {
+          final begin = Offset(_walletEnterFromLeft ? -1.0 : 1.0, 0);
+          return SlideTransition(
+            position:
+                Tween(begin: begin, end: Offset.zero).animate(animation),
+            child: child,
+          );
+        },
+        child: KeyedSubtree(
+          key: ValueKey(_currentId),
+          child: BrandGradientBackground(
       child: MenuScrim(
       visible: _menuOpen,
       // 交互信号由 main.dart 根部 Listener/滚动通知/键盘事件统一喂执法器
@@ -706,6 +764,9 @@ class _AssetPageState extends State<AssetPage> {
                 ),
               ],
             ),
+      ),
+      ),
+      ),
       ),
       ),
     );
@@ -966,6 +1027,9 @@ class _WalletGridState extends State<_WalletGrid> {
   /// 工作副本：拖拽中实时重排只动它，松手才写回本地库。
   late List<WalletAccount> _list;
 
+  /// 拖拽排序进行中（长按已激发拖拽）：桌面端鼠标全程抓手（einz ab498380）。
+  bool _dragActive = false;
+
   @override
   void initState() {
     super.initState();
@@ -1000,7 +1064,14 @@ class _WalletGridState extends State<_WalletGrid> {
 
   @override
   Widget build(BuildContext context) {
-    return GridView.count(
+    // 拖拽进行中整个卡片区（含卡片间隙）都换抓手（einz d31b0cbd 同款）；
+    // 非拖拽时 defer，回退各卡自带的抓手光标。MouseRegion 包在网格内部，
+    // 不套在 Flexible 外（避免隔断 ParentData 链）。
+    return MouseRegion(
+      cursor: _dragActive
+          ? SystemMouseCursors.grabbing
+          : MouseCursor.defer,
+      child: GridView.count(
       crossAxisCount: 3,
       shrinkWrap: true,
       childAspectRatio: 1,
@@ -1023,37 +1094,56 @@ class _WalletGridState extends State<_WalletGrid> {
             },
             builder: (context, candidate, rejected) {
               final a = _list[i];
-              // 点住即拖（无需长按，旧版 ReorderableDragStartListener 同款
-              // 手势裁决：原地松手仍算单击切换），拖经其他卡实时挪位
+              // 长按（150ms）启动拖拽：多钱包时网格内部要能竖向滚动，
+              // 点住即拖会抢走手势仲裁导致滚不动（einz b754c7a4 教训）。
+              // 原地松手仍是单击切换，拖经其他卡实时挪位
               return LayoutBuilder(builder: (context, box) {
                 // 拖影按实际卡片 0.8 倍等比缩小（einz 17cb0a74 同款），
                 // "拎起来"的感觉；固定 100px 在大窗大方块里会显小
                 final cell = box.biggest;
-                return Draggable<String>(
+                return LongPressDraggable<String>(
                   data: a.id,
-                  onDragEnd: (_) => _persist(),
-                  feedback: Material(
-                    elevation: 6,
-                    borderRadius: BorderRadius.circular(14),
-                    child: SizedBox(
-                      width: cell.width * 0.8,
-                      height: cell.height * 0.8,
-                      child: _WalletCard(
-                        account: a,
-                        current: a.id == widget.currentId,
-                        onTap: () {},
-                        onRename: () {},
+                  delay: const Duration(milliseconds: 150),
+                  // 拖拽期间桌面鼠标全程抓手：光标挂在卡片自带的 InkWell
+                  // （mouseCursor 参数）上——祖先 MouseRegion 会被最内层的
+                  // click 光标盖掉（einz ab498380 教训）
+                  onDragStarted: () => setState(() => _dragActive = true),
+                  onDragEnd: (_) {
+                    setState(() => _dragActive = false);
+                    _persist();
+                  },
+                  onDraggableCanceled: (_, _) =>
+                      setState(() => _dragActive = false),
+                  feedback: MouseRegion(
+                    // 拖拽进行中显示抓取光标（老板 2026-12-08）
+                    cursor: SystemMouseCursors.grabbing,
+                    child: Material(
+                      elevation: 6,
+                      borderRadius: BorderRadius.circular(14),
+                      child: SizedBox(
+                        width: cell.width * 0.8,
+                        height: cell.height * 0.8,
+                        child: _WalletCard(
+                          account: a,
+                          current: a.id == widget.currentId,
+                          onTap: () {},
+                          onRename: () {},
+                          mouseCursor: SystemMouseCursors.grabbing,
+                        ),
                       ),
                     ),
                   ),
+                  // 原卡拖拽期间完全消失，只留缩小的拖影（老板 2026-12-08，
+                  // 与币种设置列表统一）；占位保留原尺寸，网格不跳
                   childWhenDragging:
-                      Opacity(opacity: 0.35, child: _card(a)),
+                      Opacity(opacity: 0, child: _card(a)),
                   child: _card(a),
                 );
               });
             },
           ),
       ],
+      ),
     );
   }
 
@@ -1063,6 +1153,9 @@ class _WalletGridState extends State<_WalletGrid> {
       current: a.id == widget.currentId,
       onTap: () => widget.onSelect(a),
       onRename: () => widget.onRename(a),
+      // 全程食指光标：与其他可点卡片统一（老板 2026-12-08——拖拽握拳光标
+      // 方向合理但不如单点手型统一）
+      mouseCursor: SystemMouseCursors.click,
     );
   }
 }
@@ -1075,12 +1168,17 @@ class _WalletCard extends StatelessWidget {
     required this.current,
     required this.onTap,
     required this.onRename,
+    this.mouseCursor = SystemMouseCursors.click,
   });
 
   final WalletAccount account;
   final bool current;
   final VoidCallback onTap;
   final VoidCallback onRename;
+
+  /// 桌面鼠标光标：常态五指抓手（grab）；拖拽进行中由 [_WalletGrid] 传
+  /// grabbing，指针划过其他卡时也全程抓手（einz ab498380 同款）。
+  final MouseCursor mouseCursor;
 
   @override
   Widget build(BuildContext context) {
@@ -1090,8 +1188,8 @@ class _WalletCard extends StatelessWidget {
       color: current ? BrandTokens.activeColor : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: InkWell(
-        // 整卡单击切换账户是主操作：保持食指光标（同旧账户卡约定）
-        mouseCursor: SystemMouseCursors.click,
+        // 光标由外层传入：常态五指抓手、拖拽中 grabbing（老板 2026-12-08）
+        mouseCursor: mouseCursor,
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Padding(

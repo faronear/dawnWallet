@@ -1,0 +1,14 @@
+{
+  "utc": "20261208T101220.012597Z",
+  "time": "2026-12-08 18:12+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "拖拽手势统一为长按", "detail": "钱包卡恢复 LongPressDraggable(150ms)——多钱包时网格内部要能竖向滚动，点住即拖抢走手势仲裁导致滚不动（einz b754c7a4 教训）；曾改点住即拖（468731e0）是误判，两处列表统一长按" },
+    { "brief": "光标时序定稿", "detail": "常态食指（click，与其他可点卡片统一），长按激发拖拽后全程握拳（grabbing）直到松手；曾试悬停 grab 被否——老板拍板不如食指统一。光标必须挂卡片自带 InkWell 的 mouseCursor 参数，祖先 MouseRegion 会被内层盖掉（einz ab498380 教训）" },
+    { "brief": "币种设置列表改自绘拖拽", "detail": "ReorderableListView 换成与钱包卡同款的 DragTarget+LongPressDraggable：grabbing 光标在系统拖拽的指针按下期间不可靠，自绘方案根治；拖影行宽 0.9 倍+浮起阴影，提交才生效语义不变" },
+    { "brief": "原卡消失+盖卡变灰", "detail": "两处列表统一：激发拖拽后原卡完全消失（opacity 0 占位，行高不跳），拖拽悬停盖住的卡变灰（DragTarget candidate 驱动）" }
+  ]
+}

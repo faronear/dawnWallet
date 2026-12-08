@@ -413,94 +413,26 @@ class _AssetPageState extends State<AssetPage> {
                           color: Theme.of(context).colorScheme.outline),
                     ),
                   ),
-                  // 卡片列表（限高滚动：矮窗时标题/添加按钮固定，列表内部滚；
-                  // 支持拖拽调整顺序，松手即持久化 order）
+                  // 钱包方卡网格（每行最多 3 张）：一钱包=一把锁（助记词即锁，
+                  // 给用户实体记忆）；长按卡片即拖，松手即持久化顺序
                   Flexible(
-                    child: ReorderableListView(
-                      shrinkWrap: true,
-                      // 仅拖拽把手可拖（卡片点击/编辑不受干扰）
-                      buildDefaultDragHandles: false,
-                      // 拖拽浮起时只抬卡片本体，不抬卡片下方 10px 的透明间距
-                      //（否则那条间距露出弹层白底，看着像一张白边跟着浮起）
-                      //（老板 2026-12-07）
-                      proxyDecorator: (child, index, animation) {
-                        if (child is! ReorderableDragStartListener ||
-                            child.child is! _AccountCard) {
-                          return child;
+                    child: _WalletGrid(
+                      accounts: _sortedAccounts(accounts),
+                      currentId: _currentId,
+                      onSelect: (a) {
+                        Navigator.pop(context);
+                        if (a.id != _currentId) {
+                          setState(() => _currentId = a.id);
+                          _refreshBalance();
                         }
-                        final card = child.child as _AccountCard;
-                        final handle = card.dragHandle;
-                        return Material(
-                          type: MaterialType.transparency,
-                          child: _AccountCard(
-                            account: card.account,
-                            current: card.current,
-                            onTap: () {},
-                            onEdit: () {},
-                            margin: EdgeInsets.zero,
-                            dragHandle: handle is ReorderableDragStartListener
-                                ? handle.child
-                                : handle,
-                          ),
-                        );
                       },
-                      children: [
-                        for (final a in _sortedAccounts(accounts))
-                        // 整卡点住即拖（与把手一致，无需长按）；
-                        // 最左侧把手上同样按住即拖。两者共用同一 index。
-                        ReorderableDragStartListener(
-                            key: ValueKey(a.id),
-                            index: _sortedAccounts(accounts).indexOf(a),
-                            child: _AccountCard(
-                              account: a,
-                              current: a.id == _currentId,
-                              // 拖拽把手：上下箭头图标，按住即拖（不用等长按）
-                              dragHandle: ReorderableDragStartListener(
-                                index: _sortedAccounts(accounts).indexOf(a),
-                                // 选中账户是实心蓝底：把手改白色（与白字同款），
-                                // 否则 outline 灰在蓝上看不清（老板 2026-12-06）
-                                child: Icon(Icons.drag_indicator,
-                                    size: 20,
-                                    color: a.id == _currentId
-                                        ? Colors.white
-                                        : Theme.of(context).colorScheme.outline),
-                              ),
-                              onTap: () {
-                                Navigator.pop(context);
-                                if (a.id != _currentId) {
-                                  setState(() => _currentId = a.id);
-                                  _refreshBalance();
-                                }
-                              },
-                              onEdit: () async {
-                                // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
-                                Navigator.pop(context);
-                                await _renameAccount(a);
-                              },
-                            ),
-                          ),
-                      ],
-                      onReorderItem: (oldIndex, newIndex) async {
-                        // 拖拽即持久化：按新顺序重排并写回 order（0,1,2…）
-                        //（onReorderItem 已修正 newIndex，无需自行 -1）
-                        final list = _sortedAccounts(accounts);
-                        final moved = list.removeAt(oldIndex);
-                        list.insert(newIndex, moved);
-                        setSheetState(() {});
-                        await WalletStore.saveAll([
-                          for (var i = 0; i < list.length; i++)
-                            WalletAccount(
-                              id: list[i].id,
-                              name: list[i].name,
-                              mnemonic: list[i].mnemonic,
-                              nextIndex: list[i].nextIndex,
-                              passphrase: list[i].passphrase,
-                              hiddenCoins: list[i].hiddenCoins,
-                              order: i,
-                              createdAt: list[i].createdAt,
-                            ),
-                        ]);
-                        if (mounted) await _load();
+                      onRename: (a) async {
+                        // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
+                        Navigator.pop(context);
+                        await _renameAccount(a);
+                      },
+                      onChanged: () {
+                        if (mounted) _load();
                       },
                     ),
                   ),
@@ -650,9 +582,10 @@ class _AssetPageState extends State<AssetPage> {
                   padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
                   child: Row(
                     children: [
-                      // 左侧：当前账户名 + 设置图标（占位，暂不挂操作，老板 2026-12-07）
+                      // 左侧：当前账户名 + 下拉箭头 → 账户切换/添加弹层
+                      //（与顶栏 DAWN Wallet 标题同款交互，老板 2026-12-08）
                       Clickable(
-                        onTap: () {},
+                        onTap: _showAccountSwitcher,
                         behavior: HitTestBehavior.opaque,
                         borderRadius: BorderRadius.circular(20),
                         child: Container(
@@ -678,8 +611,8 @@ class _AssetPageState extends State<AssetPage> {
                                 ),
                               ),
                               const SizedBox(width: 6),
-                              const Icon(Icons.settings_outlined,
-                                  size: 18, color: Color(0xFF1E2A44)),
+                              const Icon(Icons.expand_more,
+                                  size: 20, color: Color(0xFF1E2A44)),
                             ],
                           ),
                         ),
@@ -1010,107 +943,216 @@ class _CoinCard extends StatelessWidget {
 
 /// 账户卡片（einz space_switcher 的 _SpaceCard 钱包版）：
 /// 左侧账户名（旁有编辑图标）+ 右侧创建日期；当前账户主色高亮。
-class _AccountCard extends StatelessWidget {
-  const _AccountCard({
+/// 账户/钱包方卡网格（老板 2026-12-08）：每行最多 3 张，一个钱包=一把锁
+///（助记词即锁，给用户实体记忆，卡片带锁形标识）。长按任意卡即拖，
+/// 拖经其他卡时实时挪位，松手即持久化顺序。当前钱包只是实心蓝高亮，
+/// 不固定首位（老板 2026-12-08：不放第一个了）。
+class _WalletGrid extends StatefulWidget {
+  const _WalletGrid({
+    required this.accounts,
+    required this.currentId,
+    required this.onSelect,
+    required this.onRename,
+    required this.onChanged,
+  });
+
+  final List<WalletAccount> accounts;
+  final String? currentId;
+  final ValueChanged<WalletAccount> onSelect;
+  final ValueChanged<WalletAccount> onRename;
+
+  /// 拖拽落定、顺序持久化后通知父页刷新（余额列表等跟顺序无关，仅重载）。
+  final VoidCallback onChanged;
+
+  @override
+  State<_WalletGrid> createState() => _WalletGridState();
+}
+
+class _WalletGridState extends State<_WalletGrid> {
+  /// 工作副本：拖拽中实时重排只动它，松手才写回本地库。
+  late List<WalletAccount> _list;
+
+  @override
+  void initState() {
+    super.initState();
+    _list = List.of(widget.accounts);
+  }
+
+  @override
+  void didUpdateWidget(covariant _WalletGrid oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 父页账户集合变化（改名/新建）时重置工作副本
+    if (widget.accounts != oldWidget.accounts) {
+      _list = List.of(widget.accounts);
+    }
+  }
+
+  Future<void> _persist() async {
+    await WalletStore.saveAll([
+      for (var i = 0; i < _list.length; i++)
+        WalletAccount(
+          id: _list[i].id,
+          name: _list[i].name,
+          mnemonic: _list[i].mnemonic,
+          nextIndex: _list[i].nextIndex,
+          passphrase: _list[i].passphrase,
+          hiddenCoins: _list[i].hiddenCoins,
+          order: i,
+          createdAt: _list[i].createdAt,
+        ),
+    ]);
+    widget.onChanged();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      crossAxisCount: 3,
+      shrinkWrap: true,
+      childAspectRatio: 1,
+      mainAxisSpacing: 8,
+      crossAxisSpacing: 8,
+      padding: const EdgeInsets.only(bottom: 8),
+      children: [
+        for (var i = 0; i < _list.length; i++)
+          DragTarget<String>(
+            onWillAcceptWithDetails: (details) =>
+                details.data != _list[i].id,
+            onAcceptWithDetails: (details) {
+              final fromId = details.data;
+              final from = _list.indexWhere((a) => a.id == fromId);
+              if (from < 0 || from == i) return;
+              setState(() {
+                final moved = _list.removeAt(from);
+                _list.insert(i, moved);
+              });
+            },
+            builder: (context, candidate, rejected) {
+              final a = _list[i];
+              return LongPressDraggable<String>(
+                data: a.id,
+                delay: const Duration(milliseconds: 150),
+                onDragEnd: (_) => _persist(),
+                feedback: Material(
+                  elevation: 6,
+                  borderRadius: BorderRadius.circular(14),
+                  child: SizedBox(
+                    width: 100,
+                    height: 100,
+                    child: _WalletCard(
+                      account: a,
+                      current: a.id == widget.currentId,
+                      onTap: () {},
+                      onRename: () {},
+                    ),
+                  ),
+                ),
+                childWhenDragging:
+                    Opacity(opacity: 0.35, child: _card(a)),
+                child: _card(a),
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _card(WalletAccount a) {
+    return _WalletCard(
+      account: a,
+      current: a.id == widget.currentId,
+      onTap: () => widget.onSelect(a),
+      onRename: () => widget.onRename(a),
+    );
+  }
+}
+
+/// 钱包方卡：锁形标识（每个钱包有自己唯一的钥匙）+ 名称；当前钱包
+/// 实心电光蓝（与选项弹层选中同款），仅当前钱包带改名入口。
+class _WalletCard extends StatelessWidget {
+  const _WalletCard({
     required this.account,
     required this.current,
     required this.onTap,
-    required this.onEdit,
-    this.dragHandle,
-    this.margin = const EdgeInsets.only(bottom: 10),
+    required this.onRename,
   });
 
   final WalletAccount account;
   final bool current;
   final VoidCallback onTap;
-
-  /// 编辑按钮回调（页面关弹层 → 弹改名框，einz 同款"弹层不叠弹窗"）。
-  final VoidCallback onEdit;
-
-  /// 拖拽把手（账户列表排序用）：非 null 时渲染在卡片最左侧。
-  /// 把手自带 ReorderableDragStartListener（仅把手可发起拖拽，卡片点击不受干扰）。
-  final Widget? dragHandle;
-
-  /// 卡片外间距；拖拽浮起的副本会传 EdgeInsets.zero，避免白边跟着浮起。
-  final EdgeInsetsGeometry margin;
+  final VoidCallback onRename;
 
   @override
   Widget build(BuildContext context) {
-    // 选中态配色（老板 2026-12-06）：实心电光蓝底 + 白字白图标——与选项弹层
-    // 选中行同款（品牌电光蓝同源常量，透明/浅色底不显眼已否决）。
     final scheme = Theme.of(context).colorScheme;
-    final selected = current ? BrandTokens.activeColor : null;
     return Card(
-      margin: margin,
-      color: selected,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: selected == null
-            ? BorderSide.none
-            : BorderSide.none, // 实心底已足够醒目，不再加描边
-      ),
+      margin: EdgeInsets.zero,
+      color: current ? BrandTokens.activeColor : null,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: InkWell(
-        // 整卡单击切换账户是主操作：保持食指光标（抓手只给不可单击的
-        // 币种设置行，老板 2026-12-07）
+        // 整卡单击切换账户是主操作：保持食指光标（同旧账户卡约定）
         mouseCursor: SystemMouseCursors.click,
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
+          padding: const EdgeInsets.all(8),
+          child: Stack(
             children: [
-              // 最左侧：拖拽把手（上下箭头，提示可拖拽排序；按住即拖）
-              if (dragHandle != null) ...[
-                dragHandle!,
-                const SizedBox(width: 8),
-              ],
-              // 左侧：账户图标 + 名称（旁有编辑图标）
-              Icon(Icons.account_balance_wallet_outlined,
-                  size: 22,
-                  color: current
-                      ? Colors.white
-                      : scheme.onSurfaceVariant),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        account.name,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight:
-                              current ? FontWeight.w700 : FontWeight.w500,
-                          color: current ? Colors.white : scheme.onSurface,
-                        ),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    // 编辑图标仅当前账户显示（改名入口只在正在使用的账户上）
-                    if (current) ...[
-                      const SizedBox(width: 6),
-                      Clickable(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onEdit,
-                        child: Padding(
-                          padding: const EdgeInsets.all(4),
-                          child: Icon(Icons.edit_outlined,
-                              size: 15, color: Colors.white),
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
+              // 锁形标识放左上角（老板 2026-12-08）：一钱包一锁，钥匙（助记词）
+              // 唯一——让位资产总额做卡面主角
+              Positioned(
+                left: 0,
+                top: 0,
+                child: Icon(Icons.lock_outline,
+                    size: 12,
+                    color: current
+                        ? Colors.white.withValues(alpha: 0.85)
+                        : scheme.onSurfaceVariant),
               ),
-              // 右侧：创建日期 yyyy-mm-dd
-              Text(
-                _createdAtText(context),
-                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              // 居中主体：总额（主角）+ 名称 + 改名入口（仅当前钱包）
+              Positioned.fill(
+                child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // 资金总额（占位 '0.00'，将来接入各链余额求和，老板 2026-12-08）
+                  Text(
+                    '0.00',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: current ? Colors.white : scheme.onSurface,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    account.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
                       color: current
-                          ? Colors.white.withValues(alpha: 0.87)
+                          ? Colors.white.withValues(alpha: 0.9)
                           : scheme.onSurfaceVariant,
                     ),
+                  ),
+                  SizedBox(
+                    height: 18,
+                    child: current
+                        ? Clickable(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: onRename,
+                            child: Padding(
+                              padding: const EdgeInsets.all(2),
+                              child: Icon(Icons.edit_outlined,
+                                  size: 14, color: Colors.white),
+                            ),
+                          )
+                        : null,
+                  ),
+                ],
+              ),
               ),
             ],
           ),
@@ -1118,14 +1160,4 @@ class _AccountCard extends StatelessWidget {
       ),
     );
   }
-
-  String _createdAtText(BuildContext context) {
-    final d = account.createdAt;
-    if (d == null) return '—'; // 老条目（无创建时间记录）
-    return '${d.year.toString().padLeft(4, '0')}-'
-        '${d.month.toString().padLeft(2, '0')}-'
-        '${d.day.toString().padLeft(2, '0')}';
-  }
-
-
 }

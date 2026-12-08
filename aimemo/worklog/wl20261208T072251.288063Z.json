@@ -1,0 +1,13 @@
+{
+  "utc": "20261208T072251.288063Z",
+  "time": "2026-12-08 15:22+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "钱包卡网格", "detail": "账户弹层改为方卡网格每行最多3张（_WalletGrid/_WalletCard 替代 _AccountCard+ReorderableListView）；一钱包=一锁（助记词即锁，实体记忆），卡片带锁形标识" },
+    { "brief": "拖拽排序改自绘", "detail": "LongPressDraggable+DragTarget 拖经实时挪位、松手持久化（新 DragTargetWithDetails API）；当前钱包不固定首位（老板拍板），实心蓝高亮+改名入口" },
+    { "brief": "卡面布局", "detail": "锁图标左上角 12px，资产总额占位 0.00（17px 粗体等宽数字）居中主角，钱包名次之，改名入口仅当前钱包；将来总额接各链余额求和" }
+  ]
+}

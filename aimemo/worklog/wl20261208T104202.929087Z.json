@@ -1,0 +1,13 @@
+{
+  "utc": "20261208T104202.929087Z",
+  "time": "2026-12-08 18:42+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "拖影改中心缩放", "detail": "钱包卡拖影从'按 0.8 尺寸重建（左上锚定，视觉向一侧收）'改为占位原尺寸+Transform.scale(0.8) 绕中心均匀缩——拖影锚点跟随手指不受影响" },
+    { "brief": "钱包网格自动滑位（试验版）", "detail": "GridView 换 LayoutBuilder+SizedBox+Stack，卡片挂 AnimatedPositioned（200ms easeOut）：拖经其他卡时它们自动滑进空位，对齐系统版体验；老板待体验，不合适就退回静态网格" },
+    { "brief": "方案对比结论", "detail": "中心缩放+渐变缓冲自研可做；grab→grabbing 光标系统 ReorderableListView 下不可靠（浮起拖影不参与鼠标命中），自研用 _dragActive 驱动卡片 InkWell mouseCursor 可靠" }
+  ]
+}

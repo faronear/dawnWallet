@@ -1071,79 +1071,99 @@ class _WalletGridState extends State<_WalletGrid> {
       cursor: _dragActive
           ? SystemMouseCursors.grabbing
           : MouseCursor.defer,
-      child: GridView.count(
-      crossAxisCount: 3,
-      shrinkWrap: true,
-      childAspectRatio: 1,
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-      padding: const EdgeInsets.only(bottom: 8),
-      children: [
-        for (var i = 0; i < _list.length; i++)
-          DragTarget<String>(
-            onWillAcceptWithDetails: (details) =>
-                details.data != _list[i].id,
-            onAcceptWithDetails: (details) {
-              final fromId = details.data;
-              final from = _list.indexWhere((a) => a.id == fromId);
-              if (from < 0 || from == i) return;
-              setState(() {
-                final moved = _list.removeAt(from);
-                _list.insert(i, moved);
-              });
-            },
-            builder: (context, candidate, rejected) {
-              final a = _list[i];
-              // 长按（150ms）启动拖拽：多钱包时网格内部要能竖向滚动，
-              // 点住即拖会抢走手势仲裁导致滚不动（einz b754c7a4 教训）。
-              // 原地松手仍是单击切换，拖经其他卡实时挪位
-              return LayoutBuilder(builder: (context, box) {
-                // 拖影按实际卡片 0.8 倍等比缩小（einz 17cb0a74 同款），
-                // "拎起来"的感觉；固定 100px 在大窗大方块里会显小
-                final cell = box.biggest;
-                return LongPressDraggable<String>(
-                  data: a.id,
-                  delay: const Duration(milliseconds: 150),
-                  // 拖拽期间桌面鼠标全程抓手：光标挂在卡片自带的 InkWell
-                  // （mouseCursor 参数）上——祖先 MouseRegion 会被最内层的
-                  // click 光标盖掉（einz ab498380 教训）
-                  onDragStarted: () => setState(() => _dragActive = true),
-                  onDragEnd: (_) {
-                    setState(() => _dragActive = false);
-                    _persist();
-                  },
-                  onDraggableCanceled: (_, _) =>
-                      setState(() => _dragActive = false),
-                  feedback: MouseRegion(
-                    // 拖拽进行中显示抓取光标（老板 2026-12-08）
-                    cursor: SystemMouseCursors.grabbing,
-                    child: Material(
-                      elevation: 6,
-                      borderRadius: BorderRadius.circular(14),
-                      child: SizedBox(
-                        width: cell.width * 0.8,
-                        height: cell.height * 0.8,
-                        child: _WalletCard(
-                          account: a,
-                          current: a.id == widget.currentId,
-                          onTap: () {},
-                          onRename: () {},
-                          mouseCursor: SystemMouseCursors.grabbing,
+      child: LayoutBuilder(builder: (context, constraints) {
+        // 每行 3 张方卡：槽位坐标手算（列 x、行 y），卡片挂 AnimatedPositioned
+        // ——重排时其他卡**自动滑进空位**（老板 2026-12-08，系统
+        // ReorderableListView 同款体验）
+        const gap = 8.0;
+        final cellW = (constraints.maxWidth - 2 * gap) / 3;
+        final cellH = cellW;
+        final rows = (_list.length + 2) ~/ 3;
+        final totalH = rows * cellH + (rows - 1) * gap;
+        return SizedBox(
+          height: totalH,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (var i = 0; i < _list.length; i++)
+                AnimatedPositioned(
+                  key: ValueKey(_list[i].id),
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOut,
+                  left: (i % 3) * (cellW + gap),
+                  top: (i ~/ 3) * (cellH + gap),
+                  width: cellW,
+                  height: cellH,
+                  child: DragTarget<String>(
+                    onWillAcceptWithDetails: (details) =>
+                        details.data != _list[i].id,
+                    onAcceptWithDetails: (details) {
+                      final fromId = details.data;
+                      final from = _list.indexWhere((a) => a.id == fromId);
+                      if (from < 0 || from == i) return;
+                      setState(() {
+                        final moved = _list.removeAt(from);
+                        _list.insert(i, moved);
+                      });
+                    },
+                    builder: (context, candidate, rejected) {
+                      final a = _list[i];
+                      // 长按（150ms）启动拖拽：多钱包时网格内部要能竖向滚动，
+                      // 点住即拖会抢走手势仲裁导致滚不动（einz b754c7a4 教训）。
+                      // 原地松手仍是单击切换，拖经其他卡实时挪位
+                      return LongPressDraggable<String>(
+                        data: a.id,
+                        delay: const Duration(milliseconds: 150),
+                        onDragStarted: () =>
+                            setState(() => _dragActive = true),
+                        onDragEnd: (_) {
+                          setState(() => _dragActive = false);
+                          _persist();
+                        },
+                        onDraggableCanceled: (_, _) =>
+                            setState(() => _dragActive = false),
+                        feedback: MouseRegion(
+                          // 拖拽进行中显示抓取光标（老板 2026-12-08）
+                          cursor: SystemMouseCursors.grabbing,
+                          // 0.8 倍向**中心**均匀缩，带 200ms 渐变缓冲（老板
+                          // 2026-12-08：不要一下子突变）；Transform 默认绕中心缩
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 1.0, end: 0.8),
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, scale, child) =>
+                                Transform.scale(scale: scale, child: child),
+                            child: Material(
+                              elevation: 6,
+                              borderRadius: BorderRadius.circular(14),
+                              child: SizedBox(
+                                width: cellW,
+                                height: cellH,
+                                child: _WalletCard(
+                                  account: a,
+                                  current: a.id == widget.currentId,
+                                  onTap: () {},
+                                  onRename: () {},
+                                  mouseCursor: SystemMouseCursors.grabbing,
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
+                        // 原卡拖拽期间完全消失，只留缩小的拖影（老板
+                        // 2026-12-08，与币种设置列表统一）；占位保留原
+                        // 尺寸，槽位不跳
+                        childWhenDragging:
+                            Opacity(opacity: 0, child: _card(a)),
+                        child: _card(a),
+                      );
+                    },
                   ),
-                  // 原卡拖拽期间完全消失，只留缩小的拖影（老板 2026-12-08，
-                  // 与币种设置列表统一）；占位保留原尺寸，网格不跳
-                  childWhenDragging:
-                      Opacity(opacity: 0, child: _card(a)),
-                  child: _card(a),
-                );
-              });
-            },
+                ),
+            ],
           ),
-      ],
-      ),
+        );
+      }),
     );
   }
 

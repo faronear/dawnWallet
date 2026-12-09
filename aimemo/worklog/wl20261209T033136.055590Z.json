@@ -1,0 +1,21 @@
+{
+  "utc": "20261209T033136.055590Z",
+  "time": "2026-12-09 11:31+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "横滑切钱包滑入动画改用显式 AnimationController 驱动",
+      "detail": [
+        "老板反馈：资产页左右滑切钱包，账户名/币种地址都变了但看不到滑入滑出动画。昨天另一 agent 在 94cac33 里夹带了 AnimatedSwitcher + KeyedSubtree(ValueKey(_currentId)) 方案，但实机没效果",
+        "根节点：AnimatedSwitcher 靠隐式 key diff 触发转场，切换成功却静默跳过动画；widget test 隔离验证过该函数本身能产出 300ms 滑动，说明动画代码没错、问题在隐式触发的脆弱性",
+        "改为显式驱动：_AssetPageState with SingleTickerProviderStateMixin，新增 _walletSlide AnimationController(300ms，初值 1 让首屏不滑)，_switchAdjacentWallet 里 setState 后 forward(from: 0)；build 里 Stack 底层垫同款 BrandGradientBackground（滑入露出区不穿帮），上层 Positioned.fill + SlideTransition(Tween(Offset(±1,0)→zero) + easeOutCubic)",
+        "优点：不换路由不丢 State、无 async 路由竞态、不再依赖祖先重建/key 比较，动画确定可见；代价：滑入期间只有新页动，旧页不做反向滑出（未做双页快照，避免把整页 300 行子树抽成方法）",
+        "验证：flutter analyze 0 issue；临时 widget test 直接调 Listener 回调模拟横滑，SlideTransition position 从 Offset(1,0)→Offset(0.1,0)→Offset(0,0)，Wallet B 切换成功；临时测试已删除",
+        "已 LEVEL=1 npm run app-mac-reload 热重载 macOS app，待老板实机验收"
+      ]
+    }
+  ]
+}

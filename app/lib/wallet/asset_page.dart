@@ -49,7 +49,8 @@ class AssetPage extends StatefulWidget {
   State<AssetPage> createState() => _AssetPageState();
 }
 
-class _AssetPageState extends State<AssetPage> {
+class _AssetPageState extends State<AssetPage>
+    with SingleTickerProviderStateMixin {
   Map<String, WalletAccount>? _accounts;
   String? _currentId;
   String _balance = '...';
@@ -143,6 +144,10 @@ class _AssetPageState extends State<AssetPage> {
   @override
   void initState() {
     super.initState();
+    // 首屏不滑：控制器初值置 1（终态），只有切钱包才 forward(from: 0)。
+    _walletSlide = AnimationController(
+        vsync: this, duration: const Duration(milliseconds: 300))
+      ..value = 1;
     _currentId = widget.initialAccountId;
     _load();
     _loadLockStatus();
@@ -262,6 +267,7 @@ class _AssetPageState extends State<AssetPage> {
 
   @override
   void dispose() {
+    _walletSlide.dispose();
     _rpc?.dispose();
     _jettonMainnet.dispose();
     _jettonTestnet.dispose();
@@ -565,14 +571,19 @@ class _AssetPageState extends State<AssetPage> {
   // 横滑切换钱包的起点（onPointerDown 记录、onPointerUp 消费，见 build）。
   Offset? _walletSwipeStart;
 
+  /// 横滑转场（老板 2026-12-09 改显式驱动）：以前用 AnimatedSwitcher 靠
+  /// KeyedSubtree 的 key diff 隐式触发，切换成功却看不到动画——换成显式
+  /// AnimationController，切钱包时直接 forward(from: 0)，不再依赖祖先
+  /// 是否重建、key 是否比较成功，动画确定可见。
+  late final AnimationController _walletSlide;
+
   /// 横滑方向（老板 2026-12-08，参照 einz 13710bb8）：true = 右滑回上一个，
-  /// 新页**从左滑入**；false = 左滑/弹层点选，新页默认从右滑入——转场方向
-  /// 与手势方向一致，左右滑看起来才不一个样。
+  /// 新页**从左滑入**；false = 左滑，新页从右滑入——转场方向与手势一致。
   bool _walletEnterFromLeft = false;
 
   /// 左右滑切换相邻钱包（einz 48926715 同款）：按钱包弹层的拖拽顺序
   /// 循环切换（% n，最后一个再左滑回到第一个）；单钱包无动作。
-  /// 切换时整页滑入转场（AnimatedSwitcher，见 build）。
+  /// 切完立即重启显式转场：新页按手势方向从屏幕外滑入（见 build）。
   void _switchAdjacentWallet(int delta) {
     final accounts = _accounts;
     if (accounts == null || accounts.length < 2) return;
@@ -584,6 +595,8 @@ class _AssetPageState extends State<AssetPage> {
       _walletEnterFromLeft = delta < 0;
       _currentId = next.id;
     });
+    // 显式驱动：不依赖 AnimatedSwitcher 的 key diff（切换成功却没动画的根因）
+    _walletSlide.forward(from: 0);
     _refreshBalance();
   }
 
@@ -635,24 +648,24 @@ class _AssetPageState extends State<AssetPage> {
         // 左滑（dx<0）下一个、右滑（dx>0）上一个，同 PageView 口径
         _switchAdjacentWallet(dx < 0 ? 1 : -1);
       },
-      // 整页滑入转场（einz 13710bb8 同款方向感）：切钱包时新页按手势方向
-      // 滑入——左滑从右进、右滑从左进，300ms easeOutCubic；含顶栏整页动，
-      // 才有"整页被滑进来"的实体感
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 300),
-        switchInCurve: Curves.easeOutCubic,
-        switchOutCurve: Curves.easeOutCubic.flipped,
-        transitionBuilder: (child, animation) {
-          final begin = Offset(_walletEnterFromLeft ? -1.0 : 1.0, 0);
-          return SlideTransition(
-            position:
-                Tween(begin: begin, end: Offset.zero).animate(animation),
-            child: child,
-          );
-        },
-        child: KeyedSubtree(
-          key: ValueKey(_currentId),
-          child: BrandGradientBackground(
+      // 整页滑入转场（老板 2026-12-09 显式驱动版）：切钱包时新页按手势方向
+      // 从屏幕外滑入——左滑从右进、右滑从左进，300ms easeOutCubic；含顶栏
+      // 整页动，才有"整页被滑进来"的实体感。底下垫同款渐变，滑入露出的
+      // 区域不穿帮。不再用 AnimatedSwitcher（隐式 key diff 会静默跳过动画）。
+      child: Stack(
+        children: [
+          // 滑入过程中露出的底层：同款品牌渐变，不是黑底/白底
+          const Positioned.fill(
+            child: BrandGradientBackground(child: SizedBox.expand()),
+          ),
+          Positioned.fill(
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: Offset(_walletEnterFromLeft ? -1.0 : 1.0, 0),
+                end: Offset.zero,
+              ).animate(CurvedAnimation(
+                  parent: _walletSlide, curve: Curves.easeOutCubic)),
+              child: BrandGradientBackground(
       child: MenuScrim(
       visible: _menuOpen,
       // 交互信号由 main.dart 根部 Listener/滚动通知/键盘事件统一喂执法器
@@ -954,6 +967,8 @@ class _AssetPageState extends State<AssetPage> {
       ),
       ),
       ),
+      ),
+      ],
       ),
     );
   }

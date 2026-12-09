@@ -539,13 +539,13 @@ abstract class AppLocalizations {
   /// No description provided for @wizardWelcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to DAWN Wallet'**
+  /// **'DAWN Wallets'**
   String get wizardWelcomeTitle;
 
   /// No description provided for @wizardWelcomeHint.
   ///
   /// In en, this message translates to:
-  /// **'Manage multi-chain assets. Create a new mnemonic or import one you already have.'**
+  /// **'Manage multi-wallets and multi-chain assets.'**
   String get wizardWelcomeHint;
 
   /// No description provided for @wizardBackupTitle.

@@ -266,11 +266,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get wizardWelcomeTitle => 'Welcome to DAWN Wallet';
+  String get wizardWelcomeTitle => 'DAWN Wallets';
 
   @override
   String get wizardWelcomeHint =>
-      'Manage multi-chain assets. Create a new mnemonic or import one you already have.';
+      'Manage multi-wallets and multi-chain assets.';
 
   @override
   String get wizardBackupTitle => 'Back up your mnemonic';

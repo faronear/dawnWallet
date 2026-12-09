@@ -56,13 +56,16 @@ Future<int> fetchTonBalanceNanoton(
   throw Exception('TON 余额查询失败: $lastError');
 }
 
-/// nanoton → TON 显示串（截断 9 位小数，不四舍五入——钱包惯例）。
+/// nanoton → TON 显示串（截断 9 位小数，不四舍五入——钱包惯例），
+/// 小数末尾的 0 省略不显示（老板 2026-12-09：与 toEtherString 同策略，
+/// 整数则不带小数点）。
 String nanotonToTonString(int nanoton, {int fractionDigits = 9}) {
   final whole = nanoton ~/ tonNanotonPerUnit;
   // 全程 BigInt 运算（int 与 BigInt 不能直接混算）
   final frac = (BigInt.from(nanoton % tonNanotonPerUnit) *
           BigInt.from(10).pow(fractionDigits)) ~/
       BigInt.from(tonNanotonPerUnit);
-  final fracStr = frac.toString().padLeft(fractionDigits, '0');
-  return '$whole.${fracStr.isEmpty ? '0' : fracStr}';
+  var fracStr = frac.toString().padLeft(fractionDigits, '0');
+  fracStr = fracStr.replaceAll(RegExp(r'0+$'), ''); // 去小数尾零
+  return fracStr.isEmpty ? '$whole' : '$whole.$fracStr';
 }

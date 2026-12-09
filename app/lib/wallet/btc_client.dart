@@ -53,13 +53,16 @@ Future<int> fetchBtcBalanceSats(
   throw Exception('BTC 余额查询失败: $lastError');
 }
 
-/// satoshi → BTC 显示串（截断 8 位小数，不四舍五入——钱包惯例）。
+/// satoshi → BTC 显示串（截断 8 位小数，不四舍五入——钱包惯例），
+/// 小数末尾的 0 省略不显示（老板 2026-12-09：与 toEtherString 同策略，
+/// 整数则不带小数点）。
 String satoshiToBtcString(int sats, {int fractionDigits = 8}) {
   final whole = sats ~/ btcSatoshiPerUnit;
   // 全程 BigInt 运算（int 与 BigInt 不能直接混算）
   final frac = (BigInt.from(sats % btcSatoshiPerUnit) *
           BigInt.from(10).pow(fractionDigits)) ~/
       BigInt.from(btcSatoshiPerUnit);
-  final fracStr = frac.toString().padLeft(fractionDigits, '0');
-  return '$whole.${fracStr.isEmpty ? '0' : fracStr}';
+  var fracStr = frac.toString().padLeft(fractionDigits, '0');
+  fracStr = fracStr.replaceAll(RegExp(r'0+$'), ''); // 去小数尾零
+  return fracStr.isEmpty ? '$whole' : '$whole.$fracStr';
 }

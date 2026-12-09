@@ -207,12 +207,9 @@ class WalletCoinStore {
         c.chain == coin.chain &&
         c.contractAddress?.toLowerCase() == coin.contractAddress?.toLowerCase());
     if (exists) return;
-    // 新加的币插到最前（老板 2026-12-08：最新添加的默认排最上方），
-    // 但仍在默认币种（custom=false，恒在列表最前的内建币）之后。
-    final firstCustomIndex =
-        coins.indexWhere((c) => c.custom);
-    final insertAt = firstCustomIndex == -1 ? coins.length : firstCustomIndex;
-    await saveOrder([...coins..insert(insertAt, coin)]);
+    // 新增币追加到列表末尾（老板 2026-12-09：最新加的排最下方，与资产页
+    // 「添加新币种」卡——可见长卡和隐藏币圆卡之间——的位置呼应）。
+    await saveOrder([...coins, coin]);
   }
 
   /// 持久化币种顺序（设置模式拖拽排序后调用；全部币种含内建一起存，

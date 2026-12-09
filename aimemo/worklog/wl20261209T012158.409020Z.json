@@ -1,0 +1,29 @@
+{
+  "utc": "20261209T012158.409020Z",
+  "time": "2026-12-09 09:21+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "改正两处过时注释",
+      "detail": "隐藏币圆卡 onTap 与托盘头部原写「开关打开/恢复显示时卡片出现在可见区末尾」，与实际行为（按 _coins 固有位置回中间）不符，改为正确描述"
+    },
+    {
+      "brief": "隐藏币圆卡加自研拖拽排序",
+      "detail": [
+        "新建 _HiddenCoinTray 组件（StatefulWidget），沿用钱包网格 _WalletGrid 的自研拖拽机制：LayoutBuilder + Stack + AnimatedPositioned(200ms easeOut) + DragTarget + LongPressDraggable(150ms) + _displayedSlot 一路补位 + 拖影中心缩 0.8 + 原卡 Opacity 0 + 过程抓手光标；圆卡 56+间距 10 手算槽位复刻 Wrap 自适应换行",
+        "替换原 Wrap；onTapCoin 回调仍弹币种弹层的显示开关"
+      ]
+    },
+    {
+      "brief": "隐藏币排序持久化（不动可见币）",
+      "detail": "_AssetPageState._onHiddenReorder：把拖拽后的 key 新顺序写回 _coins 中隐藏币原有的槽位（可见币位置不动），再 WalletCoinStore.saveOrder(_coins)。排序为全局语义（与设置弹层一致）"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 0；未提交（沿用老板「先不要提交」要求），待 macOS app 热重载后验收拖拽手感"
+    }
+  ]
+}

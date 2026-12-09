@@ -1,0 +1,18 @@
+{
+  "utc": "20261209T011434.929409Z",
+  "time": "2026-12-09 09:14+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复资产页拖拽排序「放手位置 ≠ 落地位置」",
+      "detail": [
+        "根因：asset_page 的 onReorderItem 仍按已废弃的 onReorder 语义处理 newIndex（拿移除前的 visible[newIndex] 当锚点）。但当前 Flutter 版本（reorderable_list.dart:1022-1025）的 onReorderItem 已在内部做 if (newIndex > oldIndex) newIndex -= 1，传的是『移除后的插入位置』，于是向下拖时会少挪一格。向上拖不受影响，所以表现为方向相关的错位。",
+        "改法：先 _coins.remove(movedCoin)，再从移除后的 _visibleCoins 取锚点；拖到末尾时 anchor 为 null 插到全局末尾。设置弹层的 onReorderItem 原本就是 removeAt+insert(newIndex) 的正确新语义，无需改动。",
+        "验证：flutter analyze 0；待老板在 macOS app 上验收拖拽手感"
+      ]
+    }
+  ]
+}

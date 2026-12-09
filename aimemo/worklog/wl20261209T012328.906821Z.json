@@ -1,0 +1,22 @@
+{
+  "utc": "20261209T012328.906821Z",
+  "time": "2026-12-09 09:23+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "「添加新币种」卡改蓝底主操作按钮",
+      "detail": "asset_page 里从自绘黑底 Material+InkWell 换成 FilledButton.icon，与收款/转账同款：蓝底走主题 filledButtonTheme(BrandTokens.activeColor)、悬停/点按反馈也由全局主题统一，天然一致；外层 SizedBox 撑满整宽，保留横跨整卡视觉与胶囊圆角"
+    },
+    {
+      "brief": "标签字号微调",
+      "detail": "FilledButton.icon 的 label Text 加 style: TextStyle(fontSize: 14)（主题默认 17，黑底版是 14）；只覆盖字号，蓝底/字重/悬停点按反馈继续继承主题不改其他"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 0"
+    }
+  ]
+}

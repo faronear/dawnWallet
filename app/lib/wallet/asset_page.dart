@@ -27,6 +27,7 @@ import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/set_lock_dialog.dart';
 import '../widgets/sheet_close_button.dart';
 import '../widgets/top_notice.dart';
+import 'add_coin_dialog.dart';
 import 'coin_sheet.dart';
 import 'btc_client.dart';
 import 'jetton_client.dart';
@@ -113,6 +114,23 @@ class _AssetPageState extends State<AssetPage> {
       account.copyWith(hiddenCoins: _hidden.toList()),
     );
   }
+
+  /// 隐藏币圆卡拖拽落定：把新顺序写回 _coins 中隐藏币原有的槽位，
+  /// 可见币位置保持不动，再持久化全局顺序（老板 2026-12-09）。
+  Future<void> _onHiddenReorder(List<String> orderedKeys) async {
+    setState(() {
+      final hiddenIndices = <int>[];
+      for (var i = 0; i < _coins.length; i++) {
+        if (_hidden.contains(_coins[i].key)) hiddenIndices.add(i);
+      }
+      final byKey = {for (final coin in _coins) coin.key: coin};
+      for (var i = 0; i < hiddenIndices.length && i < orderedKeys.length; i++) {
+        final coin = byKey[orderedKeys[i]];
+        if (coin != null) _coins[hiddenIndices[i]] = coin;
+      }
+    });
+    await WalletCoinStore.saveOrder(_coins);
+  }
   EthRpcClient? _rpc;
   // TON jetton 只读客户端（主/测试网各一个，复用 HTTP 连接池）
   final TonJettonClient _jettonMainnet = TonJettonClient(testnet: false);
@@ -137,6 +155,18 @@ class _AssetPageState extends State<AssetPage> {
     if (!mounted) return;
     setState(() => _coins = coins);
     await _refreshTokenBalances();
+  }
+
+  /// 资产页「添加新币种」入口：弹添加弹窗，成功后刷新币种列表与余额。
+  /// 与币种设置弹层里的同名按钮共用 [AddCoinDialog]（老板 2026-12-09）。
+  Future<void> _showAddCoin() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => const AddCoinDialog(),
+    );
+    if (ok != true || !mounted) return;
+    await _loadCoins();
+    await _refreshBalance();
   }
 
   /// 逐个拉取代币余额（EVM ERC-20 + TON jetton）；单个失败不打断其余卡片。
@@ -855,31 +885,47 @@ class _AssetPageState extends State<AssetPage> {
                                   child: Text(_error!,
                                       style: const TextStyle(color: Colors.red))),
                             ),
-                          // 隐藏币托盘（老板 2026-12-08）：一排只含 symbol 的圆形
-                          // 小卡，自然排在可见列表下方随其滚动（footer，不固定底座）；
-                          // 点击弹层内打开显示开关当场展开成完整卡片（移到可见末尾）。
+                          // 「添加新币种」卡（老板 2026-12-09）：蓝底主操作按钮，
+                          // 直接复用收款/转账同款 FilledButton.icon——配色（主题
+                          // activeColor）与悬停/点按反馈天然一致；外层撑满整宽，
+                          // 放在可见长卡与隐藏币圆卡之间。
+                          Padding(
+                            key: const ValueKey('__add_coin__'),
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: SizedBox(
+                              width: double.infinity,
+                              child: FilledButton.icon(
+                                onPressed: _showAddCoin,
+                                icon: const Icon(Icons.add, size: 18),
+                                // 字号改回黑底时的 14（主题 FilledButton 默认 17）；
+                                // 只覆盖字号，蓝底/字重/反馈等继续继承主题
+                                label: Text(
+                                  AppLocalizations.of(context)!.assetPageAddCoin,
+                                  style: const TextStyle(fontSize: 14),
+                                ),
+                              ),
+                            ),
+                          ),
+                          // 隐藏币托盘（老板 2026-12-08 / 09）：一排只含 symbol 的
+                          // 圆形小卡，排在可见列表下方随其滚动（footer，不固定底座）；
+                          // 长按可拖拽排序（自研一路补位，同钱包网格），点击弹层内
+                          // 开关恢复显示。
                           if (_hiddenCoins.isNotEmpty)
-                            Wrap(
+                            _HiddenCoinTray(
                               key: const ValueKey('__hidden_tray__'),
-                              spacing: 10,
-                              runSpacing: 10,
-                              children: [
-                                for (final coin in _hiddenCoins)
-                                  _HiddenCoinChip(
-                                    coin: coin,
-                                    onTap: () => showCoinSheet(
-                                      context,
-                                      account: account,
-                                      coin: coin,
-                                      hidden: true,
-                                      // 开关打开：当场移出隐藏区（卡片出现在可见区末尾）。
-                                      // 与可见币入口共用统一回调（通知+重载）
-                                      onVisibilityChanged: (visible) =>
-                                          _onCoinVisibilityChanged(
-                                              coin, visible),
-                                    ),
-                                  ),
-                              ],
+                              coins: _hiddenCoins,
+                              onTapCoin: (coin) => showCoinSheet(
+                                context,
+                                account: account,
+                                coin: coin,
+                                hidden: true,
+                                // 开关打开：从隐藏集合移除，该币按其在全局
+                                // _coins 里的固有位置回到可见列表（不一定是末尾）。
+                                // 与可见币入口共用统一回调（通知+重载）
+                                onVisibilityChanged: (visible) =>
+                                    _onCoinVisibilityChanged(coin, visible),
+                              ),
+                              onReorder: _onHiddenReorder,
                             ),
                         ],
                     // 拖拽松手立即生效：更新顺序并持久化（老板 2026-12-08），
@@ -887,14 +933,16 @@ class _AssetPageState extends State<AssetPage> {
                     // 的位置，需映射回 _coins 原索引再搬动。
                     onReorderItem: (oldIndex, newIndex) {
                       setState(() {
-                        final visible = _visibleCoins;
-                        final movedCoin = visible[oldIndex];
-                        // 插入锚点：可见序列中 newIndex 位置上的币；
-                        // newIndex==可见长度时移到整个列表末尾
-                        final anchorCoin = newIndex < visible.length
-                            ? visible[newIndex]
-                            : null;
+                        final movedCoin = _visibleCoins[oldIndex];
                         _coins.remove(movedCoin);
+                        // onReorderItem 的 newIndex 已被 Flutter 调整为
+                        // 「移除后的插入位置」（源码 if (newIndex > oldIndex)
+                        // newIndex -= 1），所以锚点必须取移除之后的可见列表。
+                        // 用移除前的 visible[newIndex] 会让向下拖少挪一格
+                        // （老板 2026-12-09 实测：放手位置 ≠ 落地位置）。
+                        final anchorCoin = newIndex < _visibleCoins.length
+                            ? _visibleCoins[newIndex]
+                            : null;
                         if (anchorCoin == null) {
                           _coins.insert(_coins.length, movedCoin);
                         } else {
@@ -915,6 +963,157 @@ class _AssetPageState extends State<AssetPage> {
       ),
       ),
       ),
+    );
+  }
+}
+
+/// 隐藏币圆卡托盘（老板 2026-12-09）：沿用钱包网格 _WalletGrid 的自研拖拽
+/// 排序机制——LayoutBuilder + Stack + AnimatedPositioned + DragTarget +
+/// LongPressDraggable，长按 150ms 启动、一路补位、松手落定并持久化。
+/// 圆卡按可用宽度自动换行（Wrap 同款），点击仍弹显示开关。
+class _HiddenCoinTray extends StatefulWidget {
+  const _HiddenCoinTray({
+    super.key,
+    required this.coins,
+    required this.onTapCoin,
+    required this.onReorder,
+  });
+
+  final List<WalletCoin> coins;
+  final ValueChanged<WalletCoin> onTapCoin;
+
+  /// 拖拽落定后的新顺序（coin.key 列表），由父页写回全局 _coins 并持久化。
+  final ValueChanged<List<String>> onReorder;
+
+  @override
+  State<_HiddenCoinTray> createState() => _HiddenCoinTrayState();
+}
+
+class _HiddenCoinTrayState extends State<_HiddenCoinTray> {
+  static const double _chipSize = 56;
+  static const double _gap = 10;
+
+  /// 拖拽进行中（长按已激发）：整个托盘区换抓手光标。
+  bool _dragActive = false;
+
+  /// 拖拽中的原始槽位与当前悬停目标槽位（一路补位，同钱包网格）。
+  int? _draggingFrom;
+  int? _dragTargetIndex;
+
+  /// 圆卡 i 在拖拽中的视觉槽位：被拖卡显示在目标槽位，其间的卡依次让位。
+  int _displayedSlot(int cardIndex) {
+    final from = _draggingFrom;
+    final target = _dragTargetIndex;
+    if (from == null || target == null) return cardIndex;
+    if (cardIndex == from) return target;
+    if (target < from && cardIndex >= target && cardIndex < from) {
+      return cardIndex + 1;
+    }
+    if (target > from && cardIndex > from && cardIndex <= target) {
+      return cardIndex - 1;
+    }
+    return cardIndex;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MouseRegion(
+      cursor: _dragActive ? SystemMouseCursors.grabbing : MouseCursor.defer,
+      child: LayoutBuilder(builder: (context, constraints) {
+        // 圆卡 56 + 间距 10 手算槽位，复刻 Wrap 的自适应换行
+        const cell = _chipSize + _gap;
+        final columns = (constraints.maxWidth + _gap) ~/ cell;
+        final safeColumns = columns < 1 ? 1 : columns;
+        final rows = (widget.coins.length + safeColumns - 1) ~/ safeColumns;
+        final totalH = rows * cell - _gap;
+        return SizedBox(
+          height: totalH,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              for (var i = 0; i < widget.coins.length; i++)
+                AnimatedPositioned(
+                  key: ValueKey(widget.coins[i].key),
+                  duration: const Duration(milliseconds: 200),
+                  curve: Curves.easeOut,
+                  left: (_displayedSlot(i) % safeColumns) * cell,
+                  top: (_displayedSlot(i) ~/ safeColumns) * cell,
+                  width: _chipSize,
+                  height: _chipSize,
+                  child: DragTarget<String>(
+                    onWillAcceptWithDetails: (details) =>
+                        details.data != widget.coins[i].key,
+                    onMove: (details) {
+                      final slot = _displayedSlot(i);
+                      if (_dragTargetIndex != slot) {
+                        setState(() => _dragTargetIndex = slot);
+                      }
+                    },
+                    builder: (context, candidate, rejected) {
+                      final coin = widget.coins[i];
+                      return LongPressDraggable<String>(
+                        data: coin.key,
+                        // 长按 150ms 启动：托盘在可滚动列表里，点住即拖会
+                        // 抢走手势仲裁导致列表滚不动（einz b754c7a4 教训）
+                        delay: const Duration(milliseconds: 150),
+                        onDragStarted: () => setState(() {
+                          _dragActive = true;
+                          _draggingFrom = i;
+                          _dragTargetIndex = i;
+                        }),
+                        onDragEnd: (_) {
+                          final from = _draggingFrom;
+                          final target = _dragTargetIndex;
+                          setState(() {
+                            _dragActive = false;
+                            _draggingFrom = null;
+                            _dragTargetIndex = null;
+                          });
+                          if (from != null && target != null && from != target) {
+                            final keys =
+                                widget.coins.map((c) => c.key).toList();
+                            final moved = keys.removeAt(from);
+                            keys.insert(target, moved);
+                            widget.onReorder(keys);
+                          }
+                        },
+                        onDraggableCanceled: (_, _) => setState(() {
+                          _dragActive = false;
+                          _draggingFrom = null;
+                          _dragTargetIndex = null;
+                        }),
+                        feedback: MouseRegion(
+                          cursor: SystemMouseCursors.grabbing,
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(begin: 1.0, end: 0.8),
+                            duration: const Duration(milliseconds: 200),
+                            curve: Curves.easeOutCubic,
+                            builder: (context, scale, child) =>
+                                Transform.scale(scale: scale, child: child),
+                            child: Material(
+                              elevation: 6,
+                              shape: const CircleBorder(),
+                              child: _HiddenCoinChip(coin: coin, onTap: () {}),
+                            ),
+                          ),
+                        ),
+                        // 原卡拖拽期间消失，占位保留、槽位不跳
+                        childWhenDragging: Opacity(
+                          opacity: 0,
+                          child: _HiddenCoinChip(coin: coin, onTap: () {}),
+                        ),
+                        child: _HiddenCoinChip(
+                          coin: coin,
+                          onTap: () => widget.onTapCoin(coin),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        );
+      }),
     );
   }
 }

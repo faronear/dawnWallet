@@ -1,0 +1,18 @@
+{
+  "utc": "20261209T010421.051651Z",
+  "time": "2026-12-09 09:04+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "资产页长卡与圆卡之间加「添加新币种」卡",
+      "detail": "asset_page 的 ReorderableListView children 在可见币卡与隐藏币圆卡之间插入黑底白字添加卡（0xFF1B1B1F + 加号 + assetPageAddCoin 文案，hover/highlight 白 10%/14%），样式同币种设置弹层同名按钮；复用 AddCoinDialog，成功后 _loadCoins + _refreshBalance"
+    },
+    {
+      "brief": "新增币种改为追加到列表末尾",
+      "detail": "wallet_coin_store.addToken 由原「插到自定义币最前」改为 [...coins, coin] 追加末尾；资产页与设置弹层两个入口共用，行为一致"
+    }
+  ]
+}

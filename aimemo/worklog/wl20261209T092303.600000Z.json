@@ -1,0 +1,7 @@
+{ "utc": "20261209T092303.600000Z", "time": "2026-12-09 17:23+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "钱包设置弹层新增助记词复现流程", "detail": ["入口行（锁图标+副标题）→ promptLockCode 锁屏码验证门（Argon2id+防爆破，未设码走顶部通知条提示）→ wallet_backup_sheet 两步展示：风险提示页 + 12 词编号网格长按显示（模糊+半透明，无复制按钮）", "bug 修复：点入口先关弹层导致原 context 销毁，PIN 输完后 mounted 全短路无页面弹出；改用根 Navigator context + showTopNoticeOn(缓存根 Overlay)"] },
+    { "brief": "新建钱包向导备份页同款长按显示", "detail": ["词网格抽公共组件 MnemonicWordsGrid（3 列编号格，序号在格子外左侧 Row 布局，单词格内居中）", "提示行常态灰字「长按显示助记词」、长按中红字 walletBackupWarning，与复现弹层共用文案键", "文案补 l10n：wizardBackupAck（原写死中文无英文）"] },
+    { "brief": "备份页布局自适应（多轮修正）", "detail": [" Flexible loose 网格：窗口高时勾选行自然接网格下方；矮时网格内部滚动、勾选行不沉屏", "白卡套 Align(topCenter) + 备份页 Column 补 mainAxisSize.min：窗口高时白卡按内容收缩不虚高到底边", "AppBar 补 scrolledUnderElevation:0（资产页 2026-12-07 同款问题），滚动时顶栏不再出现蒙版", "确认/导入/命名页各自包 SingleChildScrollView（原整页滚动移除后自管）"] },
+    { "brief": "老板工作流确认", "detail": ["币种弹层不放单币私钥复现入口（助记词=根秘密，唯一入口在设置弹层）", "UI 改完自动 LEVEL=2 npm run app-mac-reload 热重启"] }
+  ] }

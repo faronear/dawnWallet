@@ -260,13 +260,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardWelcomeTitle => 'DAWN Wallets';
 
   @override
-  String get wizardWelcomeHint => '管理多钱包、多链资产。';
+  String get wizardWelcomeHint => '管理你的多钱包、多链资产。';
 
   @override
-  String get wizardBackupTitle => '备份助记词';
+  String get wizardBackupTitle => '新建助记词';
 
   @override
-  String get wizardBackupHint => '按顺序抄写这 12 个单词并妥善保管。它无法找回——失去它等于失去钱包。';
+  String get wizardBackupHint => '按顺序抄写并安全保管这些词！';
+
+  @override
+  String get wizardBackupAck => '我已抄写并安全保管';
 
   @override
   String get wizardConfirmTitle => '确认助记词';
@@ -352,4 +355,32 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get loadingAccounts => '正在加载账户…';
+
+  @override
+  String get walletBackupMnemonic => '备份助记词';
+
+  @override
+  String get walletBackupMnemonicSub => '查看本账户的 12 个助记词';
+
+  @override
+  String get walletBackupNeedPin => '请先在应用锁中设置锁屏码，才能保护助记词的查看入口。';
+
+  @override
+  String get walletBackupGateTitle => '先验证身份';
+
+  @override
+  String get walletBackupGateHint => '输入锁屏码后查看助记词。';
+
+  @override
+  String get walletBackupRiskTitle => '保管好这 12 个词';
+
+  @override
+  String get walletBackupRiskBody =>
+      '任何拿到这 12 个词的人都能转走钱包里的全部资产。请按顺序抄写在纸上；不要截图、不要存云端、不要发给任何人。';
+
+  @override
+  String get walletBackupShowHint => '长按下方显示助记词';
+
+  @override
+  String get walletBackupWarning => '绝不丢失或泄漏给任何人！';
 }

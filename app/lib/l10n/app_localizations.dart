@@ -551,14 +551,20 @@ abstract class AppLocalizations {
   /// No description provided for @wizardBackupTitle.
   ///
   /// In en, this message translates to:
-  /// **'Back up your mnemonic'**
+  /// **'Create new mnemonic'**
   String get wizardBackupTitle;
 
   /// No description provided for @wizardBackupHint.
   ///
   /// In en, this message translates to:
-  /// **'Write down these 12 words in order and keep them safe. They cannot be recovered — losing them means losing your wallet.'**
+  /// **'Write down these words in order and keep them safe.'**
   String get wizardBackupHint;
+
+  /// No description provided for @wizardBackupAck.
+  ///
+  /// In en, this message translates to:
+  /// **'I have written them down and kept them safe'**
+  String get wizardBackupAck;
 
   /// No description provided for @wizardConfirmTitle.
   ///
@@ -721,6 +727,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading accounts…'**
   String get loadingAccounts;
+
+  /// No description provided for @walletBackupMnemonic.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up mnemonic'**
+  String get walletBackupMnemonic;
+
+  /// No description provided for @walletBackupMnemonicSub.
+  ///
+  /// In en, this message translates to:
+  /// **'View the 12-word phrase for this account'**
+  String get walletBackupMnemonicSub;
+
+  /// No description provided for @walletBackupNeedPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a lock code in App Lock first — it protects mnemonic access.'**
+  String get walletBackupNeedPin;
+
+  /// No description provided for @walletBackupGateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify to continue'**
+  String get walletBackupGateTitle;
+
+  /// No description provided for @walletBackupGateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your lock code to reveal the mnemonic.'**
+  String get walletBackupGateHint;
+
+  /// No description provided for @walletBackupRiskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep these 12 words safe'**
+  String get walletBackupRiskTitle;
+
+  /// No description provided for @walletBackupRiskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with these 12 words can take all assets in this wallet. Write them down on paper, in order. Never screenshot, cloud-sync, or send them to anyone.'**
+  String get walletBackupRiskBody;
+
+  /// No description provided for @walletBackupShowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press below to reveal your mnemonic'**
+  String get walletBackupShowHint;
+
+  /// No description provided for @walletBackupWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Never lose or leak them to anyone!'**
+  String get walletBackupWarning;
 }
 
 class _AppLocalizationsDelegate

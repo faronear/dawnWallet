@@ -273,11 +273,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Manage multi-wallets and multi-chain assets.';
 
   @override
-  String get wizardBackupTitle => 'Back up your mnemonic';
+  String get wizardBackupTitle => 'Create new mnemonic';
 
   @override
   String get wizardBackupHint =>
-      'Write down these 12 words in order and keep them safe. They cannot be recovered — losing them means losing your wallet.';
+      'Write down these words in order and keep them safe.';
+
+  @override
+  String get wizardBackupAck => 'I have written them down and kept them safe';
 
   @override
   String get wizardConfirmTitle => 'Confirm your mnemonic';
@@ -365,4 +368,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loadingAccounts => 'Loading accounts…';
+
+  @override
+  String get walletBackupMnemonic => 'Back up mnemonic';
+
+  @override
+  String get walletBackupMnemonicSub =>
+      'View the 12-word phrase for this account';
+
+  @override
+  String get walletBackupNeedPin =>
+      'Set a lock code in App Lock first — it protects mnemonic access.';
+
+  @override
+  String get walletBackupGateTitle => 'Verify to continue';
+
+  @override
+  String get walletBackupGateHint =>
+      'Enter your lock code to reveal the mnemonic.';
+
+  @override
+  String get walletBackupRiskTitle => 'Keep these 12 words safe';
+
+  @override
+  String get walletBackupRiskBody =>
+      'Anyone with these 12 words can take all assets in this wallet. Write them down on paper, in order. Never screenshot, cloud-sync, or send them to anyone.';
+
+  @override
+  String get walletBackupShowHint => 'Long-press below to reveal your mnemonic';
+
+  @override
+  String get walletBackupWarning => 'Never lose or leak them to anyone!';
 }

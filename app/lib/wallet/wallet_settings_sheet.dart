@@ -1,5 +1,8 @@
 /// 账户设置弹层：标题 = 账户名称 + 旁边改名入口 + 右上关闭钮；下方为账户设置内容区。
-/// 当前为占位容器（说明文案），将来放助记词显示等账户级信息。
+///
+/// 「备份助记词」入口（老板 2026-12-09）：点击走锁屏码验证门（promptLockCode，
+/// 未设锁屏码则提示先去设置），通过后弹出两步展示流程（风险提示 → 按住显示），
+/// 见 `_MnemonicBackupSheet`。
 ///
 /// 原先的币种列表（显示开关 + 拖拽排序 + 添加币种入口）已移除——资产页
 /// 已提供等价入口：可见长卡/隐藏圆卡的显示开关、列表拖拽排序、以及
@@ -8,9 +11,14 @@ library;
 
 import 'package:flutter/material.dart';
 
+import '../data/app_lock.dart';
+import '../data/local_database.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/clickable.dart';
+import '../widgets/pin_prompt.dart';
 import '../widgets/sheet_close_button.dart';
+import '../widgets/top_notice.dart';
+import 'wallet_backup_sheet.dart';
 import 'wallet_store.dart';
 
 /// 弹出账户设置弹层。
@@ -37,8 +45,35 @@ class _SettingsSheetBody extends StatelessWidget {
   /// 改名入口：与账户切换弹层同款流程——点这里关弹层再弹改名框。
   final VoidCallback onRename;
 
+  /// 备份助记词：先关弹层（einz「弹层不叠弹层」），未设锁屏码提示先去设置；
+  /// 已设则弹锁屏码验证门，通过后再进两步展示流程。
+  ///
+  /// 关弹层会销毁本弹层的 context，后续弹窗/通知一律改用**根 Navigator 的
+  /// context**（pop 前同步抓取，常驻不销毁）——此前在原 context 上判
+  /// `mounted`，弹层一关就全部短路，「输完 PIN 后没有任何页面出来」即此因。
+  Future<void> _backup(BuildContext context) async {
+    final root = Navigator.of(context, rootNavigator: true).context;
+    final overlay = Overlay.of(context, rootOverlay: true);
+    Navigator.pop(context);
+    final db = LocalDatabase.shared;
+    final l10n = AppLocalizations.of(root)!;
+    final lock = AppLockService(db);
+    if (!await lock.hasConfig || !await lock.isSetup) {
+      showTopNoticeOn(overlay, l10n.walletBackupNeedPin);
+      return;
+    }
+    if (!root.mounted) return;
+    final pin = await promptLockCode(root,
+        db: db,
+        title: l10n.walletBackupGateTitle,
+        hint: l10n.walletBackupGateHint);
+    if (pin == null || !root.mounted) return;
+    await showMnemonicBackupSheet(root, account: account);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: EdgeInsets.only(
           bottom: MediaQuery.of(context).viewInsets.bottom * 0.5),
@@ -85,15 +120,52 @@ class _SettingsSheetBody extends StatelessWidget {
               ],
             ),
           ),
-          // 占位说明：将来在此放助记词显示等账户级信息
+          // 备份助记词入口行（老板 2026-12-09）：锁图标 + 标题/副标题两行，
+          // 与弹层其它设置项并列；点击走 _backup 的验证门与展示流程
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            child: Text(
-              AppLocalizations.of(context)!.assetPageCoinsSettingsHint,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).colorScheme.outline),
+            child: Clickable(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _backup(context),
+              borderRadius: BorderRadius.circular(12),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: Theme.of(context)
+                        .colorScheme
+                        .outlineVariant
+                        .withValues(alpha: 0.6),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.lock_outline,
+                        size: 20, color: Colors.black87),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.walletBackupMnemonic,
+                              style: const TextStyle(
+                                  fontSize: 14, fontWeight: FontWeight.w600)),
+                          const SizedBox(height: 2),
+                          Text(l10n.walletBackupMnemonicSub,
+                              style: TextStyle(
+                                  fontSize: 12,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.chevron_right, size: 20),
+                  ],
+                ),
+              ),
             ),
           ),
         ],

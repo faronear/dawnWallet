@@ -169,8 +169,9 @@
   "assetPageCoinHidden": "{coin} is hidden",
   "wizardWelcomeTitle": "DAWN Wallets",
   "wizardWelcomeHint": "Manage multi-wallets and multi-chain assets.",
-  "wizardBackupTitle": "Back up your mnemonic",
-  "wizardBackupHint": "Write down these 12 words in order and keep them safe. They cannot be recovered — losing them means losing your wallet.",
+  "wizardBackupTitle": "Create new mnemonic",
+  "wizardBackupHint": "Write down these words in order and keep them safe.",
+  "wizardBackupAck": "I have written them down and kept them safe",
   "wizardConfirmTitle": "Confirm your mnemonic",
   "wizardConfirmHint": "Enter the 12 words you just backed up (separated by spaces).",
   "wizardImportTitle": "Import a mnemonic",
@@ -211,5 +212,14 @@
   "addCoinJettonAddressLabel": "Jetton master address",
   "addCoinInvalidAddress": "Invalid contract address",
   "loadingOpeningWallet": "Opening wallet…",
-  "loadingAccounts": "Loading accounts…"
+  "loadingAccounts": "Loading accounts…",
+  "walletBackupMnemonic": "Back up mnemonic",
+  "walletBackupMnemonicSub": "View the 12-word phrase for this account",
+  "walletBackupNeedPin": "Set a lock code in App Lock first — it protects mnemonic access.",
+  "walletBackupGateTitle": "Verify to continue",
+  "walletBackupGateHint": "Enter your lock code to reveal the mnemonic.",
+  "walletBackupRiskTitle": "Keep these 12 words safe",
+  "walletBackupRiskBody": "Anyone with these 12 words can take all assets in this wallet. Write them down on paper, in order. Never screenshot, cloud-sync, or send them to anyone.",
+  "walletBackupShowHint": "Long-press below to reveal your mnemonic",
+  "walletBackupWarning": "Never lose or leak them to anyone!"
 }

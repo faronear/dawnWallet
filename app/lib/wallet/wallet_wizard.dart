@@ -25,6 +25,7 @@ import '../widgets/main_menu.dart';
 import '../widgets/set_lock_dialog.dart';
 import '../widgets/menu_scrim.dart';
 import 'wallet_core.dart';
+import 'wallet_backup_sheet.dart' show MnemonicWordsGrid;
 import 'wallet_store.dart';
 
 /// 流程页页码从 1 起（0 = 入口页）；创建流 3 页、导入流 2 页。
@@ -55,6 +56,9 @@ class _WalletWizardState extends State<WalletWizard> {
   final _nameController = TextEditingController();
   bool _ackedBackup = false;
   String? _error;
+
+  /// 备份步骤页：助记词网格当前是否处于「长按显示」状态。
+  bool _showMnemonicRevealed = false;
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
 
@@ -178,6 +182,9 @@ class _WalletWizardState extends State<WalletWizard> {
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
+        // 滚动时 Flutter 会给 AppBar 套 scrolledUnderElevation 蒙版（资产页
+        // 同款问题，2026-12-07 已在资产页修过）：设 0 保持常驻透明
+        scrolledUnderElevation: 0,
         // 不覆盖 foregroundColor：返回箭头/主菜单用主题默认深色，与标题文字及
         // 资产页/锁屏页一致（原先写白，和深色标题撞色，老板 2026-12-07）
         // 自带 BackButton 默认带「返回」tooltip；本 app 沿用 einz 策略不要
@@ -249,30 +256,39 @@ class _WalletWizardState extends State<WalletWizard> {
                     key: ValueKey('$_flow-$_page'),
                     child: _page == 0
                         ? _buildEntryPage()
-                        : Container(
-                            // 渐变背景上的白色内容卡（einz 同款：柔和投影浮起）
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(20),
-                              boxShadow: const [
-                                BoxShadow(
-                                  color: Color(0x1A000000),
-                                  blurRadius: 24,
-                                  offset: Offset(0, 10),
-                                ),
-                              ],
-                            ),
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              // 卡片按内容自适应高度，不预先拉长（einz 同款）
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Flexible(
-                                  child:
-                                      SingleChildScrollView(child: _buildStep(isCreate)),
-                                ),
-                              ],
+                        : Align(
+                            // 卡片按内容自适应高度：窗口高时白卡不拉满到底边
+                            // （勾选行下方留渐变底，老板 2026-12-09）；窗口矮时
+                            // Align 给的 loose 高度约束配合页内 Flexible 网格
+                            // 内部滚动
+                            alignment: Alignment.topCenter,
+                            child: Container(
+                              // 渐变背景上的白色内容卡（einz 同款：柔和投影浮起）
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x1A000000),
+                                    blurRadius: 24,
+                                    offset: Offset(0, 10),
+                                  ),
+                                ],
+                              ),
+                              padding: const EdgeInsets.all(20),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                // 卡片按内容自适应高度，不预先拉长（einz 同款）
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Flexible(
+                                    // 各步骤页自管滚动（备份页：网格内部滚动、
+                                    // 勾选行常驻——整页滚动会让小窗口下勾选行
+                                    // 沉到屏外，老板 2026-12-09）
+                                    child: _buildStep(isCreate),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                   ),
@@ -453,32 +469,84 @@ class _WalletWizardState extends State<WalletWizard> {
   }
 
   Widget _buildShowMnemonicPage() {
+    final words = _flow!.generated.trim().split(RegExp(r'\s+'));
     return Column(
+      // mainAxisSize.min：白卡外层 Align 给的是 loose 高度约束，缺了这个
+      // Column 会贪满全部可用高度，白卡仍被拉到卡片底边（老板 2026-12-09）
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _stepHeader(l10n.wizardBackupTitle, l10n.wizardBackupHint),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              _flow!.generated,
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 18, height: 1.8, fontWeight: FontWeight.w600),
+        // 系统生成的助记词默认模糊，长按才显示（与设置弹层复现流程同款）：
+        // 常态灰字提示操作，长按中变红字警示（老板 2026-12-09）；文案与
+        // 复现弹层共用同一把 walletBackupWarning
+        Text(
+          _showMnemonicRevealed
+              ? l10n.walletBackupWarning
+              : l10n.walletBackupShowHint,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+              fontSize: 12,
+              color: _showMnemonicRevealed
+                  ? Colors.red
+                  : Theme.of(context).colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 8),
+        // 网格用 loose Flexible：窗口高时按内容自然高度、勾选行紧跟其下；
+        // 窗口矮时被压缩、内部滚动，勾选行仍留在屏内（老板 2026-12-09）。
+        // 长按手势包在滚动视图外层，滚动/长按互不干扰
+        Flexible(
+          child: GestureDetector(
+            onLongPressStart: (_) =>
+                setState(() => _showMnemonicRevealed = true),
+            onLongPressEnd: (_) =>
+                setState(() => _showMnemonicRevealed = false),
+            onLongPressCancel: () =>
+                setState(() => _showMnemonicRevealed = false),
+            child: SingleChildScrollView(
+              child: MnemonicWordsGrid(
+                words: words,
+                revealed: _showMnemonicRevealed,
+              ),
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         // 白卡是 DecoratedBox：ListTile 的选中底色/ink 画在最近 Material 上，
         // 不自带 Material 会被卡片背景盖掉（Flutter debug 断言也会报）
         Material(
           color: Colors.transparent,
-          child: CheckboxListTile(
-            value: _ackedBackup,
-            onChanged: (v) {
-              setState(() => _ackedBackup = v ?? false);
+          child: InkWell(
+            onTap: () {
+              setState(() => _ackedBackup = !_ackedBackup);
               _error = null;
             },
-            title: const Text('我已抄写并确认备份'),
+            borderRadius: BorderRadius.circular(8),
+            child: Padding(
+              // 底部留白：大窗口时勾选行不紧贴卡片底边（即上一步/下一步
+              // 按钮上方，老板 2026-12-09）
+              padding: const EdgeInsets.fromLTRB(0, 8, 0, 8),
+              // Center 保证「勾选框+文字」整体居中（外层 Column stretch 拉满宽）
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Checkbox(
+                      value: _ackedBackup,
+                      onChanged: (v) {
+                        setState(() => _ackedBackup = v ?? false);
+                        _error = null;
+                      },
+                    ),
+                    // Flexible 让长文案（英文）自动折行，避免 Row 溢出报错
+                    Flexible(
+                      child: Text(l10n.wizardBackupAck,
+                          textAlign: TextAlign.center),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
       ],
@@ -486,65 +554,71 @@ class _WalletWizardState extends State<WalletWizard> {
   }
 
   Widget _buildConfirmPage() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _stepHeader(l10n.wizardConfirmTitle, l10n.wizardConfirmHint),
-        TextField(
-          controller: _importController,
-          maxLines: 3,
-          decoration: InputDecoration(
-            labelText: '助记词',
-            errorText: _error,
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _stepHeader(l10n.wizardConfirmTitle, l10n.wizardConfirmHint),
+          TextField(
+            controller: _importController,
+            maxLines: 3,
+            decoration: InputDecoration(
+              labelText: '助记词',
+              errorText: _error,
+            ),
+            onChanged: (_) => setState(() => _error = null),
           ),
-          onChanged: (_) => setState(() => _error = null),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildImportPage() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _stepHeader(l10n.wizardImportTitle, l10n.wizardImportHint),
-        TextField(
-          controller: _importController,
-          maxLines: 3,
-          autofocus: true,
-          decoration: InputDecoration(
-            labelText: '助记词',
-            errorText: _error,
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _stepHeader(l10n.wizardImportTitle, l10n.wizardImportHint),
+          TextField(
+            controller: _importController,
+            maxLines: 3,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: '助记词',
+              errorText: _error,
+            ),
+            onChanged: (_) => setState(() => _error = null),
           ),
-          onChanged: (_) => setState(() => _error = null),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildNamePage() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _stepHeader(l10n.wizardNameTitle, l10n.wizardNameHint),
-        TextField(
-          controller: _nameController,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: '账户名'),
-        ),
-        // 后台校验失败红字（如同助记词已存在），固定在卡片最下方（einz 同款）
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            _error!,
-            style: const TextStyle(
-              color: Colors.red,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _stepHeader(l10n.wizardNameTitle, l10n.wizardNameHint),
+          TextField(
+            controller: _nameController,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: '账户名'),
           ),
+          // 后台校验失败红字（如同助记词已存在），固定在卡片最下方（einz 同款）
+          if (_error != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              _error!,
+              style: const TextStyle(
+                color: Colors.red,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
         ],
-      ],
+      ),
     );
   }
 }

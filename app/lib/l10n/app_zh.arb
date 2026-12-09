@@ -22,13 +22,13 @@
     }
   },
   "chatPageSetLockTitle": "设置锁屏码",
-  "chatPageSetLockHintNoPin": "每次离开一定时间后就自动锁屏，然后必须解锁才能进入秘境。",
+  "chatPageSetLockHintNoPin": "每次离开一定时间就自动锁屏",
+  "chatPageSetLockHintHasPin": "更改或停用当前锁屏码",
   "chatPageSetLockNewPinLabel": "设置新锁屏码（可选）",
   "chatPageSetLockNewPinLabelNoPin": "锁屏码（至少 6 位数字）",
   "chatPageSetLockSubmitChange": "更改",
   "chatPageSetLockDurationLabel": "自动锁屏每当离开",
-  "chatPageSetLockTabChange": "更改",
-  "chatPageSetLockClearButton": "清除",
+  "chatPageSetLockOffLabel": "停用",
   "lockDurationSecs": "{n} 秒",
   "@lockDurationSecs": {
     "placeholders": {

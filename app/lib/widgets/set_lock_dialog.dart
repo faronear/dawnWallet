@@ -21,8 +21,6 @@ import '../data/local_database.dart';
 import '../data/lock_timer.dart';
 import '../l10n/app_localizations.dart';
 import 'cancel_button.dart';
-import 'clickable.dart';
-import '../theme/brand_tokens.dart';
 import 'dialog_keyboard.dart';
 import 'sheet_metrics.dart';
 import 'editable_field.dart';
@@ -102,23 +100,44 @@ class _SetLockDialogState extends State<SetLockDialog> {
   double _axisT = 0.0;
   int? _initialSeconds;
 
-  /// 轴位置 → 当前档位（秒）。档位吸附：≤1 分钟吸附 10 秒，>1 分钟吸附整分钟。
+  /// 轴位置 → 当前档位（秒）。档位吸附：≤1 分钟吸附 10 秒（20/30/…/60 都能停），
+  /// >1 分钟吸附整分钟——拖出来永远是 "30 秒 / 5 分钟" 这样的干净值，超过 1 分钟
+  /// 不显示秒数（与焚毁轴同策略）。
+  ///
+  /// 时长段只占轴 [0, _kDurationTMax]：最右端 [0.95, 1.0] 是「停用」顶点的
+  /// 专属区间（见 [_off]）。否则上限 60 分钟本身映射到 t=1.0，与停用顶点重合，
+  /// 存了 60 分钟再进弹窗会被误判成停用（2026-12-09 实测 bug）。
   static int _lockSecondsFromT(double t) {
     final raw = kLockMinSeconds *
-        math.pow(kLockMaxSeconds / kLockMinSeconds, t.clamp(0.0, 1.0));
+        math.pow(kLockMaxSeconds / kLockMinSeconds,
+            (t.clamp(0.0, _kDurationTMax) / _kDurationTMax));
     final snapped =
         raw <= 60 ? (raw / 10).round() * 10 : (raw / 60).round() * 60;
     return snapped.clamp(kLockMinSeconds, kLockMaxSeconds);
   }
 
-  /// 秒数 → 轴位置（对数刻度；越界先钳）。
+  /// 秒数 → 轴位置（对数刻度，映射到时长段 [0, _kDurationTMax]；越界先钳）。
   static double _lockTFromSeconds(int seconds) {
     final clamped = seconds.clamp(kLockMinSeconds, kLockMaxSeconds);
-    return math.log(clamped / kLockMinSeconds) /
-        math.log(kLockMaxSeconds / kLockMinSeconds);
+    return _kDurationTMax *
+        (math.log(clamped / kLockMinSeconds) /
+            math.log(kLockMaxSeconds / kLockMinSeconds));
   }
 
+  /// 时长段占轴的前 90%，尾部留出停用顶点专属区（见 [_lockSecondsFromT]）。
+  static const double _kDurationTMax = 0.9;
+
+  /// 拖过 0.95 即吸附到停用顶点（0.9~0.95 之间吸附回 60 分钟档）。
+  static const double _kOffSnapT = 0.95;
+
   int get _axisSeconds => _lockSecondsFromT(_axisT);
+
+  /// 轴最右端「停用」顶点（老板 2026-12-09）：**真清除 PIN**（删锁包、写回明文
+  /// Vault），不是"把自动锁时长设成无限"——时长被钳在 10 秒~60 分钟（`app_lock.dart`），
+  /// 且冷启动解锁/手动锁屏按钮仍要 PIN，只有清锁包才是真的没有锁。
+  /// 只在已设 PIN 时出现：未设时没有东西可停用。
+  /// 判停用看专属区间 [_kOffSnapT, 1.0]，与 60 分钟档（t=0.9）不重叠。
+  bool get _off => _hasPin && _axisT >= _kOffSnapT;
 
   // —— 弹窗宽度策略（老板 2026-12-06：连续宽度，无 resize 跳变）——
   // 旧版在屏宽 600 处 minWidth 从 360 突跳到 480（拉伸过断点时弹窗猛跳一格）。
@@ -139,8 +158,8 @@ class _SetLockDialogState extends State<SetLockDialog> {
     return dialogWidth - 2 * _kDialogContentPadH - 2 * _kCardPadH;
   }
 
-  // 已设锁屏码时的标签页：0=更换锁屏码，1=清除锁屏码（未设 PIN 时无标签页）。
-  int _setLockTab = 0;
+  // （老板 2026-12-09 复刻 einz 1622f324：更换/清除双标签已删——「停用」走
+  // 时长轴右端顶点，有无 PIN 共用同一个普通标题与表单。）
 
   @override
   void initState() {
@@ -312,15 +331,18 @@ class _SetLockDialogState extends State<SetLockDialog> {
     }
   }
 
-  /// 锁屏时长档位 → 人读标签。超过 1 分钟只显示分钟、不显示秒数。
+  /// 锁屏时长档位 → 人读标签。超过 1 分钟只显示分钟、不显示秒数
+  /// （轴上界 60 分钟，走不到小时）。
   String _formatLockSeconds(int seconds, AppLocalizations l10n) {
     if (seconds >= 60) return l10n.lockDurationMin(seconds ~/ 60);
     return l10n.lockDurationSecs(seconds);
   }
 
-  /// 轴下的阶段性可点标注（einz 同款）：10 秒（最左）/ 1 分钟 / 5 分钟 / 30 分钟
-  /// （最右），点了立刻把轴跳到该点。轴宽由调用方按弹窗自身几何算好传进来
-  /// （AlertDialog 的 IntrinsicWidth 不允许子树里出现 LayoutBuilder）。
+  /// 轴下的阶段性可点标注（einz 同款）：10 秒（最左）/ 1 分钟 / 5 分钟 /
+  /// 60 分钟（最右），点了立刻把轴跳到该点。轴宽由调用方按弹窗自身几何算好
+  /// 传进来（AlertDialog 的 IntrinsicWidth 不允许子树里出现 LayoutBuilder）。
+  /// 老板 2026-12-09：已设 PIN 时最右端的 60 分钟换成红色加粗的「停用」顶点
+  /// （点它 = 真清除 PIN），字号加大、选中时红底更明显。
   Widget _lockAxisLabels(
     AppLocalizations l10n,
     ColorScheme scheme,
@@ -332,11 +354,15 @@ class _SetLockDialogState extends State<SetLockDialog> {
     final trackLeft = math.max(overlayWidth / 2, thumbWidth / 2);
     final trackInset = math.max(thumbWidth, overlayWidth);
     final width = axisWidth;
-    final marks = <({double t, String label, bool rightAligned})>[
-      (t: 0.0, label: l10n.lockDurationSecs(kLockMinSeconds), rightAligned: false),
-      (t: _lockTFromSeconds(60), label: l10n.lockDurationMin(1), rightAligned: false),
-      (t: _lockTFromSeconds(300), label: l10n.lockDurationMin(5), rightAligned: false),
-      (t: 1.0, label: l10n.lockDurationMin(kLockMaxSeconds ~/ 60), rightAligned: true),
+    final marks = <({double t, String label, bool rightAligned, bool isOff})>[
+      (t: 0.0, label: l10n.lockDurationSecs(kLockMinSeconds), rightAligned: false, isOff: false),
+      (t: _lockTFromSeconds(60), label: l10n.lockDurationMin(1), rightAligned: false, isOff: false),
+      (t: _lockTFromSeconds(600), label: l10n.lockDurationMin(10), rightAligned: false, isOff: false),
+      // 已设 PIN：最右端不再标 60 分钟，而是「停用」顶点——这是清除 PIN 的入口。
+      if (_hasPin)
+        (t: 1.0, label: l10n.chatPageSetLockOffLabel, rightAligned: true, isOff: true)
+      else
+        (t: _kDurationTMax, label: l10n.lockDurationMin(kLockMaxSeconds ~/ 60), rightAligned: true, isOff: false),
     ];
     return SizedBox(
       height: 26,
@@ -351,7 +377,9 @@ class _SetLockDialogState extends State<SetLockDialog> {
                       : 2 * (trackLeft + mark.t * (width - trackInset)) / width - 1,
                   -1),
               child: Material(
-                color: scheme.primary.withValues(alpha: 0.06),
+                color: mark.isOff
+                    ? scheme.error.withValues(alpha: _off ? 0.18 : 0.08)
+                    : scheme.primary.withValues(alpha: 0.06),
                 borderRadius: BorderRadius.circular(8),
                 child: InkWell(
                   mouseCursor: SystemMouseCursors.click,
@@ -365,9 +393,10 @@ class _SetLockDialogState extends State<SetLockDialog> {
                       mark.label,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: mark.isOff ? 13 : 11,
                         height: 1.2,
-                        color: scheme.outline,
+                        fontWeight: mark.isOff ? FontWeight.w700 : FontWeight.normal,
+                        color: mark.isOff ? scheme.error : scheme.outline,
                       ),
                     ),
                   ),
@@ -430,12 +459,14 @@ class _SetLockDialogState extends State<SetLockDialog> {
   /// 分组卡内的输入框行：obscure + 纯数字是锁屏码输入框的共性。
   /// [revealable]：true 时输入框右侧带小眼睛；[unlockable]：true 时走「点按
   /// 解锁」模式（仅更换 PIN 行）：初始只读 + 右侧编辑图标，点框进编辑态。
+  /// [enabled]：false = 整框禁用（停用顶点时的新 PIN 框）。
   Widget _setLockPinRow({
     required TextEditingController controller,
     required String fieldLabel,
     bool autofocus = false,
     bool revealable = false,
     bool unlockable = false,
+    bool enabled = true,
   }) {
     final l10n = AppLocalizations.of(context)!;
     return Row(
@@ -449,6 +480,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
                   labelText: fieldLabel,
                   focusNode: _newPinFocus,
                   readOnly: true,
+                  enabled: enabled,
                   keyboardType: TextInputType.number,
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   obscureText: !_newPinRevealed,
@@ -488,108 +520,17 @@ class _SetLockDialogState extends State<SetLockDialog> {
     );
   }
 
-  /// 标题行双标签（更换 / 清除，einz 同款）：胶囊分段控件——外层淡色圆角轨道 +
-  /// 选中项实心药丸。更换=蓝、清除=粉，未激活也看得出哪边是危险操作。
-  Widget _buildSetLockTabs(BuildContext context, AppLocalizations l10n) {
-    final colors = Theme.of(context).colorScheme;
-    Widget segment(
-      int index,
-      String label, {
-      required Color activeBg,
-      required Color activeFg,
-      required Color idleBg,
-      required Color idleFg,
-    }) {
-      final selected = _setLockTab == index;
-      return Expanded(
-        child: Clickable(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            if (_setLockTab == index) return;
-            setState(() {
-              _setLockTab = index;
-              _error = null; // 换页不残留上一页的红字
-            });
-          },
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOut,
-            padding: const EdgeInsets.symmetric(vertical: 9),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              // 选中：本页色系实心深色；未激活：同色系浅底
-              color: selected ? activeBg : idleBg,
-              borderRadius: BorderRadius.circular(999),
-              boxShadow: selected
-                  ? [
-                      BoxShadow(
-                        color: activeBg.withValues(alpha: 0.35),
-                        blurRadius: 6,
-                        offset: const Offset(0, 1),
-                      ),
-                    ]
-                  : const [],
-            ),
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                color: selected ? activeFg : idleFg,
-              ),
-            ),
-          ),
-        ),
-      );
-    }
-
-    return Container(
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(999),
-      ),
-      padding: const EdgeInsets.all(4),
-      child: Row(
-        children: [
-          segment(
-            0,
-            l10n.chatPageSetLockTabChange,
-            activeBg: BrandTokens.activeColor, // 选中/主操作语义色（token）
-            activeFg: Colors.white,
-            idleBg: colors.tertiaryContainer, // 浅蓝
-            idleFg: colors.onTertiaryContainer,
-          ),
-          segment(
-            1,
-            l10n.chatPageSetLockClearButton,
-            activeBg: colors.secondary, // 深粉（错误警示色系）
-            activeFg: colors.onSecondary,
-            idleBg: colors.secondaryContainer, // 浅粉
-            idleFg: colors.onSecondaryContainer,
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
-    final clearing = _hasPin && _setLockTab == 1; // 当前在「清除锁屏码」标签页
     final screenWidth = MediaQuery.sizeOf(context).width;
     // 连续宽度（无 600 断点跳变）：可用宽夹在 [360, 480]，见 [_dialogWidthFor]
     final dialogWidth = _dialogWidthFor(screenWidth);
     return AlertDialog(
-      // 已设锁屏码：标题行换成双标签（更换锁屏码 / 清除锁屏码）；
-      // 未设锁屏码：保持「设置锁屏码」单标题（没有可清除的东西）
-      title: _hasPin
-          ? _buildSetLockTabs(context, l10n)
-          : Center(child: Text(l10n.chatPageSetLockTitle)),
-      titlePadding: _hasPin ? const EdgeInsets.fromLTRB(24, 24, 24, 8) : null,
-      contentPadding: _hasPin
-          ? EdgeInsets.fromLTRB(_kDialogContentPadH, 0, _kDialogContentPadH, 16)
-          : const EdgeInsets.fromLTRB(24, 4, 24, 24),
+      // 老板 2026-12-09：不再有 Change/Clear 双标签，有无 PIN 共用同一个普通标题。
+      title: Center(child: Text(l10n.chatPageSetLockTitle)),
+      contentPadding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
       insetPadding:
           const EdgeInsets.symmetric(horizontal: kSheetInsetH, vertical: 24),
       constraints: BoxConstraints(
@@ -607,28 +548,20 @@ class _SetLockDialogState extends State<SetLockDialog> {
                 // 正文（小字提示/输入框）保持靠左——居中的只是标题
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (clearing) ...[
-                    // 「清除锁屏码」标签页：红色「清除」主按钮本身就是警示，
-                    // 只留旧码验证框——验旧码仍然必须
-                    _setLockGroup(
-                      children: [
-                        _setLockPinRow(
-                          controller: _oldCtrl,
-                          fieldLabel: l10n.chatPageSetLockOldLabel,
-                          autofocus: true, // 本页唯一输入框
-                          revealable: true,
-                        ),
-                      ],
-                    ),
-                  ] else ...[
-                  // 未设锁屏码：一句"为什么要设"。已设时页面自解释（分组卡片标签）
-                  if (!_hasPin) ...[
-                    Text(
-                      l10n.chatPageSetLockHintNoPin,
+                  // 老板 2026-12-09：有无 PIN 共用一个表单——有 PIN 时多一行
+                  // 旧码框；「停用」走时长轴右端顶点，不再是独立标签页。
+                  // 标题下备注（居中）：未设 PIN 讲"为什么要设"，已设 PIN
+                  // 讲"这里能做什么"
+                  Center(
+                    child: Text(
+                      _hasPin
+                          ? l10n.chatPageSetLockHintHasPin
+                          : l10n.chatPageSetLockHintNoPin,
+                      textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12, color: colors.outline),
                     ),
-                    const SizedBox(height: 14),
-                  ],
+                  ),
+                  const SizedBox(height: 14),
                   // 三段（当前锁屏码/新 PIN/自动锁屏）合并到**一张**白卡里，
                   // 段间用细分割线区隔（老板 2026-12-04 试验版）
                   _setLockGroup(
@@ -643,20 +576,23 @@ class _SetLockDialogState extends State<SetLockDialog> {
                         ),
                         _setLockGroupDivider(),
                       ],
-                      // 第二段：新 PIN（确认框已删，PIN 只输一次）
-                      _setLockPinRow(
-                        controller: _pinCtrl,
-                        // 首设（未设 PIN）与更换两个场景的文案不同：首设要讲清
-                        // 位数要求，更换要讲清"留空=只调时长"
-                        fieldLabel: _hasPin
-                            ? l10n.chatPageSetLockNewPinLabel
-                            : l10n.chatPageSetLockNewPinLabelNoPin,
-                        // 点按解锁（初始只读+编辑图标示意可略过）仅限更换场景；
-                        // 首设 autofocus 直接取焦 + 小眼睛常驻
-                        unlockable: _hasPin,
-                        autofocus: !_hasPin,
-                        revealable: !_hasPin,
-                      ),
+                      // 第二段：新 PIN（确认框已删，PIN 只输一次）。
+                      // 停在「停用」顶点时整框隐藏（老板 2026-12-09）：停用 =
+                      // 清 PIN，不改码，没有新 PIN 可输；移回时长段即恢复
+                      if (!_off)
+                        _setLockPinRow(
+                          controller: _pinCtrl,
+                          // 首设（未设 PIN）与更换两个场景的文案不同：首设要讲清
+                          // 位数要求，更换要讲清"留空=只调时长"
+                          fieldLabel: _hasPin
+                              ? l10n.chatPageSetLockNewPinLabel
+                              : l10n.chatPageSetLockNewPinLabelNoPin,
+                          // 点按解锁（初始只读+编辑图标示意可略过）仅限更换场景；
+                          // 首设 autofocus 直接取焦 + 小眼睛常驻
+                          unlockable: _hasPin,
+                          autofocus: !_hasPin,
+                          revealable: !_hasPin,
+                        ),
                       // 第三段：自动锁屏时长（对数轴，档位吸附 + 轴下可点标注）。
                       // 改它不需要验当前锁屏码，与前两段互不干扰。
                       _setLockGroupDivider(),
@@ -672,14 +608,16 @@ class _SetLockDialogState extends State<SetLockDialog> {
                           ),
                           const SizedBox(width: 12),
                           Text(
-                            _formatLockSeconds(_axisSeconds, l10n),
+                            _off
+                                ? l10n.chatPageSetLockOffLabel
+                                : _formatLockSeconds(_axisSeconds, l10n),
                             style: TextStyle(
                               // 字号明显大于左侧描述（13），拖轴时数值在标签旁变化；
-                              // 与时长轴滑块同走主题派生色（老板 2026-12-06：
-                              // 标签与轴上圆点同色，不挂 activeColor 语义）
+                              // 与时长轴滑块同走主题派生色；停在「停用」顶点时
+                              // 转红警示（老板 2026-12-09）
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
-                              color: colors.primary,
+                              color: _off ? colors.error : colors.primary,
                             ),
                           ),
                         ],
@@ -691,8 +629,11 @@ class _SetLockDialogState extends State<SetLockDialog> {
                       Slider(
                         value: _axisT,
                         min: 0,
-                        max: 1,
-                        label: _formatLockSeconds(_axisSeconds, l10n),
+                        // 未设 PIN 时没有停用顶点，轴只到时长段末尾（60 分钟档）
+                        max: _hasPin ? 1.0 : _kDurationTMax,
+                        label: _off
+                            ? l10n.chatPageSetLockOffLabel
+                            : _formatLockSeconds(_axisSeconds, l10n),
                         onChanged: (value) => setState(() => _axisT = value),
                       ),
                       _lockAxisLabels(
@@ -702,7 +643,6 @@ class _SetLockDialogState extends State<SetLockDialog> {
                       ),
                     ],
                   ),
-                ],
                 ],
               ),
             ),
@@ -721,22 +661,20 @@ class _SetLockDialogState extends State<SetLockDialog> {
       ),
       actions: [
         CancelButton(onPressed: () => Navigator.of(context).pop()),
-        // 主按钮按标签页切换：更换页=「更换」；清除页=红底白字「清除」
-        if (clearing)
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.error,
-            ),
-            onPressed: _busy ? null : _clearPin,
-            child: Text(l10n.chatPageLockClearConfirm),
-          )
-        else
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: Text(
-              _hasPin ? l10n.chatPageSetLockSubmitChange : l10n.setPinDialogSetPin,
-            ),
-          ),
+        // 老板 2026-12-09：轴拖到最右「停用」顶点时，主按钮变红底白字「停用」，
+        // 走的仍是原 Clear 标签的 _clearPin（验旧码 → 删锁包 → 写回明文 Vault）。
+        // 其余情况：未设 PIN=「启用」，已设=「更换」。
+        FilledButton(
+          style: _off
+              ? FilledButton.styleFrom(backgroundColor: colors.error)
+              : null,
+          onPressed: _busy ? null : (_off ? _clearPin : _submit),
+          child: Text(_off
+              ? l10n.chatPageSetLockOffLabel
+              : (_hasPin
+                  ? l10n.chatPageSetLockSubmitChange
+                  : l10n.setPinDialogSetPin)),
+        ),
       ],
     );
   }

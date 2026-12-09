@@ -37,6 +37,7 @@ class EditableField extends StatefulWidget {
     this.editableSuffix,
     this.editIconTooltip,
     this.filled,
+    this.enabled = true,
   });
 
   final TextEditingController controller;
@@ -64,6 +65,11 @@ class EditableField extends StatefulWidget {
   /// 是否白底：null（默认）= 跟随编辑态（只读透明 / 编辑白，与改名弹窗一致）；
   /// false = 恒透明（保持普通输入框原观感，PassphraseField 组合时用）。
   final bool? filled;
+
+  /// true = 整框禁用（老板 2026-12-09：锁屏码弹窗停在「停用」顶点时禁掉新 PIN
+  /// 框——停用语义下不该同时输新码）：不取焦、点按不解锁、编辑图标变灰。
+  /// 解除禁用（轴移回时长段）后恢复原 readOnly 状态机。
+  final bool enabled;
 
   @override
   State<EditableField> createState() => _EditableFieldState();
@@ -97,6 +103,7 @@ class _EditableFieldState extends State<EditableField> {
   }
 
   void _enterEditing() {
+    if (!widget.enabled) return; // 禁用态：点按不解锁、不取焦
     if (_editing) return;
     setState(() => _editing = true);
     // 只读态的点击不会自动取焦（readOnly 框不弹键盘），解锁后手动交焦
@@ -110,6 +117,7 @@ class _EditableFieldState extends State<EditableField> {
       focusNode: _focusNode,
       autofocus: widget.autofocus,
       readOnly: !_editing,
+      enabled: widget.enabled,
       keyboardType: widget.keyboardType,
       inputFormatters: widget.inputFormatters,
       obscureText: widget.obscureText,
@@ -120,7 +128,16 @@ class _EditableFieldState extends State<EditableField> {
       decoration: InputDecoration(
         labelText: widget.labelText,
         hintText: widget.hintText,
-        border: const OutlineInputBorder(),
+        // 边框**不在此覆盖**：圆角描边全部由全局 InputDecorationTheme 提供
+        // （main.dart，12px 圆角）。此前的 `border: OutlineInputBorder()` 覆盖成
+        // 4px 小圆角，禁用态（enabled: false，如锁屏弹窗「停用」顶点的新 PIN 框）
+        // 回退时四角变尖（老板 2026-12-09）。只补 disabledBorder 的深浅底色区分，
+        // 形状同主题。
+        disabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(
+              color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.16)),
+        ),
         // 三态底色（老板 2026-10-20：只读态不能与可编辑态同白，看不出"待激活"）：
         // - 调用方显式给 filled（false = 恒透明，PassphraseField 组合用）→ 照给；
         // - 否则编辑态白底、只读态淡灰——淡灰 = "这框还没激活/可略过"的视觉暗示

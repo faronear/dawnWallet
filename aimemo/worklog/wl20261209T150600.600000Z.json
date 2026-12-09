@@ -1,0 +1,5 @@
+{ "utc": "20261209T150600.600000Z", "time": "2026-12-09 23:06+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "复刻 einz 1622f324：PIN 设置弹窗完善", "detail": ["时长上限 30→60 分钟（kLockMaxSeconds）", "停用顶点占轴 [0.95,1.0] 与时长段 [0,0.9] 分离，修复存 60 分钟被误判停用", "更换/清除双标签删除，有无 PIN 共用标题与表单；轴右端红色加粗「停用」顶点=真清 PIN", "停用顶点隐藏新 PIN 框、时长数值与主按钮转红；备注居中+新键 chatPageSetLockHintHasPin", "EditableField 加 enabled 参数+disabledBorder（禁用态四角变尖修复）；清理无引用键 TabChange/ClearButton"] },
+    { "brief": "时长轴阶段标注 5 分钟改 10 分钟（老板要求）", "detail": "轴下标注现为 10秒/1分钟/10分钟/60分钟（或停用顶点）" }
+  ] }

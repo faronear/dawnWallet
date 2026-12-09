@@ -185,14 +185,20 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockTitle.
   ///
   /// In en, this message translates to:
-  /// **'Create PIN'**
+  /// **'Setup PIN'**
   String get chatPageSetLockTitle;
 
   /// No description provided for @chatPageSetLockHintNoPin.
   ///
   /// In en, this message translates to:
-  /// **'DAWN Wallets will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.'**
+  /// **'Lock screen after being inactive for a while.'**
   String get chatPageSetLockHintNoPin;
+
+  /// No description provided for @chatPageSetLockHintHasPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Change or disable the current PIN.'**
+  String get chatPageSetLockHintHasPin;
 
   /// No description provided for @chatPageSetLockNewPinLabel.
   ///
@@ -218,17 +224,11 @@ abstract class AppLocalizations {
   /// **'Lock after inactivity'**
   String get chatPageSetLockDurationLabel;
 
-  /// No description provided for @chatPageSetLockTabChange.
+  /// No description provided for @chatPageSetLockOffLabel.
   ///
   /// In en, this message translates to:
-  /// **'Change'**
-  String get chatPageSetLockTabChange;
-
-  /// No description provided for @chatPageSetLockClearButton.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear'**
-  String get chatPageSetLockClearButton;
+  /// **'No lock'**
+  String get chatPageSetLockOffLabel;
 
   /// No description provided for @lockDurationSecs.
   ///

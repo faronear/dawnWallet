@@ -16,6 +16,14 @@
         "验证：flutter analyze 0 issue；临时 widget test 直接调 Listener 回调模拟横滑，SlideTransition position 从 Offset(1,0)→Offset(0.1,0)→Offset(0,0)，Wallet B 切换成功；临时测试已删除",
         "已 LEVEL=1 npm run app-mac-reload 热重载 macOS app，待老板实机验收"
       ]
+    },
+    {
+      "brief": "老板实机验收后的转场调速",
+      "detail": [
+        "老板反馈：向右滑看得到效果、向左滑看不到，并要求把转场时间放长。widget test 验证左右两个方向其实都正常触发（左 Offset(1,0)→0、右 Offset(-1,0)→0，钱包都切成功），代码无方向不对称",
+        "真正原因是 easeOutCubic 把位移压在前半段：300ms 时页面已滑到 Offset(0.1)，基本结束，看着一闪而过；改时长 300ms→600ms + 曲线 easeOutCubic→easeInOutCubic，300ms 时正好在 0.5，整段位移均匀可见",
+        "老板实机确认可以了，已提交（84ab84c）"
+      ]
     }
   ]
 }

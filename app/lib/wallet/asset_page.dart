@@ -221,7 +221,10 @@ class _AssetPageState extends State<AssetPage> {
   }
 
   /// 账户的隐藏币种 key 集合（随账户持久化在 Keychain）。
-  Set<String> get _hidden => _current?.hiddenCoins.toSet() ?? {};
+  /// 用字段而不是 getter：显示开关回调要原地改集合，getter 每次都新建 Set，
+  /// 改完即丢（老板 2026-12-08 实测：关弹层后列表不变）。字段在 [_load]
+  /// 里随账户重载同步，账户切换/持久化后都会回到磁盘真值。
+  Set<String> _hidden = {};
 
   /// 长按锁屏徽标 → 锁屏码设置弹窗（einz 同款）；关闭后刷新 PIN/时长显示。
   Future<void> _showSetLockDialog() async {
@@ -248,6 +251,7 @@ class _AssetPageState extends State<AssetPage> {
     setState(() {
       _accounts = accounts;
       _currentId ??= accounts.keys.firstOrNull;
+      _hidden = _current?.hiddenCoins.toSet() ?? {};
     });
     await _refreshBalance();
   }
@@ -466,7 +470,9 @@ class _AssetPageState extends State<AssetPage> {
                         Navigator.pop(context);
                         if (a.id != _currentId) {
                           setState(() => _currentId = a.id);
-                          _refreshBalance();
+                          // 走 _load 而不是只刷余额：切换账户要同步该账户的
+                          // hiddenCoins（显示开关按账户独立，老板 2026-12-08）
+                          _load();
                         }
                       },
                       onRename: (a) async {
@@ -750,7 +756,13 @@ class _AssetPageState extends State<AssetPage> {
                                   _refreshTokenBalances();
                                 }
                               });
-                          if (mounted) _loadCoins();
+                          if (mounted) {
+                            // 设置弹层里的显示开关直接写账户（不走提交），
+                            // 关弹层后必须重载账户——只重载币种列表拿不到新
+                            // 的 hiddenCoins（老板 2026-12-08 实测）
+                            await _load();
+                            await _loadCoins();
+                          }
                         },
                         icon: const Icon(Icons.tune, size: 18),
                         label: Text(AppLocalizations.of(context)!.assetPageSettings),
@@ -953,15 +965,40 @@ class _HiddenCoinChip extends StatelessWidget {
                   : colors.outlineVariant.withValues(alpha: 0.6)),
         ),
         child: Center(
-          child: Text(
-            coin.symbol,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: darkCard ? Colors.white : colors.onSurface,
-            ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                coin.symbol,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: darkCard ? Colors.white : colors.onSurface,
+                ),
+              ),
+              // 测试网圆卡内嵌 Test 小标签（样式同可见卡琥珀徽标，
+              // 老板 2026-12-08）
+              if (coin.isTestnet) ...[
+                const SizedBox(height: 2),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFB930).withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    AppLocalizations.of(context)!.assetPageTestnetBadge,
+                    style: TextStyle(
+                        fontSize: 8,
+                        fontWeight: FontWeight.w600,
+                        color: colors.outline),
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
       ),

@@ -145,8 +145,10 @@ class _AssetPageState extends State<AssetPage>
   void initState() {
     super.initState();
     // 首屏不滑：控制器初值置 1（终态），只有切钱包才 forward(from: 0)。
+    // 时长 600ms（老板 2026-12-09 要求放长）：300ms 太快，左右滑时
+    // 整页一闪而过看不清转场方向。
     _walletSlide = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 300))
+        vsync: this, duration: const Duration(milliseconds: 600))
       ..value = 1;
     _currentId = widget.initialAccountId;
     _load();
@@ -649,7 +651,8 @@ class _AssetPageState extends State<AssetPage>
         _switchAdjacentWallet(dx < 0 ? 1 : -1);
       },
       // 整页滑入转场（老板 2026-12-09 显式驱动版）：切钱包时新页按手势方向
-      // 从屏幕外滑入——左滑从右进、右滑从左进，300ms easeOutCubic；含顶栏
+      // 从屏幕外滑入——左滑从右进、右滑从左进，600ms easeInOutCubic（位移
+      // 分布在整段时间里，不会像 easeOutCubic 前半段就冲完）；含顶栏
       // 整页动，才有"整页被滑进来"的实体感。底下垫同款渐变，滑入露出的
       // 区域不穿帮。不再用 AnimatedSwitcher（隐式 key diff 会静默跳过动画）。
       child: Stack(
@@ -664,7 +667,7 @@ class _AssetPageState extends State<AssetPage>
                 begin: Offset(_walletEnterFromLeft ? -1.0 : 1.0, 0),
                 end: Offset.zero,
               ).animate(CurvedAnimation(
-                  parent: _walletSlide, curve: Curves.easeOutCubic)),
+                  parent: _walletSlide, curve: Curves.easeInOutCubic)),
               child: BrandGradientBackground(
       child: MenuScrim(
       visible: _menuOpen,

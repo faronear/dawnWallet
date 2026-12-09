@@ -95,8 +95,9 @@ class _AssetPageState extends State<AssetPage> {
       visible ? _hidden.remove(coin.key) : _hidden.add(coin.key);
     });
     final overlay = Overlay.of(context, rootOverlay: true);
-    final text = AppLocalizations.of(context)!
-        .assetPageCoinShown;
+    final text = visible
+        ? AppLocalizations.of(context)!.assetPageCoinShown(coinTitle(coin))
+        : AppLocalizations.of(context)!.assetPageCoinHidden(coinTitle(coin));
     await _persistHidden();
     showTopNoticeOn(overlay, text);
     await _load();
@@ -804,8 +805,7 @@ class _AssetPageState extends State<AssetPage> {
                                   symbol: _visibleCoins[i].symbol,
                                   // 首行小字：@ 链名（老板 2026-12-08：链名并入
                                   // 首行，原第二行副标题删除）
-                                  name:
-                                      '@ ${chainDisplayName(_visibleCoins[i].chain)}',
+                                  name: '@ ${chainDisplayName(_visibleCoins[i].chain)}',
                                   balance: _coinBalanceText(_visibleCoins[i]),
                                   address: _coinAddress(_visibleCoins[i]),
                                   testnet: _visibleCoins[i].isTestnet,

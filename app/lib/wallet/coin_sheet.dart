@@ -254,7 +254,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                     children: [
                       Flexible(
                         // 标题 SYMBOL @ chain name（老板 2026-12-08，与资产页
-                        // 卡片同款）；@ 链名部分小字
+                        // 卡片同款）；@ 链名部分小字。coinTitle 公共函数拼接
                         child: Text.rich(
                           TextSpan(children: [
                             TextSpan(

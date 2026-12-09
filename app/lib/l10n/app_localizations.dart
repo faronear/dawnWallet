@@ -527,14 +527,14 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageCoinShown.
   ///
   /// In en, this message translates to:
-  /// **'Coin shown'**
-  String get assetPageCoinShown;
+  /// **'{coin} is shown'**
+  String assetPageCoinShown(Object coin);
 
   /// No description provided for @assetPageCoinHidden.
   ///
   /// In en, this message translates to:
-  /// **'Coin hidden'**
-  String get assetPageCoinHidden;
+  /// **'{coin} is hidden'**
+  String assetPageCoinHidden(Object coin);
 
   /// No description provided for @assetPageBtcSegwitLabel.
   ///

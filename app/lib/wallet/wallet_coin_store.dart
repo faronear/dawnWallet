@@ -258,3 +258,7 @@ String chainDisplayName(String chain) {
       return chain;
   }
 }
+
+/// 币种标题（老板 2026-12-08）：`SYMBOL @ 链名`，弹层标题/通知等处共用。
+String coinTitle(WalletCoin coin) =>
+    '${coin.symbol} @ ${chainDisplayName(coin.chain)}';

@@ -256,10 +256,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'This coin is hidden. Turn on the switch and its card will return to the list.';
 
   @override
-  String get assetPageCoinShown => 'Coin shown';
+  String assetPageCoinShown(Object coin) {
+    return '$coin is shown';
+  }
 
   @override
-  String get assetPageCoinHidden => 'Coin hidden';
+  String assetPageCoinHidden(Object coin) {
+    return '$coin is hidden';
+  }
 
   @override
   String get assetPageBtcSegwitLabel => 'SegWit (bc1)';

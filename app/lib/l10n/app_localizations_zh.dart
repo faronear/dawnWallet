@@ -247,10 +247,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageHiddenCoinHint => '该币种已隐藏。打开显示开关，卡片会立即回到列表。';
 
   @override
-  String get assetPageCoinShown => '已显示该币种';
+  String assetPageCoinShown(Object coin) {
+    return '$coin 已显示';
+  }
 
   @override
-  String get assetPageCoinHidden => '已隐藏该币种';
+  String assetPageCoinHidden(Object coin) {
+    return '$coin 已隐藏';
+  }
 
   @override
   String get assetPageBtcSegwitLabel => 'SegWit (bc1)';

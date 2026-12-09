@@ -175,7 +175,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get burnAxisOffLabel => '关闭';
 
   @override
-  String get lockPageTitle => 'DAWN Wallet';
+  String get appPageTitle => 'DAWN Wallets';
 
   @override
   String get lockPagePinPrompt => '输入锁屏码';
@@ -211,7 +211,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageMenuAbout => '关于';
 
   @override
-  String get aboutPageTitle => '关于 DAWN Wallet';
+  String get aboutPageTitle => '关于 DAWN Wallets';
 
   @override
   String get resetEntrancePinLabel => '锁屏码';
@@ -223,16 +223,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get promptLockCodeHint => '请先验证当前锁屏码';
 
   @override
-  String get assetPageRenameTitle => '重命名账户';
+  String get assetPageRenameTitle => '重命名钱包';
 
   @override
-  String get assetPageMyAccounts => '我的账户';
+  String get assetPageMyAccounts => '我的钱包';
 
   @override
   String get assetPageAccountsMnemonicHint => '点击切换钱包，长按拖拽排序';
 
   @override
-  String get assetPageNoAccounts => '没有账户';
+  String get assetPageNoAccounts => '没有钱包';
 
   @override
   String get assetPageMoreChainsSoon => '更多链即将支持';
@@ -244,7 +244,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageContractBadge => '合约';
 
   @override
-  String get assetPageHiddenCoinHint => '该币种已隐藏。打开显示开关，卡片会立即回到列表。';
+  String get assetPageHiddenCoinHint => '该币种已隐藏。';
 
   @override
   String assetPageCoinShown(Object coin) {
@@ -330,13 +330,19 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get assetPageAddCoin => '添加新币种';
+  String get assetPageAddCoin => '添加币种';
+
+  @override
+  String get assetPageMenuSettings => '当前钱包';
+
+  @override
+  String get assetPageMenuAddWallet => '添加钱包';
 
   @override
   String get assetPageSettings => '设置';
 
   @override
-  String get assetPageCoinsSettingsHint => '账户设置';
+  String get assetPageCoinsSettingsHint => '当前钱包设置';
 
   @override
   String get addCoinChainLabel => '宿主链';

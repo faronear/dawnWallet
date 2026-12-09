@@ -191,7 +191,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockHintNoPin.
   ///
   /// In en, this message translates to:
-  /// **'DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.'**
+  /// **'DAWN Wallets will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.'**
   String get chatPageSetLockHintNoPin;
 
   /// No description provided for @chatPageSetLockNewPinLabel.
@@ -275,7 +275,7 @@ abstract class AppLocalizations {
   /// Top notice after PIN is set (duration = auto-lock delay, e.g. "5 minutes")
   ///
   /// In en, this message translates to:
-  /// **'PIN set. DAWN Wallet will lock itself everytime after inactivity of {duration}.'**
+  /// **'PIN set. The app will lock itself everytime after inactivity of {duration}.'**
   String chatPageSetLockDone(String duration);
 
   /// No description provided for @chatPageSetLockCleared.
@@ -305,13 +305,13 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageExitTitle.
   ///
   /// In en, this message translates to:
-  /// **'Exit DAWN Wallet?'**
+  /// **'Exit DAWN Wallets?'**
   String get chatPageExitTitle;
 
   /// No description provided for @chatPageExitMessage.
   ///
   /// In en, this message translates to:
-  /// **'Exits DAWN Wallet on this device.'**
+  /// **'Exits DAWN Wallets on this device.'**
   String get chatPageExitMessage;
 
   /// No description provided for @chatPagePassphraseRevealTip.
@@ -392,11 +392,11 @@ abstract class AppLocalizations {
   /// **'Off'**
   String get burnAxisOffLabel;
 
-  /// No description provided for @lockPageTitle.
+  /// No description provided for @appPageTitle.
   ///
   /// In en, this message translates to:
-  /// **'DAWN Wallet'**
-  String get lockPageTitle;
+  /// **'DAWN Wallets'**
+  String get appPageTitle;
 
   /// No description provided for @lockPagePinPrompt.
   ///
@@ -455,7 +455,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutPageTitle.
   ///
   /// In en, this message translates to:
-  /// **'About DAWN Wallet'**
+  /// **'About DAWN Wallets'**
   String get aboutPageTitle;
 
   /// No description provided for @resetEntrancePinLabel.
@@ -479,13 +479,13 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageRenameTitle.
   ///
   /// In en, this message translates to:
-  /// **'Rename account'**
+  /// **'Rename wallet'**
   String get assetPageRenameTitle;
 
   /// No description provided for @assetPageMyAccounts.
   ///
   /// In en, this message translates to:
-  /// **'My accounts'**
+  /// **'My wallets'**
   String get assetPageMyAccounts;
 
   /// No description provided for @assetPageAccountsMnemonicHint.
@@ -497,7 +497,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageNoAccounts.
   ///
   /// In en, this message translates to:
-  /// **'No accounts'**
+  /// **'No wallets'**
   String get assetPageNoAccounts;
 
   /// No description provided for @assetPageMoreChainsSoon.
@@ -521,7 +521,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageHiddenCoinHint.
   ///
   /// In en, this message translates to:
-  /// **'This coin is hidden. Turn on the switch and its card will return to the list.'**
+  /// **'This coin is hidden.'**
   String get assetPageHiddenCoinHint;
 
   /// No description provided for @assetPageCoinShown.
@@ -677,8 +677,20 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageAddCoin.
   ///
   /// In en, this message translates to:
-  /// **'Add new token'**
+  /// **'Add token'**
   String get assetPageAddCoin;
+
+  /// No description provided for @assetPageMenuSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Current wallet'**
+  String get assetPageMenuSettings;
+
+  /// No description provided for @assetPageMenuAddWallet.
+  ///
+  /// In en, this message translates to:
+  /// **'Add wallet'**
+  String get assetPageMenuAddWallet;
 
   /// No description provided for @assetPageSettings.
   ///
@@ -689,7 +701,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageCoinsSettingsHint.
   ///
   /// In en, this message translates to:
-  /// **'Account settings'**
+  /// **'Wallet settings'**
   String get assetPageCoinsSettingsHint;
 
   /// No description provided for @addCoinChainLabel.

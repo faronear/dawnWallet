@@ -1,0 +1,6 @@
+{ "utc": "20261209T100849.600000Z", "time": "2026-12-09 19:45+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "主菜单新增资产页操作条目", "detail": ["WalletMainMenuButton 加可选回调 onSettings/onAddCoin/onAddWallet，仅资产页传入时显示；最终顺序：语言 → PIN → 当前钱包 → 添加新钱包 → 添加新币种 → 分割线 → 关于/退出（按老板要求去掉此前分割线）", "文案：assetPageMenuSettings=当前钱包（避免互联网账户歧义）、assetPageMenuAddWallet=添加新钱包；弹层里写死的「添加账户」也改用该键"] },
+    { "brief": "AddCoinDialog 体验统一", "detail": ["showDialog 换 showEscDialog：Esc=取消，保留 barrierDismissible:false 误触保护", "Cancel/Save 按钮尺寸对齐（dialogKeyboardFocusStyle + minimumSize 64x50）"] },
+    { "brief": "顶栏标题文案键化", "detail": "资产页写死的 'DAWN Wallet' 改用共用文案键；老板提议键名改 appPageTitle（原 lockPageTitle 不再绑定锁屏页），lock_page/asset_page 引用同步。想改应用名只需改 arb 一处" }
+  ] }

@@ -20,6 +20,7 @@ import '../theme/brand_tokens.dart';
 import '../theme/type_tokens.dart';
 import '../widgets/brand_gradient_background.dart';
 import '../widgets/clickable.dart';
+import '../widgets/dialog_keyboard.dart';
 import '../widgets/lock_app_bar_button.dart';
 import '../widgets/main_menu.dart';
 import '../widgets/menu_scrim.dart';
@@ -167,10 +168,10 @@ class _AssetPageState extends State<AssetPage>
   /// 资产页「添加新币种」入口：弹添加弹窗，成功后刷新币种列表与余额。
   /// 与币种设置弹层里的同名按钮共用 [AddCoinDialog]（老板 2026-12-09）。
   Future<void> _showAddCoin() async {
-    final ok = await showDialog<bool>(
+    final ok = await showEscDialog<bool>(
       context: context,
       // 含文字输入：禁误触关闭，必须点取消/保存（老板 2026-12-09，
-      // 与改名弹窗/pin_prompt 同一体验口径）
+      // 与改名弹窗/pin_prompt 同一体验口径）；showEscDialog 让 Esc = 取消
       barrierDismissible: false,
       builder: (ctx) => const AddCoinDialog(),
     );
@@ -533,14 +534,15 @@ class _AssetPageState extends State<AssetPage>
                           Navigator.pop(context);
                           _openWizard();
                         },
-                        child: const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Icon(Icons.add),
-                              SizedBox(width: 6),
-                              Text('添加账户'),
+                              const Icon(Icons.add),
+                              const SizedBox(width: 6),
+                              Text(AppLocalizations.of(context)!
+                                  .assetPageMenuAddWallet),
                             ],
                           ),
                         ),
@@ -566,6 +568,20 @@ class _AssetPageState extends State<AssetPage>
         }),
       ),
     );
+  }
+
+  /// 主菜单「设置当前钱包」：打开当前账户的设置弹层（与资产页钱包卡上的
+  /// 设置按钮同一路径，老板 2026-12-09）。
+  void _showAccountSettings() {
+    final account = _accounts?[_currentId];
+    if (account == null) return;
+    showWalletSettingsSheet(context,
+        account: account,
+        onRename: () async {
+          // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
+          Navigator.pop(context);
+          await _renameAccount(account);
+        });
   }
 
   // 横滑切换钱包的起点（onPointerDown 记录、onPointerUp 消费，见 build）。
@@ -711,10 +727,11 @@ class _AssetPageState extends State<AssetPage>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
-                        'DAWN Wallet',
-                        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                      ),
+                      // 顶栏标题全局共用（老板 2026-12-09：想好中文名自己
+                      // 改，改 arb 一处全 app 生效）
+                      Text(AppLocalizations.of(context)!.appPageTitle,
+                          style: const TextStyle(
+                              fontSize: 17, fontWeight: FontWeight.w700)),
                       const SizedBox(width: 6),
                       const Icon(Icons.expand_more, size: 20),
                     ],
@@ -730,6 +747,9 @@ class _AssetPageState extends State<AssetPage>
           // 主菜单（einz 同款：☰ → PIN/语言/关于/退出；资产页传 showPin 显示 PIN 行）
           WalletMainMenuButton(
             showPin: true,
+            onAddCoin: _showAddCoin,
+            onSettings: _showAccountSettings,
+            onAddWallet: _openWizard,
             onOpened: () => setState(() => _menuOpen = true),
             onCanceled: () => setState(() => _menuOpen = false),
           ),

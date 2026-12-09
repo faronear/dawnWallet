@@ -297,7 +297,7 @@ class _LockPageState extends State<LockPage> {
         ),
         const SizedBox(width: 10),
         Flexible(
-          child: Text(l10n.lockPageTitle,
+          child: Text(l10n.appPageTitle,
               // 与资产页同款标题字体（20 是主题默认值，资产页显式 17/w700）
               style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
               maxLines: 1,

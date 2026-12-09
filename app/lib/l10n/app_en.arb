@@ -22,7 +22,7 @@
     }
   },
   "chatPageSetLockTitle": "Create PIN",
-  "chatPageSetLockHintNoPin": "DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.",
+  "chatPageSetLockHintNoPin": "DAWN Wallets will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.",
   "chatPageSetLockNewPinLabel": "Set new PIN (optional)",
   "chatPageSetLockNewPinLabelNoPin": "PIN (at least 6 digits)",
   "chatPageSetLockSubmitChange": "Change",
@@ -56,7 +56,7 @@
   "@chatPageSetLockNothingChanged": {
     "description": "Inline error when the change-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified"
   },
-  "chatPageSetLockDone": "PIN set. DAWN Wallet will lock itself everytime after inactivity of {duration}.",
+  "chatPageSetLockDone": "PIN set. The app will lock itself everytime after inactivity of {duration}.",
   "@chatPageSetLockDone": {
     "description": "Top notice after PIN is set (duration = auto-lock delay, e.g. \"5 minutes\")",
     "placeholders": {
@@ -69,8 +69,8 @@
   "chatPageLockClearConfirm": "Clear",
   "chatPageMenuExit": "Exit",
   "chatPageEdit": "Edit",
-  "chatPageExitTitle": "Exit DAWN Wallet?",
-  "chatPageExitMessage": "Exits DAWN Wallet on this device.",
+  "chatPageExitTitle": "Exit DAWN Wallets?",
+  "chatPageExitMessage": "Exits DAWN Wallets on this device.",
   "chatPagePassphraseRevealTip": "Show plain text (auto-hides after 3s)",
   "chatPageMenuLocaleLabel": "Language",
   "chatPagePinLabel": "PIN",
@@ -119,7 +119,7 @@
     }
   },
   "burnAxisOffLabel": "Off",
-  "lockPageTitle": "DAWN Wallet",
+  "appPageTitle": "DAWN Wallets",
   "lockPagePinPrompt": "Enter PIN to unlock",
   "lockPageLockedSeconds": "Locked for {seconds}s",
   "@lockPageLockedSeconds": {
@@ -153,18 +153,18 @@
     "description": "Hint shown on the lock screen only while frozen after repeated wrong attempts: the recovery path when the PIN is forgotten (reinstall + rejoin with an invite code and the shared passphrase)"
   },
   "assetPageMenuAbout": "About",
-  "aboutPageTitle": "About DAWN Wallet",
+  "aboutPageTitle": "About DAWN Wallets",
   "resetEntrancePinLabel": "PIN",
   "promptLockCodeTitle": "Verify PIN",
   "promptLockCodeHint": "Enter PIN to proceed",
-  "assetPageRenameTitle": "Rename account",
-  "assetPageMyAccounts": "My accounts",
+  "assetPageRenameTitle": "Rename wallet",
+  "assetPageMyAccounts": "My wallets",
   "assetPageAccountsMnemonicHint": "Tap to switch wallet, long-press to drag & sort",
-  "assetPageNoAccounts": "No accounts",
+  "assetPageNoAccounts": "No wallets",
   "assetPageMoreChainsSoon": "More chains coming soon",
   "assetPageTestnetBadge": "Test",
   "assetPageContractBadge": "Contract",
-  "assetPageHiddenCoinHint": "This coin is hidden. Turn on the switch and its card will return to the list.",
+  "assetPageHiddenCoinHint": "This coin is hidden.",
   "assetPageCoinShown": "{coin} is shown",
   "assetPageCoinHidden": "{coin} is hidden",
   "wizardWelcomeTitle": "DAWN Wallets",
@@ -204,9 +204,11 @@
       }
     }
   },
-  "assetPageAddCoin": "Add new token",
+  "assetPageAddCoin": "Add token",
+  "assetPageMenuSettings": "Current wallet",
+  "assetPageMenuAddWallet": "Add wallet",
   "assetPageSettings": "Settings",
-  "assetPageCoinsSettingsHint": "Account settings",
+  "assetPageCoinsSettingsHint": "Wallet settings",
   "addCoinChainLabel": "Chain",
   "addCoinContractLabel": "Contract address (0x...)",
   "addCoinJettonAddressLabel": "Jetton master address",

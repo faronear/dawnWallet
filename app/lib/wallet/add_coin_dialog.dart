@@ -7,6 +7,7 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../widgets/dialog_keyboard.dart';
 import '../widgets/sheet_metrics.dart';
 import 'jetton_client.dart';
 import 'rpc_client.dart';
@@ -190,10 +191,16 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
       actions: [
         TextButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
+          // 与 Save 按钮同尺寸（dialogKeyboardFocusStyle 统一几何，
+          // 老板 2026-12-09：Cancel 不要一小一大）
+          style: dialogKeyboardFocusStyle(TextButton.styleFrom(
+            minimumSize: const Size(64, 50),
+          )),
           child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: _busy ? null : _submit,
+          style: dialogKeyboardFocusStyle(FilledButton.styleFrom()),
           child: Text(l10n.assetPageSave),
         ),
       ],

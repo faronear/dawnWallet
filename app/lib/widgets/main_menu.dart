@@ -73,6 +73,9 @@ class WalletMainMenuButton extends StatefulWidget {
     this.onCanceled,
     this.showPin = false,
     this.db,
+    this.onAddCoin,
+    this.onSettings,
+    this.onAddWallet,
   });
 
   /// 菜单展开/收起回调：页面用它开合背景蒙版（einz 1e09358b 同步）。
@@ -80,6 +83,18 @@ class WalletMainMenuButton extends StatefulWidget {
   final VoidCallback? onCanceled;
 
   final bool showPin;
+
+  /// 「添加新币种」回调：非 null 时菜单显示该条目（仅资产页传入——
+  /// 添加币种与向导/锁屏页无关，老板 2026-12-09）。
+  final VoidCallback? onAddCoin;
+
+  /// 「设置当前钱包」回调：非 null 时菜单显示该条目（仅资产页传入——
+  /// 打开当前账户的设置弹层，老板 2026-12-09）。
+  final VoidCallback? onSettings;
+
+  /// 「添加新钱包」回调：非 null 时菜单显示该条目（仅资产页传入——
+  /// 通往新建账户向导，老板 2026-12-09）。
+  final VoidCallback? onAddWallet;
 
   /// 测试注入用；默认 `LocalDatabase.shared`。
   final LocalDatabase? db;
@@ -167,6 +182,9 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
             if (value == 'locale') showWalletLocalePicker(context);
             if (value == 'about') showWalletAboutSheet(context);
             if (value == 'exit') showWalletExitDialog(context);
+            if (value == 'addCoin') widget.onAddCoin?.call();
+            if (value == 'settings') widget.onSettings?.call();
+            if (value == 'addWallet') widget.onAddWallet?.call();
           });
         },
         itemBuilder: (context) {
@@ -182,9 +200,8 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                 value: kLocaleLabels[langCode] ?? langCode,
               ),
             ),
-            // 语言与 PIN 之间不放分割线（老板 2026-12-06）——同组操作紧凑排列；
-            // PIN 项之后的分割线（与 About/Exit 分组之间）保留
-            if (widget.showPin) ...[
+            // 语言与 PIN 之间不放分割线（老板 2026-12-06）——同组操作紧凑排列
+            if (widget.showPin)
               PopupMenuItem(
                 mouseCursor: SystemMouseCursors.click,
                 height: kMenuRowHeight,
@@ -201,8 +218,58 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                   ],
                 ),
               ),
-              const PopupMenuDivider(height: kMenuDividerHeight),
-            ],
+            // 当前钱包（老板 2026-12-09）：仅资产页显示，放 PIN 下方；
+            // 文案用「当前钱包」而非「账户设置」（避免互联网账户歧义）
+            if (widget.onSettings != null)
+              PopupMenuItem(
+                mouseCursor: SystemMouseCursors.click,
+                height: kMenuRowHeight,
+                value: 'settings',
+                child: Row(
+                  children: [
+                    Text(l10n.assetPageMenuSettings,
+                        style: menuLabelStyle(context)),
+                    const Spacer(),
+                    // 与资产页设置按钮同图标（老板 2026-12-09）
+                    Icon(Icons.tune,
+                        size: 18, color: menuLabelStyle(context).color),
+                  ],
+                ),
+              ),
+            // 添加新钱包（老板 2026-12-09）：紧随当前钱包之后（同属钱包管理组）
+            if (widget.onAddWallet != null)
+              PopupMenuItem(
+                mouseCursor: SystemMouseCursors.click,
+                height: kMenuRowHeight,
+                value: 'addWallet',
+                child: Row(
+                  children: [
+                    Text(l10n.assetPageMenuAddWallet,
+                        style: menuLabelStyle(context)),
+                    const Spacer(),
+                    Icon(Icons.account_balance_wallet_outlined,
+                        size: 18, color: menuLabelStyle(context).color),
+                  ],
+                ),
+              ),
+            // 添加新币种（老板 2026-12-09）：仅资产页显示
+            if (widget.onAddCoin != null)
+              PopupMenuItem(
+                mouseCursor: SystemMouseCursors.click,
+                height: kMenuRowHeight,
+                value: 'addCoin',
+                child: Row(
+                  children: [
+                    Text(l10n.assetPageAddCoin,
+                        style: menuLabelStyle(context)),
+                    const Spacer(),
+                    Icon(Icons.add,
+                        size: 18, color: menuLabelStyle(context).color),
+                  ],
+                ),
+              ),
+            // 与 About/Exit 分组之间的分割线保留
+            const PopupMenuDivider(height: kMenuDividerHeight),
             PopupMenuItem(
               mouseCursor: SystemMouseCursors.click,
               height: kMenuRowHeight,

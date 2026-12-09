@@ -58,7 +58,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatPageSetLockHintNoPin =>
-      'DAWN Wallet will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.';
+      'DAWN Wallets will lock itself everytime after keeping inactive for a while, then you must unlock to enter again.';
 
   @override
   String get chatPageSetLockNewPinLabel => 'Set new PIN (optional)';
@@ -106,7 +106,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String chatPageSetLockDone(String duration) {
-    return 'PIN set. DAWN Wallet will lock itself everytime after inactivity of $duration.';
+    return 'PIN set. The app will lock itself everytime after inactivity of $duration.';
   }
 
   @override
@@ -123,10 +123,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageEdit => 'Edit';
 
   @override
-  String get chatPageExitTitle => 'Exit DAWN Wallet?';
+  String get chatPageExitTitle => 'Exit DAWN Wallets?';
 
   @override
-  String get chatPageExitMessage => 'Exits DAWN Wallet on this device.';
+  String get chatPageExitMessage => 'Exits DAWN Wallets on this device.';
 
   @override
   String get chatPagePassphraseRevealTip =>
@@ -180,7 +180,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get burnAxisOffLabel => 'Off';
 
   @override
-  String get lockPageTitle => 'DAWN Wallet';
+  String get appPageTitle => 'DAWN Wallets';
 
   @override
   String get lockPagePinPrompt => 'Enter PIN to unlock';
@@ -218,7 +218,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageMenuAbout => 'About';
 
   @override
-  String get aboutPageTitle => 'About DAWN Wallet';
+  String get aboutPageTitle => 'About DAWN Wallets';
 
   @override
   String get resetEntrancePinLabel => 'PIN';
@@ -230,17 +230,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get promptLockCodeHint => 'Enter PIN to proceed';
 
   @override
-  String get assetPageRenameTitle => 'Rename account';
+  String get assetPageRenameTitle => 'Rename wallet';
 
   @override
-  String get assetPageMyAccounts => 'My accounts';
+  String get assetPageMyAccounts => 'My wallets';
 
   @override
   String get assetPageAccountsMnemonicHint =>
       'Tap to switch wallet, long-press to drag & sort';
 
   @override
-  String get assetPageNoAccounts => 'No accounts';
+  String get assetPageNoAccounts => 'No wallets';
 
   @override
   String get assetPageMoreChainsSoon => 'More chains coming soon';
@@ -252,8 +252,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageContractBadge => 'Contract';
 
   @override
-  String get assetPageHiddenCoinHint =>
-      'This coin is hidden. Turn on the switch and its card will return to the list.';
+  String get assetPageHiddenCoinHint => 'This coin is hidden.';
 
   @override
   String assetPageCoinShown(Object coin) {
@@ -343,13 +342,19 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get assetPageAddCoin => 'Add new token';
+  String get assetPageAddCoin => 'Add token';
+
+  @override
+  String get assetPageMenuSettings => 'Current wallet';
+
+  @override
+  String get assetPageMenuAddWallet => 'Add wallet';
 
   @override
   String get assetPageSettings => 'Settings';
 
   @override
-  String get assetPageCoinsSettingsHint => 'Account settings';
+  String get assetPageCoinsSettingsHint => 'Wallet settings';
 
   @override
   String get addCoinChainLabel => 'Chain';

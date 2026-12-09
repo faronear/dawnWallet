@@ -1,0 +1,4 @@
+{ "utc": "20261209T231921.600000Z", "time": "2026-12-10 07:19+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "停用顶点时长段整行换红字说明", "detail": "选中停用顶点时「自动锁屏每当离开 xxx」整行换成红字「清除当前锁屏码，停止自动锁屏」（新键 chatPageSetLockOffExplain）；新 PIN 框隐藏改 Visibility maintainSize 占位，弹窗高度不突变" }
+  ] }

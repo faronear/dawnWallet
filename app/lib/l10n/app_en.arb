@@ -23,12 +23,13 @@
   },
   "chatPageSetLockTitle": "Setup PIN",
   "chatPageSetLockHintNoPin": "Lock screen after being inactive for a while.",
-  "chatPageSetLockHintHasPin": "Change or disable the current PIN.",
+  "chatPageSetLockHintHasPin": "Change or stop the current PIN.",
   "chatPageSetLockNewPinLabel": "Set new PIN (optional)",
   "chatPageSetLockNewPinLabelNoPin": "PIN (at least 6 digits)",
   "chatPageSetLockSubmitChange": "Change",
   "chatPageSetLockDurationLabel": "Lock after inactivity",
-  "chatPageSetLockOffLabel": "No lock",
+  "chatPageSetLockOffLabel": "Stop",
+  "chatPageSetLockOffExplain": "Remove PIN and stop auto-lock",
   "lockDurationSecs": "{n} s",
   "@lockDurationSecs": {
     "placeholders": {

@@ -578,9 +578,14 @@ class _SetLockDialogState extends State<SetLockDialog> {
                       ],
                       // 第二段：新 PIN（确认框已删，PIN 只输一次）。
                       // 停在「停用」顶点时整框隐藏（老板 2026-12-09）：停用 =
-                      // 清 PIN，不改码，没有新 PIN 可输；移回时长段即恢复
-                      if (!_off)
-                        _setLockPinRow(
+                      // 清 PIN，不改码，没有新 PIN 可输；移回时长段即恢复。
+                      // 用 Visibility 维持占位——弹窗高度不变，不因隐藏突然缩小
+                      Visibility(
+                        maintainSize: true,
+                        maintainAnimation: true,
+                        maintainState: true,
+                        visible: !_off,
+                        child: _setLockPinRow(
                           controller: _pinCtrl,
                           // 首设（未设 PIN）与更换两个场景的文案不同：首设要讲清
                           // 位数要求，更换要讲清"留空=只调时长"
@@ -593,35 +598,47 @@ class _SetLockDialogState extends State<SetLockDialog> {
                           autofocus: !_hasPin,
                           revealable: !_hasPin,
                         ),
+                      ),
                       // 第三段：自动锁屏时长（对数轴，档位吸附 + 轴下可点标注）。
                       // 改它不需要验当前锁屏码，与前两段互不干扰。
                       _setLockGroupDivider(),
-                      Row(
-                        children: [
-                          Text(
-                            l10n.chatPageSetLockDurationLabel,
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: colors.onSurface,
-                            ),
+                      // 停在「停用」顶点：整行换成红字说明（老板 2026-12-09）
+                      // 替换「自动锁屏每当离开 xxx」行
+                      _off
+                          ? Text(
+                              l10n.chatPageSetLockOffExplain,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: colors.error,
+                              ),
+                            )
+                          : Row(
+                            children: [
+                              Text(
+                                l10n.chatPageSetLockDurationLabel,
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                  color: colors.onSurface,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                _off
+                                    ? l10n.chatPageSetLockOffLabel
+                                    : _formatLockSeconds(_axisSeconds, l10n),
+                                style: TextStyle(
+                                  // 字号明显大于左侧描述（13），拖轴时数值在标签旁变化；
+                                  // 与时长轴滑块同走主题派生色；停在「停用」顶点时
+                                  // 转红警示（老板 2026-12-09）
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.w700,
+                                  color: _off ? colors.error : colors.primary,
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 12),
-                          Text(
-                            _off
-                                ? l10n.chatPageSetLockOffLabel
-                                : _formatLockSeconds(_axisSeconds, l10n),
-                            style: TextStyle(
-                              // 字号明显大于左侧描述（13），拖轴时数值在标签旁变化；
-                              // 与时长轴滑块同走主题派生色；停在「停用」顶点时
-                              // 转红警示（老板 2026-12-09）
-                              fontSize: 18,
-                              fontWeight: FontWeight.w700,
-                              color: _off ? colors.error : colors.primary,
-                            ),
-                          ),
-                        ],
-                      ),
                       const SizedBox(height: 8),
                       // 时长轴滑块保持 Material 默认蓝（派生色比 electricBlue 略沉，
                       // 与提交按钮的电光蓝形成控件/动作的层次差异——老板 2026-12-06

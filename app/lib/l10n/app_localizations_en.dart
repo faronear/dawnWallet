@@ -61,7 +61,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Lock screen after being inactive for a while.';
 
   @override
-  String get chatPageSetLockHintHasPin => 'Change or disable the current PIN.';
+  String get chatPageSetLockHintHasPin => 'Change or stop the current PIN.';
 
   @override
   String get chatPageSetLockNewPinLabel => 'Set new PIN (optional)';
@@ -76,7 +76,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageSetLockDurationLabel => 'Lock after inactivity';
 
   @override
-  String get chatPageSetLockOffLabel => 'No lock';
+  String get chatPageSetLockOffLabel => 'Stop';
+
+  @override
+  String get chatPageSetLockOffExplain => 'Remove PIN and stop auto-lock';
 
   @override
   String lockDurationSecs(int n) {

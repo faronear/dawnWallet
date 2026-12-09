@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
- * Einz macOS 自动更新脚本（2026-09-28 老板定：放弃 Sparkle，用轻量脚本）。
+ * macOS 自动更新脚本（2026-09-28 老板定：放弃 Sparkle，用轻量脚本）。
  *
  * 从 GitHub Releases 检查最新 macOS dist 产物版本，**远程比本地新才下载覆盖**
- * /Applications/einz.app（老板 2026-09-28 要求）。
+ * /Applications/dawnWallet.app（老板 2026-09-28 要求）。
  *
  * 版本检查用旁车小文件 *.version.txt（CI 随 zip 一起上传，内容就是版本号一行）：
  * 先拉几十字节的 txt 比版本，新了才下载几百 MB 的 zip——Release 资产名固定
@@ -16,7 +16,7 @@
  *   node scripts/updateMacosApp.js --force    # 跳过版本比较，强制覆盖
  *
  * 前置：
- *   - 本机已装好一次 einz.app（首次安装仍需手动，见 buildMacos.sh 产物）
+ *   - 本机已装好一次 dawnWallet.app（首次安装仍需手动，见 buildMacos.sh 产物）
  *   - Releases 里有 dawn-app-macos-dist.zip + dawn-app-macos-dist.version.txt
  *     （buildMultiPlatform.yml 的 macos job 上传，或本机打包后手动补传）
  *
@@ -45,7 +45,7 @@ const RELEASE_URL =
 // 固定文件名 + 固定 tag，新构建直接覆盖老文件，不会堆积多版本（老板 2026-09-28）
 const VERSION_URL =
   'https://github.com/faronear/dawnWallet/releases/download/latest/dawn-app-macos-dist.version.txt';
-const APP_NAME = 'einz.app';
+const APP_NAME = 'dawnWallet.app';
 const TARGET = `/Applications/${APP_NAME}`;
 const BACKUP_DIR = path.join(os.tmpdir(), 'einz-update-backup');
 

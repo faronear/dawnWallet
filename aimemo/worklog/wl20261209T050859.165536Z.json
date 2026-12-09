@@ -1,0 +1,21 @@
+{
+  "utc": "20261209T050859.165536Z",
+  "time": "2026-12-09 13:08+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "Keychain 前缀值回退（保数据）+ 数据库名改 dawnWallet.sqlite + 产物名 dawnWallet.app",
+      "detail": [
+        "老板 2026-12-09：正在反复测 macOS debug，不想重新导入钱包。Keychain 前缀值保持不动（define 值回退 dawn.secure.dev.、默认回退 einz.secure.），只保留 define 键名通用化 securePrefix；相关注释/测试/cleanMacDev.sh/docs 一并回退值",
+        "澄清产物名链路（之前改错对象）：真正决定产物名的是 AppInfo.xcconfig 的 PRODUCT_NAME（原 DAWN Wallet），不是 pbxproj 的 productReference/TEST_HOST 或 buildMacos.sh 的 APP 路径。老板最终命名 dawnWallet.app：PRODUCT_NAME=dawnWallet，引用路径 pbxproj/xcscheme/buildMacos.sh/package.json/updateMacosApp.js 全部同步为 dawnWallet.app，TEST_HOST 可执行名同步 dawnWallet",
+        "数据库名 einz→dawnWallet：local_database.dart drift name、local_reset.dart 删库路径、dev_data_dir.dart 注释；用 sqlite3 .backup 把 dev 容器下 dev/einz.sqlite 与 Documents/einz.sqlite 迁到 dawnWallet.sqlite（未停 app、原文件保留），integrity_check=ok，两库表数 8、app_state 6 行、spaces 1 行一致",
+        "助记词在 Keychain（前缀未动），不在 SQLite，故不丢；数据库里只有空间/消息等本地状态，已完整迁移",
+        "flutter analyze 0；package.json JSON 校验通过；残留旧名检查为空",
+        "待办：需老板确认后停掉当前 flutter run（pid 41703，仍连旧 einz.sqlite）并冷启动 npm run app-mac-run，新库名/新产物名才生效；未 commit"
+      ]
+    }
+  ]
+}

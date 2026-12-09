@@ -3,14 +3,14 @@
 # 等效"测试版重置"——不会碰正式版（默认命名空间）的任何数据。
 #
 # 清理范围（与 app-mac-run 传入的两个 dart-define 一一对应）：
-# - einzDevDataDir=dev        → 容器内 Documents/dev（含锁包所在 einz.sqlite）、
+# - devDataDir=dev           → 容器内 Documents/dev（含锁包所在 app.sqlite）、
 #                               Application Support/dev（附件）、Library/Caches/dev（媒体缓存）
-# - einzSecurePrefix=dawn.secure.dev. → 文件型 Keychain 里 acct/svce 为 dawn.secure.dev.*
+# - securePrefix=dawn.secure.dev. → 文件型 Keychain 里 acct/svce 为 dawn.secure.dev.*
 #                               的条目（secure_store.dart 的桌面命名空间）
 #
 # ⚠ 前缀史：曾用 einz.secure.dev.——但旧条目是别的签名身份（品牌改造前的 debug 版/
 # einz debug）创建的，新 app 改删会报 -25244 InvalidOwnerEdit（2026-12-06 老板实测）。
-# 改用 dawn.secure.dev. 全新命名空间与 einz 彻底分开；旧条目不碰（删了可能误伤 einz）。
+# 改用 dawn.secure.dev. 命名空间与旧条目分开；旧条目不碰（删了可能误伤旧版）。
 #
 # 由 package.json 的 app-mac-run 在 CLEAN=true 时调用；也可单独执行：
 #   bash scripts/cleanMacDev.sh

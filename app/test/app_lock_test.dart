@@ -137,7 +137,7 @@ void main() {
   test('全新安装（沙盒无安装标记）→ 清掉上一次安装残留的安全存储条目', () async {
     // 模拟：上一次安装在 Keychain 里留下的明文包（沙盒已随卸载清空 → 无安装标记）
     FlutterSecureStorage.setMockInitialValues({
-      'einz.secure.app_lock.plain': '{"space_id":"previous-install"}',
+      'dawnWallet.secure.app_lock.plain': '{"space_id":"previous-install"}',
     });
     await lock.ensureFreshInstall();
     expect(await SecureStore.read('app_lock.plain'), isNull,

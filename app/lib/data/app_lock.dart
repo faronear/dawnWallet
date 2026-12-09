@@ -25,7 +25,7 @@ class AppLockService {
 
   final LocalDatabase db;
 
-  /// 明文 Space Key 包在 SecureStore 里的条目名（自动加 einz.secure. 前缀）。
+  /// 明文 Space Key 包在 SecureStore 里的条目名（自动加 dawnWallet.secure. 前缀）。
   static const _securePlain = 'app_lock.plain';
 
   /// SecureStore 里属于本 App 的条目清单（[ensureFreshInstall] 清理用；新增条目须登记）。

@@ -5,11 +5,11 @@
 #
 # 用法（仓库任意位置都能跑）：
 #   app/macos/buildMacos.sh                 # 完整流程：签名 + 公证 + staple
-#                                           #   → _release.gitomit/einz-app-macos-dist-v<时间>.zip
+#                                           #   → _release.gitomit/dawnWallet-macos-dist-v<时间>.zip
 #   app/macos/buildMacos.sh --no-notary     # 只 Developer ID 签名，跳过公证（快速自测）
-#                                           #   → …/einz-app-macos-dist-nonotary-v<时间>.zip
+#                                           #   → …/dawnWallet-macos-dist-nonotary-v<时间>.zip
 #   app/macos/buildMacos.sh --adhoc         # ad-hoc 签名（无证书机器兜底）
-#                                           #   → …/einz-app-macos-dev-v<时间>.zip
+#                                           #   → …/dawnWallet-macos-dev-v<时间>.zip
 #                                           #   异机/从网上下载会被 Gatekeeper 拦，仅本机调试
 #   app/macos/buildMacos.sh --server <地址> # 打完立刻拉起刚构建的 app，并把
 #                                           #   `--server <地址>` 传给它（调试用，如
@@ -97,7 +97,7 @@ TURN_ARGS="$(bash ../../scripts/turnDefineArgs.sh)"
 echo "==> flutter build macos --release ${APP_BUILD_NAME} (${APP_BUILD_NUMBER})（经 insertVoiceModel.sh 包装，VOICE_MODEL 开关）"
 bash "${REPO_ROOT}/scripts/insertVoiceModel.sh" flutter build macos --release $TURN_ARGS --build-name "$APP_BUILD_NAME" --build-number "$APP_BUILD_NUMBER"
 
-APP="build/macos/Build/Products/Release/einz.app"
+APP="build/macos/Build/Products/Release/dawnWallet.app"
 
 # 删掉 flutter 自动嵌入的本机 Mac Development provisioning profile：
 # 它的 ProvisionedDevices 只登记了本机 UUID，拷到别的 Mac 会被内核判
@@ -169,7 +169,7 @@ case "$MODE" in
   no-notary) CHANNEL="dist-nonotary" ;;
   *)         CHANNEL="dist" ;;
 esac
-RELEASE="$RELEASE_DIR/einz-app-macos-${CHANNEL}-v${APP_BUILD_STAMP}.zip"
+RELEASE="$RELEASE_DIR/dawnWallet-macos-${CHANNEL}-v${APP_BUILD_STAMP}.zip"
 rm -f "$RELEASE"
 # 用 zip 压缩包而非裸 *.app：*.app 在访达/网盘/跨机搬运中易被改坏扩展属性和
 # 签名结构（老板实测：一台 Mac 启动失败后，拷到另一台也跟着"损坏"），

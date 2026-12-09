@@ -1,0 +1,20 @@
+{
+  "utc": "20261209T051700.236417Z",
+  "time": "2026-12-09 13:17+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "数据库名最终定 app.sqlite（通用化）并迁移数据",
+      "detail": [
+        "老板 2026-12-09：数据库改名 app.sqlite——表明是客户端本地库（区别于后台 einz.sqlite），以本 app 为框架拷贝去做其他 app 时不必再改名；上一轮的 dawnWallet.sqlite 只是中间态",
+        "代码：local_database.dart drift name→app、local_reset.dart 删库路径→app.sqlite、dev_data_dir.dart 注释、cleanMacDev.sh 注释同步",
+        "数据：sqlite3 .backup 把 dev 容器下 dev/dawnWallet.sqlite 与 Documents/dawnWallet.sqlite 迁到 app.sqlite（原文件保留可回退），integrity_check=ok，两库 tables=8/app_state=6/spaces=1 一致",
+        "Keychain 前缀值未动（保老板现有测试数据）：define 值 dawn.secure.dev.、默认 einz.secure. 均保持；define 键名 securePrefix 已通用化。将来放弃测试数据时把这些值统一改成 app.secure./app.secure.dev. 即可",
+        "flutter analyze 0；旧库名残留检查为空；未 commit，需老板冷启动 app-mac-run 生效"
+      ]
+    }
+  ]
+}

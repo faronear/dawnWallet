@@ -1,0 +1,22 @@
+{
+  "utc": "20261209T045207.431349Z",
+  "time": "2026-12-09 12:52+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "Dart 键名通用化 + macOS 产物名改 dawnRunner.app",
+      "detail": [
+        "老板 2026-12-09：同步 Dart 键名与 Xcode 产物名，键名通用化——去掉 einz 也不要 dawn，方便以后拷贝给其他 app 做基础开发；产物名经两轮调整（Runner.app→dawn-debug.app）后最终定 dawnRunner.app（通用名 Runner.app 会与其他 app 测试冲突）",
+        "Dart 键名通用化：dart-define einzDevDataDir→devDataDir、einzSecurePrefix→securePrefix（dev_data_dir.dart、secure_store.dart、package.json、cleanMacDev.sh、docs/SERVER_SETTINGS.md 同步）；SecureStore key 前缀默认值 einz.secure.→app.secure.（secure_store.dart、app_lock.dart、app_lock_test.dart、docs/DATABASE.md）；MethodChannel einz.launch.args→app.launch.args（launch_args.dart + MainFlutterWindow.swift）",
+        "macOS 产物名 einz.app→dawnRunner.app：pbxproj productReference/TEST_HOST、Runner.xcscheme BuildableName、buildMacos.sh APP 路径与 zip 名（dawnRunner-macos-*）、package.json app-mac-build-raw、updateMacosApp.js APP_NAME",
+        "特意保留：iOS Runner.app（iOS target 产物，不在范围）；macOS einz.audio.input channel（Dart 侧无引用，疑似外部包注册，未动）；数据库文件名 einz.sqlite、注释里的 einz 同款溯源、package:einz_shared 依赖、Pods 生成文件、einz-notary 公证 profile（外部凭证名）",
+        "⚠️ 数据影响：SecureStore 默认前缀从 einz.secure. 改成 app.secure.，装机正式版若已有密钥会读不到（与上次 debug 前缀改命名空间同理）；debug 前缀 dawn.secure.dev.→app.secure.dev. 同理，需重新导入助记词",
+        "flutter analyze 0；package.json/package-lock.json JSON 校验通过；key 残留仅剩 cleanMacDev.sh:11 的前缀史注释与 launch_args.dart:7 的新 channel 名（均为预期）",
+        "⚠️ 工作区另有 atomcode agent 的未提交改动：l10n 三文件（wizard 欢迎页文案）与根目录 wl20261209T043525.415648Z.json，非本次改动，未触碰"
+      ]
+    }
+  ]
+}

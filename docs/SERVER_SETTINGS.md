@@ -183,9 +183,9 @@ argv（`flutter_tools/lib/src/desktop_device.dart:125`），而原生桥读的�
 客户端**是同一个 app**（同 bundle id → 同沙盒容器 → 同一个 `einz.sqlite`），脚本额外传
 两个 define 把数据分开：
 
-- `--dart-define=einzDevDataDir=dev` → SQLite / 附件 / 媒体缓存统统落进各自基础目录下的
+- `--dart-define=devDataDir=dev` → SQLite / 附件 / 媒体缓存统统落进各自基础目录下的
   `dev/` 子目录（`app/lib/data/dev_data_dir.dart`），正式库一个字节都不动；
-- `--dart-define=einzSecurePrefix=einz.secure.dev.` → SecureStore 换 key 前缀，Keychain
+- `--dart-define=securePrefix=dawn.secure.dev.` → SecureStore 换 key 前缀，Keychain
   条目与正式版分开（**必须**：同前缀会互相覆盖，正式那份被覆盖就是丢密钥）。
 
 两个开关都**只在非 release 构建生效**，且发布脚本与 CI 绝不传（§6 红线）。

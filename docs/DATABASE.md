@@ -434,7 +434,7 @@ CREATE TABLE app_state (
   变体不迁移。`synchronizable=false`（不走 iCloud Keychain 同步）是库默认值，保持。
 - **卸载即重置**：drift `app_state` 的 `app_lock.install_id` 记录本次安装的随机标记。
   启动时（`AppLockService.ensureFreshInstall()`，**在读取锁包之前**）若标记缺失
-  = 沙盒被清过 = 全新安装 → 清空 `einz.secure.` 下本 App 的条目，再落新标记。
+  = 沙盒被清过 = 全新安装 → 清空 `dawnWallet.secure.` 下本 App 的条目，再落新标记。
   iOS"卸载 App（保留数据）"与整机/iCloud 备份恢复都会把沙盒带回来（标记仍在）→ 不误清。
   后果：重装 = 重新接入（与"设了 PIN"的用户行为一致——其加密锁包在 drift，本来就随卸载
   消失）；"跳过 PIN"用户此前靠 Keychain 里的明文包被直接拖进聊天，现已消除。

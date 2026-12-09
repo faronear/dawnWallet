@@ -1,0 +1,22 @@
+{
+  "utc": "20261209T043601.126279Z",
+  "time": "2026-12-09 12:36+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "package.json 去 einz 化：删遗留脚本、改 dawn 产物名",
+      "detail": [
+        "老板 2026-12-09：package.json 里许多 einz 残留，用不着的删掉、该定制的改 dawn；并问 AVD einz_emu 是否改 android_emu 以共享模拟器",
+        "技术结论：emulator-5554 是 emulator 按端口对自动分配的 ADB 序列号（第一个 5554、第二个 5556），不是项目指定/随机；dawn 包名 faronear.dawn.wallet 与 einz 不同，可同装一个 AVD 且数据隔离；两个 boot2run 脚本都检测 emulator-5554 在线即跳过启动，天然共享",
+        "删除 11 个指向已移除 server/cli 目录的脚本（server-*、dns-*、coturn-*、tui-*、server-mail-probe）；scripts 从 44 个减到 33 个",
+        "改名：AVD einz_emu→android_emu（含 .ini 快照清理路径）；产物 einz-app-{android,ios,macos}-*→dawn-*；iOS ipa einz.ipa→dawn.ipa（buildIos.sh 产出即 dawn.ipa）、/tmp/einz-ipa→/tmp/dawn-ipa；bundle id cc.tic.einz→faronear.dawn.wallet；截图目录 /tmp/einz_shots→/tmp/dawn_shots；package-lock.json name 两处→dawnWallet",
+        "删除无效的编译期 define：kEinzServer（server_config.dart 已不存在，server 地址走 --server 启动参数 parseServerArg；localConfig 文件仍可经 --dart-define-from-file 生效）",
+        "保留的有效耦合：macOS 工程产物名仍是 einz.app（pbxproj productReference/TEST_HOST/scheme 未改，改脚本路径会找不到文件）；dart-define key einzDevDataDir / einzSecurePrefix 代码 dev_data_dir.dart、secure_store.dart 仍在读（值已是 dawn.secure.dev.）",
+        "验证：node 解析 package.json/package-lock.json 通过，name 均 dawnWallet，grep 残留仅上述两处有效耦合；未 commit，待老板确认"
+      ]
+    }
+  ]
+}

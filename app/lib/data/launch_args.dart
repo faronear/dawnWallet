@@ -4,11 +4,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 /// 启动参数桥的通道名（原生侧见 macos/Runner/MainFlutterWindow.swift）。
-const String kLaunchArgsChannel = 'einz.launch.args';
+const String kLaunchArgsChannel = 'app.launch.args';
 
 /// 读取进程启动参数。
 ///
-/// macOS 经 `open -a Einz --args --server …` 启动时，Flutter 的
+/// macOS 经 `open -a <App> --args --server …` 启动时，Flutter 的
 /// `Platform.executableArguments` 收不到参数（macOS embedder 不转发给 Dart
 /// 侧），故走原生桥读 `ProcessInfo.processInfo.arguments`（原生侧已去掉首元素
 /// 的执行文件路径）。其他桌面端直接用 `Platform.executableArguments`。

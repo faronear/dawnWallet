@@ -1,0 +1,19 @@
+{
+  "utc": "20261209T052206.649418Z",
+  "time": "2026-12-09 13:22+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "Keychain 默认前缀改 dawnWallet.secure.（debug 值不动）",
+      "detail": [
+        "老板 2026-12-09：冷启动 app-mac-run 成功加载原数据；既然没发布正式版、只有本地测试，把代码默认的 einz.secure.（正式版路径）改成 dawnWallet.secure.",
+        "改动：secure_store.dart defaultValue→dawnWallet.secure. 及 3 处注释、app_lock.dart 注释、app_lock_test.dart mock key、docs/DATABASE.md；debug define 值 securePrefix=dawn.secure.dev. 保持不动——那是老板当前数据所在命名空间，动了会丢密钥",
+        "flutter analyze 0；einz.secure 残留仅 cleanMacDev.sh:11 的前缀史注释（溯源，保留）",
+        "未 commit"
+      ]
+    }
+  ]
+}

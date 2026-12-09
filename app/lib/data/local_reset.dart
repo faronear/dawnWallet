@@ -34,13 +34,13 @@ Future<void> hardResetLocalData(LocalDatabase db) async {
   try {
     await db.close();
   } catch (_) {}
-  // 2) 删库文件：drift_flutter 固定 `<Documents|dev-/ >/einz.sqlite`
+  // 2) 删库文件：drift_flutter 固定 `<Documents|dev-/ >/app.sqlite`
   try {
     final dir = devDataDirIsolated
         ? await devSubDir(getApplicationDocumentsDirectory)
         : await getApplicationDocumentsDirectory();
     for (final suffix in const ['', '-wal', '-shm']) {
-      final f = File('${dir.path}${Platform.pathSeparator}einz.sqlite$suffix');
+      final f = File('${dir.path}${Platform.pathSeparator}app.sqlite$suffix');
       if (f.existsSync()) {
         try {
           f.deleteSync();

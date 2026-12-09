@@ -1,0 +1,17 @@
+{
+  "utc": "20261209T051809.555815Z",
+  "time": "2026-12-09 13:18+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "清理数据库迁移中间文件",
+      "detail": [
+        "老板关闭测试后选『清理迁移中间库文件』；确认 app.sqlite integrity_check=ok、app_state=6、spaces=1 后，删除 dev 容器 Documents/dev 与 Documents 下的 einz.sqlite(-shm/-wal) 与 dawnWallet.sqlite(-shm/-wal) 共 10 个回退副本",
+        "只保留 app.sqlite 两份（dev/ 与 Documents/），无残留中间文件；未 commit"
+      ]
+    }
+  ]
+}

@@ -371,7 +371,7 @@ class LocalDatabase extends _$LocalDatabase {
   /// 全 App 仅此一处 drift 流，同步回收缓存无感知；测试与生产同一语义。
   static QueryExecutor _openConnection() => DatabaseConnection(
         driftDatabase(
-          name: 'einz',
+          name: 'app',
           native: DriftNativeOptions(
             // dev 运行（npm run app-mac-run-local*）把库挪到 Documents/dev-*/ 下，
             // 与装机那份正式库互不干扰；不启用时传 null = 用 drift 默认

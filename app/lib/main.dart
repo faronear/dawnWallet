@@ -25,7 +25,10 @@ class _BrandLoadingBody extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BrandGradientBackground.decoration,
-      child: Center(
+      // Logo 提到中心之上（老板 2026-12-09：视线在屏幕上方，正中显得偏下）；
+      // -0.3 ≈ 屏幕 35% 高度处，比正中高 15%
+      child: Align(
+        alignment: const Alignment(0, -0.3),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

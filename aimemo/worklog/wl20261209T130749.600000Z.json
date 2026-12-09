@@ -1,0 +1,4 @@
+{ "utc": "20261209T130749.600000Z", "time": "2026-12-09 21:07+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "首屏 Logo 上移到中心之上", "detail": "_BrandLoadingBody 的 Center 换 Align(0, -0.3)：Logo 组提至约屏幕 35% 高度（视线在屏幕上方，正中显偏下）；启动加载页与资产页加载占位共用生效。老板要求连 localConfig.example.json 的改动一起提交" }
+  ] }

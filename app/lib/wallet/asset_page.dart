@@ -1109,11 +1109,8 @@ class _HiddenCoinTrayState extends State<_HiddenCoinTray> {
                                 // 避免一开始拖拽就从变色闪回原色晃一下
                                 // （老板 2026-12-09）
                                 foregroundDecoration: BoxDecoration(
-                                  color: (coin.custom
-                                          ? BrandTokens.inkScrimOnDarkColor
-                                          : BrandTokens.inkScrimColor)
-                                      .withValues(
-                                          alpha: BrandTokens.inkHoverOpacity),
+                                  color: BrandTokens.inkScrimColor.withValues(
+                                      alpha: BrandTokens.inkHoverOpacity),
                                   shape: BoxShape.circle,
                                 ),
                                 child: _HiddenCoinChip(coin: coin, onTap: () {}),
@@ -1167,12 +1164,8 @@ class _HiddenCoinChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final darkCard = coin.custom;
-    final inkScrim =
-        darkCard ? BrandTokens.inkScrimOnDarkColor : BrandTokens.inkScrimColor;
-    final borderColor = darkCard
-        ? Colors.white24
-        : colors.outlineVariant.withValues(alpha: 0.6);
+    final inkScrim = BrandTokens.inkScrimColor;
+    final borderColor = colors.outlineVariant.withValues(alpha: 0.6);
     // 背景色/圆边框放在 Material 上（老板 2026-12-09）：InkWell 的 hover/
     // 点按墨水必须画在 Material 上，若用不透明 Container 当背景会把墨水盖住，
     // 圆卡此前嵌在 Stack/DragTarget 链路里没有 Material，故完全不显示反馈。
@@ -1181,8 +1174,8 @@ class _HiddenCoinChip extends StatelessWidget {
       // 否则会残留一个纯色大圆 + 拖影小圆（一大一小两个，老板 2026-12-09）
       color: dimmed
           ? Colors.transparent
-          : (darkCard
-              ? const Color(0xFF1B1B1F)
+          : (coin.custom
+              ? const Color(0xFFFFF4DB)
               : (coin.isTestnet
                   ? const Color(0xFFD6DBE6)
                   : colors.surfaceContainerLow)),
@@ -1216,11 +1209,11 @@ class _HiddenCoinChip extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: darkCard ? Colors.white : colors.onSurface,
+                      color: colors.onSurface,
                     ),
                   ),
                   // 测试网圆卡内嵌 Test 小标签（样式同可见卡琥珀徽标，
-                  // 老板 2026-12-08）：黑底浅琥珀字、灰底深琥珀字（老板
+                  // 老板 2026-12-08）：浅黄/灰底统一深琥珀字（老板
                   // 2026-12-09：outline 灰字在黑底上看不清）
                   if (coin.isTestnet) ...[
                     const SizedBox(height: 2),
@@ -1228,17 +1221,15 @@ class _HiddenCoinChip extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFB930).withValues(alpha: 0.18),
+                        color: const Color(0xFFFFB930).withValues(alpha: 0.30),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         AppLocalizations.of(context)!.assetPageTestnetBadge,
                         style: TextStyle(
                             fontSize: 8,
-                            fontWeight: FontWeight.w600,
-                            color: darkCard
-                                ? const Color(0xFFFFD98A)
-                                : const Color(0xFF8A5A00)),
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFF6B4400)),
                       ),
                     ),
                   ],
@@ -1298,26 +1289,25 @@ class _CoinCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    // 配色（老板 2026-12-08 二版）：用户自添黑底白字（优先于测试网）；
-    // 测试网灰底黑字；预置主网币走主题默认白卡深色字。
-    final darkCard = customToken;
-    final primaryText = darkCard ? Colors.white : colors.onSurface;
-    final secondaryText = darkCard ? Colors.white70 : colors.onSurfaceVariant;
-    final inkScrim =
-        darkCard ? BrandTokens.inkScrimOnDarkColor : BrandTokens.inkScrimColor;
+    // 配色（老板 2026-12-09：黑底白字在列表里太突兀，改回早前悬停金黄
+    // #FFC84A 的浅黄底 #FFF4DB，深色字）；测试网灰底；预置主网币主题白卡。
+    final customBg = const Color(0xFFFFF4DB);
+    final inkScrim = BrandTokens.inkScrimColor;
+    final primaryText = colors.onSurface;
+    final secondaryText = colors.onSurfaceVariant;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      // 底色优先级：自添代币黑底（含测试网自添）> 测试网灰底 >
+      // 底色优先级：自添代币浅黄底（含测试网自添）> 测试网灰底 >
       // 预置主网币 null（主题白卡）。
-      color: darkCard
-          ? const Color(0xFF1B1B1F)
-          : (testnet ? const Color(0xFFD6DBE6) : null),
+      color: customToken
+          ? customBg
+          : (testnet
+              ? const Color(0xFFD6DBE6)
+              : null),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         side: BorderSide(
-          color: darkCard
-              ? Colors.white24
-              : colors.outlineVariant.withValues(alpha: 0.6),
+          color: colors.outlineVariant.withValues(alpha: 0.6),
         ),
       ),
       child: InkWell(
@@ -1349,11 +1339,11 @@ class _CoinCard extends StatelessWidget {
                         height: 40,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) =>
-                            _coinLetterAvatar(colors, darkCard),
+                            _coinLetterAvatar(colors),
                       ),
                     )
                   else
-                    _coinLetterAvatar(colors, darkCard),
+                    _coinLetterAvatar(colors),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -1383,7 +1373,7 @@ class _CoinCard extends StatelessWidget {
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFFFB930)
-                                      .withValues(alpha: 0.18),
+                                      .withValues(alpha: 0.30),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -1391,12 +1381,10 @@ class _CoinCard extends StatelessWidget {
                                       .assetPageTestnetBadge,
                                   style: TextStyle(
                                       fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      // 黑底用浅琥珀字；灰底浅琥珀看不清，
-                                      // 改深琥珀字（老板 2026-12-08）
-                                      color: darkCard
-                                          ? const Color(0xFFFFD98A)
-                                          : const Color(0xFF8A5A00)),
+                                      fontWeight: FontWeight.w700,
+                                      // 灰底上加深徽标底色 + 深琥珀字，提高对比
+                                      // （老板 2026-12-09：原 0.18 底太淡看不清）
+                                      color: const Color(0xFF6B4400)),
                                 ),
                               ),
                             ],
@@ -1409,8 +1397,8 @@ class _CoinCard extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: colors.tertiary.withValues(
-                                      alpha: darkCard ? 0.16 : 0.15),
+                                  color:
+                                      colors.tertiary.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -1419,9 +1407,7 @@ class _CoinCard extends StatelessWidget {
                                   style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600,
-                                      color: darkCard
-                                          ? const Color(0xFF7ED4DE)
-                                          : colors.onTertiaryContainer),
+                                      color: colors.onTertiaryContainer),
                                 ),
                               ),
                             ],
@@ -1464,17 +1450,15 @@ class _CoinCard extends StatelessWidget {
   }
 
   /// 无官方图标的币种（用户自添代币）回退：币种名首字母圆形头像。
-  Widget _coinLetterAvatar(ColorScheme colors, bool darkCard) => CircleAvatar(
+  Widget _coinLetterAvatar(ColorScheme colors) => CircleAvatar(
         radius: 20,
-        backgroundColor: darkCard
-            ? Colors.white.withValues(alpha: 0.18)
-            : colors.primaryContainer,
+        backgroundColor: colors.primaryContainer,
         child: Text(
           symbol.substring(0, 1),
           style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: darkCard ? Colors.white : colors.onPrimaryContainer),
+              color: colors.onPrimaryContainer),
         ),
       );
 }

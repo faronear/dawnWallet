@@ -1,0 +1,6 @@
+{ "utc": "20261209T071413.600000Z", "time": "2026-12-09 15:14+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "自添币卡黑底改浅黄", "detail": "老板反馈黑底白字在卡片列表里太突兀；_CoinCard 与隐藏币圆卡底色改 #FFF4DB（旧金黄 hover #FFC84A@0.10 叠白卡的效果），文字/徽标/首字母头像回深色系，拖影蒙版统一黑灰" },
+    { "brief": "测试徽标对比度提升", "detail": "琥珀底 0.18→0.30、字色 #8A5A00→#6B4400、加粗 w700；长卡、隐藏圆卡、coin_sheet 弹层标题三处同步" },
+    { "brief": "新工作流：UI 改完自动热重启", "content": "改完 UI 自动 LEVEL=2 npm run app-mac-reload（pid 文件 /tmp/dawnWallet_flutter_macos.pid），原生层改动才完整重建" }
+  ] }

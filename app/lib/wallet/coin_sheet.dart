@@ -218,16 +218,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         decoration: BoxDecoration(
           color: contract
               ? colors.tertiary.withValues(alpha: 0.15)
-              : const Color(0xFFFFB930).withValues(alpha: 0.18),
+              : const Color(0xFFFFB930).withValues(alpha: 0.30),
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(label,
             style: TextStyle(
                 fontSize: 10,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w700,
                 color: contract
                     ? colors.onTertiaryContainer
-                    : colors.outline)));
+                    // 测试标签：琥珀底加深 + 深琥珀字，与资产页卡片徽标
+                    // 同步（老板 2026-12-09：0.18 底在浅底上太淡看不清）
+                    : const Color(0xFF6B4400))));
   }
 
   @override

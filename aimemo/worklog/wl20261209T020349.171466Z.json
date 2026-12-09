@@ -1,0 +1,19 @@
+{
+  "utc": "20261209T020349.171466Z",
+  "time": "2026-12-09 10:03+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "圆卡/钱包卡拖影保持 hover 变色，避免拖拽闪回原色",
+      "detail": [
+        "拖影：_HiddenCoinTray 的 feedback 里给 Material 内的 Container 加 foregroundDecoration（BrandTokens.inkHoverColor × inkHoverOpacity，BoxShape.circle），模拟 hover 态持续整个拖拽过程——与钱包列表拖拽同款做法",
+        "松手：圆卡 _HiddenCoinChip、钱包 _WalletCard 各加 dimmed 参数；childWhenDragging 与 child 从『Opacity 包内容』改为同类型同 key 的组件、内部用 Opacity 只包内容（保留 Material/Card+InkWell）。这样松手切换时 element 复用、InkWell 的 hover 态不因重建而闪回原色，鼠标离开才自然恢复",
+        "修正：dimmed 时仅内容透明不够——Material/Card 的背景色+边框+阴影还在，拖拽时出现『大纯色卡 + 缩小拖影』一大一小两个（老板 2026-12-09）。改为 dimmed 时圆卡 Material color/边框、钱包 Card color/elevation 一起透明，原位置整个消失只留拖影",
+        "flutter analyze 0，未提交"
+      ]
+    }
+  ]
+}

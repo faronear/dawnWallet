@@ -1,0 +1,16 @@
+{
+  "utc": "20261209T013118.762391Z",
+  "time": "2026-12-09 09:31+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "「添加新币种」按钮加阴影（黑影）",
+      "detail": [
+        "蓝底按钮落在金蓝渐变背景的蓝色区易看不清；FilledButton.icon 加 style: FilledButton.styleFrom(elevation: 4, shadowColor: black 0.35)，与全局主题 merge，蓝底/字号14/悬停点按反馈不变"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "utc": "20261209T013856.623517Z",
+  "time": "2026-12-09 09:38+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "隐藏币圆卡加悬停/点按变色",
+      "detail": [
+        "根因：_HiddenCoinChip 的 InkWell 嵌在 Stack→AnimatedPositioned→DragTarget→LongPressDraggable 链路里，没有 Material 祖先——InkWell 的 hover/点按墨水必须画在 Material 上，所以只补反馈色仍完全不显示（手势本身正常，故点击弹层可用）",
+        "改法：_HiddenCoinChip 改成 Material(color=原卡底色, shape=CircleBorder(side=边框)) 包 InkWell；背景色/边框从 InkWell 的不透明 Container 移到 Material，否则 Container 会盖住墨水。InkWell 补与可见币卡片同款 hoverColor/highlightColor/splashColor（BrandTokens.ink*），customBorder=CircleBorder 裁圆墨水",
+        "flutter analyze 0，未提交"
+      ]
+    }
+  ]
+}

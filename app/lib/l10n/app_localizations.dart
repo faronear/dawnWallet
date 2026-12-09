@@ -536,6 +536,66 @@ abstract class AppLocalizations {
   /// **'{coin} is hidden'**
   String assetPageCoinHidden(Object coin);
 
+  /// No description provided for @wizardWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome to DAWN Wallet'**
+  String get wizardWelcomeTitle;
+
+  /// No description provided for @wizardWelcomeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage multi-chain assets. Create a new mnemonic or import one you already have.'**
+  String get wizardWelcomeHint;
+
+  /// No description provided for @wizardBackupTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up your mnemonic'**
+  String get wizardBackupTitle;
+
+  /// No description provided for @wizardBackupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Write down these 12 words in order and keep them safe. They cannot be recovered — losing them means losing your wallet.'**
+  String get wizardBackupHint;
+
+  /// No description provided for @wizardConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm your mnemonic'**
+  String get wizardConfirmTitle;
+
+  /// No description provided for @wizardConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 12 words you just backed up (separated by spaces).'**
+  String get wizardConfirmHint;
+
+  /// No description provided for @wizardImportTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import a mnemonic'**
+  String get wizardImportTitle;
+
+  /// No description provided for @wizardImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 12 or 24 words (separated by spaces).'**
+  String get wizardImportHint;
+
+  /// No description provided for @wizardNameTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Name your account'**
+  String get wizardNameTitle;
+
+  /// No description provided for @wizardNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This name is stored locally only and can be changed anytime.'**
+  String get wizardNameHint;
+
   /// No description provided for @assetPageBtcSegwitLabel.
   ///
   /// In en, this message translates to:

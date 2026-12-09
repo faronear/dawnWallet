@@ -16,6 +16,7 @@ import 'package:flutter/material.dart';
 
 import '../brand_logo.dart';
 import '../data/local_database.dart';
+import '../l10n/app_localizations.dart';
 import '../theme/brand_tokens.dart';
 import '../widgets/brand_gradient_background.dart';
 import '../widgets/clickable.dart';
@@ -42,6 +43,8 @@ class WalletWizard extends StatefulWidget {
 }
 
 class _WalletWizardState extends State<WalletWizard> {
+  /// 多语言文案（各步骤页共用）。
+  AppLocalizations get l10n => AppLocalizations.of(context)!;
   /// 当前页：0 = 入口页，1.. = 流程页（创建流与导入流各自编号）。
   int _page = 0;
 
@@ -399,7 +402,7 @@ class _WalletWizardState extends State<WalletWizard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepHeader('欢迎使用 DAWN Wallet', '助记词 = 账户。创建一套新助记词，或导入你已有的。'),
+        _stepHeader(l10n.wizardWelcomeTitle, l10n.wizardWelcomeHint),
         const SizedBox(height: 12),
         // 左右两张卡片：创建（品牌电蓝 + 加号）/ 导入（薰衣草 + 下载）。
         // 不能用 crossAxisAlignment.stretch——入口页在无界高度容器里
@@ -453,7 +456,7 @@ class _WalletWizardState extends State<WalletWizard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepHeader('备份助记词', '按顺序抄写这 12 个单词并妥善保管。它无法找回——失去它等于失去钱包。'),
+        _stepHeader(l10n.wizardBackupTitle, l10n.wizardBackupHint),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -486,7 +489,7 @@ class _WalletWizardState extends State<WalletWizard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepHeader('确认助记词', '输入刚才备份的 12 个单词（用空格分隔）。'),
+        _stepHeader(l10n.wizardConfirmTitle, l10n.wizardConfirmHint),
         TextField(
           controller: _importController,
           maxLines: 3,
@@ -504,7 +507,7 @@ class _WalletWizardState extends State<WalletWizard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepHeader('导入助记词', '输入 12 或 24 个单词（空格分隔）。'),
+        _stepHeader(l10n.wizardImportTitle, l10n.wizardImportHint),
         TextField(
           controller: _importController,
           maxLines: 3,
@@ -523,7 +526,7 @@ class _WalletWizardState extends State<WalletWizard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepHeader('命名账户', '这个名字只存在本机，随时可改。'),
+        _stepHeader(l10n.wizardNameTitle, l10n.wizardNameHint),
         TextField(
           controller: _nameController,
           autofocus: true,

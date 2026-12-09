@@ -266,6 +266,40 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get wizardWelcomeTitle => 'Welcome to DAWN Wallet';
+
+  @override
+  String get wizardWelcomeHint =>
+      'Manage multi-chain assets. Create a new mnemonic or import one you already have.';
+
+  @override
+  String get wizardBackupTitle => 'Back up your mnemonic';
+
+  @override
+  String get wizardBackupHint =>
+      'Write down these 12 words in order and keep them safe. They cannot be recovered — losing them means losing your wallet.';
+
+  @override
+  String get wizardConfirmTitle => 'Confirm your mnemonic';
+
+  @override
+  String get wizardConfirmHint =>
+      'Enter the 12 words you just backed up (separated by spaces).';
+
+  @override
+  String get wizardImportTitle => 'Import a mnemonic';
+
+  @override
+  String get wizardImportHint => 'Enter 12 or 24 words (separated by spaces).';
+
+  @override
+  String get wizardNameTitle => 'Name your account';
+
+  @override
+  String get wizardNameHint =>
+      'This name is stored locally only and can be changed anytime.';
+
+  @override
   String get assetPageBtcSegwitLabel => 'SegWit (bc1)';
 
   @override

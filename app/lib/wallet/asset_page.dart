@@ -885,31 +885,39 @@ class _AssetPageState extends State<AssetPage>
                                   child: Text(_error!,
                                       style: const TextStyle(color: Colors.red))),
                             ),
-                          // 「添加新币种」卡（老板 2026-12-09）：蓝底主操作按钮，
-                          // 直接复用收款/转账同款 FilledButton.icon——配色（主题
-                          // activeColor）与悬停/点按反馈天然一致；外层撑满整宽，
-                          // 放在可见长卡与隐藏币圆卡之间。
+                          // 「添加新币种」卡（老板 2026-12-09）：黑底白字，
+                          // 样式同币种设置弹层里的同款按钮（Material+InkWell
+                          // 0xFF1B1B1F，悬停/按住白色蒙版渐进加深）
                           Padding(
                             key: const ValueKey('__add_coin__'),
                             padding: const EdgeInsets.only(bottom: 12),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: FilledButton.icon(
-                                onPressed: _showAddCoin,
-                                icon: const Icon(Icons.add, size: 18),
-                                // 加阴影（同可见币 Card 的立体感）：蓝底按钮落在
-                                // 金蓝渐变背景的蓝色区易看不清，阴影把它托起来。
-                                // 只设 elevation/shadowColor，与全局主题 merge 后
-                                // 蓝底/字重/悬停点按反馈继续继承。
-                                style: FilledButton.styleFrom(
-                                  elevation: 4,
-                                  shadowColor: Colors.black.withValues(alpha: 0.35),
-                                ),
-                                // 字号改回黑底时的 14（主题 FilledButton 默认 17）；
-                                // 只覆盖字号，蓝底/字重/反馈等继续继承主题
-                                label: Text(
-                                  AppLocalizations.of(context)!.assetPageAddCoin,
-                                  style: const TextStyle(fontSize: 14),
+                            child: Material(
+                              color: const Color(0xFF1B1B1F),
+                              borderRadius: BorderRadius.circular(12),
+                              clipBehavior: Clip.antiAlias,
+                              child: InkWell(
+                                mouseCursor: SystemMouseCursors.click,
+                                hoverColor: Colors.white.withValues(alpha: 0.10),
+                                highlightColor:
+                                    Colors.white.withValues(alpha: 0.14),
+                                onTap: _showAddCoin,
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 10),
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      const Icon(Icons.add,
+                                          size: 18, color: Colors.white),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                          AppLocalizations.of(context)!
+                                              .assetPageAddCoin,
+                                          style: const TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 14)),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

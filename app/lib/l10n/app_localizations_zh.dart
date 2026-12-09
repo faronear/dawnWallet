@@ -257,6 +257,36 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String get wizardWelcomeTitle => '欢迎使用 DAWN Wallet';
+
+  @override
+  String get wizardWelcomeHint => '管理多链资产。创建一套新助记词，或导入你已有的。';
+
+  @override
+  String get wizardBackupTitle => '备份助记词';
+
+  @override
+  String get wizardBackupHint => '按顺序抄写这 12 个单词并妥善保管。它无法找回——失去它等于失去钱包。';
+
+  @override
+  String get wizardConfirmTitle => '确认助记词';
+
+  @override
+  String get wizardConfirmHint => '输入刚才备份的 12 个单词（用空格分隔）。';
+
+  @override
+  String get wizardImportTitle => '导入助记词';
+
+  @override
+  String get wizardImportHint => '输入 12 或 24 个单词（空格分隔）。';
+
+  @override
+  String get wizardNameTitle => '命名账户';
+
+  @override
+  String get wizardNameHint => '这个名字只存在本机，随时可改。';
+
+  @override
   String get assetPageBtcSegwitLabel => 'SegWit (bc1)';
 
   @override

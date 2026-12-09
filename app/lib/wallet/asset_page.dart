@@ -95,9 +95,10 @@ class _AssetPageState extends State<AssetPage> {
       visible ? _hidden.remove(coin.key) : _hidden.add(coin.key);
     });
     final overlay = Overlay.of(context, rootOverlay: true);
+    final title = '${coin.symbol} @ ${chainDisplayName(coin.chain)}';
     final text = visible
-        ? AppLocalizations.of(context)!.assetPageCoinShown(coinTitle(coin))
-        : AppLocalizations.of(context)!.assetPageCoinHidden(coinTitle(coin));
+        ? AppLocalizations.of(context)!.assetPageCoinShown(title)
+        : AppLocalizations.of(context)!.assetPageCoinHidden(title);
     await _persistHidden();
     showTopNoticeOn(overlay, text);
     await _load();

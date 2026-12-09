@@ -503,7 +503,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageMoreChainsSoon.
   ///
   /// In en, this message translates to:
-  /// **'More chains coming soon'**
+  /// **'Coming soon'**
   String get assetPageMoreChainsSoon;
 
   /// No description provided for @assetPageTestnetBadge.
@@ -521,7 +521,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageHiddenCoinHint.
   ///
   /// In en, this message translates to:
-  /// **'This coin is hidden.'**
+  /// **'This asset type is hidden.'**
   String get assetPageHiddenCoinHint;
 
   /// No description provided for @assetPageCoinShown.

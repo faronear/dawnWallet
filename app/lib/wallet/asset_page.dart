@@ -879,11 +879,11 @@ class _AssetPageState extends State<AssetPage>
                                       coin.chain != 'bitcoin' &&
                                       coin.chain != 'polygon' &&
                                       coin.chain != 'ton') {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                          content: Text(AppLocalizations.of(context)!
-                                              .assetPageMoreChainsSoon)),
-                                    );
+                                    // 与全局口径统一：顶部通知条（非底部 SnackBar，
+                                    // 老板 2026-12-09）
+                                    showTopNotice(context,
+                                        AppLocalizations.of(context)!
+                                            .assetPageMoreChainsSoon);
                                     return;
                                   }
                                   await showCoinSheet(

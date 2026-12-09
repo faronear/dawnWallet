@@ -235,7 +235,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageNoAccounts => '没有钱包';
 
   @override
-  String get assetPageMoreChainsSoon => '更多链即将支持';
+  String get assetPageMoreChainsSoon => '即将支持';
 
   @override
   String get assetPageTestnetBadge => '测试';
@@ -244,7 +244,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageContractBadge => '合约';
 
   @override
-  String get assetPageHiddenCoinHint => '该币种已隐藏。';
+  String get assetPageHiddenCoinHint => '该币种已隐藏';
 
   @override
   String assetPageCoinShown(Object coin) {

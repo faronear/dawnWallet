@@ -263,7 +263,8 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                     Text(l10n.assetPageAddCoin,
                         style: menuLabelStyle(context)),
                     const Spacer(),
-                    Icon(Icons.add,
+                    // 双圆叠层 = 代币叠加在链上的语义（比裸加号更"token"）
+                    Icon(Icons.add_circle_outline,
                         size: 18, color: menuLabelStyle(context).color),
                   ],
                 ),

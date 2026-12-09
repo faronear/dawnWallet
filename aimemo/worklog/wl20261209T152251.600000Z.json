@@ -1,0 +1,5 @@
+{ "utc": "20261209T152251.600000Z", "time": "2026-12-09 23:22+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "主菜单 Add token 图标换 add_circle_outline", "detail": "裸加号太通用，圆圈+加号呼应代币「币」形语义（老板 2026-12-09）" },
+    { "brief": "未上线链守卫改 showTopNotice", "detail": "点击未上线链币种卡片的提示从底部 SnackBar 改为全局顶部通知条，与其余弹窗口径统一；含老板的 arb 文案措辞修改" }
+  ] }

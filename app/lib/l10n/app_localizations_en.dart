@@ -243,7 +243,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageNoAccounts => 'No wallets';
 
   @override
-  String get assetPageMoreChainsSoon => 'More chains coming soon';
+  String get assetPageMoreChainsSoon => 'Coming soon';
 
   @override
   String get assetPageTestnetBadge => 'Test';
@@ -252,7 +252,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageContractBadge => 'Contract';
 
   @override
-  String get assetPageHiddenCoinHint => 'This coin is hidden.';
+  String get assetPageHiddenCoinHint => 'This asset type is hidden.';
 
   @override
   String assetPageCoinShown(Object coin) {

@@ -393,7 +393,7 @@ class _AssetPageState extends State<AssetPage>
     }
   }
 
-  /// 改名（账户列表弹层点编辑 → 关弹层 → 弹改名框 → 保存）。
+  /// 改名（设置弹层标题行点编辑 → 关弹层 → 弹改名框 → 保存）。
   Future<void> _renameAccount(WalletAccount account) async {
     final l10n = AppLocalizations.of(context)!;
     final controller = TextEditingController(text: account.name);
@@ -505,11 +505,6 @@ class _AssetPageState extends State<AssetPage>
                           // hiddenCoins（显示开关按账户独立，老板 2026-12-08）
                           _load();
                         }
-                      },
-                      onRename: (a) async {
-                        // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
-                        Navigator.pop(context);
-                        await _renameAccount(a);
                       },
                       onChanged: () {
                         if (mounted) _load();
@@ -786,7 +781,12 @@ class _AssetPageState extends State<AssetPage>
                       const Spacer(),
                       TextButton.icon(
                         onPressed: () => showWalletSettingsSheet(context,
-                            account: account),
+                            account: account,
+                            onRename: () async {
+                              // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
+                              Navigator.pop(context);
+                              await _renameAccount(account);
+                            }),
                         icon: const Icon(Icons.tune, size: 18),
                         label: Text(AppLocalizations.of(context)!.assetPageSettings),
                       ),
@@ -1479,8 +1479,6 @@ class _CoinCard extends StatelessWidget {
       );
 }
 
-/// 账户卡片（einz space_switcher 的 _SpaceCard 钱包版）：
-/// 左侧账户名（旁有编辑图标）+ 右侧创建日期；当前账户主色高亮。
 /// 账户/钱包方卡网格（老板 2026-12-08）：每行最多 3 张，一个钱包=一把锁
 ///（助记词即锁，给用户实体记忆，卡片带锁形标识）。长按任意卡即拖，
 /// 拖经其他卡时实时挪位，松手即持久化顺序。当前钱包只是实心蓝高亮，
@@ -1490,14 +1488,12 @@ class _WalletGrid extends StatefulWidget {
     required this.accounts,
     required this.currentId,
     required this.onSelect,
-    required this.onRename,
     required this.onChanged,
   });
 
   final List<WalletAccount> accounts;
   final String? currentId;
   final ValueChanged<WalletAccount> onSelect;
-  final ValueChanged<WalletAccount> onRename;
 
   /// 拖拽落定、顺序持久化后通知父页刷新（余额列表等跟顺序无关，仅重载）。
   final VoidCallback onChanged;
@@ -1667,7 +1663,6 @@ class _WalletGridState extends State<_WalletGrid> {
                                     account: a,
                                     current: a.id == widget.currentId,
                                     onTap: () {},
-                                    onRename: () {},
                                     mouseCursor:
                                         SystemMouseCursors.grabbing,
                                   ),
@@ -1698,7 +1693,6 @@ class _WalletGridState extends State<_WalletGrid> {
       account: a,
       current: a.id == widget.currentId,
       onTap: () => widget.onSelect(a),
-      onRename: () => widget.onRename(a),
       // 全程食指光标：与其他可点卡片统一（老板 2026-12-08——拖拽握拳光标
       // 方向合理但不如单点手型统一）
       mouseCursor: SystemMouseCursors.click,
@@ -1708,14 +1702,13 @@ class _WalletGridState extends State<_WalletGrid> {
 }
 
 /// 钱包方卡：锁形标识（每个钱包有自己唯一的钥匙）+ 名称；当前钱包
-/// 实心电光蓝（与选项弹层选中同款），仅当前钱包带改名入口。
+/// 用深琥珀金渐变 + 描边高亮。改名入口在设置弹层标题行，不在卡面上。
 class _WalletCard extends StatelessWidget {
   const _WalletCard({
     super.key,
     required this.account,
     required this.current,
     required this.onTap,
-    required this.onRename,
     this.mouseCursor = SystemMouseCursors.click,
     this.dimmed = false,
   });
@@ -1723,7 +1716,6 @@ class _WalletCard extends StatelessWidget {
   final WalletAccount account;
   final bool current;
   final VoidCallback onTap;
-  final VoidCallback onRename;
 
   /// 桌面鼠标光标：常态五指抓手（grab）；拖拽进行中由 [_WalletGrid] 传
   /// grabbing，指针划过其他卡时也全程抓手（einz ab498380 同款）。
@@ -1812,7 +1804,7 @@ class _WalletCard extends StatelessWidget {
                               ? scheme.onSurface
                               : scheme.onSurfaceVariant),
                     ),
-                    // 居中主体：总额（主角）+ 名称 + 改名入口（仅当前钱包）
+                    // 居中主体：总额（主角）+ 名称
                     Positioned.fill(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -1842,22 +1834,6 @@ class _WalletCard extends StatelessWidget {
                                   ? scheme.onSurface
                                   : scheme.onSurfaceVariant,
                             ),
-                          ),
-                          SizedBox(
-                            height: 36,
-                            child: current
-                                ? Clickable(
-                                    behavior: HitTestBehavior.opaque,
-                                    onTap: onRename,
-                                    circle: true, // 悬停/按压遮罩跟随 36px 圆形底
-                                    child: SizedBox(
-                                      width: 36,
-                                      height: 36,
-                                      child: const Icon(Icons.edit_outlined,
-                                          size: 16, color: Colors.black87),
-                                    ),
-                                  )
-                                : null,
                           ),
                         ],
                       ),

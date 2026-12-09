@@ -1104,12 +1104,14 @@ class _HiddenCoinTrayState extends State<_HiddenCoinTray> {
                               elevation: 6,
                               shape: const CircleBorder(),
                               child: Container(
-                                // 拖影保持悬停时的金黄配色（同钱包列表拖拽）：
+                                // 拖影保持悬停时的灰蒙版（同钱包列表拖拽）：
                                 // 前景遮罩模拟 hover 态，持续整个拖拽过程，
                                 // 避免一开始拖拽就从变色闪回原色晃一下
                                 // （老板 2026-12-09）
                                 foregroundDecoration: BoxDecoration(
-                                  color: BrandTokens.inkHoverColor
+                                  color: (coin.custom
+                                          ? BrandTokens.inkScrimOnDarkColor
+                                          : BrandTokens.inkScrimColor)
                                       .withValues(
                                           alpha: BrandTokens.inkHoverOpacity),
                                   shape: BoxShape.circle,
@@ -1166,6 +1168,8 @@ class _HiddenCoinChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final darkCard = coin.custom;
+    final inkScrim =
+        darkCard ? BrandTokens.inkScrimOnDarkColor : BrandTokens.inkScrimColor;
     final borderColor = darkCard
         ? Colors.white24
         : colors.outlineVariant.withValues(alpha: 0.6);
@@ -1189,14 +1193,11 @@ class _HiddenCoinChip extends StatelessWidget {
         onTap: onTap,
         mouseCursor: SystemMouseCursors.click,
         customBorder: const CircleBorder(),
-        // hover/点按反馈与可见币卡片同款金黄色系（老板 2026-12-09）：
-        // 色值/透明度统一走 BrandTokens.ink*
-        hoverColor: BrandTokens.inkHoverColor
-            .withValues(alpha: BrandTokens.inkHoverOpacity),
-        highlightColor: BrandTokens.inkHighlightColor
-            .withValues(alpha: BrandTokens.inkHighlightOpacity),
-        splashColor: BrandTokens.inkSplashColor
-            .withValues(alpha: BrandTokens.inkSplashOpacity),
+        // hover/点按：与可见币卡片同款中性半透明蒙版（老板 2026-12-09）
+        hoverColor: inkScrim.withValues(alpha: BrandTokens.inkHoverOpacity),
+        highlightColor:
+            inkScrim.withValues(alpha: BrandTokens.inkHighlightOpacity),
+        splashColor: inkScrim.withValues(alpha: BrandTokens.inkSplashOpacity),
         child: Opacity(
           // 只让内容透明、保留 Material + InkWell，与 child 同类型同 key，
           // 松手切换时 element 复用、hover 态不丢（老板 2026-12-09）
@@ -1302,6 +1303,8 @@ class _CoinCard extends StatelessWidget {
     final darkCard = customToken;
     final primaryText = darkCard ? Colors.white : colors.onSurface;
     final secondaryText = darkCard ? Colors.white70 : colors.onSurfaceVariant;
+    final inkScrim =
+        darkCard ? BrandTokens.inkScrimOnDarkColor : BrandTokens.inkScrimColor;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       // 底色优先级：自添代币黑底（含测试网自添）> 测试网灰底 >
@@ -1320,15 +1323,13 @@ class _CoinCard extends StatelessWidget {
       child: InkWell(
         mouseCursor: SystemMouseCursors.click,
         borderRadius: BorderRadius.circular(14),
-        // hover/点按效果统一金色系（老板 2026-12-08：黑底自添卡与预置卡
-        // 同款偏向金黄色的反馈，不再用白色蒙版）；色值/透明度统一在
-        // BrandTokens.ink* 一处定义，改配色不遗漏
-        hoverColor:
-            BrandTokens.inkHoverColor.withValues(alpha: BrandTokens.inkHoverOpacity),
-        highlightColor: BrandTokens.inkHighlightColor
-            .withValues(alpha: BrandTokens.inkHighlightOpacity),
-        splashColor:
-            BrandTokens.inkSplashColor.withValues(alpha: BrandTokens.inkSplashOpacity),
+        // hover/点按：中性半透明蒙版（老板 2026-12-09：金黄反馈太显眼，
+        // 改回默认那种灰色蒙版）；深底卡用白灰、浅底卡用黑灰，色值/透明度
+        // 统一在 BrandTokens 一处定义
+        hoverColor: inkScrim.withValues(alpha: BrandTokens.inkHoverOpacity),
+        highlightColor:
+            inkScrim.withValues(alpha: BrandTokens.inkHighlightOpacity),
+        splashColor: inkScrim.withValues(alpha: BrandTokens.inkSplashOpacity),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
@@ -1650,11 +1651,11 @@ class _WalletGridState extends State<_WalletGrid> {
                               elevation: 6,
                               borderRadius: BorderRadius.circular(14),
                               child: Container(
-                                // 拖影保持悬停时的金黄配色（老板
-                                // 2026-12-08）：前景遮罩模拟 hover 态，
-                                // 持续整个拖拽过程直到松手
+                                // 拖影保持悬停时的灰蒙版（老板 2026-12-09）：
+                                // 前景遮罩模拟 hover 态，持续整个拖拽过程
+                                // 直到松手
                                 foregroundDecoration: BoxDecoration(
-                                  color: BrandTokens.inkHoverColor
+                                  color: BrandTokens.inkScrimColor
                                       .withValues(
                                           alpha: BrandTokens.inkHoverOpacity),
                                   borderRadius: BorderRadius.circular(14),
@@ -1750,14 +1751,14 @@ class _WalletCard extends StatelessWidget {
       child: InkWell(
         // 光标由外层传入：常态五指抓手、拖拽中 grabbing（老板 2026-12-08）
         mouseCursor: mouseCursor,
-        // 悬停/点按金黄反馈：与余额列表共用 BrandTokens.ink* 一套
-        //（老板 2026-12-08：不再用默认灰蒙版）
+        // 悬停/点按：中性半透明灰蒙版（老板 2026-12-09：金黄太显眼，
+        // 改回默认那种灰色蒙版）；色值/透明度走 BrandTokens 一处定义
         hoverColor:
-            BrandTokens.inkHoverColor.withValues(alpha: BrandTokens.inkHoverOpacity),
-        highlightColor: BrandTokens.inkHighlightColor
+            BrandTokens.inkScrimColor.withValues(alpha: BrandTokens.inkHoverOpacity),
+        highlightColor: BrandTokens.inkScrimColor
             .withValues(alpha: BrandTokens.inkHighlightOpacity),
-        splashColor:
-            BrandTokens.inkSplashColor.withValues(alpha: BrandTokens.inkSplashOpacity),
+        splashColor: BrandTokens.inkScrimColor
+            .withValues(alpha: BrandTokens.inkSplashOpacity),
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Opacity(

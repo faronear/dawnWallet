@@ -29,23 +29,22 @@ abstract final class BrandTokens {
   /// - 第二动作区分色（向导「导入」卡的紫）——独立色值。
   static const Color activeColor = brandPrimary;
 
-  /// 卡片悬停 / 点按反馈色（金黄系，老板 2026-12-08 定）——余额列表与钱包
-  /// 列表共用一套，改配色只改这里一处，不遗漏：
-  /// - [inkHoverColor] 悬停（浅金，弱反馈）
-  /// - [inkHighlightColor] 按住高亮（深金，强反馈）
-  /// - [inkSplashColor] 水波纹（品牌琥珀金）
-  static const Color inkHoverColor = Color(0xFFFFC84A);
-  static const Color inkHighlightColor = Color(0xFFFFC84A);
-  static const Color inkSplashColor = Color(0xFFFFB930);
+  /// 卡片悬停 / 点按反馈——中性半透明蒙版（老板 2026-12-09：金黄反馈太
+  /// 显眼，改回默认那种灰色半透明蒙版）。余额卡、钱包卡、隐藏币圆卡与
+  /// 拖拽拖影共用一处定义：
+  /// - [inkScrimColor] 浅色卡（白底 / 灰底）用黑灰蒙版
+  /// - [inkScrimOnDarkColor] 深色卡（自添币黑底 / 深圆卡）用白灰蒙版——
+  ///   灰叠深底看不见，白蒙版与深色卡的既有白色系反馈一致
+  static const Color inkScrimColor = Color(0xFF000000);
+  static const Color inkScrimOnDarkColor = Color(0xFFFFFFFF);
 
-  /// 透明度档位（与上面三个色值配套，一处改全局跟）：
-  /// 悬停 0.30 / 按住 0.55 / 水波纹 0.45。
-  static const double inkHoverOpacity = 0.30;
-  static const double inkHighlightOpacity = 0.55;
-  static const double inkSplashOpacity = 0.45;
+  /// 透明度档位（黑白蒙版共用）：悬停 0.10 / 按住 0.14 / 水波纹 0.18。
+  static const double inkHoverOpacity = 0.10;
+  static const double inkHighlightOpacity = 0.14;
+  static const double inkSplashOpacity = 0.18;
 
-  /// 钱包卡底色（老板 2026-12-08：不再白底灰框）：
-  /// 常态浅金黄，选中高亮金黄（更浓更亮）。
+  /// 钱包卡底色（老板 2026-12-09 复核：保留金黄系——白底太没质感）：
+  /// 常态浅金黄，选中高亮金黄；悬停/点按反馈仍走上面的中性灰蒙版。
   static const Color walletCardColor = Color(0xFFFFF4DB);
   static const Color walletCardActiveColor = Color(0xFFFFD24D);
 }

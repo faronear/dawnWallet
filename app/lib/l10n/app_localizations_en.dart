@@ -312,8 +312,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageSettings => 'Settings';
 
   @override
-  String get assetPageCoinsSettingsHint =>
-      'Long-press to drag & sort. Settings apply for all wallets';
+  String get assetPageCoinsSettingsHint => 'Account settings';
 
   @override
   String get addCoinChainLabel => 'Chain';

@@ -769,24 +769,8 @@ class _AssetPageState extends State<AssetPage> {
                       ),
                       const Spacer(),
                       TextButton.icon(
-                        onPressed: () async {
-                          await showWalletSettingsSheet(context,
-                              account: account,
-                              onCoinAdded: () {
-                                if (mounted) {
-                                  _loadCoins();
-                                  _refreshBalance();
-                                  _refreshTokenBalances();
-                                }
-                              });
-                          if (mounted) {
-                            // 设置弹层里的显示开关直接写账户（不走提交），
-                            // 关弹层后必须重载账户——只重载币种列表拿不到新
-                            // 的 hiddenCoins（老板 2026-12-08 实测）
-                            await _load();
-                            await _loadCoins();
-                          }
-                        },
+                        onPressed: () => showWalletSettingsSheet(context,
+                            account: account),
                         icon: const Icon(Icons.tune, size: 18),
                         label: Text(AppLocalizations.of(context)!.assetPageSettings),
                       ),

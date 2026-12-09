@@ -1,0 +1,20 @@
+{
+  "utc": "20261209T021913.719124Z",
+  "time": "2026-12-09 10:19+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "设置弹层精简为账户设置容器",
+      "detail": [
+        "删除 wallet_settings_sheet 的币种列表（显示开关+拖拽排序）、添加币种入口及其全部状态/方法（_load/_showAddCoin/_saveHidden/_coinRow/_coinBadge/_letterAvatar），_SettingsSheetBody 从 StatefulWidget 改 StatelessWidget",
+        "保留标题行（账户名+关闭钮）+ 占位说明；说明文案 assetPageCoinsSettingsHint 由『长按拖拽排序；应用于所有钱包』改为中性『账户设置』/『Account settings』（arb + 生成 dart 同步），将来放助记词显示等",
+        "showWalletSettingsSheet 去掉 onCoinAdded 参数；asset_page 调用点同步清理（原来关弹层后 _load/_loadCoins 重载账户的死代码一并删除）",
+        "能力都由资产页承接：显示开关在长卡/圆卡弹层、排序在可见列表拖拽与隐藏圆卡拖拽、添加在蓝底『添加新币种』卡",
+        "flutter analyze 0；未提交"
+      ]
+    }
+  ]
+}

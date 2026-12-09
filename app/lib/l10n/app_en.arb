@@ -195,7 +195,7 @@
   },
   "assetPageAddCoin": "Add new token",
   "assetPageSettings": "Settings",
-  "assetPageCoinsSettingsHint": "Long-press to drag & sort. Settings apply for all wallets",
+  "assetPageCoinsSettingsHint": "Account settings",
   "addCoinChainLabel": "Chain",
   "addCoinContractLabel": "Contract address (0x...)",
   "addCoinJettonAddressLabel": "Jetton master address",

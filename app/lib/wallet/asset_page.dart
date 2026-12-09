@@ -963,7 +963,8 @@ class _HiddenCoinChip extends StatelessWidget {
                 ),
               ),
               // 测试网圆卡内嵌 Test 小标签（样式同可见卡琥珀徽标，
-              // 老板 2026-12-08）
+              // 老板 2026-12-08）：黑底浅琥珀字、灰底深琥珀字（老板
+              // 2026-12-09：outline 灰字在黑底上看不清）
               if (coin.isTestnet) ...[
                 const SizedBox(height: 2),
                 Container(
@@ -978,7 +979,9 @@ class _HiddenCoinChip extends StatelessWidget {
                     style: TextStyle(
                         fontSize: 8,
                         fontWeight: FontWeight.w600,
-                        color: colors.outline),
+                        color: darkCard
+                            ? const Color(0xFFFFD98A)
+                            : const Color(0xFF8A5A00)),
                   ),
                 ),
               ],

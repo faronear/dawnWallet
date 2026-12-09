@@ -502,6 +502,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
+      // 含文字输入（地址+金额）：禁下滑/点外关闭，必须点按钮（老板
+      // 2026-12-09 与 AddCoinDialog/pin_prompt 同一体验口径）
+      enableDrag: false,
       builder: (context) => Padding(
         padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom,

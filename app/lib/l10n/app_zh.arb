@@ -211,6 +211,7 @@
   "addCoinContractLabel": "合约地址 (0x...)",
   "addCoinJettonAddressLabel": "Jetton 主合约地址",
   "addCoinInvalidAddress": "合约地址格式不正确",
+  "addCoinDuplicate": "该币种（链+合约）已存在",
   "loadingOpeningWallet": "正在打开钱包…",
   "loadingAccounts": "正在加载账户…",
   "walletBackupMnemonic": "备份助记词",

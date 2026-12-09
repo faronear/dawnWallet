@@ -201,15 +201,18 @@ class WalletCoinStore {
   }
 
   /// 添加合约代币（去重：同链同合约地址不重复添加）。
-  static Future<void> addToken(WalletCoin coin) async {
+  /// 返回是否真正添加——已存在同链同合约地址时返回 false（调用方据此
+  /// 提示用户，而不是静默关闭弹窗，老板 2026-12-09）。
+  static Future<bool> addToken(WalletCoin coin) async {
     final coins = await loadCoins();
     final exists = coins.any((c) =>
         c.chain == coin.chain &&
         c.contractAddress?.toLowerCase() == coin.contractAddress?.toLowerCase());
-    if (exists) return;
+    if (exists) return false;
     // 新增币追加到列表末尾（老板 2026-12-09：最新加的排最下方，与资产页
     // 「添加新币种」卡——可见长卡和隐藏币圆卡之间——的位置呼应）。
     await saveOrder([...coins, coin]);
+    return true;
   }
 
   /// 持久化币种顺序（设置模式拖拽排序后调用；全部币种含内建一起存，
@@ -223,15 +226,17 @@ class WalletCoinStore {
   }
 }
 
-/// 最小单位金额 → 显示串（截断到 [fractionDigits] 位小数，不四舍五入）。
-/// 币种卡与币种弹层共用同一格式（einz WeiFormatting.toEtherString 同策略）。
+/// 最小单位金额 → 显示串（截断到 [fractionDigits] 位小数，不四舍五入），
+/// 小数末尾的 0 省略不显示（老板 2026-12-09：与 toEtherString 同策略，
+/// 整数则不带小数点）。币种卡与币种弹层共用同一格式。
 String formatTokenAmount(BigInt raw, int decimals, {int fractionDigits = 6}) {
   final unit = BigInt.from(10).pow(decimals);
   final whole = raw ~/ unit;
   final frac =
       (raw % unit) * BigInt.from(10).pow(fractionDigits) ~/ unit;
-  final fracStr = frac.toString().padLeft(fractionDigits, '0');
-  return '$whole.${fracStr.isEmpty ? '0' : fracStr}';
+  var fracStr = frac.toString().padLeft(fractionDigits, '0');
+  fracStr = fracStr.replaceAll(RegExp(r'0+$'), ''); // 去小数尾零
+  return fracStr.isEmpty ? '$whole' : '$whole.$fracStr';
 }
 
 /// 宿主链 id → 显示名（卡片副标题用）。

@@ -364,6 +364,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addCoinInvalidAddress => 'Invalid contract address';
 
   @override
+  String get addCoinDuplicate => 'This token (chain+contract) already exists';
+
+  @override
   String get loadingOpeningWallet => 'Opening wallet…';
 
   @override

@@ -104,7 +104,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
         name = await rpc.getTokenName(addr) ?? symbol;
         decimals = await rpc.getTokenDecimals(addr);
       }
-      await WalletCoinStore.addToken(WalletCoin(
+      final added = await WalletCoinStore.addToken(WalletCoin(
         chain: _chain,
         symbol: symbol,
         name: name,
@@ -113,6 +113,15 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
         decimals: decimals,
       ));
       if (!mounted) return;
+      // 同链同合约地址已存在：红字提示、弹窗不关闭（老板 2026-12-09，
+      // 此前静默关闭让用户以为添加成功）
+      if (!added) {
+        setState(() {
+          _busy = false;
+          _error = l10n.addCoinDuplicate;
+        });
+        return;
+      }
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;

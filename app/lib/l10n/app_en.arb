@@ -211,6 +211,7 @@
   "addCoinContractLabel": "Contract address (0x...)",
   "addCoinJettonAddressLabel": "Jetton master address",
   "addCoinInvalidAddress": "Invalid contract address",
+  "addCoinDuplicate": "This token (chain+contract) already exists",
   "loadingOpeningWallet": "Opening wallet…",
   "loadingAccounts": "Loading accounts…",
   "walletBackupMnemonic": "Back up mnemonic",

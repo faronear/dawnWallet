@@ -716,6 +716,12 @@ abstract class AppLocalizations {
   /// **'Invalid contract address'**
   String get addCoinInvalidAddress;
 
+  /// No description provided for @addCoinDuplicate.
+  ///
+  /// In en, this message translates to:
+  /// **'This token (chain+contract) already exists'**
+  String get addCoinDuplicate;
+
   /// No description provided for @loadingOpeningWallet.
   ///
   /// In en, this message translates to:

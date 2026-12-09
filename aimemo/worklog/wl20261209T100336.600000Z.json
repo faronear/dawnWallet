@@ -1,0 +1,6 @@
+{ "utc": "20261209T100336.600000Z", "time": "2026-12-09 18:03+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "余额显示去小数尾零", "detail": "toEtherString 与 formatTokenAmount 统一去尾零：1.100000→1.1，整数不带小数点（3.000000→3）；截断仍 6 位不变" },
+    { "brief": "修复重复添加币种被静默忽略", "detail": "预置 USDT 再添加同合约地址时 addToken 直接 return、弹窗照常关闭，用户以为成功；addToken 改返回 bool，弹窗对重复币红字提示（addCoinDuplicate 键）且不关闭" },
+    { "brief": "带输入框弹窗统一禁误触关闭", "detail": "AddCoinDialog 补 barrierDismissible:false，转账弹层补 enableDrag:false（含地址+金额输入）；无输入的弹层保留点外关闭；与 pin_prompt/set_lock_dialog/改名弹窗既有口径一致" }
+  ] }

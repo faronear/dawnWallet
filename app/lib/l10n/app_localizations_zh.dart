@@ -351,6 +351,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addCoinInvalidAddress => '合约地址格式不正确';
 
   @override
+  String get addCoinDuplicate => '该币种（链+合约）已存在';
+
+  @override
   String get loadingOpeningWallet => '正在打开钱包…';
 
   @override

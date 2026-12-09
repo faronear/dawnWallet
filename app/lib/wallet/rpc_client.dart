@@ -219,15 +219,17 @@ class EthRpcClient {
 
 /// wei ↔ ether 换算（1 ether = 10^18 wei）。
 extension WeiFormatting on BigInt {
-  /// 显示用小数字符串（ether），截断到 [fractionDigits] 位（不四舍五入，钱包惯例）。
+  /// 显示用小数字符串（ether），截断到 [fractionDigits] 位（不四舍五入，钱包惯例），
+  /// 小数末尾的 0 省略不显示（老板 2026-12-09：1.100000 → 1.1；整数则不带小数点）。
   String toEtherString({int fractionDigits = 6}) {
     final weiPerEther = BigInt.from(10).pow(18);
     final whole = this ~/ weiPerEther;
     final frac =
         (this % weiPerEther) * BigInt.from(10).pow(fractionDigits) ~/
             weiPerEther;
-    final fracStr = frac.toString().padLeft(fractionDigits, '0');
-    return '$whole.${fracStr.isEmpty ? '0' : fracStr}';
+    var fracStr = frac.toString().padLeft(fractionDigits, '0');
+    fracStr = fracStr.replaceAll(RegExp(r'0+$'), ''); // 去小数尾零
+    return fracStr.isEmpty ? '$whole' : '$whole.$fracStr';
   }
 
   /// ether 字符串 → wei（输入错误抛 FormatException，UI 层捕获提示）。

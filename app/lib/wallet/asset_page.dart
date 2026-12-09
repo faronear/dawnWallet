@@ -169,6 +169,9 @@ class _AssetPageState extends State<AssetPage>
   Future<void> _showAddCoin() async {
     final ok = await showDialog<bool>(
       context: context,
+      // 含文字输入：禁误触关闭，必须点取消/保存（老板 2026-12-09，
+      // 与改名弹窗/pin_prompt 同一体验口径）
+      barrierDismissible: false,
       builder: (ctx) => const AddCoinDialog(),
     );
     if (ok != true || !mounted) return;

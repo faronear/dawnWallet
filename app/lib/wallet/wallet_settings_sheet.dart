@@ -87,18 +87,9 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
 
   /// 显示开关立即生效：隐藏集合直接写账户（老板 2026-12-08：不用点 Save）。
   Future<void> _saveHidden(Set<String> hidden) async {
-    final updated = WalletAccount(
-      id: widget.account.id,
-      name: widget.account.name,
-      mnemonic: widget.account.mnemonic,
-      nextIndex: widget.account.nextIndex,
-      passphrase: widget.account.passphrase,
-      hiddenCoins: hidden.toList(),
-      // order 必须带上：漏了会把账户排序重置成 0（老板 2026-12-08）
-      order: widget.account.order,
-      createdAt: widget.account.createdAt,
+    await WalletStore.saveAccount(
+      widget.account.copyWith(hiddenCoins: hidden.toList()),
     );
-    await WalletStore.saveAccount(updated);
   }
 
   @override

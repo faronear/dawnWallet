@@ -123,6 +123,29 @@ class WalletAccount {
   /// 创建时刻（资产卡片右侧展示 yyyy-mm-dd）。老条目缺省为 null → 显示 '—'。
   final DateTime? createdAt;
 
+  /// 复制账户并覆盖指定字段。只改 hiddenCoins 等单字段时用 copyWith，
+  /// 避免手写整包漏字段（曾漏 order 把账户排序重置成 0，老板 2026-12-08）。
+  WalletAccount copyWith({
+    String? id,
+    String? name,
+    String? mnemonic,
+    int? nextIndex,
+    String? passphrase,
+    List<String>? hiddenCoins,
+    int? order,
+    DateTime? createdAt,
+  }) =>
+      WalletAccount(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        mnemonic: mnemonic ?? this.mnemonic,
+        nextIndex: nextIndex ?? this.nextIndex,
+        passphrase: passphrase ?? this.passphrase,
+        hiddenCoins: hiddenCoins ?? this.hiddenCoins,
+        order: order ?? this.order,
+        createdAt: createdAt ?? this.createdAt,
+      );
+
   Map<String, dynamic> toJson() => {
         'id': id,
         'name': name,

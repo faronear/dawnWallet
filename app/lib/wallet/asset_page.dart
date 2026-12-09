@@ -109,16 +109,9 @@ class _AssetPageState extends State<AssetPage> {
   Future<void> _persistHidden() async {
     final account = _current;
     if (account == null) return;
-    await WalletStore.saveAccount(WalletAccount(
-      id: account.id,
-      name: account.name,
-      mnemonic: account.mnemonic,
-      nextIndex: account.nextIndex,
-      passphrase: account.passphrase,
-      hiddenCoins: _hidden.toList(),
-      order: account.order,
-      createdAt: account.createdAt,
-    ));
+    await WalletStore.saveAccount(
+      account.copyWith(hiddenCoins: _hidden.toList()),
+    );
   }
   EthRpcClient? _rpc;
   // TON jetton 只读客户端（主/测试网各一个，复用 HTTP 连接池）
@@ -845,20 +838,11 @@ class _AssetPageState extends State<AssetPage> {
                                     account: account,
                                     coin: coin,
                                     // 弹层内切显示开关：立即持久化 + 重载列表
-                                    // + 顶部通知（老板 2026-12-08）
+                                    // + 顶部通知（回调内部已做，无需在此重复重载）
                                     onVisibilityChanged: (visible) =>
                                         _onCoinVisibilityChanged(
                                             coin, visible),
                                   );
-                                  if (mounted) {
-                                    // 弹层里可能切了显示开关（可见↔隐藏互转，
-                                    // 直接写 Keychain 账户）。_hidden 读的是
-                                    // _accounts 缓存里的旧 hiddenCoins，必须重载
-                                    // 账户列表才能刷新（老板 2026-12-08 实测：
-                                    // 关弹层后列表不变）。_loadCoins 不碰账户。
-                                    await _load();
-                                    await _loadCoins();
-                                  }
                                 },
                                 ),
                               ),

@@ -1,0 +1,22 @@
+{
+  "utc": "20261209T005024.194057Z",
+  "time": "2026-12-09 08:50+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "WalletAccount 加 copyWith，根除手写整包漏字段",
+      "detail": "wallet_store.dart 给 WalletAccount 加 copyWith；asset_page._persistHidden 与 wallet_settings_sheet._saveHidden 改用 copyWith(hiddenCoins: ...)，不再手写全部字段——order 曾因此被重置为 0"
+    },
+    {
+      "brief": "清理长卡弹层关闭后的重复重载",
+      "detail": "asset_page 长卡 onTap 关弹层后的 await _load() + await _loadCoins() 删除：_onCoinVisibilityChanged 回调内已做持久化+重载+通知，圆卡入口本就没有这段，行为随之对齐，去掉一次多余 setState 与余额网络请求"
+    },
+    {
+      "brief": "背景：显示开关此前不生效是热重载未应用所致",
+      "detail": "app 进程 7:12 启动、代码 8:39 改，之前只做 LEVEL=1 hot reload；State 字段结构性改动不会被 hot reload 重建已有实例。LEVEL=2 hot restart 后功能正常，确认 4c8e52c 的修复逻辑本身正确"
+    }
+  ]
+}

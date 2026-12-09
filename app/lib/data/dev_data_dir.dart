@@ -4,26 +4,22 @@ import 'package:flutter/foundation.dart';
 
 /// dev 运行的数据目录隔离：`--dart-define=devDataDir=<子目录名>`。
 ///
-/// **为什么需要它**：`flutter run -d macos` 起出来的 debug 版与装机的那份正式客户端
-/// **是同一个 app**（同一个 bundle id → 同一个沙盒容器 → 同一个 `app.sqlite`），
-/// 直接连开发服务器就等于拿正式数据去试，所以"只敢看看、不敢动"。
-/// 想改 bundle id 把它们变成两个 app 是做得到的，但**走不通**：Debug 配置是自动签名，
-/// Xcode 对一个没注册过的新 bundle id 找不到 provisioning profile，直接构建失败
-/// （2026-09-22 实测：`No profiles for 'cc.tic.einz.dev' were found`）。要真做就得在
-/// Xcode 里新建 configuration/scheme + 让 Xcode 注册新 App ID + 把 entitlements 里的
-/// `keychain-access-groups` 参数化——那是另一件事。
+/// **历史背景**：早期 debug 版与正式版是同一个 bundle id、同一个沙盒容器，无法分开
+/// 数据，于是用这个 define 把这次运行用到的目录挪到基础目录下的 `dev-*/` 子目录：
+/// DB 在 Documents、附件在 Application Support、媒体缓存在 Caches，三处都经
+/// [applyDevDataDir]。当时密钥那边靠 `securePrefix` define 换命名空间。
 ///
-/// 于是改用等效做法：**不动 bundle id，把这次运行用到的目录全部挪到基础目录下的
-/// `dev-*/` 子目录里**。用到的三处（DB 在 Documents、附件在 Application Support、
-/// 媒体缓存在 Caches）都经 [applyDevDataDir]；密钥那半边由 SecureStore 的
-/// `securePrefix` 负责（见 `secure_store.dart`）。两者合起来，debug 版有自己
-/// 的库、自己的附件、自己的缓存、自己的密钥条目，正式那份一个字节都不碰。
+/// **现状（2026-12-09 起）**：三平台 debug 已各有独立 bundle id（正式版 + `.dev`，
+/// 见 `aimemo/appIdentifiers.md`），沙盒容器与 Keychain 天然隔离；Keychain 前缀也
+/// 改由 bundle id 派生（见 `secure_store.dart`）。因此这层 `dev/` 子目录**已不再是
+/// 隔离所必需**，属于历史遗留的额外一层。目前保留是为了不动现有测试数据（库就在
+/// `dev/` 下），将来彻底切换时可连同 define 一起移除。
 ///
-/// 用法见 `package.json` 的 `app-mac-run-local` / `app-mac-run-localConfig`。
+/// 用法见 `package.json` 的 `app-mac-run`。
 ///
-/// ⚠ 发布脚本与 CI 绝不传这两个 define（同 `docs/SERVER_SETTINGS.md` §6 的红线）。
-/// 另外这里的开关**只在非 release 构建里生效**（[devDataDirIsolated] 内含
-/// `!kReleaseMode`），所以万一真被烘进发布包，也只是被忽略，不会让正式版"看起来没数据"。
+/// ⚠ 发布脚本与 CI 绝不传这个 define（同 `docs/SERVER_SETTINGS.md` §6 的红线）。
+/// 开关**只在非 release 构建生效**（[devDataDirIsolated] 内含 `!kReleaseMode`），
+/// 万一被烘进发布包也只是被忽略，不会让正式版"看起来没数据"。
 const String kDevDataDir = String.fromEnvironment('devDataDir');
 
 /// 本次运行是否启用 dev 数据目录隔离。

@@ -180,15 +180,16 @@ argv（`flutter_tools/lib/src/desktop_device.dart:125`），而原生桥读的�
 注意 `hot reload / hot restart` 不会重读 dart-define（同移动端），改了要停掉重跑。
 
 **两个脚本都会把这次运行"关进小房间"**，所以可以放开手点。debug 版与装机的那份正式
-客户端**是同一个 app**（同 bundle id → 同沙盒容器 → 同一个 `einz.sqlite`），脚本额外传
-两个 define 把数据分开：
+debug / 正式版用**不同 bundle id**（正式 `faronear.dawn.wallet`，debug 加 `.dev` 后缀），
+沙盒容器和 Keychain 天然隔离。SQLite/附件/缓存仍额外用 define 分目录：
 
 - `--dart-define=devDataDir=dev` → SQLite / 附件 / 媒体缓存统统落进各自基础目录下的
-  `dev/` 子目录（`app/lib/data/dev_data_dir.dart`），正式库一个字节都不动；
-- `--dart-define=securePrefix=dawn.secure.dev.` → SecureStore 换 key 前缀，Keychain
-  条目与正式版分开（**必须**：同前缀会互相覆盖，正式那份被覆盖就是丢密钥）。
+  `dev/` 子目录（`app/lib/data/dev_data_dir.dart`）；
+- SecureStore 的 key 前缀**直接取运行时 bundle id**（`package_info_plus`，见
+  `secure_store.dart`），debug 得到 `faronear.dawn.wallet.dev.`、正式版得到
+  `faronear.dawn.wallet.`，不再需要 dart-define 传前缀。
 
-两个开关都**只在非 release 构建生效**，且发布脚本与 CI 绝不传（§6 红线）。
+`devDataDir` 只在非 release 构建生效，发布脚本与 CI 绝不传（§6 红线）。
 
 ⚠ 直接 `flutter run -d macos`（不经过脚本）**没有这层隔离**——它和你装机的那份共用同一个
 容器库，等于拿正式数据连开发服务器。

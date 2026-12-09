@@ -31,6 +31,11 @@ android {
     }
 
     buildTypes {
+        // debug 包用独立 applicationId（.dev）：与正式版并存、Keystore/数据隔离
+        // （与 iOS/macOS 的 faronear.dawn.wallet.dev 对齐）
+        debug {
+            applicationIdSuffix = ".dev"
+        }
         release {
             // 签名配置：读取 android/key.properties（不存在则退回 debug 签名，保证 flutter run --release 可用）
             //

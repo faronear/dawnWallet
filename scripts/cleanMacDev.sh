@@ -2,21 +2,21 @@
 # 清理 macOS debug 运行（npm run app-mac-run / app-mac-run-local）的 dev 数据，
 # 等效"测试版重置"——不会碰正式版（默认命名空间）的任何数据。
 #
-# 清理范围（与 app-mac-run 传入的两个 dart-define 一一对应）：
-# - devDataDir=dev           → 容器内 Documents/dev（含锁包所在 app.sqlite）、
-#                               Application Support/dev（附件）、Library/Caches/dev（媒体缓存）
-# - securePrefix=dawn.secure.dev. → 文件型 Keychain 里 acct/svce 为 dawn.secure.dev.*
-#                               的条目（secure_store.dart 的桌面命名空间）
+# 清理范围：
+# - devDataDir=dev → 容器内 Documents/dev（含锁包所在 app.sqlite）、
+#                    Application Support/dev（附件）、Library/Caches/dev（媒体缓存）
+# - Keychain 条目前缀 = debug bundle id（见 secure_store.dart，运行时取包名）——
+#   文件型 Keychain 里 acct/svce 为 faronear.dawn.wallet.dev.* 的条目
 #
-# ⚠ 前缀史：曾用 einz.secure.dev.——但旧条目是别的签名身份（品牌改造前的 debug 版/
-# einz debug）创建的，新 app 改删会报 -25244 InvalidOwnerEdit（2026-12-06 老板实测）。
-# 改用 dawn.secure.dev. 命名空间与旧条目分开；旧条目不碰（删了可能误伤旧版）。
+# ⚠ 前缀史：早期用硬编码前缀（einz.secure.dev. / dawn.secure.dev.），旧条目由别的
+# 签名身份创建，改删会报 -25244 InvalidOwnerEdit（2026-12-06 老板实测）；
+# 现改为 bundle id 派生，与旧命名空间天然分开，旧条目不碰。
 #
 # 由 package.json 的 app-mac-run 在 CLEAN=true 时调用；也可单独执行：
 #   bash scripts/cleanMacDev.sh
 set -euo pipefail
 
-DEV_PREFIX='dawn.secure.dev.'
+DEV_PREFIX='faronear.dawn.wallet.dev.'
 DATA_BASE="$HOME/Library/Containers/faronear.dawn.wallet.dev/Data"
 
 # 运行中的 flutter debug 实例正持有 dev 库（sqlite + WAL），清理前必须先退出
@@ -44,7 +44,7 @@ for REL in "Documents/dev" "Library/Application Support/dev" "Library/Caches/dev
 done
 
 # 2) Keychain：acct 为 $DEV_PREFIX* 的 generic password 条目逐条删。
-#    dump-keychain 输出里 acct 行形如 0x00000007 <blob>="dawn.secure.dev.xxx"，
+#    dump-keychain 输出里 acct 行形如 0x00000007 <blob>="faronear.dawn.wallet.dev.xxx"，
 #    svce 行形如 "svce"<blob>="..."；两行成对出现，配对删除。
 DELETED=0
 while IFS=$'\t' read -r ACCT SVCE; do

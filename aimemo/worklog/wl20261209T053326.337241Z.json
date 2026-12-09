@@ -1,0 +1,23 @@
+{
+  "utc": "20261209T053326.337241Z",
+  "time": "2026-12-09 13:33+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "大统一：Keychain 前缀改用 bundle id，iOS/Android 加 dev bundle id",
+      "detail": [
+        "老板 2026-12-09 选『大统一』：用 bundle id 做 securePrefix，单一来源；放弃现有测试数据重新导入；当时历史原因是 2026-12-06 遇 -25244 Keychain 属主冲突才改用硬编码 define 前缀绕坑，非深思架构",
+        "bundle id：iOS Debug 97C14706 配置改 faronear.dawn.wallet.dev（Profile/Release 保持正式）；Android buildTypes.debug 加 applicationIdSuffix=.dev；macOS 原有 .dev 不动",
+        "SecureStore：_prefix 从 String.fromEnvironment('securePrefix') 改为运行时 PackageInfo.fromPlatform().packageName + '.'（缓存），_key 改 async，read/write/delete/contains 全部 await；正式版前缀 faronear.dawn.wallet.、debug faronear.dawn.wallet.dev.（天然隔离）",
+        "清理：package.json 去掉 --dart-define=securePrefix=dawn.secure.dev.；cleanMacDev.sh DEV_PREFIX 改 faronear.dawn.wallet.dev. 并更新注释；docs/SERVER_SETTINGS.md 改为 bundle id 派生说明",
+        "测试：app_lock_test.dart mock package_info 平台通道（dev.fluttercommunity.plus/package_info）返回 test.app，mock key 改 test.app.app_lock.plain；flutter test 16/16 passed；flutter analyze 0",
+        "Keychain：删除旧前缀 4 条（dawn.secure.dev.* 与 einz.secure.dev.* 各 accounts/app_lock.plain），删除成功无 -25244；dump-keychain 确认无旧前缀残留",
+        "⚠️ 代价：前缀变了，现有钱包密钥失效，需重新导入（老板已确认放弃旧数据）；旧 SQLite 数据仍在 dev/app.sqlite 但与新密钥不匹配，首次启动可能需清理数据（CLEAN=true）",
+        "未 commit"
+      ]
+    }
+  ]
+}

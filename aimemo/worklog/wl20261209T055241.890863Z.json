@@ -1,0 +1,18 @@
+{
+  "utc": "20261209T055241.890863Z",
+  "time": "2026-12-09 13:52+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "新建 aimemo/appIdentifiers.md 集中登记各平台 bundle id",
+      "detail": [
+        "老板要求专门建文件统一收集各平台、发行/测试版的 bundle id / package id；逐个核实 pbxproj/xcconfig/build.gradle.kts 后写入 aimemo/appIdentifiers.md",
+        "内容：正式版三平台 faronear.dawn.wallet、测试版 +.dev（iOS Debug/macOS Debug/Android debugSuffix）、RunnerTests 测试 target、派生规则（Keychain 前缀=bundle id+.、库名 app.sqlite、产物名 dawnWallet.app、dev 数据目录）与变更记录",
+        "确认 iOS 459 行是 Profile 配置（id 249021D4）用正式 id，Runner target 有 Debug/Release/Profile 三配置；未改任何配置，仅新增登记文档"
+      ]
+    }
+  ]
+}

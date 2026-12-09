@@ -4,6 +4,7 @@
 // 需要 LIBSODIUM_PATH 指向 libsodium.dll（与 shared 单测一致）。
 
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:einz/data/app_lock.dart';
@@ -15,6 +16,16 @@ import 'package:einz_shared/einz_shared.dart';
 void main() {
   setUpAll(() async {
     await sodium();
+    // SecureStore 前缀取 bundle id（package_info_plus），单测里 mock 平台通道
+    TestWidgetsFlutterBinding.ensureInitialized();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+      const MethodChannel('dev.fluttercommunity.plus/package_info'),
+      (call) async => call.method == 'getAll'
+          ? {'appName': 'test', 'packageName': 'test.app', 'version': '1',
+             'buildNumber': '1'}
+          : null,
+    );
   });
 
   late LocalDatabase db;
@@ -137,7 +148,7 @@ void main() {
   test('全新安装（沙盒无安装标记）→ 清掉上一次安装残留的安全存储条目', () async {
     // 模拟：上一次安装在 Keychain 里留下的明文包（沙盒已随卸载清空 → 无安装标记）
     FlutterSecureStorage.setMockInitialValues({
-      'dawnWallet.secure.app_lock.plain': '{"space_id":"previous-install"}',
+      'test.app.app_lock.plain': '{"space_id":"previous-install"}',
     });
     await lock.ensureFreshInstall();
     expect(await SecureStore.read('app_lock.plain'), isNull,

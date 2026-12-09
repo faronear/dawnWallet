@@ -1,0 +1,19 @@
+{
+  "utc": "20261209T060037.506020Z",
+  "time": "2026-12-09 14:00+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "更新 dev_data_dir.dart 过时注释",
+      "detail": [
+        "老板指出 devDataDir 理论上已不需要（三平台 debug 有独立 bundle id，沙盒天然隔离），但先保留机制；要求把过时注释改准确",
+        "重写 dev_data_dir.dart 头部注释：历史背景（早期同 bundle id 才需 dev 子目录）、现状（2026-12-09 起 bundle id 分离 + Keychain 前缀 bundle id 派生，此层已非必需）、保留原因（不动现有测试数据）、用法改指 package.json app-mac-run",
+        "仅改注释，代码逻辑与 define 未动；flutter analyze 0",
+        "未 commit"
+      ]
+    }
+  ]
+}

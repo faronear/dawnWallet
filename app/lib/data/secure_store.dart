@@ -1,25 +1,30 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 /// 密钥安全存储封装（iOS Keychain / Android Keystore / 桌面等价物）。
 ///
 /// - 承载不落 SQLite 的敏感材料：Space Key 包、token、通道密钥对等（DATABASE.md §4）
-/// - 所有 key 统一 `dawnWallet.secure.` 前缀，避免与其他应用数据混淆；
-///   deleteAll 只清理本前缀，不误伤 Keychain 里其他条目
-/// - 单例持有，进程内复用同一份平台配置
+/// - 所有 key 的前缀直接取 **bundle id**（`<packageName>.`），与 app 身份
+  ///   单一来源——各平台 debug 用 `.dev` bundle id（iOS/Android/macOS 均如此），
+  ///   正式版用正式 bundle id，天然做到测试/正式 Keychain 隔离，不再需要 dart-define
+  ///   deleteAll 只清理本前缀，不误伤 Keychain 里其他条目
+  /// - 单例持有，进程内复用同一份平台配置
 class SecureStore {
   SecureStore._();
 
-  /// key 前缀。默认 `dawnWallet.secure.`；桌面端 debug 脚本（package.json 的
-  /// `app-mac-run`）会用 `--dart-define=securePrefix=…` 换成独立命名空间，
-  /// 与 `devDataDir`（SQLite/附件/缓存换个目录，见 dev_data_dir.dart）配成一对：
-  /// debug 版和装机那份是同一个 app（同 bundle id、同沙盒容器），Keychain 里若不换
-  /// 前缀，两边就会读写同一批条目——正式那份被覆盖等于丢密钥。
-  /// ⚠ 发布脚本与 CI 绝不传这个 define（同 `docs/SERVER_SETTINGS.md` §6 的红线）。
-  static const _prefix = String.fromEnvironment(
-    'securePrefix',
-    defaultValue: 'dawnWallet.secure.',
-  );
+  /// key 前缀 = bundle id + '.'，运行时从平台取（单一来源，不再用 dart-define）。
+  /// 正式版 faronear.dawn.wallet → faronear.dawn.wallet.；
+  /// debug（.dev）→ faronear.dawn.wallet.dev.，与正式版 Keychain 天然隔离。
+  /// 取一次后缓存（PackageInfo 内部亦缓存），避免每次读写都走平台通道。
+  static String? _prefix;
+
+  static Future<String> _getPrefix() async {
+    final cached = _prefix;
+    if (cached != null) return cached;
+    final packageName = (await PackageInfo.fromPlatform()).packageName;
+    return _prefix = '$packageName.';
+  }
 
   /// 无障碍级别选 `..._this_device`（iOS/macOS）：默认的 `unlocked` 会被
   /// **加密备份/换机恢复**带到新通道——用户换机还原备份即可读到旧消息。
@@ -43,12 +48,12 @@ class SecureStore {
     ),
   );
 
-  static String _key(String name) => '$_prefix$name';
+  static Future<String> _key(String name) async => '${await _getPrefix()}$name';
 
   /// 读取；不存在或平台不可用返回 null（调用方按"未配置"处理）。
   static Future<String?> read(String name) async {
     try {
-      return await _storage.read(key: _key(name));
+      return await _storage.read(key: await _key(name));
     } on UnsupportedError {
       return null; // 测试环境 / 未支持平台：视为无密钥
     }
@@ -56,15 +61,15 @@ class SecureStore {
 
   /// 写入（value 为 null 等价删除）。
   static Future<void> write(String name, String? value) async {
-    await _storage.write(key: _key(name), value: value);
+    await _storage.write(key: await _key(name), value: value);
   }
 
   /// 删除单个条目（不存在时静默）。
   static Future<void> delete(String name) async {
-    await _storage.delete(key: _key(name));
+    await _storage.delete(key: await _key(name));
   }
 
-  /// 批量删除：只删 `dawnWallet.secure.` 前缀下的条目（Keychain deleteAll 是全局的，
+  /// 批量删除：只删本 app bundle id 前缀下的条目（Keychain deleteAll 是全局的，
   /// 不能直接用——逐 key 删除以保证范围收敛）。
   static Future<void> deleteAll(Iterable<String> names) async {
     for (final name in names) {
@@ -75,6 +80,6 @@ class SecureStore {
   /// 检查条目是否存在。
   static Future<bool> contains(String name) async {
     if (kIsWeb) return (await read(name)) != null;
-    return _storage.containsKey(key: _key(name));
+    return _storage.containsKey(key: await _key(name));
   }
 }

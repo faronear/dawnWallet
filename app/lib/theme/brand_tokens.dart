@@ -43,8 +43,33 @@ abstract final class BrandTokens {
   static const double inkHighlightOpacity = 0.14;
   static const double inkSplashOpacity = 0.18;
 
-  /// 钱包卡底色（老板 2026-12-09 复核：保留金黄系——白底太没质感）：
-  /// 常态浅金黄，选中高亮金黄；悬停/点按反馈仍走上面的中性灰蒙版。
-  static const Color walletCardColor = Color(0xFFFFF4DB);
-  static const Color walletCardActiveColor = Color(0xFFFFD24D);
+  /// 钱包卡渐变（老板 2026-12-09：纯色太没有质感，卡面改暖金渐变 +
+  /// 柔光高光；仍保留金黄系，白底太没质感）：
+  /// - [walletCardGradient] 常态：奶金 → 柔金，左上亮右下深
+  /// - [walletCardActiveGradient] 选中：深琥珀金，与常态拉开明显差距
+  ///   （老板 2026-12-09：原选中色和常态太接近，不够显眼）
+  /// - [walletCardActiveBorderColor] 选中卡深金描边，勾出轮廓
+  /// - [walletCardSheenGradient] 斜向白色高光带，叠在卡面上模拟反光
+  static const LinearGradient walletCardGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFFF9E6), Color(0xFFF7DFA0)],
+  );
+  static const LinearGradient walletCardActiveGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFFFD466), Color(0xFFF5A623)],
+  );
+  static const Color walletCardActiveBorderColor = Color(0xFFC98200);
+  static const LinearGradient walletCardSheenGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    stops: [0.0, 0.28, 0.42, 0.62],
+    colors: [
+      Color(0x00FFFFFF), // 透明
+      Color(0x2EFFFFFF), // 白 18%：柔光带峰值
+      Color(0x0AFFFFFF), // 白 4%：拖尾
+      Color(0x00FFFFFF), // 透明
+    ],
+  );
 }

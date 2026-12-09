@@ -1739,13 +1739,9 @@ class _WalletCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Card(
       margin: EdgeInsets.zero,
-      // dimmed 时背景/阴影一起透明——原位置整个卡消失，只留缩小拖影，否则
-      // 残留一个大卡 + 拖影小卡（一大一小两个，老板 2026-12-09）
-      color: dimmed
-          ? Colors.transparent
-          : (current
-              ? BrandTokens.walletCardActiveColor
-              : BrandTokens.walletCardColor),
+      // 渐变用 Ink 画在 Material 上，Card 自身保持透明；dimmed 时撤掉
+      // Ink 装饰 + 下方 Opacity(0) 让整卡消失，只留缩小拖影（老板 2026-12-09）
+      color: Colors.transparent,
       elevation: dimmed ? 0 : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: InkWell(
@@ -1765,70 +1761,111 @@ class _WalletCard extends StatelessWidget {
           // 只让内容透明、保留 Card + InkWell，与 child 同类型同 key，
           // 松手切换时 element 复用、hover 态不丢（老板 2026-12-09）
           opacity: dimmed ? 0 : 1,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Stack(
-              children: [
-                // 锁形标识放左上角（老板 2026-12-08）：一钱包一锁，钥匙（助记词）
-                // 唯一——让位资产总额做卡面主角
-                Positioned(
-                  left: 0,
-                  top: 0,
-                  child: Icon(Icons.lock_outline,
-                      size: 12,
-                      color: current
-                          ? scheme.onSurface
-                          : scheme.onSurfaceVariant),
+          child: Stack(
+            children: [
+              // 卡面渐变：奶金 → 柔金（选中更饱和），色值与高光统一在
+              // BrandTokens 一处定义（老板 2026-12-09）
+              // 必须用 Ink 而非 Container 画在 Material 上——InkWell 的
+              // 悬停/点按墨水也画在 Material 上，不透明 Container 会把它
+              // 整个盖住，导致渐变加上后灰色反馈看不见（Flutter 官方说明）
+              Positioned.fill(
+                child: Ink(
+                  decoration: dimmed
+                      ? null
+                      : BoxDecoration(
+                          gradient: current
+                              ? BrandTokens.walletCardActiveGradient
+                              : BrandTokens.walletCardGradient,
+                          // 选中卡加深金描边勾出轮廓（老板 2026-12-09）
+                          border: current
+                              ? Border.all(
+                                  color: BrandTokens.walletCardActiveBorderColor,
+                                  width: 2)
+                              : null,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                 ),
-                // 居中主体：总额（主角）+ 名称 + 改名入口（仅当前钱包）
-                Positioned.fill(
-                  child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              ),
+              // 柔光高光：斜向白色渐变模拟金属/玻璃反光，峰值仅白 18%
+              Positioned.fill(
+                child: Ink(
+                  decoration: dimmed
+                      ? null
+                      : const BoxDecoration(
+                          gradient: BrandTokens.walletCardSheenGradient,
+                          borderRadius: BorderRadius.all(Radius.circular(14)),
+                        ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Stack(
                   children: [
-                    // 资金总额（占位 '0.00'，将来接入各链余额求和，老板 2026-12-08）
-                    Text(
-                      '0.00',
-                      style: TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w700,
-                        color: scheme.onSurface,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                    // 锁形标识放左上角（老板 2026-12-08）：一钱包一锁，
+                    // 钥匙（助记词）唯一——让位资产总额做卡面主角
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      child: Icon(Icons.lock_outline,
+                          size: 12,
+                          color: current
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant),
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      account.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: current
-                            ? scheme.onSurface
-                            : scheme.onSurfaceVariant,
+                    // 居中主体：总额（主角）+ 名称 + 改名入口（仅当前钱包）
+                    Positioned.fill(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          // 资金总额（占位 '0.00'，接入各链余额求和，
+                          // 老板 2026-12-08）
+                          Text(
+                            '0.00',
+                            style: TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w700,
+                              color: scheme.onSurface,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures()
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            account.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                              color: current
+                                  ? scheme.onSurface
+                                  : scheme.onSurfaceVariant,
+                            ),
+                          ),
+                          SizedBox(
+                            height: 36,
+                            child: current
+                                ? Clickable(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTap: onRename,
+                                    circle: true, // 悬停/按压遮罩跟随 36px 圆形底
+                                    child: SizedBox(
+                                      width: 36,
+                                      height: 36,
+                                      child: const Icon(Icons.edit_outlined,
+                                          size: 16, color: Colors.black87),
+                                    ),
+                                  )
+                                : null,
+                          ),
+                        ],
                       ),
-                    ),
-                    SizedBox(
-                      height: 36,
-                      child: current
-                          ? Clickable(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: onRename,
-                              circle: true, // 悬停/按压遮罩跟随 36px 圆形底
-                              child: SizedBox(
-                                width: 36,
-                                height: 36,
-                                child: const Icon(Icons.edit_outlined,
-                                    size: 16, color: Colors.black87),
-                              ),
-                            )
-                          : null,
                     ),
                   ],
                 ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

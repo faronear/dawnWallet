@@ -1,0 +1,19 @@
+{
+  "utc": "20261209T040357.520815Z",
+  "time": "2026-12-09 12:03+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "钱包卡面改暖金渐变 + 柔光高光",
+      "detail": [
+        "老板 2026-12-09：纯色卡底没质感，问能否做成渐变；三方案对比后选『暖金渐变 + 柔光高光』（另两个是纯色阶渐变、品牌金青蓝渐变缩略；后者与背景同色同方向易糊，未选）",
+        "BrandTokens 新增 walletCardGradient(常态 #FFF9E6→#F7DFA0)、walletCardActiveGradient(选中 #FFE9AE→#FFC94E)、walletCardSheenGradient(斜向白色高光带 stops 0/0.28/0.42/0.62，峰值白 18%)，删掉旧纯色 token",
+        "_WalletCard 的 Card.color 改透明，卡面渐变与高光用两层 Positioned.fill Container 画在 Opacity 内；选中态文字/图标仍深色，灰蒙版反馈、拖影 foregroundDecoration、dimmed 同 key 复用全部不动",
+        "flutter analyze 0；LEVEL=1 npm run app-mac-reload 已热重载，待老板验收；界面改动未 commit"
+      ]
+    }
+  ]
+}

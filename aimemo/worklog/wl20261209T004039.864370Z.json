@@ -1,0 +1,27 @@
+{
+  "utc": "20261209T004039.864370Z",
+  "time": "2026-12-09 08:40+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "TON friendly 地址前缀规律（确认）",
+      "detail": "是的：friendly 地址首字节 bit7=bounceable、bit6=testOnly。base64url 编码后主网 bounceable=E…(EQ)、non-bounceable=U…(UQ)、测试网 bounceable=k…(kQ)、non-bounceable=0…(0Q)。raw 0:<hex> 不分网络。"
+    },
+    {
+      "brief": "修复：显示开关切换后资产页不生效",
+      "detail": [
+        "根因：asset_page 的 _hidden 是 getter（_current?.hiddenCoins.toSet()），每次访问都新建 Set；_onCoinVisibilityChanged 在 getter 返回值上 add/remove 后即丢弃，_persistHidden 又读到旧账户值，等于开关无效。",
+        "改法：_hidden 改为字段，_load() 时随账户同步；账户切换也走 _load 同步各自 hiddenCoins。",
+        "设置弹层（第二个入口）关弹层后原来只 _loadCoins()，拿不到新 hiddenCoins；改为 await _load() + _loadCoins()。",
+        "wallet_settings_sheet._saveHidden 漏 order 字段，会把账户排序重置为 0，已补 order: widget.account.order。"
+      ]
+    },
+    {
+      "brief": "验证与状态",
+      "detail": "flutter analyze 0；新增 wallet_store_test（hiddenCoins 保存保留 order 等字段）1 项；全套 77 项测试通过；已热重载。asset_page 的修复已被并行 agent 的 4e65ba6 一并提交；本次补提交 wallet_settings_sheet 与测试。"
+    }
+  ]
+}

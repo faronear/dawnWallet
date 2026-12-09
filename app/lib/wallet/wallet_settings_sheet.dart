@@ -94,6 +94,8 @@ class _SettingsSheetBodyState extends State<_SettingsSheetBody> {
       nextIndex: widget.account.nextIndex,
       passphrase: widget.account.passphrase,
       hiddenCoins: hidden.toList(),
+      // order 必须带上：漏了会把账户排序重置成 0（老板 2026-12-08）
+      order: widget.account.order,
       createdAt: widget.account.createdAt,
     );
     await WalletStore.saveAccount(updated);

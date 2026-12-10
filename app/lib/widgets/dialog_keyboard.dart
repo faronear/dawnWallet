@@ -12,7 +12,11 @@ import 'package:flutter/services.dart';
 /// 被整体禁用，Esc 按了没反应。这里在弹窗子树里注册更近的
 /// DismissIntent → pop(false)（"点取消"），优先级高于路由默认，误触保护
 /// （点外面不关）不受影响。
-class EscDialog extends StatefulWidget {
+/// Esc 的取消值按 [T] 定：bool 弹窗 pop(false)（保持既有「取消=false」语义），
+/// 其余（如 String 的 PIN 输入弹窗）pop(null)——pop 的结果类型必须与路由的
+/// 泛型一致，否则抛 "pop a route with a result of type bool, but the route
+/// expected a value of type String"（老板 2026-12-10 实测）。
+class EscDialog<T> extends StatefulWidget {
   const EscDialog({super.key, required this.child});
 
   final Widget child;
@@ -21,7 +25,7 @@ class EscDialog extends StatefulWidget {
   State<EscDialog> createState() => _EscDialogState();
 }
 
-class _EscDialogState extends State<EscDialog> {
+class _EscDialogState<T> extends State<EscDialog<T>> {
   /// 焦点落回弹窗外（点标签页、点输入框又离开）时，primaryFocus 会退回根
   /// FocusScope——此时 Shortcuts 不在焦点链上，Esc 按键根本到不了这里
   /// （老板 2026-12-04 实测：PIN 设置弹窗切换页签后 Esc 失效）。这个节点
@@ -82,7 +86,9 @@ class _EscDialogState extends State<EscDialog> {
         actions: {
           DismissIntent: CallbackAction<DismissIntent>(
             onInvoke: (_) {
-              Navigator.of(context).pop(false);
+              // 取消值与路由泛型匹配：bool 弹窗=false，其他=null
+              final cancelValue = (T == bool) ? false as T : null;
+              Navigator.of(context).pop(cancelValue);
               return null;
             },
           ),
@@ -120,7 +126,7 @@ Future<T?> showEscDialog<T>({
   return showDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
-    builder: (ctx) => EscDialog(child: builder(ctx)),
+    builder: (ctx) => EscDialog<T>(child: builder(ctx)),
   );
 }
 

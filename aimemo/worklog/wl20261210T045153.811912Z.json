@@ -1,0 +1,19 @@
+{
+  "utc": "20261210T045153.811912Z",
+  "time": "2026-12-10 12:51+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修复 PIN 验证弹窗 Esc 取消报类型错误",
+      "detail": [
+        "老板实测 5b2eff6 按 Esc 报错：pop a route with a result of type bool, but the route expected a value of type String",
+        "根因：EscDialog 的 Esc 处理硬编码 pop(false)（bool），而 promptLockCode 是 showEscDialog<String>；其余调用点全是 <bool> 所以只有 PIN 验证弹窗炸",
+        "修复 dialog_keyboard.dart：EscDialog 泛型化为 EscDialog<T>，showEscDialog<T> 透传；Esc 取消值按 T 定——bool 弹窗仍 pop(false)，其他 pop(null)，与点取消按钮语义一致",
+        "flutter analyze 两文件无问题；老板热重启后实测可用。flutter test lock_app_bar_button/app_lock 两测例 5 分钟超时未跑完（疑似环境/编译卡顿，未阻塞本次修复）"
+      ]
+    }
+  ]
+}

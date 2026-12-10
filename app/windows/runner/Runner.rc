@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "cc.tic" "\0"
-            VALUE "FileDescription", "einz" "\0"
+            VALUE "FileDescription", "dawnWallet" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "einz" "\0"
+            VALUE "InternalName", "dawnWallet" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 cc.tic. All rights reserved." "\0"
-            VALUE "OriginalFilename", "einz.exe" "\0"
-            VALUE "ProductName", "einz" "\0"
+            VALUE "OriginalFilename", "dawnWallet.exe" "\0"
+            VALUE "ProductName", "dawnWallet" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

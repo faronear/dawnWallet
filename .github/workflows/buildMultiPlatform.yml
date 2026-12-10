@@ -223,15 +223,15 @@ jobs:
           flutter build windows --release --build-name "$APP_BUILD_NAME"
       - name: Zip release folder + 旁车 version.txt
         # version.txt 与 macos 同款：版本号从产物自己读。Windows GUI 的版本在
-        # dawn.exe 的 PE 资源里（--build-name 写入 FILEVERSION；二进制名跟
+        # dawnWallet.exe 的 PE 资源里（--build-name 写入 FILEVERSION；二进制名跟
         # app/windows/CMakeLists.txt 的 BINARY_NAME，不是默认的 runner.exe），
         # 用 PowerShell 读（Get-Item).VersionInfo。Build step 传的是完整
         # --build-name（三段），所以版本就是 yymm.ddhh.mm，校验规则与 macos 一致。
         shell: pwsh
         run: |
-          $name = (Get-Item app/build/windows/x64/runner/Release/dawn.exe).VersionInfo.FileVersion
+          $name = (Get-Item app/build/windows/x64/runner/Release/dawnWallet.exe).VersionInfo.FileVersion
           if ($name -notmatch '^\d{4}\.\d{4}\.\d{2}$') {
-            throw "❌ dawn.exe 版本是「$name」，不是 yymm.ddhh.mm——flutter 没吃到 --build-name？"
+            throw "❌ dawnWallet.exe 版本是「$name」，不是 yymm.ddhh.mm——flutter 没吃到 --build-name？"
           }
           Compress-Archive -Path app/build/windows/x64/runner/Release/* -DestinationPath dawn-app-windows.zip
           Set-Content -Path dawn-app-windows.version.txt -Value $name
@@ -312,7 +312,7 @@ jobs:
           ASC_API_ISSUER: ${{ secrets.ASC_API_ISSUER }}
           ASC_P8_KEY: ${{ secrets.ASC_P8_KEY }}
         run: |
-          APP=build/macos/Build/Products/Release/DAWN Wallet.app
+          APP=build/macos/Build/Products/Release/dawnWallet.app
           # flutter 可能嵌入本机 profile（CI 上通常没有，防御性删除）。Developer ID
           # 分发不需要也不该带 profile——去 profile 后 entitlements 里也不能有任何
           # 需 profile 背书的项（见下面 ENT 与 macos/Runner/Release.entitlements）
@@ -397,11 +397,11 @@ jobs:
           # （2026-09-20 本机实测对比过）。Developer ID 那条能开 runtime 是因为所有
           # 组件同属一个 Team ID，ad-hoc 没有这个前提。
           ENT=macos/Runner/Release.entitlements
-          find build/macos/Build/Products/Release/DAWN Wallet.app/Contents/Frameworks -name "*.framework" \
+          find build/macos/Build/Products/Release/dawnWallet.app/Contents/Frameworks -name "*.framework" \
             -exec codesign -f -s - --timestamp=none {} \;
           codesign -f -s - --timestamp=none --entitlements "$ENT" \
-            build/macos/Build/Products/Release/DAWN Wallet.app
-          codesign --verify -v build/macos/Build/Products/Release/DAWN Wallet.app
+            build/macos/Build/Products/Release/dawnWallet.app
+          codesign --verify -v build/macos/Build/Products/Release/dawnWallet.app
       - name: Zip app bundle
         # 命名与本地打包对齐（buildMacos.sh）：配 secrets = -dist（Developer ID 可分发），
         # 未配 = -dev（ad-hoc 兜底）；CI 无时间串，版本号（APP_BUILD_NAME）已够区分构建。
@@ -419,7 +419,7 @@ jobs:
           # Info.plist 是产物的 ground truth，旁车文件必须与它逐字一致。
           # 本 step 无 working-directory（默认仓库根），路径从仓库根写。
           APP_DIR=app/build/macos/Build/Products/Release
-          NAME="$(/usr/bin/plutil -extract CFBundleShortVersionString raw "$APP_DIR/DAWN Wallet.app/Contents/Info.plist")"
+          NAME="$(/usr/bin/plutil -extract CFBundleShortVersionString raw "$APP_DIR/dawnWallet.app/Contents/Info.plist")"
           # 防"绿但坏"：flutter 没吃到 --build-name 时这里当场炸，别让写错的版本号
           # 流到 Release（updateMacosApp.js 的版本比较只认 yymm.ddhh.mm）
           [[ "$NAME" =~ ^[0-9]{4}\.[0-9]{4}\.[0-9]{2}$ ]] || {
@@ -427,7 +427,7 @@ jobs:
             exit 1
           }
           cd "$APP_DIR"
-          zip -r -y "$GITHUB_WORKSPACE/dawn-app-macos-$SUFFIX.zip" "DAWN Wallet.app"
+          zip -r -y "$GITHUB_WORKSPACE/dawn-app-macos-$SUFFIX.zip" "dawnWallet.app"
           echo "$NAME" > "$GITHUB_WORKSPACE/dawn-app-macos-$SUFFIX.version.txt"
       - uses: actions/upload-artifact@v4
         with:
@@ -471,13 +471,13 @@ jobs:
           eval "$(node ../scripts/appVersion.js)"
           flutter build linux --release --build-name "$APP_BUILD_NAME" --build-number "$APP_BUILD_NUMBER"
           # 抹掉主执行体上的 x86-64-v3 ISA note：Ubuntu runner 的构建链会把它打进
-           # `dawn`，glibc 启动时检查到 CPU 不支持 AVX2 就拒绝运行（"CPU ISA level
+           # `dawnWallet`，glibc 启动时检查到 CPU 不支持 AVX2 就拒绝运行（"CPU ISA level
           # is lower than required"，老机器如 Celeron N3150 中招）。2026-11-24 老板
           # 在 cn1 实测：抹掉 note 后 N3150 正常跑完 wizard——说明产物实际没用
           # AVX2 指令，只是被打了标。lib/*.so 均无 note，只处理主执行体即可。
           # （本步 working-directory 是 app/，路径别带 app/ 前缀。）
           objcopy --remove-section .note.gnu.property \
-            build/linux/x64/release/bundle/dawn
+            build/linux/x64/release/bundle/dawnWallet
           # Flutter 的 Linux 构建不接受把版本写进产物：--build-name 只是被公共参数
           # 收下，linux 侧无人消费（对比 Windows 写 PE FILEVERSION / macOS 写
           # Info.plist），二进制里 strings 也找不到版本串。所以旁车 version.txt
@@ -509,10 +509,10 @@ jobs:
               CPU（如 Celeron N3150，实测 Debian 13）也可运行。
 
           运行：
-            chmod +x dawn
-            ./dawn
+            chmod +x dawnWallet
+            ./dawnWallet
 
-          开发切换服务器（正式包不需要）：./dawn --server http://localhost:3000
+          开发切换服务器（正式包不需要）：./dawnWallet --server http://localhost:3000
           TXT
           tar -czf dawn-app-linux-x64.tar.gz -C _release.gitomit dawn
           ls -lh dawn-app-linux-x64.tar.gz dawn-app-linux-x64.version.txt

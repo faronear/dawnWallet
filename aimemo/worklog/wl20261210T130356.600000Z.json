@@ -1,0 +1,30 @@
+{
+  "utc": "20261210T130356.600000Z",
+  "time": "2026-12-10 21:03+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修复 CI 多平台构建：产物名对齐 dawnWallet",
+      "detail": "同一 CI run 里 test job 修好后还有 4 个平台 job 失败，都是改名不同步"
+    },
+    {
+      "brief": "linux/windows：CMake BINARY_NAME 从 einz 改为 dawnWallet",
+      "detail": ["老板拍板：改 CMake 对齐品牌意图，不是改 workflow 迁就旧名", "linux bundle/ 产物、windows .exe 产物名随之变为 dawnWallet", "windows Runner.rc 的 FileDescription/InternalName/OriginalFilename/ProductName 同步改 dawnWallet"]
+    },
+    {
+      "brief": "macos：workflow 里 DAWN Wallet.app 改为 dawnWallet.app",
+      "detail": "PRODUCT_NAME=dawnWallet（AppInfo.xcconfig），产物本就是 dawnWallet.app；workflow 写 DAWN Wallet.app 带空格没加引号导致 'Wallet.app: command not found'。6 处引用统一修回并加 .app"
+    },
+    {
+      "brief": "ios TestFlight 上传失败是 secrets 配置问题，非代码",
+      "detail": "构建签名成功，altool 报 Cannot determine the Apple ID from Bundle ID 'faronear.dawn.wallet'——bundle id 与 App Store Connect 记录对不上，需老板在 ASC 侧核对"
+    },
+    {
+      "brief": "验证：flutter analyze 通过",
+      "detail": "CMake/Runner.rc 为原生构建配置，本地 macOS 无法直接构建 linux/windows 验证，靠 CI 验证"
+    }
+  ]
+}

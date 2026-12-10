@@ -1,0 +1,20 @@
+{
+  "utc": "20261210T113522.791171Z",
+  "time": "2026-12-10 19:35+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "Argon2id 移入后台 isolate（开关化默认关）+ 拆等帧 workaround（同步 einz 1d7d6941）",
+      "detail": [
+        "同步 einz 已验收的优化：shared passphrase_crypto.derivePassphraseKey 包 Isolate.run，加全局开关 pwhashRunsInIsolate 默认 false（widget 测试 FakeAsync 里后台 isolate 回包送不进事件循环会挂起——einz bg-3 实测），生产 main() 置 true；wallet_main_menu/lock_page/pin_prompt/set_lock_dialog 四处等帧调用与 150ms 延迟全部拆除，wait_frame.dart 删除（含老板 3c75d8 在 _submit 补的等帧——其 _busy 置灰保留）。",
+        "验证：flutter analyze 0；shared dart test 92 项全过（开关默认路径逐字节等价）；生产 flag 已在 main() 打开，效果等价于老板在 einz 真机验收过的形态。",
+        "甄别记录（重要）：testAll app 段出现 7+ 个 10 分钟挂起失败（lock_app_bar_button/app_lock_enforcer/wallet_main_menu/wallet_store/btc_client），起初疑似 isolate 引入；用 git worktree 在 HEAD 基线（960adf9，不含本改动）复跑同批文件——完全同样挂起（app_lock_enforcer 等共 -10，同样 dart:isolate 挂起栈）。结论：**存量 harness 问题**（与 worklog 早前记载的 LockPage Timer.periodic + enforcer 卡住吻合，btc_client 为格式化断言失败、wallet_store 为缺 TestWidgetsFlutterBinding 的基建错误，均与 crypto 无关），非本次引入。",
+        "遗留建议：app_lock_enforcer/lock_app_bar_button 等 widget 测试在本机 harness 挂起属存量，需要单独排查（可能与 Intel iMac 或 LockPage Timer 相关），不影响本次 isolate 优化入库。",
+        "基线对照方法沉淀：git worktree add /tmp/<name> HEAD + flutter pub get 后复跑失败文件，与改动后结果对比甄别『存量 vs 引入』——本项目已多次使用的标准手法。"
+      ]
+    }
+  ]
+}

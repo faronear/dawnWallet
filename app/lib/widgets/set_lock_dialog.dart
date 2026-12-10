@@ -18,7 +18,6 @@ import 'package:flutter/services.dart';
 import '../app_lock_enforcer.dart';
 import '../data/app_lock.dart';
 import '../data/local_database.dart';
-import 'wait_frame.dart';
 import '../data/lock_timer.dart';
 import '../l10n/app_localizations.dart';
 import 'cancel_button.dart';
@@ -197,10 +196,8 @@ class _SetLockDialogState extends State<SetLockDialog> {
       _busy = true;
       _error = null;
     });
-    // 先让「红字已清」这一帧真正画上屏再验证（Argon2id 同步计算会占满 UI
-    // isolate；连等两帧规避"调用时已有一帧在画"的竞态）。
-    await waitFramePainted();
-    if (!mounted) return null;
+    // Argon2id 已移入后台 isolate（passphrase_crypto.derivePassphraseKey），
+    // UI 不再冻结，反馈帧由框架正常渲染，无需等帧。
     try {
       final vault = await AppLockService(widget.db).unlockVault(_oldCtrl.text);
       if (!mounted) return null;
@@ -268,12 +265,10 @@ class _SetLockDialogState extends State<SetLockDialog> {
         setState(() => _error = l10n.setPinDialogPinTooShort);
         return;
       }
-      // 先让「红字已清 + 按钮置灰」这一帧真正画上屏，再进 setPin——里面的
-      // Argon2id 是同步 CPU 计算，直接跑会占满 UI isolate，红字就挂在屏上直到
-      // 弹窗关闭（与 _verifyOldPin / lock_page 同款，老板 2026-12-10 反馈）。
+      // busy 置灰主按钮（dawnWallet 3c75d8 同款补漏）；Argon2id 已移入后台
+      // isolate（passphrase_crypto.derivePassphraseKey），UI 不再冻结，反馈帧
+      // 由框架正常渲染，无需等帧。
       setState(() => _busy = true);
-      await waitFramePainted();
-      if (!mounted) return;
       try {
         await AppLockService(widget.db)
             .setPin(pin, payload: widget.payload, existing: existingVault);

@@ -13,6 +13,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:sodium/sodium_sumo.dart';
@@ -41,26 +42,46 @@ void resetSodiumSumo() {
   _sumoInstance = null;
 }
 
+/// Argon2id 是否移入后台 isolate（**默认 false**，生产 App 在 main() 里置 true）。
+///
+/// 为什么默认 false：widget 测试（`testWidgets`）跑在 FakeAsync zone 里，后台
+/// isolate 的回包永远送不进测试事件循环——凡 fixture 里真调过 setPin/unlock 的
+/// 用例会挂到 10 分钟超时（einz 2026-12-10 实测 4 例）。测试保持同步旧行为；
+/// 生产 App（main.dart）与 CLI 若要解锁 UI 冻结自行打开。
+/// 默认 false 下与旧实现逐字节等价：pwhash 同步跑在调用者 isolate 上。
+bool pwhashRunsInIsolate = false;
+
 /// 派生口令密钥（E2EE.md §4.3 / §10.1）：Argon2id(passphrase, salt) → 32B。
 ///
 /// [passphrase] 是通用的人类可输入口令——按调用方语义不同，实际传入
 /// 12 词恢复码（加密备份）、锁屏码 PIN（App 启动锁）或共享口令（口令密保箱）。
+///
+/// [pwhashRunsInIsolate] 为 true 时在后台 isolate 里跑：pwhash 是同步 FFI
+/// 计算（moderate 档约 1 秒），跑在调用者 isolate 上会冻住整条 UI——App 里
+/// 即 UI isolate。Isolate.run 每次冷启动约 1s 里只多几十 ms 的 spawn+init
+/// 开销，不值得为它维护常驻 worker。注意 [_sumo] 缓存是 per-isolate 的：
+/// isolate 内首次调用会各自 init2 一遍。进出 isolate 的只有 passphrase
+/// （String）与 salt/结果（Uint8List），均为可拷贝消息类型。
 Future<Uint8List> derivePassphraseKey({
   required String passphrase,
   required Uint8List salt,
-}) async {
-  final s = await _sumo();
-  final key = s.crypto.pwhash.call(
-    outLen: 32,
-    password: Int8List.fromList(utf8.encode(passphrase)),
-    salt: salt,
-    opsLimit: s.crypto.pwhash.opsLimitModerate,
-    memLimit: s.crypto.pwhash.memLimitModerate,
-    alg: CryptoPwhashAlgorithm.argon2id13,
-  );
-  final bytes = key.extractBytes();
-  key.dispose();
-  return bytes;
+}) {
+  Future<Uint8List> run() async {
+    final s = await _sumo();
+    final key = s.crypto.pwhash.call(
+      outLen: 32,
+      password: Int8List.fromList(utf8.encode(passphrase)),
+      salt: salt,
+      opsLimit: s.crypto.pwhash.opsLimitModerate,
+      memLimit: s.crypto.pwhash.memLimitModerate,
+      alg: CryptoPwhashAlgorithm.argon2id13,
+    );
+    final bytes = key.extractBytes();
+    key.dispose();
+    return bytes;
+  }
+
+  return pwhashRunsInIsolate ? Isolate.run(run) : run();
 }
 
 /// 生成随机 salt（crypto_pwhash_SALTBYTES = 16B）。

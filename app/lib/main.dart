@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:einz_shared/einz_shared.dart' show pwhashRunsInIsolate;
 
 import 'widgets/brand_loading_body.dart';
 import 'app_lock_enforcer.dart';
@@ -18,6 +19,11 @@ import 'wallet/wallet_wizard.dart';
 /// （PIN 解密 Vault），未设置直接进钱包路由（有账户 → 资产页；无 → 向导）。
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // Argon2id 移入后台 isolate（2026-12-10 同步 einz 1d7d6941）：解锁/设码约
+  // 1 秒的计算不再冻结 UI——旋转图标连续转、反馈帧正常上屏。默认 false 是为
+  // widget 测试环境（FakeAsync 里后台 isolate 回包送不进事件循环会挂起），
+  // 生产在此打开。
+  pwhashRunsInIsolate = true;
   runApp(const DawnApp());
 }
 

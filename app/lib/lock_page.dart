@@ -16,7 +16,6 @@ import 'wallet/asset_page.dart';
 import 'wallet/wallet_store.dart';
 import 'wallet/wallet_wizard.dart';
 import 'widgets/main_menu.dart' show showWalletAboutSheet;
-import 'widgets/wait_frame.dart';
 import 'data/app_lock.dart';
 import 'data/local_database.dart';
 import 'data/locale_settings.dart';
@@ -171,18 +170,8 @@ class _LockPageState extends State<LockPage> {
       _busy = true;
       _error = null;
     });
-    // 关键：先让「旋转图标 + 清红字」这一帧真正画上屏，再开始验证。
-    // unlockVault 里的 Argon2id（pwhash）是同步 CPU 计算，直接跑会占满 UI isolate，
-    // setState 标记的 dirty 帧迟迟得不到渲染。waitFramePainted 连等两帧，
-    // 规避"调用时已有一帧在画"的竞态（光标闪烁、水波纹等周期性产帧）。
-    await waitFramePainted();
-    if (!mounted) return;
-    // 再让旋转图标**实际转几帧**（~150ms）才开始验证：indeterminate spinner
-    // 第 0 帧弧长为 0——Argon2id 一跑就冻结 UI isolate 一整秒，不先转几帧，
-    // 图标就冻在空白处直到验证结束，看起来像"图标消失"（einz 2026-12-10
-    // 实测两轮的根因，与颜色无关；验证本身约 1 秒，此延迟可忽略）。
-    await Future<void>.delayed(const Duration(milliseconds: 150));
-    if (!mounted) return;
+    // Argon2id 已移入后台 isolate（passphrase_crypto.derivePassphraseKey），
+    // UI 不再冻结——置灰/旋转图标/清红字等反馈由框架正常渲染，无需等帧。
     try {
       await _enterChat(pin); // 内部走 unlockVault（多空间需要整个 Vault）
       // 成功路径**不复位 _busy**：_enterChat 里只是发起 Navigator.pop /

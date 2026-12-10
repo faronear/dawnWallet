@@ -1244,7 +1244,7 @@ class _HiddenCoinChip extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(
                           horizontal: 5, vertical: 1),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFB930).withValues(alpha: 0.30),
+                        color: Colors.green.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
@@ -1252,7 +1252,7 @@ class _HiddenCoinChip extends StatelessWidget {
                         style: TextStyle(
                             fontSize: 8,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF6B4400)),
+                            color: Colors.green.shade800),
                       ),
                     ),
                   ],
@@ -1395,8 +1395,7 @@ class _CoinCard extends StatelessWidget {
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFFFB930)
-                                      .withValues(alpha: 0.30),
+                                  color: Colors.green.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -1405,23 +1404,24 @@ class _CoinCard extends StatelessWidget {
                                   style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
-                                      // 灰底上加深徽标底色 + 深琥珀字，提高对比
-                                      // （老板 2026-12-09：原 0.18 底太淡看不清）
-                                      color: const Color(0xFF6B4400)),
+                                      // 测试网绿色系（老板 2026-12-10：与
+                                      // Contract 黄系对调，自添币卡已是浅黄）
+                                      color: Colors.green.shade800),
                                 ),
                               ),
                             ],
-                            // 合约代币徽标（品牌青系小圆角，与测试网琥珀区分）：
+                            // 合约代币徽标（偏黄系小圆角，与测试网绿色区分）：
                             // 标识"这是合约代币"（自添+预置如 USDT，老板
-                            // 2026-12-08）；黑底卡配浅青字保持可读
+                            // 2026-12-08）；老板 2026-12-10 与测试网对调——
+                            // 自添币卡已是浅黄，Contract 也用黄系更一致
                             if (contractToken) ...[
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color:
-                                      colors.tertiary.withValues(alpha: 0.15),
+                                  color: const Color(0xFFFFB930)
+                                      .withValues(alpha: 0.30),
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
@@ -1430,7 +1430,7 @@ class _CoinCard extends StatelessWidget {
                                   style: TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w600,
-                                      color: colors.onTertiaryContainer),
+                                      color: const Color(0xFF6B4400)),
                                 ),
                               ),
                             ],

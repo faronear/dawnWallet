@@ -210,15 +210,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   }
 
   /// 标题旁小徽标（测试/合约）：与 asset_page 卡片徽标同风格——
-  /// 测试琥珀系、合约品牌青系。
+  /// 测试绿色系、合约偏黄系（老板 2026-12-10：两处对调，自添币卡已是浅黄）。
   Widget _coinBadge(String label, {required bool contract}) {
-    final colors = Theme.of(context).colorScheme;
     return Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
           color: contract
-              ? colors.tertiary.withValues(alpha: 0.15)
-              : const Color(0xFFFFB930).withValues(alpha: 0.30),
+              ? const Color(0xFFFFB930).withValues(alpha: 0.30)
+              : Colors.green.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(6),
         ),
         child: Text(label,
@@ -226,10 +225,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                 fontSize: 10,
                 fontWeight: FontWeight.w700,
                 color: contract
-                    ? colors.onTertiaryContainer
-                    // 测试标签：琥珀底加深 + 深琥珀字，与资产页卡片徽标
-                    // 同步（老板 2026-12-09：0.18 底在浅底上太淡看不清）
-                    : const Color(0xFF6B4400))));
+                    ? const Color(0xFF6B4400)
+                    : Colors.green.shade800)));
   }
 
   @override

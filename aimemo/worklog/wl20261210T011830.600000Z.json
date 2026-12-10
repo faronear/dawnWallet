@@ -1,0 +1,4 @@
+{ "utc": "20261210T011830.600000Z", "time": "2026-12-10 09:18+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "Test/Contract 徽标样式对调", "detail": ["三处同步：资产页长卡、隐藏币圆卡、coin_sheet 弹层标题", "Test：琥珀黄底→绿系（Colors.green 15% 底 + shade800 字）；Contract：品牌青系→偏黄系（#FFB930 30% 底 + 深琥珀 #6B4400 字）", "老板理由：自添币卡已是浅黄，Contract 用黄系更一致；锁屏页 Unlock 旋转图标的 lock_page.dart 改动未含在本提交"] }
+  ] }

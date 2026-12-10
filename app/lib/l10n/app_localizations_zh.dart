@@ -269,25 +269,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardBackupTitle => '新建助记词';
 
   @override
-  String get wizardBackupHint => '按顺序抄写并安全保管这些词！';
+  String get wizardBackupHint => '安全并机密保管这些词！按顺序抄写在纸上，保存在只有你能拿到的地方。';
 
   @override
-  String get wizardBackupAck => '我已抄写并安全保管';
+  String get wizardBackupAck => '我已安全并机密保管这些词';
 
   @override
   String get wizardConfirmTitle => '确认助记词';
 
   @override
-  String get wizardConfirmHint => '输入刚才备份的 12 个单词（用空格分隔）。';
+  String get wizardConfirmHint => '输入上一页上创建的助记词（12 个单词，空格分隔）';
 
   @override
   String get wizardImportTitle => '导入助记词';
 
   @override
-  String get wizardImportHint => '输入 12 或 24 个单词（空格分隔）。';
+  String get wizardImportHint => '输入你现有钱包的助记词（12 或 24 个单词，空格分隔）';
 
   @override
-  String get wizardNameTitle => '命名账户';
+  String get wizardNameTitle => '命名你的钱包';
 
   @override
   String get wizardNameHint => '这个名字只存在本机，随时可改。';
@@ -366,16 +366,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loadingOpeningWallet => '正在打开钱包…';
 
   @override
-  String get loadingAccounts => '正在加载账户…';
+  String get loadingAccounts => '正在加载钱包…';
 
   @override
-  String get walletBackupMnemonic => '备份助记词';
+  String get walletBackupMnemonic => '复现助记词';
 
   @override
-  String get walletBackupMnemonicSub => '查看本账户的 12 个助记词';
+  String get walletBackupMnemonicSub => '查看本钱包的助记词';
 
   @override
-  String get walletBackupNeedPin => '请先在应用锁中设置锁屏码，才能保护助记词的查看入口。';
+  String get walletBackupNeedPin => '请先在创建锁屏码，保护助记词不被偷看。';
 
   @override
   String get walletBackupGateTitle => '先验证身份';
@@ -384,11 +384,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupGateHint => '输入锁屏码后查看助记词。';
 
   @override
-  String get walletBackupRiskTitle => '保管好这 12 个词';
+  String get walletBackupRiskTitle => '复现你的助记词';
 
   @override
-  String get walletBackupRiskBody =>
-      '任何拿到这 12 个词的人都能转走钱包里的全部资产。请按顺序抄写在纸上；不要截图、不要存云端、不要发给任何人。';
+  String get walletBackupRiskHint =>
+      '安全并机密保管这些词！任何拿到这些词的人都能转走钱包里的全部资产。不要截图、不要存云端、不要发给任何人。';
 
   @override
   String get walletBackupShowHint => '长按下方显示助记词';

@@ -40,9 +40,7 @@ class _BackupSheetBody extends StatefulWidget {
 }
 
 class _BackupSheetBodyState extends State<_BackupSheetBody> {
-  int _step = 0;
-
-  /// 按住显示的当前状态（第二步）。
+  /// 按住显示的当前状态。
   bool _revealed = false;
 
   /// 助记词按空格拆词；BIP39 英文助记词固定 12/24 个，这里按实际数量展示。
@@ -63,9 +61,7 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
             clipBehavior: Clip.none,
             children: [
               Text(
-                _step == 0
-                    ? l10n.walletBackupRiskTitle
-                    : l10n.walletBackupRiskTitle,
+                l10n.walletBackupRiskTitle,
                 style: const TextStyle(
                     fontWeight: FontWeight.w600, fontSize: 16),
               ),
@@ -76,61 +72,51 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          if (_step == 0)
-            _riskPage(l10n)
-          else
-            _revealPage(l10n),
+          const SizedBox(height: 8),
+          // 标题下备注（常驻风险说明，不随长按变化）
+          Text(
+            l10n.walletBackupRiskHint,
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 12, height: 1.4, color: Colors.grey),
+          ),
+          const SizedBox(height: 8),
+          // 网格上方操作提示：常驻「长按显示助记词」，长按中换红字警示
+          Text(
+            _revealed
+                ? l10n.walletBackupWarning
+                : l10n.walletBackupShowHint,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+                fontSize: 12,
+                color: _revealed
+                    ? Colors.red
+                    : Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 8),
+          // 12/24 词编号网格：未按住时套模糊+透明度双层遮罩（单层 blur 挡不住
+          // 大字号轮廓）。长按网格任意处显示，松手回模糊。
+          //
+          // ✅ 关键：Flexible 必须是**本 Column 的直接子节点**。本 Column 从
+          // showModalBottomSheet 拿到有界的 loose 高度约束（maxHeight = 屏高），
+          // Flexible 才能分到剩余空间；窗口矮时网格被钳到剩余空间、内部滚动，
+          // 标题/备注/提示固定不动。
+          // ❌ 不能把 Flexible 塞进另一个 Column(mainAxisSize.min)：非 flex
+          // 子节点拿到的是无界垂直约束，Flexible 拿不到剩余空间，SingleChildScrollView
+          // 会按内容全高展开 → Column 撑爆屏高 → Bottom overflowed（反复踩坑）。
+          // ❌ 也不能硬编码 maxHeight：不跟弹层实际可用空间联动，窗口矮时滚动区
+          // 自身仍会被压到屏幕底线下。
+          Flexible(
+            child: GestureDetector(
+              onLongPressStart: (_) => setState(() => _revealed = true),
+              onLongPressEnd: (_) => setState(() => _revealed = false),
+              onLongPressCancel: () => setState(() => _revealed = false),
+              child: SingleChildScrollView(
+                child: _wordsGrid(),
+              ),
+            ),
+          ),
         ],
       ),
-    );
-  }
-
-  /// 第一步：风险提示。「我已抄好」进显示页。
-  Widget _riskPage(AppLocalizations l10n) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(l10n.walletBackupRiskBody,
-            style: const TextStyle(fontSize: 14, height: 1.5)),
-        const SizedBox(height: 24),
-        FilledButton(
-          onPressed: () => setState(() => _step = 1),
-          style: FilledButton.styleFrom(
-              padding: const EdgeInsets.symmetric(vertical: 14)),
-          child: Text(l10n.walletBackupMnemonic),
-        ),
-      ],
-    );
-  }
-
-  /// 第二步：长按显示。按住网格任意处置 [_revealed]，松手即回模糊；
-  /// 操作提示放标题下备注（老板 2026-12-09：去掉底部按住按钮）。
-  Widget _revealPage(AppLocalizations l10n) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        // 标题下备注：常驻提示「长按显示助记词」；显示中变红字警示
-        Text(
-          _revealed ? l10n.walletBackupWarning : l10n.walletBackupShowHint,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-              fontSize: 12,
-              height: 1.4,
-              color: _revealed ? Colors.red : Colors.grey),
-        ),
-        const SizedBox(height: 8),
-        // 12/24 词编号网格：未按住时套模糊+透明度双层遮罩（单层 blur 挡不住
-        // 大字号轮廓）。长按网格任意处显示，松手回模糊
-        GestureDetector(
-          onLongPressStart: (_) => setState(() => _revealed = true),
-          onLongPressEnd: (_) => setState(() => _revealed = false),
-          onLongPressCancel: () => setState(() => _revealed = false),
-          child: _wordsGrid(),
-        ),
-      ],
     );
   }
 

@@ -33,19 +33,15 @@ Future<String?> promptLockCode(
   final l10n = AppLocalizations.of(context)!;
   return showEscDialog<String>(
     context: context,
-    // 含输入框：禁误触关闭（点外面/系统返回都不行），必须点按钮（老板 2026-10-15）
+    // 含输入框：禁误触关闭（点外面不行），必须点按钮（老板 2026-10-15）。
+    // Esc = 取消：由 showEscDialog 的 EscDialog 直接 pop——不套 PopScope
+    // canPop:false（那会拦截 Esc 的第一次 pop，实测导致 Esc 关不掉，
+    // 老板 2026-12-09；与其他弹窗行为统一）
     barrierDismissible: false,
-    builder: (ctx) => PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        // Esc/系统返回 = 取消（老板 2026-11-26），同其余 PopScope 弹窗
-        if (!didPop) Navigator.of(ctx).pop(null);
-      },
-      child: _LockCodeDialog(
-        db: db,
-        title: title ?? l10n.promptLockCodeTitle,
-        hint: hint ?? l10n.promptLockCodeHint,
-      ),
+    builder: (ctx) => _LockCodeDialog(
+      db: db,
+      title: title ?? l10n.promptLockCodeTitle,
+      hint: hint ?? l10n.promptLockCodeHint,
     ),
   );
 }

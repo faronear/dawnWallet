@@ -563,13 +563,13 @@ abstract class AppLocalizations {
   /// No description provided for @wizardBackupHint.
   ///
   /// In en, this message translates to:
-  /// **'Write down these words in order and keep them safe.'**
+  /// **'Keep these words safe and secret! Write down them in order, store at places only you can access.'**
   String get wizardBackupHint;
 
   /// No description provided for @wizardBackupAck.
   ///
   /// In en, this message translates to:
-  /// **'I have written them down and kept them safe'**
+  /// **'I have kept them safe and secret'**
   String get wizardBackupAck;
 
   /// No description provided for @wizardConfirmTitle.
@@ -581,7 +581,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardConfirmHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter the 12 words you just backed up (separated by spaces).'**
+  /// **'Enter the mnemonic created on the previous page (12 words, separated by spaces).'**
   String get wizardConfirmHint;
 
   /// No description provided for @wizardImportTitle.
@@ -593,13 +593,13 @@ abstract class AppLocalizations {
   /// No description provided for @wizardImportHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter 12 or 24 words (separated by spaces).'**
+  /// **'Enter mnemonic of your existing wallet (12 or 24 words, separated by spaces).'**
   String get wizardImportHint;
 
   /// No description provided for @wizardNameTitle.
   ///
   /// In en, this message translates to:
-  /// **'Name your account'**
+  /// **'Name your wallet'**
   String get wizardNameTitle;
 
   /// No description provided for @wizardNameHint.
@@ -743,31 +743,31 @@ abstract class AppLocalizations {
   /// No description provided for @loadingOpeningWallet.
   ///
   /// In en, this message translates to:
-  /// **'Opening wallet…'**
+  /// **'Opening wallets…'**
   String get loadingOpeningWallet;
 
   /// No description provided for @loadingAccounts.
   ///
   /// In en, this message translates to:
-  /// **'Loading accounts…'**
+  /// **'Loading wallets…'**
   String get loadingAccounts;
 
   /// No description provided for @walletBackupMnemonic.
   ///
   /// In en, this message translates to:
-  /// **'Back up mnemonic'**
+  /// **'Reveal mnemonic'**
   String get walletBackupMnemonic;
 
   /// No description provided for @walletBackupMnemonicSub.
   ///
   /// In en, this message translates to:
-  /// **'View the 12-word phrase for this account'**
+  /// **'View the secret phrase for this wallet'**
   String get walletBackupMnemonicSub;
 
   /// No description provided for @walletBackupNeedPin.
   ///
   /// In en, this message translates to:
-  /// **'Set a lock code in App Lock first — it protects mnemonic access.'**
+  /// **'Create a PIN for lock screen first — it protects mnemonic access.'**
   String get walletBackupNeedPin;
 
   /// No description provided for @walletBackupGateTitle.
@@ -779,20 +779,20 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupGateHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter your lock code to reveal the mnemonic.'**
+  /// **'Enter PIN to reveal your mnemonic.'**
   String get walletBackupGateHint;
 
   /// No description provided for @walletBackupRiskTitle.
   ///
   /// In en, this message translates to:
-  /// **'Keep these 12 words safe'**
+  /// **'Reveal your mnemonic'**
   String get walletBackupRiskTitle;
 
-  /// No description provided for @walletBackupRiskBody.
+  /// No description provided for @walletBackupRiskHint.
   ///
   /// In en, this message translates to:
-  /// **'Anyone with these 12 words can take all assets in this wallet. Write them down on paper, in order. Never screenshot, cloud-sync, or send them to anyone.'**
-  String get walletBackupRiskBody;
+  /// **'Keep these words safe and secret! Anyone with them can take all assets in this wallet. Never screenshot, cloud-sync, or send them to anyone.'**
+  String get walletBackupRiskHint;
 
   /// No description provided for @walletBackupShowHint.
   ///

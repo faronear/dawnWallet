@@ -279,26 +279,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardBackupHint =>
-      'Write down these words in order and keep them safe.';
+      'Keep these words safe and secret! Write down them in order, store at places only you can access.';
 
   @override
-  String get wizardBackupAck => 'I have written them down and kept them safe';
+  String get wizardBackupAck => 'I have kept them safe and secret';
 
   @override
   String get wizardConfirmTitle => 'Confirm your mnemonic';
 
   @override
   String get wizardConfirmHint =>
-      'Enter the 12 words you just backed up (separated by spaces).';
+      'Enter the mnemonic created on the previous page (12 words, separated by spaces).';
 
   @override
   String get wizardImportTitle => 'Import a mnemonic';
 
   @override
-  String get wizardImportHint => 'Enter 12 or 24 words (separated by spaces).';
+  String get wizardImportHint =>
+      'Enter mnemonic of your existing wallet (12 or 24 words, separated by spaces).';
 
   @override
-  String get wizardNameTitle => 'Name your account';
+  String get wizardNameTitle => 'Name your wallet';
 
   @override
   String get wizardNameHint =>
@@ -375,35 +376,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addCoinDuplicate => 'This token (chain+contract) already exists';
 
   @override
-  String get loadingOpeningWallet => 'Opening wallet…';
+  String get loadingOpeningWallet => 'Opening wallets…';
 
   @override
-  String get loadingAccounts => 'Loading accounts…';
+  String get loadingAccounts => 'Loading wallets…';
 
   @override
-  String get walletBackupMnemonic => 'Back up mnemonic';
+  String get walletBackupMnemonic => 'Reveal mnemonic';
 
   @override
   String get walletBackupMnemonicSub =>
-      'View the 12-word phrase for this account';
+      'View the secret phrase for this wallet';
 
   @override
   String get walletBackupNeedPin =>
-      'Set a lock code in App Lock first — it protects mnemonic access.';
+      'Create a PIN for lock screen first — it protects mnemonic access.';
 
   @override
   String get walletBackupGateTitle => 'Verify to continue';
 
   @override
-  String get walletBackupGateHint =>
-      'Enter your lock code to reveal the mnemonic.';
+  String get walletBackupGateHint => 'Enter PIN to reveal your mnemonic.';
 
   @override
-  String get walletBackupRiskTitle => 'Keep these 12 words safe';
+  String get walletBackupRiskTitle => 'Reveal your mnemonic';
 
   @override
-  String get walletBackupRiskBody =>
-      'Anyone with these 12 words can take all assets in this wallet. Write them down on paper, in order. Never screenshot, cloud-sync, or send them to anyone.';
+  String get walletBackupRiskHint =>
+      'Keep these words safe and secret! Anyone with them can take all assets in this wallet. Never screenshot, cloud-sync, or send them to anyone.';
 
   @override
   String get walletBackupShowHint => 'Long-press below to reveal your mnemonic';

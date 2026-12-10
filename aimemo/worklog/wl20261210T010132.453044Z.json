@@ -1,0 +1,22 @@
+{
+  "utc": "20261210T010132.453044Z",
+  "time": "2026-12-10 09:01+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复助记词复现弹层矮窗口 Bottom overflowed（审查隔壁agent反复改错）",
+      "detail": [
+        "老板任务：复现助记词弹层窗口高度不够时无法滚动看全、debug 报 Bottom overflowed；隔壁 agent 改多次均错",
+        "根因：Flexible 被塞进 _revealPage() 返回的内层 Column(mainAxisSize.min)，该内层 Column 是外层 Column 的非 flex 子节点、拿到无界垂直约束，Flexible 无法拿剩余空间 → SingleChildScrollView 按内容全高展开 → Column 撑爆屏高。向导页无此问题是因其 Flexible 直接在有界约束的 Column 里",
+        "对照实验严格证明：错误结构（内层 min Column 包 Flexible）矮窗口 overflow=1；正确结构（Flexible 直接外层 Column）overflow=0",
+        "修复 wallet_backup_sheet.dart：去掉 _revealPage 嵌套 Column，标题/备注/提示/网格全部平铺到 build 的外层 Column，Flexible 作为其直接子节点；保留风险提示文案与模糊/长按逻辑不变；注释写明 ✅/❌ 两种结构与原因",
+        "新增回归测试 test/wallet_backup_sheet_test.dart：320x400 矮窗口打开弹层，断言 SingleChildScrollView 高度受约束（实测 247<400）且无 overflow",
+        "flutter analyze 0；回归测试通过；已 LEVEL=1 npm run app-mac-reload 热重载",
+        "⚠️ 未 commit：工作区还有 l10n 5 文件、pin_prompt.dart 的他人改动（本任务只动了 wallet_backup_sheet.dart + 新增测试文件）；待老板验收后提交"
+      ]
+    }
+  ]
+}

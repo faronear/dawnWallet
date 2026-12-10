@@ -1,0 +1,4 @@
+{ "utc": "20261210T010500.600000Z", "time": "2026-12-10 09:05+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "复现弹层滚动修复（含其他 agent 的结构修正）", "detail": ["根因：Flexible 塞在 _revealPage 的内层 Column(mainAxisSize.min) 里，作为外层 Column 的非 flex 子节点拿到无界垂直约束，SingleChildScrollView 按内容全高展开撑爆屏幕 → Bottom overflowed", "修复：去掉嵌套 Column，标题/备注/提示/网格平铺到 build 外层 Column，Flexible 直接子节点拿到有界高度，窗口矮时网格内部滚动", "另：PIN 验证门 promptLockCode 去掉 PopScope canPop:false 拦截，Esc=取消与其他弹窗统一；含老板 arb 文案修改与新增 wallet_backup_sheet_test"] }
+  ] }

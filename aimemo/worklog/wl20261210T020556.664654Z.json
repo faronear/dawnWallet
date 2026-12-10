@@ -1,0 +1,19 @@
+{
+  "utc": "20261210T020556.664654Z",
+  "time": "2026-12-10 10:05+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "复现助记词 PIN 验证门挂接短 PIN 快速失败（与解锁页同款）",
+      "detail": [
+        "老板提醒：验证 PIN 不仅在解锁页，复现助记词流程也有；核实 pin_prompt.dart 的 promptLockCode 原本只检查空、不校验位数，短 PIN 会走 unlock() 跑 Argon2id",
+        "改动 pin_prompt.dart _submit：pin.length < pinMinLength 时 setState 报 verifyPinWrong（锁屏码错误）立刻 return，不跑 Argon2id、不计失败次数、不进 _busy；文案不暴露位数差异，与 lock_page.dart 同款",
+        "全局核查3个 PIN 验证入口：lock_page.dart:165、pin_prompt.dart:82 已加前置校验；set_lock_dialog.dart:200 验证的是旧 PIN（必≥6位，无短码风险），其 :262 校验的是新 PIN、按安全顺序保留在旧码验证之后，未动",
+        "flutter analyze 0；已 LEVEL=1 npm run app-mac-reload；未 commit"
+      ]
+    }
+  ]
+}

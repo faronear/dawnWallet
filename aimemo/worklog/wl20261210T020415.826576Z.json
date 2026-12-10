@@ -1,0 +1,20 @@
+{
+  "utc": "20261210T020415.826576Z",
+  "time": "2026-12-10 10:04+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "解锁页短 PIN（<6 位）立刻失败，不跑 Argon2id、不计失败次数",
+      "detail": [
+        "老板核实：最低 6 位是公开规则，短 PIN 不可能正确，不累计失败次数不降低安全性；确认采用最小方案（不改 AppLockService）",
+        "核实发现：解锁页 lock_page.dart 原本完全没有位数校验，任意长度都走 _enterChat→Argon2id；设置弹窗 set_lock_dialog.dart 的位数校验排在 _verifyOldPin（旧码 Argon2id）之后，但那是另一处、本次未动",
+        "改动 lock_page.dart _unlock：pin.length < AppLockService.pinMinLength 时 setState 报 lockPageWrongPin 立刻 return，不进 _busy、不闪旋转图标、不计失败次数；文案沿用「锁屏码错误」不暴露位数差异；复用已提取的 pin 变量",
+        "flutter analyze 0；widget 测试再次因 LockPage 的 Timer.periodic + enforcer 在 harness 卡住（非代码问题），临时测试已删无残留；靠代码审查",
+        "已 LEVEL=1 npm run app-mac-reload 热重载；未 commit"
+      ]
+    }
+  ]
+}

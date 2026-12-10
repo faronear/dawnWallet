@@ -157,6 +157,15 @@ class _LockPageState extends State<LockPage> {
 
   Future<void> _unlock() async {
     if (_busy || _pin.text.isEmpty) return;
+    final pin = _pin.text;
+    // 位数不足立刻红字返回，不跑 Argon2id（老板 2026-12-10）。真实 PIN 必 ≥6 位
+    // （设置时强制，且这是公开规则），短 PIN 不可能正确，不计入防爆破失败次数
+    // 也不降低安全性。文案沿用「锁屏码错误」，不暴露"位数不足"这一差异；
+    // 无计算要跑，故不进 _busy（不闪旋转图标）。
+    if (pin.length < AppLockService.pinMinLength) {
+      setState(() => _error = AppLocalizations.of(context)!.lockPageWrongPin);
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;
@@ -168,7 +177,6 @@ class _LockPageState extends State<LockPage> {
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
     try {
-      final pin = _pin.text;
       await _enterChat(pin); // 内部走 unlockVault（多空间需要整个 Vault）
       // 成功路径**不复位 _busy**：_enterChat 里只是发起 Navigator.pop /
       // pushReplacement，路由过渡动画期间本页仍在屏上。若此刻复位，旋转图标会

@@ -16,13 +16,18 @@ import 'package:flutter/services.dart';
 /// 其余（如 String 的 PIN 输入弹窗）pop(null)——pop 的结果类型必须与路由的
 /// 泛型一致，否则抛 "pop a route with a result of type bool, but the route
 /// expected a value of type String"（老板 2026-12-10 实测）。
+/// （取消值泛型化为本仓独有：einz 的 EscDialog 仍是硬编码 pop(false)。）
 class EscDialog<T> extends StatefulWidget {
-  const EscDialog({super.key, required this.child});
+  const EscDialog({super.key, required this.child, this.escCloses = true});
 
   final Widget child;
 
+  /// false = 不注册 Esc 动作、不挂焦点锚点：唯一出口是弹窗内按钮。
+  /// 用于「只许前进」的弹窗（欢迎/完成/冻结升级等），意图自文档化。
+  final bool escCloses;
+
   @override
-  State<EscDialog> createState() => _EscDialogState();
+  State<EscDialog<T>> createState() => _EscDialogState<T>();
 }
 
 class _EscDialogState<T> extends State<EscDialog<T>> {
@@ -78,6 +83,14 @@ class _EscDialogState<T> extends State<EscDialog<T>> {
     // FilledButton 的 96×50 尺寸盖掉，弹窗里取消/发送两颗按钮就一大一小
     //（老板 2026-11-26 实测反馈）。
     final theme = Theme.of(context);
+    // escCloses:false = 不注册 Esc 动作、不挂焦点锚点——唯一出口是弹窗内按钮
+    //（欢迎/完成类「只许前进」弹窗，移植自 einz 2026-12-10）。
+    if (!widget.escCloses) {
+      return Theme(
+        data: theme,
+        child: widget.child,
+      );
+    }
     return Shortcuts(
       shortcuts: const {
         SingleActivator(LogicalKeyboardKey.escape): DismissIntent(),
@@ -88,7 +101,11 @@ class _EscDialogState<T> extends State<EscDialog<T>> {
             onInvoke: (_) {
               // 取消值与路由泛型匹配：bool 弹窗=false，其他=null
               final cancelValue = (T == bool) ? false as T : null;
-              Navigator.of(context).pop(cancelValue);
+              // maybePop 而非 pop：弹窗自己声明了 PopScope(canPop:false) 时
+              // 尊重其意愿（无补偿回调的"不许关"弹窗不被 Esc 绕过关掉）；
+              // 带补偿回调（onPopInvokedWithResult 补 pop(false)）的"Esc=取消"
+              // 弹窗语义不变。移植自 einz 2026-12-10。
+              Navigator.of(context).maybePop(cancelValue);
               return null;
             },
           ),
@@ -118,15 +135,19 @@ class _EscDialogState<T> extends State<EscDialog<T>> {
 
 /// [showDialog] 的键盘增强替身：Esc = 取消（pop(false)/null）+ 按钮聚焦描边。
 /// 其余参数与 showDialog 相同；barrierDismissible 等误触保护原样透传。
+/// [escCloses]：false = Esc 不关闭弹窗（不注册 Esc 动作/焦点锚点），
+/// 唯一出口是弹窗内按钮——「只许前进」的欢迎/完成类弹窗用。
 Future<T?> showEscDialog<T>({
   required BuildContext context,
   required WidgetBuilder builder,
   bool barrierDismissible = true,
+  bool escCloses = true,
 }) {
   return showDialog<T>(
     context: context,
     barrierDismissible: barrierDismissible,
-    builder: (ctx) => EscDialog<T>(child: builder(ctx)),
+    builder: (ctx) =>
+        EscDialog<T>(escCloses: escCloses, child: builder(ctx)),
   );
 }
 

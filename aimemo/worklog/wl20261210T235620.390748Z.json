@@ -1,0 +1,19 @@
+{
+  "utc": "20261210T235620.390748Z",
+  "time": "2026-12-11 07:56+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "移植 einz Esc/弹窗系列修复到 dawnWallet（清单 #0/#1/#2/#3）",
+      "detail": [
+        "老板令对照 ~/einz/aimemo/20261210_dawnWalletPortingChecklist.md 逐项核查后动手：采纳 #0 探针测试、#1 pop→maybePop、#2 escCloses 参数、#3 unlockVault；#4（删最后空间连 PIN 一起删）本仓 removeSpace 无调用点暂不移植；#5 作为向导回调自查项留档",
+        "dialog_keyboard.dart：EscDialog 加 escCloses 参数（false=不注册 Esc 动作/焦点锚点，唯一出口是弹窗内按钮）；DismissIntent 回调 pop→maybePop，尊重弹窗自身 PopScope(canPop:false)；保留本仓独有的取消值泛型化（bool→false，其他→null），einz 仍是硬编码 pop(false)",
+        "pin_prompt.dart：校验 unlock→unlockVault——unlock 要求 Vault 有 active 空间，无空间时 PIN 正确也报「锁屏码错误」",
+        "验证：flutter analyze 3 文件无问题；esc_dialog_probe_test 4 例全过（含 macOS 输入框持焦、焦点离开两场景）"
+      ]
+    }
+  ]
+}

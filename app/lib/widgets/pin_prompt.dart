@@ -90,7 +90,10 @@ class _LockCodeDialogState extends State<_LockCodeDialog> {
     // Argon2id 已移入后台 isolate（passphrase_crypto.derivePassphraseKey），
     // UI 不再冻结，反馈帧由框架正常渲染，无需等帧。
     try {
-      await AppLockService(widget.db).unlock(pin);
+      // unlockVault 而非 unlock：unlock 还要求 Vault 里有 active 空间，
+      // 没有空间时 PIN 再对也抛异常、被显示成"锁屏码错误"（移植自 einz
+      // 2026-12-10）。这里只验 PIN 是否正确，不关心空间。
+      await AppLockService(widget.db).unlockVault(pin);
       if (!mounted) return;
       Navigator.of(context).pop(pin);
     } on AppLockLockedException catch (e) {

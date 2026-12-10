@@ -1,0 +1,21 @@
+{
+  "utc": "20261210T014058.303723Z",
+  "time": "2026-12-10 09:40+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "审查修复解锁按钮旋转图标：文字不晃 + 图标不提前消失",
+      "detail": [
+        "老板任务：解锁按钮加旋转图标缓解等待焦虑；隔壁 agent 两处没做好——①busy 时用图标替换文字导致晃动；②页面切换前文字变深蓝、旋转图标提前消失（页面还没进）",
+        "根因②：_unlock 的 finally 在 _enterChat 返回后立即 _busy=false，但 _enterChat 只发起 Navigator.pop/pushReplacement，路由过渡期间本页仍在屏上；复位后图标消失、按钮 enabled↔disabled 跳变（文字灰↔深蓝）",
+        "修复 lock_page.dart：按钮改 Row + 固定 18×18 图标槽（老板方案）——idle 放 Icons.lock_open、busy 放 CircularProgressIndicator，只换图标不动文字，宽度与文字位置恒定；onPressed 不再因 busy 传 null（保持 enabled 深色底，白图标才清晰），重入靠 _unlock 内部 _busy 守卫",
+        "_unlock：去掉 finally 复位；成功路径保持 _busy=true 直到本页卸载（图标不提前消失）；三个失败 catch 分支各自 _busy=false 放开重试",
+        "flutter analyze 0；widget 测试尝试验证 busy 态时因 LockPage 的 Timer.periodic + 导航后新页面导致 tester 卡住（非代码 bug，测试 harness 难搞），已删除临时测试、未留残留；靠代码审查确认逻辑",
+        "已 LEVEL=1 npm run app-mac-reload 热重载；未 commit，待老板验收"
+      ]
+    }
+  ]
+}

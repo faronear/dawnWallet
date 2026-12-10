@@ -161,27 +161,43 @@ class _LockPageState extends State<LockPage> {
       _busy = true;
       _error = null;
     });
+    // 关键：先让「旋转图标」这一帧真正画上屏，再开始验证。
+    // unlockVault 里的 Argon2id（pwhash）是同步 CPU 计算，直接跑会占满 UI isolate，
+    // setState 标记的 dirty 帧迟迟得不到渲染——表现就是图标"过一会儿才转、刚转就
+    // 切页/报错"。endOfFrame 等本帧渲染完，保证用户先看到忙碌反馈（老板 2026-12-10）。
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted) return;
     try {
       final pin = _pin.text;
       await _enterChat(pin); // 内部走 unlockVault（多空间需要整个 Vault）
-      if (!mounted) return;
+      // 成功路径**不复位 _busy**：_enterChat 里只是发起 Navigator.pop /
+      // pushReplacement，路由过渡动画期间本页仍在屏上。若此刻复位，旋转图标会
+      // 提前消失、按钮状态跳变（文字变深蓝），而新页面还没进来（老板 2026-12-10）。
+      // 保持 _busy=true 直到本页卸载即可，卸载后 setState 也不会再调用。
     } on AppLockLockedException catch (e) {
       if (!mounted) return;
-      setState(() => _error = AppLocalizations.of(context)!.lockPageTooManyAttempts(e.remainingSeconds));
+      setState(() {
+        _busy = false; // 失败要放开按钮让用户重试
+        _error = AppLocalizations.of(context)!.lockPageTooManyAttempts(e.remainingSeconds);
+      });
     } on AppLockException catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
       // 异常里带的是中文技术串，按下机器码取本地化文案再显示
-      setState(() => _error = switch (e.code) {
-            AppLockErrorCode.wrongPin => l10n.lockPageWrongPin,
-            AppLockErrorCode.noPin => l10n.lockPageNoPinSet,
-            AppLockErrorCode.other => l10n.lockPageUnlockFailed(e.message),
-          });
+      setState(() {
+        _busy = false;
+        _error = switch (e.code) {
+              AppLockErrorCode.wrongPin => l10n.lockPageWrongPin,
+              AppLockErrorCode.noPin => l10n.lockPageNoPinSet,
+              AppLockErrorCode.other => l10n.lockPageUnlockFailed(e.message),
+            };
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = AppLocalizations.of(context)!.lockPageUnlockFailed('$e'));
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      setState(() {
+        _busy = false;
+        _error = AppLocalizations.of(context)!.lockPageUnlockFailed('$e');
+      });
     }
   }
 
@@ -476,8 +492,29 @@ class _LockPageState extends State<LockPage> {
                   ),
                   const SizedBox(height: 12),
                   FilledButton(
-                    onPressed: locked || _busy ? null : _unlock,
-                    child: Text(l10n.lockPageUnlock),
+                    // busy 时保持可点外观（深色底 + 白字，白色图标才看得清）。
+                    // 若此处传 null 让按钮进 disabled，底色变浅、白图标几乎看不见，
+                    // 且 enabled↔disabled 跳变会造成"文字变深蓝又变灰"的抖动
+                    // （老板 2026-12-10）。重入由 _unlock 内部的 _busy 守卫拦截。
+                    onPressed: locked ? null : _unlock,
+                    // 文字前的图标槽等宽（18×18）：闲时解锁图标、忙时旋转图标，
+                    // 只换图标不动文字，按钮宽度与文字位置始终不变（老板 2026-12-10，
+                    // 比"busy 时替换/叠加图标"更稳——后者会让文字位移或消失）。
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: _busy
+                              ? const CircularProgressIndicator(
+                                  strokeWidth: 2.2, color: Colors.white)
+                              : const Icon(Icons.lock_open, size: 18),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(l10n.lockPageUnlock),
+                      ],
+                    ),
                   ),
                   if (_error != null) ...[
                     const SizedBox(height: 12),

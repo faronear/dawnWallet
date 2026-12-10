@@ -1,0 +1,20 @@
+{
+  "utc": "20261210T014505.221304Z",
+  "time": "2026-12-10 09:45+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "解锁图标切换延迟根因：Argon2id 同步阻塞 UI，加 endOfFrame 先渲染",
+      "detail": [
+        "老板反馈：点解锁后图标过一会儿才转、刚转就切页/报错，怀疑机器慢；要求查代码是否没及时切换图标",
+        "根因确认：shared/lib/src/crypto/passphrase_crypto.dart 的 derivePassphraseKey 里 s.crypto.pwhash.call(...) 是同步函数（无 await），Argon2id(moderate) 同步占满 UI isolate。_unlock 的 setState(_busy=true) 只标记 dirty、未渲染，紧接着的同步计算让那一帧迟迟画不出 → 图标延迟；算完立刻导航/报错 → 图标刚现即逝。非机器性能问题",
+        "修复 lock_page.dart _unlock：setState 后加 await WidgetsBinding.instance.endOfFrame + if(!mounted) return，强制旋转图标那一帧先上屏再开始验证",
+        "flutter analyze 0；已 LEVEL=1 npm run app-mac-reload 热重载；未 commit",
+        "遗留说明：Argon2id 同步计算期间 UI 短暂冻结，旋转动画可能不够流畅（图标已上屏但不一定连续转）；若要真正流畅需把 pwhash 移到 Isolate.run，但要改 shared 包、影响 einz 项目，未做，待老板决定"
+      ]
+    }
+  ]
+}

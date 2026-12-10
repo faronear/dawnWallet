@@ -1,0 +1,19 @@
+{
+  "utc": "20261210T074437.486722Z",
+  "time": "2026-12-10 15:44+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "锁屏码弹窗重提交红字不消失 + 按钮不置灰",
+      "detail": [
+        "SetLockDialog._submit 首设/换码路径点「启用」后残留红字：setState 清 _error 后立即进 setPin，Argon2id 同步计算占满 UI isolate，清红字的帧画不上屏；修法是 setPin 前 await waitFramePainted()（与 _verifyOldPin/lock_page 同款）",
+        "同一处漏了 _busy=true：补上使「启用」按钮在计算期间置灰，成功 pop 前复位、失败 catch 里与红字一起复位",
+        "教训：凡 UI 状态变化后要跑同步重计算的，必须先等帧上屏（waitFramePainted），项目里已三处同款，新代码照搬",
+        "老板验收通过；flutter analyze 无问题"
+      ]
+    }
+  ]
+}

@@ -268,11 +268,18 @@ class _SetLockDialogState extends State<SetLockDialog> {
         setState(() => _error = l10n.setPinDialogPinTooShort);
         return;
       }
+      // 先让「红字已清 + 按钮置灰」这一帧真正画上屏，再进 setPin——里面的
+      // Argon2id 是同步 CPU 计算，直接跑会占满 UI isolate，红字就挂在屏上直到
+      // 弹窗关闭（与 _verifyOldPin / lock_page 同款，老板 2026-12-10 反馈）。
+      setState(() => _busy = true);
+      await waitFramePainted();
+      if (!mounted) return;
       try {
         await AppLockService(widget.db)
             .setPin(pin, payload: widget.payload, existing: existingVault);
         await saveSecondsIfChanged();
         if (!mounted) return;
+        setState(() => _busy = false);
         Navigator.of(context).pop(true);
         showTopNoticeOn(
           overlay,
@@ -281,7 +288,10 @@ class _SetLockDialogState extends State<SetLockDialog> {
         );
       } catch (e) {
         if (!mounted) return; // 弹窗可能已被关闭（barrier/返回），避免 setState on disposed
-        setState(() => _error = l10n.setPinDialogSetupFailed('$e'));
+        setState(() {
+          _busy = false; // 失败要放开按钮让用户重试
+          _error = l10n.setPinDialogSetupFailed('$e');
+        });
       }
       return;
     }

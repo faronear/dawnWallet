@@ -1,0 +1,26 @@
+{
+  "utc": "20261210T145232.600000Z",
+  "time": "2026-12-10 22:52+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修复 iOS TestFlight 上传：1024 图标去 alpha",
+      "detail": "ASC 注册 bundle id 后上传真正被处理，但被 Apple 拒：Invalid large app icon——1024 图标不能有 alpha 通道。altool 错误 90717"
+    },
+    {
+      "brief": "根因：design/dawn-wallet-icon.png 是透明底（99.95% 像素 alpha=0，仅中心 logo 不透明）",
+      "detail": "品牌规范 dawn-brand-and-icon-guidelines.md 要求 deep navy app-icon background；master SVG（design/try.nogit/probe/dawn-wallet-icon-master.svg）自带全幅 navy 渐变底 #12275A→#0A1A40→#050D24"
+    },
+    {
+      "brief": "修法：SVG 圆角底改全出血 → qlmanage 渲染 1024 → Swift 合成不透明 PNG",
+      "detail": ["swift 用 NSBitmapImageRep samplesPerPixel=3 hasAlpha=false 重绘，白底兜底再叠渲染图", "appiconset 全部 15 个尺寸从不透明 1024 重生成，验证全部 alpha=no", "注意：sips -z 是原地缩放，必须 cp 源文件再缩放覆盖；83.5 这类小数点尺寸 bash 算术会炸，用 awk 算"]
+    },
+    {
+      "brief": "iOS 重跑经验：gh run rerun 两次被 cancelled（无日志），改用 workflow_dispatch 单平台触发绕开",
+      "detail": "paths-ignore 会挡纯文档/空提交的 push，代码改动正常触发"
+    }
+  ]
+}

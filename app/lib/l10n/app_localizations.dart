@@ -185,7 +185,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockTitle.
   ///
   /// In en, this message translates to:
-  /// **'Setup PIN'**
+  /// **'Lock PIN'**
   String get chatPageSetLockTitle;
 
   /// No description provided for @chatPageSetLockHintNoPin.
@@ -335,7 +335,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPagePinLabel.
   ///
   /// In en, this message translates to:
-  /// **'PIN'**
+  /// **'Lock PIN'**
   String get chatPagePinLabel;
 
   /// No description provided for @chatPageBurnHeading.
@@ -607,6 +607,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This name is stored locally only and can be changed anytime.'**
   String get wizardNameHint;
+
+  /// No description provided for @wizardCreateCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a new wallet'**
+  String get wizardCreateCardTitle;
+
+  /// No description provided for @wizardCreateCardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate your own mnemonic'**
+  String get wizardCreateCardSubtitle;
+
+  /// No description provided for @wizardImportCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import an existing wallet'**
+  String get wizardImportCardTitle;
+
+  /// No description provided for @wizardImportCardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from mnemonic'**
+  String get wizardImportCardSubtitle;
+
+  /// No description provided for @wizardBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get wizardBack;
+
+  /// No description provided for @wizardNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get wizardNext;
+
+  /// No description provided for @wizardDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get wizardDone;
+
+  /// No description provided for @wizardMnemonicLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mnemonic'**
+  String get wizardMnemonicLabel;
+
+  /// No description provided for @wizardAccountNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Account name'**
+  String get wizardAccountNameLabel;
+
+  /// No description provided for @wizardDefaultAccountName.
+  ///
+  /// In en, this message translates to:
+  /// **'My Wallet'**
+  String get wizardDefaultAccountName;
+
+  /// No description provided for @wizardInvalidMnemonic.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid mnemonic. Check spelling and word order.'**
+  String get wizardInvalidMnemonic;
+
+  /// No description provided for @wizardDuplicateMnemonic.
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this mnemonic already exists. Switch to it in the account list.'**
+  String get wizardDuplicateMnemonic;
+
+  /// No description provided for @wizardMnemonicMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Doesn\'t match the generated mnemonic. Please re-check.'**
+  String get wizardMnemonicMismatch;
 
   /// No description provided for @assetPageBtcSegwitLabel.
   ///

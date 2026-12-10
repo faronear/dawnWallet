@@ -293,6 +293,45 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardNameHint => '这个名字只存在本机，随时可改。';
 
   @override
+  String get wizardCreateCardTitle => '创建全新钱包';
+
+  @override
+  String get wizardCreateCardSubtitle => '生成专属助记词';
+
+  @override
+  String get wizardImportCardTitle => '导入已有钱包';
+
+  @override
+  String get wizardImportCardSubtitle => '用助记词恢复账户';
+
+  @override
+  String get wizardBack => '上一步';
+
+  @override
+  String get wizardNext => '下一步';
+
+  @override
+  String get wizardDone => '完成';
+
+  @override
+  String get wizardMnemonicLabel => '助记词';
+
+  @override
+  String get wizardAccountNameLabel => '账户名';
+
+  @override
+  String get wizardDefaultAccountName => '我的钱包';
+
+  @override
+  String get wizardInvalidMnemonic => '助记词不合法，请检查拼写与顺序';
+
+  @override
+  String get wizardDuplicateMnemonic => '该助记词对应的账户已存在，请返回在账户列表中切换';
+
+  @override
+  String get wizardMnemonicMismatch => '与生成的助记词不一致，请重新核对';
+
+  @override
   String get assetPageBtcSegwitLabel => 'SegWit (bc1)';
 
   @override
@@ -375,7 +414,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupMnemonicSub => '查看本钱包的助记词';
 
   @override
-  String get walletBackupNeedPin => '请先在创建锁屏码，保护助记词不被偷看。';
+  String get walletBackupNeedPin => '请先创建锁屏码，保护助记词不被偷看。';
 
   @override
   String get walletBackupGateTitle => '先验证身份';

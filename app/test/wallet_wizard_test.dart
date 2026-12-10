@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:einz/data/local_database.dart';
+import 'package:einz/l10n/app_localizations.dart';
 import 'package:einz/wallet/wallet_core.dart';
 import 'package:einz/wallet/wallet_wizard.dart';
 
@@ -20,24 +21,32 @@ void main() {
     // ignore: unused_local_variable
     String? doneId;
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: WalletWizard(onDone: (id) => doneId = id, db: _testDb()),
     ));
 
     // 入口页两张卡
-    expect(find.text('创建新钱包'), findsOneWidget);
+    expect(find.text('创建全新钱包'), findsOneWidget);
     expect(find.text('导入已有钱包'), findsOneWidget);
 
-    await tester.tap(find.text('创建新钱包'));
+    await tester.tap(find.text('创建全新钱包'));
     await tester.pumpAndSettle();
 
     // 展示页出现 12 词助记词 + 备份勾选；先抓下助记词（确认页不再显示）
-    expect(find.text('备份助记词'), findsOneWidget);
-    final rich = tester.widgetList<RichText>(find.byType(RichText)).where(
-        (w) => w.text.toPlainText().trim().split(' ').length == 12);
-    expect(rich, isNotEmpty);
-    final mnemonic = rich.first.text.toPlainText().trim();
+    // 网格每个词是独立 Text（非 RichText），从页面所有 Text 里筛出助记词
+    expect(find.text('新建助记词'), findsOneWidget);
+    final allText = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data).toList();
+    // 助记词是 BIP39 词表里的词（2-8 位纯小写字母），排除 UI 文案（中文/按钮/提示）
+    final words = allText
+        .where((d) => d != null && RegExp(r'^[a-z]{2,8}$').hasMatch(d.trim()))
+        .map((d) => d!.trim())
+        .toList();
+    expect(words.length, greaterThanOrEqualTo(12));
+    final mnemonic = words.take(12).join(' ');
     expect(validateMnemonic(mnemonic), isTrue);
-    await tester.tap(find.text('我已抄写并确认备份'));
+    await tester.tap(find.text('我已安全并机密保管这些词'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('下一步'));
     await tester.pumpAndSettle();
@@ -49,7 +58,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 命名页
-    expect(find.text('命名账户'), findsOneWidget);
+    expect(find.text('命名你的钱包'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '测试钱包');
     await tester.tap(find.text('完成'));
     await tester.pumpAndSettle();
@@ -58,6 +67,9 @@ void main() {
 
   testWidgets('导入流：非法助记词不放行', (tester) async {
     await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: WalletWizard(onDone: (_) {}, db: _testDb()),
     ));
     await tester.tap(find.text('导入已有钱包'));
@@ -71,3 +83,4 @@ void main() {
     expect(find.text('导入助记词'), findsOneWidget);
   });
 }
+

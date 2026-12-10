@@ -1,0 +1,30 @@
+{
+  "utc": "20261210T081044.728255Z",
+  "time": "2026-12-10 16:10+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "钱包向导全面 l10n 化",
+      "detail": [
+        "入口卡（创建/导入）、上一步/完成/下一步按钮、助记词/账户名标签、默认账户名「我的钱包」、三条错误文案（不合法/已存在/不一致）全部接入 l10n，新增 13 个 arb 键",
+        "顺带修好别人留下的 walletBackupNeedPin 文案（"请先在创建" → "请先创建"）"
+      ]
+    },
+    {
+      "brief": "wizard 测试同步 l10n 文案并修复 locale",
+      "detail": [
+        "测试原本断言旧硬编码文案，现在全部改为 arb 实际值（新建助记词/我已安全并机密保管这些词/命名你的钱包 等）",
+        "测试环境 MaterialApp 缺 locale/localizationsDelegates，AppLocalizations.of(context) 拿不到正确语言，补上后 zh 文案生效",
+        "助记词抓取逻辑：网格每个词是独立 Text（非 RichText），改用 BIP39 词表特征正则（^[a-z]{2,8}$）从所有 Text 里筛出助记词，避免混入 UI 文案",
+        "flutter test 全绿"
+      ]
+    },
+    {
+      "brief": "教训：widget 测试必须配全 localizationsDelegates + locale",
+      "detail": "测试环境 MaterialApp 不配 locale 时 AppLocalizations.of(context) 走默认或 null，l10n 化的界面在测试里全部文案失效——这是 l10n 改造的通用坑，以后测试文件都要补"
+    }
+  ]
+}

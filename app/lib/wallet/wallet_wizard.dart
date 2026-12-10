@@ -95,7 +95,7 @@ class _WalletWizardState extends State<WalletWizard> {
   Future<void> _finish() async {
     final flow = _flow!;
     if (!validateMnemonic(flow.generated)) {
-      setState(() => _error = '助记词不合法，请检查拼写与顺序');
+      setState(() => _error = l10n.wizardInvalidMnemonic);
       return;
     }
     // 防重复：同一助记词只能有一个账户（重复点完成/导入同一词都不再建新账户）
@@ -104,7 +104,7 @@ class _WalletWizardState extends State<WalletWizard> {
     final dup =
         existing.values.any((a) => a.mnemonic.trim().toLowerCase() == normalized);
     if (dup) {
-      setState(() => _error = '该助记词对应的账户已存在，请返回在账户列表中切换');
+      setState(() => _error = l10n.wizardDuplicateMnemonic);
       return;
     }
     // 账户 id：8 位随机（非助记词哈希——避免同助记词可关联）
@@ -113,7 +113,7 @@ class _WalletWizardState extends State<WalletWizard> {
     final account = WalletAccount(
       id: id,
       name: _nameController.text.trim().isEmpty
-          ? '我的钱包'
+          ? l10n.wizardDefaultAccountName
           : _nameController.text.trim(),
       mnemonic: flow.generated,
       nextIndex: 1, // index 0 立即派生为默认卡号
@@ -150,7 +150,7 @@ class _WalletWizardState extends State<WalletWizard> {
           _page = 2;
         });
       } else {
-        setState(() => _error = '助记词不合法，请检查拼写与顺序');
+        setState(() => _error = l10n.wizardInvalidMnemonic);
       }
       return;
     }
@@ -164,7 +164,7 @@ class _WalletWizardState extends State<WalletWizard> {
             flow.generated.trim().toLowerCase()) {
           setState(() => _page = 3);
         } else {
-          setState(() => _error = '与生成的助记词不一致，请重新核对');
+          setState(() => _error = l10n.wizardMnemonicMismatch);
         }
       default:
         _finish();
@@ -328,7 +328,7 @@ class _WalletWizardState extends State<WalletWizard> {
                           return null;
                         }),
                       ),
-                      child: const Text('上一步'),
+                      child: Text(l10n.wizardBack),
                     ),
                     const Spacer(),
                     FilledButton(
@@ -338,7 +338,7 @@ class _WalletWizardState extends State<WalletWizard> {
                         foregroundColor: Colors.white,
                         disabledForegroundColor: Colors.white54,
                       ),
-                      child: Text(_isDonePage ? '完成' : '下一步'),
+                      child: Text(_isDonePage ? l10n.wizardDone : l10n.wizardNext),
                     ),
                   ],
                 ),
@@ -434,8 +434,8 @@ class _WalletWizardState extends State<WalletWizard> {
               child: _EntryCard(
                 icon: const Icon(Icons.add_circle_outline,
                     size: 44, color: BrandTokens.activeColor),
-                label: '创建新钱包',
-                subtitle: '生成 12 词助记词',
+                label: l10n.wizardCreateCardTitle,
+                subtitle: l10n.wizardCreateCardSubtitle,
                 backgroundColor: const Color(0xFFE8F0FF),
                 accentColor: BrandTokens.activeColor,
                 onTap: () => _startFlow(_Flow.create()),
@@ -446,8 +446,8 @@ class _WalletWizardState extends State<WalletWizard> {
               child: _EntryCard(
                 icon: const Icon(Icons.download_outlined,
                     size: 44, color: Color(0xFF8B7CF6)),
-                label: '导入已有钱包',
-                subtitle: '用助记词恢复账户',
+                label: l10n.wizardImportCardTitle,
+                subtitle: l10n.wizardImportCardSubtitle,
                 backgroundColor: const Color(0xFFF0EDFF),
                 accentColor: const Color(0xFF8B7CF6),
                 onTap: () => _startFlow(_Flow.import()),
@@ -570,7 +570,7 @@ class _WalletWizardState extends State<WalletWizard> {
             controller: _importController,
             maxLines: 3,
             decoration: InputDecoration(
-              labelText: '助记词',
+              labelText: l10n.wizardMnemonicLabel,
               errorText: _error,
             ),
             onChanged: (_) => setState(() => _error = null),
@@ -591,7 +591,7 @@ class _WalletWizardState extends State<WalletWizard> {
             maxLines: 3,
             autofocus: true,
             decoration: InputDecoration(
-              labelText: '助记词',
+              labelText: l10n.wizardMnemonicLabel,
               errorText: _error,
             ),
             onChanged: (_) => setState(() => _error = null),
@@ -610,7 +610,7 @@ class _WalletWizardState extends State<WalletWizard> {
           TextField(
             controller: _nameController,
             autofocus: true,
-            decoration: const InputDecoration(labelText: '账户名'),
+            decoration: InputDecoration(labelText: l10n.wizardAccountNameLabel),
           ),
           // 后台校验失败红字（如同助记词已存在），固定在卡片最下方（einz 同款）
           if (_error != null) ...[

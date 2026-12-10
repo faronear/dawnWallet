@@ -54,7 +54,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockTitle => 'Setup PIN';
+  String get chatPageSetLockTitle => 'Lock PIN';
 
   @override
   String get chatPageSetLockHintNoPin =>
@@ -139,7 +139,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageMenuLocaleLabel => 'Language';
 
   @override
-  String get chatPagePinLabel => 'PIN';
+  String get chatPagePinLabel => 'Lock PIN';
 
   @override
   String get chatPageBurnHeading => 'Burn-after-read';
@@ -303,6 +303,48 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get wizardNameHint =>
       'This name is stored locally only and can be changed anytime.';
+
+  @override
+  String get wizardCreateCardTitle => 'Create a new wallet';
+
+  @override
+  String get wizardCreateCardSubtitle => 'Generate your own mnemonic';
+
+  @override
+  String get wizardImportCardTitle => 'Import an existing wallet';
+
+  @override
+  String get wizardImportCardSubtitle => 'Restore from mnemonic';
+
+  @override
+  String get wizardBack => 'Back';
+
+  @override
+  String get wizardNext => 'Next';
+
+  @override
+  String get wizardDone => 'Done';
+
+  @override
+  String get wizardMnemonicLabel => 'Mnemonic';
+
+  @override
+  String get wizardAccountNameLabel => 'Account name';
+
+  @override
+  String get wizardDefaultAccountName => 'My Wallet';
+
+  @override
+  String get wizardInvalidMnemonic =>
+      'Invalid mnemonic. Check spelling and word order.';
+
+  @override
+  String get wizardDuplicateMnemonic =>
+      'An account with this mnemonic already exists. Switch to it in the account list.';
+
+  @override
+  String get wizardMnemonicMismatch =>
+      'Doesn\'t match the generated mnemonic. Please re-check.';
 
   @override
   String get assetPageBtcSegwitLabel => 'SegWit (bc1)';

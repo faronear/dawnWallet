@@ -738,7 +738,8 @@ jobs:
 
   # Bark 通知（老板 2026-11-23）：全部出包 job 结束后给 iPhone 推一条结果。
   # secrets：BARK_URL（完整 URL，含 key，如 https://api.day.app/xxxx）+
-  # 可选 BARK_SOUND（铃声名，缺省用 App 当前设置）。未配 secrets 则静默跳过。
+  # 可选铃声：BARK_SOUND_SUCCESS / BARK_SOUND_FAILURE（未配则回退 BARK_SOUND，
+  # 再缺省用 App 当前设置——成功 chime / 失败 alarm 与 einz 对齐）。未配则静默跳过。
   notify:
     name: bark 通知（成功/失败）
     runs-on: ubuntu-latest
@@ -749,6 +750,8 @@ jobs:
         env:
           BARK_URL: ${{ secrets.BARK_URL }}
           BARK_SOUND: ${{ secrets.BARK_SOUND }}
+          BARK_SOUND_SUCCESS: ${{ secrets.BARK_SOUND_SUCCESS }}
+          BARK_SOUND_FAILURE: ${{ secrets.BARK_SOUND_FAILURE }}
           # needs.*.result 直接取（skipped = 手动触发时没选的平台，不算失败）
           R_TEST: ${{ needs.test.result }}
           R_ANDROID: ${{ needs.android.result }}
@@ -773,10 +776,12 @@ jobs:
           if [ -z "$FAILED" ]; then
             TITLE="DAWN CI 成功"
             BODY="全部构建通过 @ $REF"
+            SOUND="${BARK_SOUND_SUCCESS:-${BARK_SOUND:-chime}}"
           else
             TITLE="DAWN CI 失败"
             BODY="失败:$FAILED @ $REF"
+            SOUND="${BARK_SOUND_FAILURE:-${BARK_SOUND:-alarm}}"
           fi
           URL="$BARK_URL/$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$TITLE/$BODY")"
-          [ -n "$BARK_SOUND" ] && URL="$URL?sound=$BARK_SOUND"
+          [ -n "$SOUND" ] && URL="$URL?sound=$SOUND"
           curl -sf "$URL" > /dev/null && echo "已推送: $TITLE $BODY" || echo "Bark 推送失败（不影响构建结果）"

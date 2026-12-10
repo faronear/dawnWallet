@@ -19,13 +19,14 @@ set -euo pipefail
 DEV_PREFIX='faronear.dawn.wallet.dev.'
 DATA_BASE="$HOME/Library/Containers/faronear.dawn.wallet.dev/Data"
 
-# 运行中的 flutter debug 实例正持有 dev 库（sqlite + WAL），清理前必须先退出
+# 运行中的 flutter debug 实例正持有 dev 库（sqlite + WAL），清理前必须先退出。
+# 不自动停旧实例——是否结束当前会话由老板现场决定（2026-12-10）。
 PID_FILE=/tmp/dawnWallet_flutter_macos.pid
 if [ -f "$PID_FILE" ]; then
   RUNNING_PID=$(cat "$PID_FILE" 2>/dev/null || true)
   if [ -n "$RUNNING_PID" ] && kill -0 "$RUNNING_PID" 2>/dev/null; then
     echo "✋ 检测到 flutter run 仍在运行（pid $RUNNING_PID，$PID_FILE）。"
-    echo "   请先结束它（或 LEVEL=2 npm run app-mac-reload 前先 Ctrl-C），再 CLEAN=true 重跑。"
+    echo "   请先结束它（终端 Ctrl-C），再 CLEAN=true 重跑。"
     exit 1
   fi
 fi

@@ -1,0 +1,14 @@
+{
+  "utc": "20261210T071034.056564Z",
+  "time": "2026-12-10 15:10+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "cleanMacDev.sh 保持拒绝执行策略",
+      "detail": "曾短暂改为 CLEAN=true 时自动停掉运行中的 flutter 实例，老板拍板不自动停——是否结束当前会话由他现场决定，脚本检测到运行中仍拒绝并提示先 Ctrl-C。同时确认语义：不带 CLEAN 的 app-mac-run 照旧继承上次钱包数据，仅显式 CLEAN=true 才清空"
+    }
+  ]
+}

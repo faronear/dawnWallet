@@ -545,7 +545,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardWelcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'DAWN Wallets Wizard'**
+  /// **'DAWN Wizard'**
   String get wizardWelcomeTitle;
 
   /// No description provided for @wizardWelcomeHint.
@@ -557,7 +557,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardBackupTitle.
   ///
   /// In en, this message translates to:
-  /// **'Create new mnemonic'**
+  /// **'Create new wallet'**
   String get wizardBackupTitle;
 
   /// No description provided for @wizardBackupHint.
@@ -587,7 +587,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardImportTitle.
   ///
   /// In en, this message translates to:
-  /// **'Import a mnemonic'**
+  /// **'Import existing wallet'**
   String get wizardImportTitle;
 
   /// No description provided for @wizardImportHint.
@@ -611,25 +611,25 @@ abstract class AppLocalizations {
   /// No description provided for @wizardCreateCardTitle.
   ///
   /// In en, this message translates to:
-  /// **'Create a new wallet'**
+  /// **'Create'**
   String get wizardCreateCardTitle;
 
   /// No description provided for @wizardCreateCardSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Generate your own mnemonic'**
+  /// **'your new wallet'**
   String get wizardCreateCardSubtitle;
 
   /// No description provided for @wizardImportCardTitle.
   ///
   /// In en, this message translates to:
-  /// **'Import an existing wallet'**
+  /// **'Import'**
   String get wizardImportCardTitle;
 
   /// No description provided for @wizardImportCardSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Restore from mnemonic'**
+  /// **'from existing wallet'**
   String get wizardImportCardSubtitle;
 
   /// No description provided for @wizardBack.

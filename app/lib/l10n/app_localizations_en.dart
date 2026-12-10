@@ -268,13 +268,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get wizardWelcomeTitle => 'DAWN Wallets Wizard';
+  String get wizardWelcomeTitle => 'DAWN Wizard';
 
   @override
   String get wizardWelcomeHint => 'Setup a wallet for your multi-chain assets.';
 
   @override
-  String get wizardBackupTitle => 'Create new mnemonic';
+  String get wizardBackupTitle => 'Create new wallet';
 
   @override
   String get wizardBackupHint =>
@@ -291,7 +291,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Enter the mnemonic created on the previous page (12 words, separated by spaces).';
 
   @override
-  String get wizardImportTitle => 'Import a mnemonic';
+  String get wizardImportTitle => 'Import existing wallet';
 
   @override
   String get wizardImportHint =>
@@ -305,16 +305,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'This name is stored locally only and can be changed anytime.';
 
   @override
-  String get wizardCreateCardTitle => 'Create a new wallet';
+  String get wizardCreateCardTitle => 'Create';
 
   @override
-  String get wizardCreateCardSubtitle => 'Generate your own mnemonic';
+  String get wizardCreateCardSubtitle => 'your new wallet';
 
   @override
-  String get wizardImportCardTitle => 'Import an existing wallet';
+  String get wizardImportCardTitle => 'Import';
 
   @override
-  String get wizardImportCardSubtitle => 'Restore from mnemonic';
+  String get wizardImportCardSubtitle => 'from existing wallet';
 
   @override
   String get wizardBack => 'Back';

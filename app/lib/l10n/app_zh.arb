@@ -168,7 +168,7 @@
   "assetPageHiddenCoinHint": "该币种已隐藏",
   "assetPageCoinShown": "{coin} 已显示",
   "assetPageCoinHidden": "{coin} 已隐藏",
-  "wizardWelcomeTitle": "DAWN Wallets 向导",
+  "wizardWelcomeTitle": "DAWN 向导",
   "wizardWelcomeHint": "设立一个钱包管理你的多链资产",
   "wizardBackupTitle": "新建助记词",
   "wizardBackupHint": "安全并机密保管这些词！按顺序抄写在纸上，保存在只有你能拿到的地方。",

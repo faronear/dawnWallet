@@ -2,11 +2,22 @@
 // 必须保留账户的 order，否则排序被重置成 0（设置弹层 _saveHidden 漏字段）。
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:einz/wallet/wallet_store.dart';
 
 void main() {
   setUp(() {
+    // SecureStore 前缀取自 PackageInfo（bundle id）——普通 test 里连 binding
+    // 都没初始化，先 ensureInitialized 再给 mock，否则 fromPlatform 直接抛错。
+    TestWidgetsFlutterBinding.ensureInitialized();
+    PackageInfo.setMockInitialValues(
+      appName: 'test',
+      packageName: 'faronear.dawn.test',
+      version: '0.0.0',
+      buildNumber: '1',
+      buildSignature: 'test',
+    );
     FlutterSecureStorage.setMockInitialValues({});
     WalletStore.clearInMemory();
   });

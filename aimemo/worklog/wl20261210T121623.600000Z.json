@@ -1,0 +1,30 @@
+{
+  "utc": "20261210T121623.600000Z",
+  "time": "2026-12-10 20:16+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修复 GitHub CI 测试失败：62 过 16 败",
+      "detail": "CI run 48513788829（c45fed2）失败，16 个用例挂掉，分两类根因"
+    },
+    {
+      "brief": "根因1：格式化断言未同步尾零去除改动",
+      "detail": ["老板 2026-12-09 拍板小数末尾去零（toEtherString/satoshiToBtcString 已实现并注释），但 wei_formatting_test 与 btc_client_test 断言还带尾零（'1.000000' vs 实际 '1'）", "已对齐 4 处断言"]
+    },
+    {
+      "brief": "根因2：SecureStore 前缀改从 PackageInfo 取 bundle id 后测试没 mock",
+      "detail": "SecureStore._getPrefix() 调 PackageInfo.fromPlatform（平台通道）。widget 测试里 FakeAsync zone 等不到回包 → setPin/unlock 相关 12 个用例全部 10 分钟超时；wallet_store_test 是普通 test 连 binding 都没初始化直接抛错。探针测试（带 stderr 打点 + 30s 超时）定位挂点就在 setPin 内"
+    },
+    {
+      "brief": "修法：6 个测试文件 setUp 加 PackageInfo.setMockInitialValues",
+      "detail": "startup_gate / app_lock / app_lock_enforcer / lock_app_bar_button / wallet_main_menu 加 mock；wallet_store_test 另加 TestWidgetsFlutterBinding.ensureInitialized()。生产代码零改动"
+    },
+    {
+      "brief": "验证：scripts/testAll.sh 全部通过",
+      "detail": "app analyze + 78 个 app 测试 + shared analyze + 92 个 shared 测试全绿"
+    }
+  ]
+}

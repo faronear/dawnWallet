@@ -10,6 +10,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:einz/app_lock_enforcer.dart';
 import 'package:einz/data/app_lock.dart';
 import 'package:einz/data/local_database.dart';
@@ -54,6 +55,15 @@ void main() {
   });
 
   setUp(() {
+    // SecureStore 前缀取自 PackageInfo（bundle id）——widget 测试里平台通道
+    // 无回包，不 mock 会挂死（einz 2026-12-10 实测）。
+    PackageInfo.setMockInitialValues(
+      appName: 'test',
+      packageName: 'faronear.dawn.test',
+      version: '0.0.0',
+      buildNumber: '1',
+      buildSignature: 'test',
+    );
     AppLockEnforcer.instance.resetForTest();
     addTearDown(AppLockEnforcer.instance.resetForTest);
   });

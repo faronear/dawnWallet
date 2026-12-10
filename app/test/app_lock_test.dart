@@ -7,6 +7,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:einz/data/app_lock.dart';
 import 'package:einz/data/local_database.dart';
 import 'package:einz/data/lock_timer.dart';
@@ -40,6 +41,16 @@ void main() {
   );
 
   setUp(() async {
+    // SecureStore 的 key 前缀来自 PackageInfo（bundle id）——不 mock 的话
+    // fromPlatform 在测试环境没有回包/未初始化 binding（einz 2026-12-10 实测）。
+    TestWidgetsFlutterBinding.ensureInitialized();
+    PackageInfo.setMockInitialValues(
+      appName: 'test',
+      packageName: 'faronear.dawn.test',
+      version: '0.0.0',
+      buildNumber: '1',
+      buildSignature: 'test',
+    );
     FlutterSecureStorage.setMockInitialValues({}); // SecureStore（Keychain/Keystore）测试替身
     db = LocalDatabase.forTesting(NativeDatabase.memory());
     lock = AppLockService(db);

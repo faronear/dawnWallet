@@ -7,6 +7,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:einz/data/app_lock.dart';
 import 'package:einz/data/local_database.dart';
@@ -42,6 +43,15 @@ void main() {
   });
 
   setUp(() {
+    // SecureStore 的 key 前缀来自 PackageInfo（bundle id）——widget 测试里
+    // 平台通道无回包，不 mock 会挂死在 fromPlatform（einz 2026-12-10 实测）。
+    PackageInfo.setMockInitialValues(
+      appName: 'test',
+      packageName: 'faronear.dawn.test',
+      version: '0.0.0',
+      buildNumber: '1',
+      buildSignature: 'test',
+    );
     FlutterSecureStorage.setMockInitialValues({});
   });
 

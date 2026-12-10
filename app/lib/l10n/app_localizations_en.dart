@@ -215,7 +215,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockPageForgotPinHint =>
-      'Forgot your PIN? You can uninstall and reinstall the app, then rejoin your spaces with an invite code and the shared passphrase.';
+      'Forgot your PIN? You can uninstall and reinstall the app.';
 
   @override
   String get assetPageMenuAbout => 'About';
@@ -268,11 +268,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get wizardWelcomeTitle => 'DAWN Wallets';
+  String get wizardWelcomeTitle => 'DAWN Wallets Wizard';
 
   @override
-  String get wizardWelcomeHint =>
-      'Manage multi-wallets and multi-chain assets.';
+  String get wizardWelcomeHint => 'Setup a wallet for your multi-chain assets.';
 
   @override
   String get wizardBackupTitle => 'Create new mnemonic';

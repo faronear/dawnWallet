@@ -188,13 +188,17 @@ class _WalletWizardState extends State<WalletWizard> {
         // 不覆盖 foregroundColor：返回箭头/主菜单用主题默认深色，与标题文字及
         // 资产页/锁屏页一致（原先写白，和深色标题撞色，老板 2026-12-07）
         // 自带 BackButton 默认带「返回」tooltip；本 app 沿用 einz 策略不要
-        // tooltip（除非有特殊价值），换成空 tooltip 的显式按钮
+        // tooltip（除非有特殊价值），换成空 tooltip 的显式按钮。
+        // 仅当向导是被路由推入的（如资产页「添加账户」）才显示返回箭头；
+        // 首次启动的向导由启动门内嵌、无可弹路由，不显示（否则按钮点了没反应）
         automaticallyImplyLeading: false,
-        leading: IconButton(
-          icon: const BackButtonIcon(),
-          tooltip: '',
-          onPressed: () => Navigator.of(context).maybePop(),
-        ),
+        leading: Navigator.of(context).canPop()
+            ? IconButton(
+                icon: const BackButtonIcon(),
+                tooltip: '',
+                onPressed: () => Navigator.of(context).maybePop(),
+              )
+            : null,
         // titleSpacing:0 去掉框架默认 16px，让 Logo 左边距与资产页一致
         titleSpacing: 0,
         title: Row(
@@ -215,8 +219,9 @@ class _WalletWizardState extends State<WalletWizard> {
             ),
             const SizedBox(width: 10),
             // 与资产页同款标题字体（20 是主题默认值，资产页显式 17/w700）
-            const Text('DAWN Wallet',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            // 与资产页/锁屏页同款：全局共用 l10n 标题（arb 改一处全 app 生效）
+            Text(l10n.appPageTitle,
+                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
           ],
         ),
         // 右上角常驻主菜单（语言/关于/退出，资产页同款）
@@ -521,6 +526,8 @@ class _WalletWizardState extends State<WalletWizard> {
               setState(() => _ackedBackup = !_ackedBackup);
               _error = null;
             },
+            // 悬停手型（InkWell 默认箭头，入口卡 _EntryCard 同款写法）
+            mouseCursor: SystemMouseCursors.click,
             borderRadius: BorderRadius.circular(8),
             child: Padding(
               // 底部留白：大窗口时勾选行不紧贴卡片底边（即上一步/下一步

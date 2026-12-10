@@ -1,0 +1,26 @@
+{
+  "utc": "20261210T064713.087048Z",
+  "time": "2026-12-10 14:47+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "向导返回箭头按需显示",
+      "detail": "WalletWizard AppBar leading 原本无条件显示返回箭头，首次启动时向导由启动门内嵌、无可弹路由，maybePop 无反应。改为 Navigator.canPop() 时才显示（资产页「添加账户」路由推入场景）"
+    },
+    {
+      "brief": "三页标题统一 l10n",
+      "detail": "向导 AppBar 从硬编码 'DAWN Wallet' 改为 l10n.appPageTitle，与锁屏页/资产页顶栏共用一键；MaterialApp.title 按老板决定保留硬编码（改为 'DAWN Wallets'）"
+    },
+    {
+      "brief": "勾选行悬停手型",
+      "detail": "创建流展示页的勾选确认行 InkWell 加 mouseCursor: SystemMouseCursors.click（原悬停是箭头）"
+    },
+    {
+      "brief": "文案调整",
+      "detail": ["wizardWelcomeTitle → 'DAWN Wallets 向导'", "wizardWelcomeHint → '设立一个钱包管理你的多链资产'", "lockPageForgotPinHint 精简为只提示卸载重装（去掉邀请码/共享口令恢复路径）", "MaterialApp.title → 'DAWN Wallets'"]
+    }
+  ]
+}

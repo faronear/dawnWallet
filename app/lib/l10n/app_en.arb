@@ -149,9 +149,9 @@
       }
     }
   },
-  "lockPageForgotPinHint": "Forgot your PIN? You can uninstall and reinstall the app, then rejoin your spaces with an invite code and the shared passphrase.",
+  "lockPageForgotPinHint": "Forgot your PIN? You can uninstall and reinstall the app.",
   "@lockPageForgotPinHint": {
-    "description": "Hint shown on the lock screen only while frozen after repeated wrong attempts: the recovery path when the PIN is forgotten (reinstall + rejoin with an invite code and the shared passphrase)"
+    "description": "Hint shown on the lock screen only while frozen after repeated wrong attempts"
   },
   "assetPageMenuAbout": "About",
   "aboutPageTitle": "About DAWN Wallets",
@@ -168,8 +168,8 @@
   "assetPageHiddenCoinHint": "This asset type is hidden.",
   "assetPageCoinShown": "{coin} is shown",
   "assetPageCoinHidden": "{coin} is hidden",
-  "wizardWelcomeTitle": "DAWN Wallets",
-  "wizardWelcomeHint": "Manage multi-wallets and multi-chain assets.",
+  "wizardWelcomeTitle": "DAWN Wallets Wizard",
+  "wizardWelcomeHint": "Setup a wallet for your multi-chain assets.",
   "wizardBackupTitle": "Create new mnemonic",
   "wizardBackupHint": "Keep these words safe and secret! Write down them in order, store at places only you can access.",
   "wizardBackupAck": "I have kept them safe and secret",

@@ -260,10 +260,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get wizardWelcomeTitle => 'DAWN Wallets';
+  String get wizardWelcomeTitle => 'DAWN Wallets 向导';
 
   @override
-  String get wizardWelcomeHint => '管理你的多钱包、多链资产。';
+  String get wizardWelcomeHint => '设立一个钱包管理你的多链资产';
 
   @override
   String get wizardBackupTitle => '新建助记词';

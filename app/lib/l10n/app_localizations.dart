@@ -446,10 +446,10 @@ abstract class AppLocalizations {
   /// **'Unlock failed: {error}'**
   String lockPageUnlockFailed(String error);
 
-  /// Hint shown on the lock screen only while frozen after repeated wrong attempts: the recovery path when the PIN is forgotten (reinstall + rejoin with an invite code and the shared passphrase)
+  /// Hint shown on the lock screen only while frozen after repeated wrong attempts
   ///
   /// In en, this message translates to:
-  /// **'Forgot your PIN? You can uninstall and reinstall the app, then rejoin your spaces with an invite code and the shared passphrase.'**
+  /// **'Forgot your PIN? You can uninstall and reinstall the app.'**
   String get lockPageForgotPinHint;
 
   /// No description provided for @assetPageMenuAbout.
@@ -545,13 +545,13 @@ abstract class AppLocalizations {
   /// No description provided for @wizardWelcomeTitle.
   ///
   /// In en, this message translates to:
-  /// **'DAWN Wallets'**
+  /// **'DAWN Wallets Wizard'**
   String get wizardWelcomeTitle;
 
   /// No description provided for @wizardWelcomeHint.
   ///
   /// In en, this message translates to:
-  /// **'Manage multi-wallets and multi-chain assets.'**
+  /// **'Setup a wallet for your multi-chain assets.'**
   String get wizardWelcomeHint;
 
   /// No description provided for @wizardBackupTitle.

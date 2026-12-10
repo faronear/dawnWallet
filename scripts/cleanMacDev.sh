@@ -44,29 +44,23 @@ for REL in "Documents/dev" "Library/Application Support/dev" "Library/Caches/dev
 done
 
 # 2) Keychain：acct 为 $DEV_PREFIX* 的 generic password 条目逐条删。
-#    dump-keychain 输出里 acct 行形如 0x00000007 <blob>="faronear.dawn.wallet.dev.xxx"，
-#    svce 行形如 "svce"<blob>="..."；两行成对出现，配对删除。
+#    ⚠ 不能按 acct+svce 配对删：flutter_secure_storage 的 svce 是固定值
+#    "flutter_secure_storage_service"，不带 app 前缀，按前缀筛 svce 永远
+#    配不上（2026-12-10 实测 DELETED=0 静默跳过，旧钱包数据一直清不掉）。
+#    改为只按 acct 前缀枚举，循环删除该 acct 名下所有条目（删到删不动为止）。
 DELETED=0
-while IFS=$'\t' read -r ACCT SVCE; do
+while IFS= read -r ACCT; do
   [ -n "$ACCT" ] || continue
-  if security delete-generic-password -a "$ACCT" -s "$SVCE" >/dev/null 2>&1; then
+  while security delete-generic-password -a "$ACCT" >/dev/null 2>&1; do
     echo "  ✅ 已删 Keychain: $ACCT"
     DELETED=$((DELETED + 1))
-  else
-    echo "  ⚠️ 删除失败 Keychain: $ACCT (svce=$SVCE)"
-  fi
+  done
 done < <(security dump-keychain 2>/dev/null | awk -v prefix="$DEV_PREFIX" '
-  /<blob>="/ {
-    raw=$0
-    is_svce = (raw ~ /"svce"<blob>/)
-    line=raw
+  /<blob>="/ && $0 !~ /"svce"<blob>/ {
+    line=$0
     sub(/.*<blob>="/, "", line); sub(/".*/, "", line)
-    if (index(line, prefix) == 1) {
-      if (is_svce) { print pending "\t" line; pending="" }
-      else pending=line
-    }
-  }
-')
+    if (index(line, prefix) == 1) print line
+  }' | sort -u)
 echo "  – Keychain 共删 $DELETED 条"
 
-echo "✨ dev 数据已清空；下次启动即全新安装（会种入 demo 秘境）"
+echo "✨ dev 数据已清空；下次启动即全新安装"

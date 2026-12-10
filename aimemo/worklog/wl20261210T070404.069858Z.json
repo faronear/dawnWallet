@@ -1,0 +1,14 @@
+{
+  "utc": "20261210T070404.069858Z",
+  "time": "2026-12-10 15:04+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "cleanMacDev.sh Keychain 清理从未生效已修复",
+      "detail": "脚本原按 acct+svce 双前缀配对删 Keychain，但 flutter_secure_storage 的 svce 是固定值 flutter_secure_storage_service 不带 app 前缀，永远配不上 → DELETED=0 静默跳过，CLEAN=true 旧钱包一直清不掉。改为仅按 acct 前缀枚举、循环删除该 acct 名下全部条目。另修 BSD awk 顶层 continue 非法问题（改 if 结构）。实测删掉 faronear.dawn.wallet.dev.accounts，dump-keychain 复查 0 残留"
+    }
+  ]
+}

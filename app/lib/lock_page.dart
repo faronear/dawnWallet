@@ -177,6 +177,12 @@ class _LockPageState extends State<LockPage> {
     // 规避"调用时已有一帧在画"的竞态（光标闪烁、水波纹等周期性产帧）。
     await waitFramePainted();
     if (!mounted) return;
+    // 再让旋转图标**实际转几帧**（~150ms）才开始验证：indeterminate spinner
+    // 第 0 帧弧长为 0——Argon2id 一跑就冻结 UI isolate 一整秒，不先转几帧，
+    // 图标就冻在空白处直到验证结束，看起来像"图标消失"（einz 2026-12-10
+    // 实测两轮的根因，与颜色无关；验证本身约 1 秒，此延迟可忽略）。
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    if (!mounted) return;
     try {
       await _enterChat(pin); // 内部走 unlockVault（多空间需要整个 Vault）
       // 成功路径**不复位 _busy**：_enterChat 里只是发起 Navigator.pop /
@@ -501,11 +507,10 @@ class _LockPageState extends State<LockPage> {
                   ),
                   const SizedBox(height: 12),
                   FilledButton(
-                    // busy 时保持可点外观（深色底 + 白字，白色图标才看得清）。
-                    // 若此处传 null 让按钮进 disabled，底色变浅、白图标几乎看不见，
-                    // 且 enabled↔disabled 跳变会造成"文字变深蓝又变灰"的抖动
-                    // （老板 2026-12-10）。重入由 _unlock 内部的 _busy 守卫拦截。
-                    onPressed: locked ? null : _unlock,
+                    // busy 时禁用置灰（与其他提交按钮同款体验，老板 2026-12-10
+                    // 拍板推翻早前"保持深蓝可点外观"的取舍——那曾被误读为没有
+                    // 反馈）。重入另有 _unlock 内部的 _busy 守卫，禁用双保险。
+                    onPressed: (locked || _busy) ? null : _unlock,
                     // 文字前的图标槽等宽（18×18）：闲时解锁图标、忙时旋转图标，
                     // 只换图标不动文字，按钮宽度与文字位置始终不变（老板 2026-12-10，
                     // 比"busy 时替换/叠加图标"更稳——后者会让文字位移或消失）。
@@ -516,8 +521,13 @@ class _LockPageState extends State<LockPage> {
                           width: 18,
                           height: 18,
                           child: _busy
-                              ? const CircularProgressIndicator(
-                                  strokeWidth: 2.2, color: Colors.white)
+                              ? CircularProgressIndicator(
+                                  strokeWidth: 2.2,
+                                  // 禁用态是浅灰底，图标必须用**实色深灰**才可见
+                                  //（白色圈只在深蓝可点底上成立）。
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant)
                               : const Icon(Icons.lock_open, size: 18),
                         ),
                         const SizedBox(width: 8),

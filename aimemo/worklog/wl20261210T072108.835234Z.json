@@ -1,0 +1,17 @@
+{
+  "utc": "20261210T072108.835234Z",
+  "time": "2026-12-10 15:21+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "锁屏页解锁按钮 busy 改禁用置灰 + 旋转图标先转几帧（同步 einz 43357939）",
+      "detail": [
+        "老板在 einz 验收通过后要求同步。einz 侧根因与修法详见 einz worklog wl20261210T071410.738203Z：①busy 改 onPressed 置 null 禁用置灰（推翻本仓早前「保持深蓝可点外观」的取舍）；②旋转图标 Colors.white → onSurfaceVariant 实色（白圈只在深蓝可点底上成立）；③waitFramePainted 后加 150ms 延迟让图标实际转几帧再进 Argon2id——indeterminate spinner 第 0 帧弧长为 0，不同步会冻在空白处像「图标消失」。",
+        "验证：flutter analyze 0 issue；同款方案已在 einz 由老板热重载验收（「显示旋转了」）。"
+      ]
+    }
+  ]
+}

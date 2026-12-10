@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
-import 'brand_logo.dart';
-import 'widgets/brand_gradient_background.dart';
+import 'widgets/brand_loading_body.dart';
 import 'app_lock_enforcer.dart';
 import 'theme/brand_tokens.dart';
 import 'data/app_lock.dart';
@@ -12,44 +11,6 @@ import 'lock_page.dart';
 import 'wallet/asset_page.dart';
 import 'wallet/wallet_store.dart';
 import 'wallet/wallet_wizard.dart';
-
-/// 启动加载占位：标准金蓝渐变背景 + 居中旋转 Logo + 小字进度说明
-///（启动门与资产页加载共用）。
-class _BrandLoadingBody extends StatelessWidget {
-  const _BrandLoadingBody({this.text});
-
-  /// Logo 下方的小字说明（正在做什么），避免长时间加载让用户干等。
-  final String? text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      decoration: BrandGradientBackground.decoration,
-      // Logo 提到中心之上（老板 2026-12-09：视线在屏幕上方，正中显得偏下）；
-      // -0.3 ≈ 屏幕 35% 高度处，比正中高 15%
-      child: Align(
-        alignment: const Alignment(0, -0.3),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SpinningBrandLogo(size: 96),
-            if (text != null) ...[
-              const SizedBox(height: 16),
-              Text(
-                text!,
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white,
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 /// DAWN Wallet 入口（2026-12-03 重写：einz 聊天栈裁剪后只剩本地钱包逻辑）。
 ///
@@ -285,7 +246,7 @@ class _StartupGateState extends State<StartupGate> {
     if (_db == null) {
       // 启动加载：旋转 Logo + 小字说明（标准金蓝渐变背景，与全 app 统一）
       return Scaffold(
-          body: _BrandLoadingBody(
+          body: BrandLoadingBody(
               text: AppLocalizations.of(context)!.loadingOpeningWallet));
     }
     // 有锁包 → 锁屏页（canDismiss=false：返回键/手势都挡掉，必须输对 PIN）
@@ -296,7 +257,7 @@ class _StartupGateState extends State<StartupGate> {
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return Scaffold(
-              body: _BrandLoadingBody(text: AppLocalizations.of(context)!
+              body: BrandLoadingBody(text: AppLocalizations.of(context)!
                   .loadingAccounts));
         }
         final accounts = snap.data ?? {};

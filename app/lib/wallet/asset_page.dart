@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 
 import '../app_lock_enforcer.dart';
 import '../brand_logo.dart';
+import '../widgets/brand_loading_body.dart';
 import '../data/app_lock.dart';
 import '../data/local_database.dart';
 import '../l10n/app_localizations.dart';
@@ -619,32 +620,12 @@ class _AssetPageState extends State<AssetPage>
   @override
   Widget build(BuildContext context) {
     final account = _current;
-    // 账户还在加载：整页保持与启动首屏一致（金蓝渐变 + 居中旋转 Logo），
+    // 账户还在加载：整页保持与启动首屏一致（金蓝渐变 + 上移旋转 Logo，
+    // 复用公共 BrandLoadingBody 避免与启动首屏 Logo 位置不一致而跳位），
     // 顶栏和内容等加载完一起出现
     if (_accounts == null) {
-      return Container(
-        decoration: BrandGradientBackground.decoration,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const SpinningBrandLogo(size: 96),
-              const SizedBox(height: 16),
-              Text(
-                AppLocalizations.of(context)!.loadingAccounts,
-                // 本页无 Scaffold/Material 祖先，须显式去掉 MaterialApp
-                // 兜底样式的黄色双下划线（einz 转写文案同款问题）
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                  color: Colors.white,
-                  decoration: TextDecoration.none,
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
+      return BrandLoadingBody(
+          text: AppLocalizations.of(context)!.loadingAccounts);
     }
     // 品牌渐变背景（wizard 同款）+ 菜单蒙版：菜单弹出时连 AppBar 一起变暗
     //（einz 1e09358b 同款）

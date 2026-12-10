@@ -1,0 +1,14 @@
+{
+  "utc": "20261210T065545.974170Z",
+  "time": "2026-12-10 14:55+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "加载页 Logo 跳位修复",
+      "detail": "资产页加载态原本手写居中 Center+Logo，与启动门 _BrandLoadingBody（-0.3 上移位）不一致，新建账户进资产页时 Logo 视觉跳动。提取公共组件 widgets/brand_loading_body.dart（BrandLoadingBody），启动门与资产页统一复用，三处加载页 Logo 位置一致"
+    }
+  ]
+}

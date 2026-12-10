@@ -16,6 +16,7 @@ import 'wallet/asset_page.dart';
 import 'wallet/wallet_store.dart';
 import 'wallet/wallet_wizard.dart';
 import 'widgets/main_menu.dart' show showWalletAboutSheet;
+import 'widgets/wait_frame.dart';
 import 'data/app_lock.dart';
 import 'data/local_database.dart';
 import 'data/locale_settings.dart';
@@ -170,11 +171,11 @@ class _LockPageState extends State<LockPage> {
       _busy = true;
       _error = null;
     });
-    // 关键：先让「旋转图标」这一帧真正画上屏，再开始验证。
+    // 关键：先让「旋转图标 + 清红字」这一帧真正画上屏，再开始验证。
     // unlockVault 里的 Argon2id（pwhash）是同步 CPU 计算，直接跑会占满 UI isolate，
-    // setState 标记的 dirty 帧迟迟得不到渲染——表现就是图标"过一会儿才转、刚转就
-    // 切页/报错"。endOfFrame 等本帧渲染完，保证用户先看到忙碌反馈（老板 2026-12-10）。
-    await WidgetsBinding.instance.endOfFrame;
+    // setState 标记的 dirty 帧迟迟得不到渲染。waitFramePainted 连等两帧，
+    // 规避"调用时已有一帧在画"的竞态（光标闪烁、水波纹等周期性产帧）。
+    await waitFramePainted();
     if (!mounted) return;
     try {
       await _enterChat(pin); // 内部走 unlockVault（多空间需要整个 Vault）

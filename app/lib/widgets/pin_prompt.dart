@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'cancel_button.dart';
 import 'dialog_keyboard.dart';
+import 'wait_frame.dart';
 import 'package:flutter/services.dart';
 
 import '../data/app_lock.dart';
@@ -34,8 +35,8 @@ Future<String?> promptLockCode(
   return showEscDialog<String>(
     context: context,
     // 含输入框：禁误触关闭（点外面不行），必须点按钮（老板 2026-10-15）。
-    // Esc = 取消：由 showEscDialog 的 EscDialog 直接 pop——不套 PopScope
-    // canPop:false（那会拦截 Esc 的第一次 pop，实测导致 Esc 关不掉，
+    // Esc = 取消：由 showEscDialog 的 EscDialog 直接 pop(null)——不套
+    // PopScope canPop:false（那会拦截 Esc 的第一次 pop，实测导致 Esc 关不掉，
     // 老板 2026-12-09；与其他弹窗行为统一）
     barrierDismissible: false,
     builder: (ctx) => _LockCodeDialog(
@@ -87,6 +88,10 @@ class _LockCodeDialogState extends State<_LockCodeDialog> {
       _busy = true;
       _error = null;
     });
+    // 先让「红字已清 + 按钮禁用」这一帧真正画上屏，再开始验证（Argon2id 同步
+    // 计算会占满 UI isolate；连等两帧规避"调用时已有一帧在画"的竞态）。
+    await waitFramePainted();
+    if (!mounted) return;
     try {
       await AppLockService(widget.db).unlock(pin);
       if (!mounted) return;

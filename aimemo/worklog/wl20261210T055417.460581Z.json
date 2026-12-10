@@ -1,0 +1,19 @@
+{
+  "utc": "20261210T055417.460581Z",
+  "time": "2026-12-10 13:54+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "PIN 验证红字残留修复移植自 einz：提交后先清旧红字上屏（连等两帧）",
+      "detail": [
+        "老板在 einz 验收通过后要求把同款方案移植到 dawnWallet。根因同 einz：Argon2id（pwhash.call）是同步 FFI 计算，验证期间占满 UI isolate；2026-12-10 早间加的单次 endOfFrame 有竞态——调用时若恰有一帧正在绘制中（光标闪烁、水波纹周期性产帧），那一帧不含 setState 变化，清红字/忙碌反馈上不了屏，旧错误冻在屏上直到验证结束（时好时坏）。",
+        "修法：新增 app/lib/widgets/wait_frame.dart 的 waitFramePainted()——连等两帧 endOfFrame，第二帧必含本次变化（若首帧已含则第二帧是 ~16ms 空帧，无害）。三个 PIN 验证入口统一接入：lock_page._unlock（锁屏页）、pin_prompt._submit（验证门，转型后暂无调用点也一并修）、set_lock_dialog._verifyOldPin（设锁弹窗旧码验证）。",
+        "验证：flutter analyze 4 文件 0 issue；未热重载（方案与 einz 完全同构，einz 侧老板已实测四处通过）。",
+        "提交范围：本轮 4 文件 + 本 worklog；工作区另有 dialog_keyboard.dart、app_en.arb 他人未提交改动未触碰。pin_prompt.dart 暂存区外的前置校验改动（wl20261210T020556，未 commit）随本文件一并入库。"
+      ]
+    }
+  ]
+}

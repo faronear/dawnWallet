@@ -53,8 +53,8 @@ class AppLockService {
   static const _kInstallUid = 'app_lock.install_uid';
 
   /// "上次用的是哪个空间"（**明文**，非秘密）：Spaces 表本来就明文存着空间 id 与名字，
-  /// 单独记一份是为了让**切换空间不需要锁屏码**——PIN 模式下重写加密锁包要 pin，
-  /// 而聊天页刻意不持有 pin（见 [setActiveSpace]）。
+  /// 单独记一份是为了让**切换空间不需要锁屏码**——PIN 模式下重写加密锁包要 pin。
+  /// （聊天栈裁剪后旧 setActiveSpace 已删，此键由 resolveActivePayload 读取。）
   static const _kActiveSpace = 'app_lock.active_space';
 
   /// 本次安装的标记（随机 id）。**非密钥、非敏感**——它的全部意义就是"沙盒里有没有
@@ -98,7 +98,7 @@ class AppLockService {
   /// - 只做**服务端侧认知**（运维/审计/将来"整机退役"），不参与任何授权或破坏性
   ///   操作的范围判断，也**绝不返回给任何客户端**（成员之间互不可见）；
   /// - 生命周期 = **安装级**：卸载重装即换新；整机清空（`resetLocalData`）时随
-  ///   app_state 整表清掉 → 轮换。**App 里销毁单个通道（`removeSpace`）不动它。**
+  ///   app_state 整表清掉 → 轮换。普通数据清理不动它。
   ///
   /// 存 app_state 而不是 SecureStore：它与密钥无关，且在这里读安全存储会让一次
   /// "取个 id"依赖平台支持（同 [loadProfile] 的教训，见 multiSpaceDesign §3.6）。
@@ -132,8 +132,8 @@ class AppLockService {
   Future<AppLockPayload?> loadPlain() async {
     final vault = await loadPlainVault();
     if (vault == null) return null;
-    // "当前空间"以明文键为准（见 setActiveSpace）——不能只用 Vault 里的 activeSpaceId，
-    // 否则"在聊天页里无 pin 切换过空间"之后，这里会读出上一个空间。
+    // "当前空间"以明文键为准——不能只用 Vault 里的 activeSpaceId，
+    // 否则"无 pin 切换过空间"之后，这里会读出上一个空间。
     final payload = await resolveActivePayload(vault);
     // 对齐整张表（含清残档）：只同步 active 那一行的话，其它空间的行要靠下次写包才补。
     await _syncSpaceRows(vault);

@@ -860,6 +860,11 @@ class _AssetPageState extends State<AssetPage>
   // 横滑切换钱包的起点（onPointerDown 记录、onPointerUp 消费，见 build）。
   Offset? _walletSwipeStart;
 
+  // 顶部下拉刷新累计距离（老板 2026-12-12：注释要求 ≥64px 才触发，原先
+  // 无任何阈值、轻微回弹就刷整轮）。每次 OverscrollNotification 带的是
+  // 增量，这里累加；手指按下/抬起时清零。
+  double _pullRefreshAccum = 0;
+
   /// 横滑转场（老板 2026-12-09 改显式驱动）：以前用 AnimatedSwitcher 靠
   /// KeyedSubtree 的 key diff 隐式触发，切换成功却看不到动画——换成显式
   /// AnimationController，切钱包时直接 forward(from: 0)，不再依赖祖先
@@ -909,8 +914,12 @@ class _AssetPageState extends State<AssetPage>
     // 垂直滚动/点按不受影响。
     return Listener(
       behavior: HitTestBehavior.translucent,
-      onPointerDown: (e) => _walletSwipeStart = e.position,
+      onPointerDown: (e) {
+        _walletSwipeStart = e.position;
+        _pullRefreshAccum = 0; // 新手势：下拉累计清零
+      },
       onPointerUp: (e) {
+        _pullRefreshAccum = 0; // 手势结束：清零
         final start = _walletSwipeStart;
         _walletSwipeStart = null;
         if (start == null) return;
@@ -1099,7 +1108,13 @@ class _AssetPageState extends State<AssetPage>
                           n.overscroll < 0 &&
                           !_refreshing &&
                           n.dragDetails != null) {
-                        _refreshBalance();
+                        // 累计下拉距离，≥64px 才触发（老板 2026-12-12：
+                        // 修注释与代码不符——原先轻微回弹即刷整轮 7+ 端点）
+                        _pullRefreshAccum += n.overscroll.abs();
+                        if (_pullRefreshAccum >= 64) {
+                          _pullRefreshAccum = 0;
+                          _refreshBalance();
+                        }
                       }
                       return false;
                     },

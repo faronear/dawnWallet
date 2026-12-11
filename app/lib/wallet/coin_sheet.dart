@@ -100,6 +100,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   bool _loading = false;
   String? _error;
 
+  /// 呼吸变色循环计数（老板 2026-12-12 修）：TweenAnimationBuilder 的
+  /// tween.end 恒为 1 时 onEnd 的 setState 不会重启动画、呼吸会定格。
+  /// 每轮在 1↔2 之间切换让 end 变化，_constructTweens 才重新起播；
+  /// cos(value*2π) 每跨 1 个整数都是完整一周期，故速率恒定（每 900ms 一轮）。
+  int _breathCycle = 0;
+
   /// 自动刷新（老板 2026-12-11：余额行去掉手动刷新钮，太挤）：弹层打开
   /// 期间每 31s 拉一次余额（质数秒数，老板 2026-12-11），弹层关闭 dispose 时停止。
   Timer? _autoRefresh;
@@ -428,7 +434,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             // 居中，省略号在中间（MiddleEllipsisText），带复制按钮（_AddressRow
             // 同款：点复制 → ✓ 1.2s 反馈）。
             // 老板 2026-12-11：作为标题的副标题/备注，紧跟标题（标题行下边距
-            // 减半到 5）、不被显示开关隔开。
+            // 归零）、不被显示开关隔开。
             if (_isToken)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
@@ -465,7 +471,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                               // 的呼吸变色。用 TweenAnimationBuilder 驱动 sin 呼吸；
                               // 不改文字内容/字号/行高，布局零位移。
                               TweenAnimationBuilder<double>(
-                                tween: Tween(begin: 0, end: 1),
+                                // end 在 1↔2 切换（onEnd 里 _breathCycle++），
+                                // 每轮目标值变化 → 重新起播，速率恒定。
+                                tween: Tween(
+                                    begin: 0, end: _breathCycle.isEven ? 1 : 2),
                                 // 换 key 让每次进入/退出刷新态都从头起播
                                 key: ValueKey(_loading),
                                 duration: const Duration(milliseconds: 900),
@@ -494,8 +503,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                                   );
                                 },
                                 onEnd: () {
-                                  // 呼吸一轮结束若仍在刷新，再起一轮（循环）
-                                  if (_loading && mounted) setState(() {});
+                                  // 呼吸一轮结束若仍在刷新，递增 end 触发下一轮
+                                  // （仅 setState 不重启 tween.end=1 的动画）
+                                  if (_loading && mounted) {
+                                    setState(() => _breathCycle++);
+                                  }
                                 },
                               ),
                               const SizedBox(width: 4),
@@ -674,16 +686,24 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     final toController = TextEditingController();
     final amountController = TextEditingController();
     final commentController = TextEditingController();
+    // 广播等待态：声明在 StatefulBuilder 之外，重建不重置（详见下方 builder）
+    bool sendBusy = false;
+    // 弹层关闭时释放 3 个 controller（老板 2026-12-12 审查发现原先从未
+    // dispose、每次转账泄漏）；pop 在 onPressed 里调用，future 完成即释放。
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       // 含文字输入（地址+金额）：禁下滑/点外关闭，必须点按钮（老板
       // 2026-12-09 与 AddCoinDialog/pin_prompt 同一体验口径）
       enableDrag: false,
+      isDismissible: false, // 注释说禁点外关闭，原先只禁了下滑，点遮罩仍能关
       // 广播期间按钮进等待态（StatefulBuilder 局部状态，见下）
       builder: (context) => StatefulBuilder(
         builder: (context, setSheetState) {
-          bool sendBusy = false;
+          // sendBusy 变量在 builder 之外（_showSendDialog 顶部），重建不重置；
+          // setter 在用 setSheetState 触发重建的同时改外层变量，等待态与
+          // 防重入才真正生效（老板 2026-12-12 审查发现原实现在 builder 内
+          // 声明变量、每次重建归零）。
           void setSendBusy(bool value) => setSheetState(() => sendBusy = value);
           return Padding(
         padding: EdgeInsets.only(
@@ -742,7 +762,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                     // StateInit 部署）。测试网/主网按币种 chain 选端点。
                     final testnet = widget.coin.chain == 'ton-testnet';
                     final wallet = deriveTonAddress(widget.account.mnemonic);
-                    final seqno = await fetchTonSeqno(wallet.v5.testnetRawAddress,
+                    // seqno 必须查与签名同一网络的钱包地址：V5 主/测试网因
+                    // networkGlobalId 进 StateInit 而地址不同。此前硬编码
+                    // testnetRawAddress，主网转账会拿测试网地址的 seqno 签名
+                    // → 主网广播失败（老板 2026-12-12 审查发现）。
+                    final seqnoAddress =
+                        testnet ? wallet.v5.testnetRawAddress : wallet.v5.rawAddress;
+                    final seqno = await fetchTonSeqno(seqnoAddress,
                         testnet: testnet);
                     // 附言/载荷（老板 2026-12-11）：0x 开头 = 原始 hex body
                     //（合约 op 调用，如 oddsgame 回收 0x56360006）；否则按
@@ -851,7 +877,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           );
         },
       ),
-    );
+    ).whenComplete(() {
+      // 弹层关闭即释放 controller（原先从未 dispose、每次转账泄漏）
+      toController.dispose();
+      amountController.dispose();
+      commentController.dispose();
+    });
   }
 }
 

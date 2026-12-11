@@ -1,0 +1,13 @@
+{ "utc": "20261211T234734.953680Z", "time": "2026-12-12 07:47+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "审查 240fda6..HEAD（30 commit）并修真问题", "detail": [
+      "用 3 个 Explore agent 并行审查 TON 转账 / coin_sheet 弹层 / lock+按钮+刷新各模块，再逐条亲自核实。cba80fc 之后那批上轮已审过；本轮聚焦 240fda6..cba80fc 的 13 个 commit。",
+      "【BLOCKER】coin_sheet.dart 转账 seqno 硬编码 wallet.v5.testnetRawAddress：主网转账查测试网地址 seqno、却按主网签名 → 主网广播必失败。改为按 testnet 选 rawAddress/testnetRawAddress。",
+      "【major】sendBusy 在 StatefulBuilder builder 内声明，每次重建归零——等待态/防重入完全失效。变量提到方法顶部（builder 外），setter 仍在 builder 内用 setSheetState 触发重建。三个 agent 独立报同一处，确信度高。",
+      "【major】转账弹层注释称禁点外关闭，但只设 enableDrag:false——点遮罩仍能关（输入中/广播中误关）。补 isDismissible:false。",
+      "【major】呼吸变色 onEnd 仅 setState 不能重启 tween.end=1 的 TweenAnimationBuilder（查 Flutter 源码 _constructTweens 确认），900ms 后定格。加 _breathCycle 让 end 在 1↔2 切换触发重新起播，速率恒定。",
+      "【major-潜在】V4R2 签名 serializeV4 用 subWalletId=input.subwalletNumber(0)，但 WalletV4.create 两处用默认 wallet_id(698983191+workchain)——部署合约与签名 body wallet_id 不符，V4 交易会被拒。两处补 subWalletId 参数对齐。V4 当前 UI 不可达（只用 v5r1），属潜在 bug，顺手修。",
+      "【minor】下拉刷新注释称≥64px 触发但代码无阈值、轻微回弹即刷整轮 7+ 端点：加 _pullRefreshAccum 累计 + pointer down/up 清零。fetchTonSeqno 自建 http.Client 从不 close：改用顶层 http.post 自动释放。转账弹层 3 个 TextEditingController 从不 dispose：whenComplete 里释放。app_lock.dart / coin_sheet.dart 几处指向已删代码或与代码不符的注释修正。",
+      "验证：flutter analyze 改动文件无新增问题（仅存量 ton_dart import info）；flutter test 全 88 项通过。"
+    ] }
+  ] }

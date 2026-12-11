@@ -101,12 +101,13 @@ Future<bool> sendTonBoc(String bocBase64, {bool testnet = false}) async {
 /// 查钱包合约当前 seqno（toncenter v2 runGetMethod "seqno"）。
 /// 未部署地址（无 code）返回 0——首笔交易带 StateInit 部署钱包。
 Future<int> fetchTonSeqno(String address, {bool testnet = false}) async {
-  final http.Client c = http.Client();
+  // 用顶层 http.post（每次自动关连接）——原先自建 http.Client 从不 close，
+  // 每次转账查 seqno 泄漏一个客户端（老板 2026-12-12 审查发现）。
   final bases = testnet ? tonTestnetApis : tonMainnetApis;
   Object? lastError;
   for (final base in bases) {
     try {
-      final res = await c.post(
+      final res = await http.post(
         Uri.parse('$base/runGetMethod'),
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({

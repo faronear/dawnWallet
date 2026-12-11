@@ -154,6 +154,9 @@ StateInit? _stateInitFor(TonSignerInput input, List<int> pubBytes, TonChainId ch
         publicKey: pubBytes,
         workchain: TonWorkChain.basechain,
         chainId: chainId,
+        // 必须与 serializeV4 的 subWalletId 一致，否则部署的合约 wallet_id
+        // 与签名 body 里的 wallet_id 不符，交易被拒（老板 2026-12-12 审查）
+        subWalletId: input.subwalletNumber,
       ).state?.initialState();
     case TonWalletVersion.v5r1:
       return WalletV5R1.create(
@@ -179,6 +182,8 @@ TonAddress _walletAddress(TonSignerInput input, TonChainId chainId) {
             .toBytes(),
         workchain: TonWorkChain.basechain,
         chainId: chainId,
+        // 同上：地址须与 serializeV4 的 wallet_id 对齐
+        subWalletId: input.subwalletNumber,
       ).address;
     case TonWalletVersion.v5r1:
       return WalletV5R1.create(

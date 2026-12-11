@@ -1,0 +1,4 @@
+{ "utc": "20261211T170113.262253Z", "time": "2026-12-12 01:01+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "切钱包零停滞：地址派生移入 isolate，未算好前地址行三点等待", "detail": ["老板实测同步缓存仍有停滞感（刷新中 setState 重建 + 未开户钱包首次派生撞弹层关闭动画）", "wallet_core 新增 DerivedAddressSet + deriveAllAddresses（一次算齐 EVM/BTC legacy+segwit/TON raw+friendly，纯字符串可跨 isolate）", "asset_page _derivedFor 改 Future：compute 后台派生 + future 去重 + 结果缓存；6 个余额 helper 改 await，_coinAddress 缓存未命中返回 null（地址行暂缺）异步补算后 setState 回填", "切钱包立即生效零同步计算；analyze 2 文件通过"] }
+  ] }

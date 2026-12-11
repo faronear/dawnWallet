@@ -284,3 +284,55 @@ String? deriveDisplayAddress(String chain, String mnemonic, {int index = 0}) {
       return null;
   }
 }
+
+/// 一个账户在所有已上线链上的派生地址（纯字符串字段，便于经 `compute`
+/// 跨 isolate 返回；资产页按账户缓存用，老板 2026-12-11）。
+class DerivedAddressSet {
+  const DerivedAddressSet({
+    required this.evm,
+    required this.btcLegacy,
+    required this.btcSegwit,
+    required this.tonRaw,
+    required this.tonTestnetRaw,
+    required this.tonMainnetFriendly,
+    required this.tonTestnetFriendly,
+  });
+
+  /// EVM 地址（ethereum/sepolia/polygon/polygon-amoy 及合约代币共用）。
+  final String evm;
+
+  /// BTC legacy（`1...`，收款地址行用）。
+  final String btcLegacy;
+
+  /// BTC native segwit（`bc1...`，余额查询用）。
+  final String btcSegwit;
+
+  /// TON V5R1 主网 raw（`0:<hex>`）。
+  final String tonRaw;
+
+  /// TON V5R1 测试网 raw。
+  final String tonTestnetRaw;
+
+  /// TON 主网 friendly non-bounceable（`UQ...`，toncenter 查余额用）。
+  final String tonMainnetFriendly;
+
+  /// TON 测试网 friendly non-bounceable。
+  final String tonTestnetFriendly;
+}
+
+/// 一次算齐一个账户的全部派生地址（在 isolate 里跑，见 compute 调用方）。
+/// 三条派生链共享一次 BIP39 种子展开的代价远小于分别算三遍。
+DerivedAddressSet deriveAllAddresses(String mnemonic, {int index = 0}) {
+  final eth = deriveEthereumAddress(mnemonic, index: index);
+  final btc = deriveBtcAddress(mnemonic, index: index);
+  final ton = deriveTonAddress(mnemonic, index: index);
+  return DerivedAddressSet(
+    evm: eth,
+    btcLegacy: btc.legacyAddress,
+    btcSegwit: btc.segwitAddress,
+    tonRaw: ton.v5.rawAddress,
+    tonTestnetRaw: ton.v5.testnetRawAddress,
+    tonMainnetFriendly: ton.v5.mainnetAddress,
+    tonTestnetFriendly: ton.v5.testnetAddress,
+  );
+}

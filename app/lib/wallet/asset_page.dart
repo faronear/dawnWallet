@@ -677,6 +677,9 @@ class _AssetPageState extends State<AssetPage>
     setState(() {
       _walletEnterFromLeft = delta < 0;
       _currentId = next.id;
+      // 横滑不走 _load，这里就地清残留：先重置成 ...，新查询回来前
+      // 不显示上一个钱包的余额（老板 2026-12-11）
+      _resetBalances();
     });
     // 显式驱动：不依赖 AnimatedSwitcher 的 key diff（切换成功却没动画的根因）
     _walletSlide.forward(from: 0);

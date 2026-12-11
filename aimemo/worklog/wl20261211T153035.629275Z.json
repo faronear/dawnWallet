@@ -1,0 +1,4 @@
+{ "utc": "20261211T153035.629275Z", "time": "2026-12-11 23:30+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "横滑切换钱包也清余额残留", "detail": "_switchAdjacentWallet 不走 _load，补 _resetBalances()：横滑到新钱包先显示 ...，防上一钱包余额误导；账户切换弹层/向导新建走 _load 已覆盖。analyze 通过" }
+  ] }

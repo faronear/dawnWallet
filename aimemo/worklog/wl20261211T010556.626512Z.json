@@ -1,0 +1,19 @@
+{
+  "utc": "20261211T010556.626512Z",
+  "time": "2026-12-11 09:05+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "清理 app_lock.dart 多空间死代码（聊天栈裁剪后的遗留）",
+      "detail": [
+        "盘点：removeSpace/setActiveSpace/_deleteSpaceData/loadVault/saveVault/addSpace/_syncActiveKey/_applyPendingRemovals/_pendingRemoveKey/VaultPayload.remove/VaultPayload.updateToken/_delete 均无 lib/test 调用方",
+        "全部删除；unlockVault 里补摘 pending 的分支随之简化为直接解析；pin_prompt.dart 注释里残留的 addSpace 提法属历史说明未动",
+        "保留活跃路径：isSetup/hasConfig/ensureFreshInstall/installUid/savePlain/loadPlain/loadPlainVault/writePlainVault/writePinVault/setPin/unlock/unlockVault/clearPlain/clearPackage/lockSeconds/profile 系列",
+        "验证：flutter analyze 无问题；app_lock/startup_gate/enforcer/lock_app_bar_button/wallet_main_menu 5 个测试文件 30 用例全过"
+      ]
+    }
+  ]
+}

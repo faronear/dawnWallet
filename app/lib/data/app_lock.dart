@@ -176,107 +176,6 @@ class AppLockService {
     await _syncSpaceRows(vault);
   }
 
-  /// 读 Vault：PIN 场景传 [pin]（走解锁，含防爆破）；无 PIN 场景读明文。
-  Future<VaultPayload?> loadVault({String? pin}) async {
-    if (pin != null) return unlockVault(pin);
-    if (await isSetup) throw StateError('PIN 模式下读写 Vault 必须传入 pin');
-    return _publishNormalized(await loadPlainVault());
-  }
-
-  /// 写 Vault：[pin] 非空 → 重写加密包；否则写明文。
-  /// PIN 模式下不传 [pin] 直接拒绝——否则会静默降级为明文存储。
-  Future<void> saveVault(VaultPayload vault, {String? pin}) async {
-    if (pin != null) {
-      await writePinVault(pin, vault);
-      return;
-    }
-    if (await isSetup) throw StateError('PIN 模式下读写 Vault 必须传入 pin');
-    await writePlainVault(vault);
-  }
-
-  /// 追加一个空间（新空间向导完成后调用）并置为 active。
-  Future<void> addSpace(AppLockPayload payload, {String? pin}) async {
-    final base = await loadVault(pin: pin) ?? const VaultPayload(spaces: []);
-    // 明文键（"当前空间"的真相）先跟着走：新加的空间就是当前空间
-    await _set(_kActiveSpace, payload.spaceId);
-    await saveVault(
-      base.upsert(payload).copyWith(activeSpaceId: payload.spaceId),
-      pin: pin,
-    );
-    await _syncSpaceRow(payload);
-  }
-
-  /// 本地移除一个空间：Vault 条目 + 该空间的全部本地数据。
-  /// **不动其他空间**。
-  ///
-  /// 清除范围的分工（别再加"全量清除"的第三个 API）：
-  /// - **逐空间** → 本方法（含被撤销时的自毁，见 chat_page._onEntranceRevoked）；
-  /// - **全设备** → `resetLocalData()`（`data/local_reset.dart`，删 app_state 整表 +
-  ///   安全存储 + 明文缓存，天生不会漏键）。
-  ///
-  /// [pin]：PIN 模式下重写密文包必须给；给不了（例如撤销发生在聊天页，那里没有
-  /// pin 也不该留着 pin）时走"挂 pending + 立即清数据"，凭证条目等下次解锁再摘。
-  Future<void> removeSpace(String spaceId, {String? pin}) async {
-    if (pin == null && await isSetup) {
-      await _set(_pendingRemoveKey(spaceId), '1');
-      // 内存里的 Vault 必须**立即同步移除**：密文包没有 pin 改不了（挂 pending 等下次
-      // 解锁补做），但界面读的是内存 Vault——不更新的话，销毁后聊天页的导航判定
-      // （`resolveActivePayload`）与空间列表仍会看到这条已销毁的空间。
-      //（2026-09-24 修：这正是"销毁后停在原对话页 / 空间卡片显示 UUID 名"的根因。）
-      await _deleteSpaceData(spaceId);
-      return;
-    }
-    final vault = await loadVault(pin: pin);
-    if (vault != null) {
-      final next = vault.remove(spaceId);
-      await saveVault(next, pin: pin);
-      await _syncActiveKey(next); // 删的若是当前空间，键要让给剩下的那个
-    } else {
-      // PIN 模式且没有 pin（撤销自毁路径）：改不了密文包，但内存里的 Vault 要同步，
-      // 否则界面还会看到已删除的空间。
-      // in-memory session 已随聊天栈裁掉（2026-12-03）
-    }
-    await _deleteSpaceData(spaceId);
-  }
-
-  /// 删除一个空间的全部本地数据（**只动这一个空间**）：消息、附件、回执、同步锚点、
-  /// 草稿、Spaces 行、per-space 资料键与设置键，以及这些消息的媒体缓存/留存明文。
-  Future<void> _deleteSpaceData(String spaceId) async {
-    final rows = await (db.select(db.localMessages)
-          ..where((m) => m.spaceId.equals(spaceId)))
-        .get();
-    final messageIds = {for (final r in rows) r.messageId};
-    await (db.delete(db.localMessages)..where((m) => m.spaceId.equals(spaceId))).go();
-    // 附件按 spaceId 删，并兼容回填失败的空 spaceId 行（按所属消息再兜一遍）
-    await (db.delete(db.localAttachments)
-          ..where((a) => a.spaceId.equals(spaceId) | a.messageId.isIn(messageIds)))
-        .go();
-    await (db.delete(db.peerReceipts)..where((p) => p.spaceId.equals(spaceId))).go();
-    await (db.delete(db.syncState)..where((s) => s.spaceId.equals(spaceId))).go();
-    await (db.delete(db.drafts)..where((d) => d.spaceId.equals(spaceId))).go();
-    await (db.delete(db.spaces)..where((s) => s.spaceId.equals(spaceId))).go();
-    await _delete(_profileKey(spaceId));
-    await (db.delete(db.appState)..where((a) => a.key.like('space.$spaceId.%'))).go();
-    // 缓存/留存明文已按空间分目录（2026-09-23）→ 删目录即可，不必逐条删
-  }
-
-  /// 切换当前空间（同时刷新该空间的 lastActiveAt）。**不需要锁屏码**。
-  ///
-  /// 老板 2026-09-22 定：要让"在聊天页里直接切空间"成为可能。为此"上次用的是哪个空间"
-  /// 落**明文**键 [_kActiveSpace]（不是秘密：Spaces 表本来就明文存着空间 id 与名字），
-  /// 不再为它重写加密锁包——PIN 模式下重写密文包必须给 pin，而聊天页刻意不持有 pin。
-  /// [pin] 给出时额外同步锁包内的 activeSpaceId（兼容旧读法，非必需）。
-  Future<void> setActiveSpace(String spaceId, {String? pin}) async {
-    await _set(_kActiveSpace, spaceId);
-    await (db.update(db.spaces)..where((s) => s.spaceId.equals(spaceId))).write(
-      SpacesCompanion(lastActiveAt: Value(DateTime.now().millisecondsSinceEpoch)),
-    );
-    if (pin != null) {
-      final vault = await loadVault(pin: pin);
-      if (vault != null) await saveVault(vault.copyWith(activeSpaceId: spaceId), pin: pin);
-    }
-  }
-
   /// 解析"上次用的是哪个空间"：[_kActiveSpace] 明文键 → 锁包内 activeSpaceId → 第一个空间。
   ///
   /// 明文键优先，因为它是**不需要锁屏码**就能更新的那一份；键指向的空间若已被移除则跳过。
@@ -311,17 +210,6 @@ class AppLockService {
     // （递归版在 VaultSession 移除后没有终止条件，2026-12-03 裁剪时改为单次解析）
     final id = await resolveActiveSpaceId(vault);
     return id == null ? vault : vault.copyWith(activeSpaceId: id);
-  }
-
-  /// 把明文键对齐到 [vault] 的当前空间（空间列表为空时删键）。
-  /// 用于"移除空间"这类会让当前空间变化、但调用方又不是显式切换的路径。
-  Future<void> _syncActiveKey(VaultPayload vault) async {
-    final id = await resolveActiveSpaceId(vault);
-    if (id == null) {
-      await _delete(_kActiveSpace);
-    } else {
-      await _set(_kActiveSpace, id);
-    }
   }
 
   /// 现有 Vault 并入 [payload]（按 spaceId 覆盖或追加），并置为 active。
@@ -468,30 +356,13 @@ class AppLockService {
     try {
       final plain = await decryptWithPassphrase(envelope: PassphraseEnvelope.fromJson(jsonDecode(raw)), passphrase: pin);
       await _set(_kAttempts, '0');
-      // 上次退出前挂的"待摘除空间"（当时没有 pin，改不了密文包）在这里补做
-      final cleaned = await _applyPendingRemovals(VaultPayload.fromJson(jsonDecode(utf8.decode(plain))));
-      if (cleaned != null) await writePinVault(pin, cleaned);
-      final vault = cleaned ?? VaultPayload.fromJson(jsonDecode(utf8.decode(plain)));
+      final vault = VaultPayload.fromJson(jsonDecode(utf8.decode(plain)));
       await _syncSpaceRows(vault); // 含清残档（同 loadPlain）
       return await _publishNormalized(vault) ?? vault;
     } on FormatException {
       await _registerFailure();
       throw const AppLockException('锁屏码 错误', code: AppLockErrorCode.wrongPin);
     }
-  }
-
-  /// 摘掉所有 pending 空间（数据此前已清，这里只摘凭证条目）；无 pending 返回 null。
-  Future<VaultPayload?> _applyPendingRemovals(VaultPayload vault) async {
-    final rows = await (db.select(db.appState)
-          ..where((s) => s.key.like('app_lock.pending_remove.%')))
-        .get();
-    if (rows.isEmpty) return null;
-    var next = vault;
-    for (final row in rows) {
-      next = next.remove(row.key.substring('app_lock.pending_remove.'.length));
-      await _delete(row.key);
-    }
-    return next;
   }
 
   /// 剩余锁定秒数（0 = 未锁定）。
@@ -527,19 +398,12 @@ class AppLockService {
     );
   }
 
-  Future<void> _delete(String key) async {
-    await (db.delete(db.appState)..where((s) => s.key.equals(key))).go();
-  }
-
   /// per-space 资料键（多空间：每个空间一份名字/性别/槽位）。
   ///
   /// 不传 spaceId 时沿用旧全局键 [_kProfile]——**不去读 Vault 猜 active 空间**：
   /// 资料读写发生在 ChatPage/向导这些没有 Vault 上下文的地方，读 Vault 意味着读
   /// 安全存储（测试环境/平台未支持会抛），不该让"取名字"依赖它。
   static String _profileKey(String spaceId) => '$_kProfile.$spaceId';
-
-  /// 待摘除的空间（PIN 模式下没有 pin 时标记，下次解锁有 pin 了再真正摘凭证）。
-  static String _pendingRemoveKey(String spaceId) => 'app_lock.pending_remove.$spaceId';
 
   /// 用户资料（名字）持久化：向导完成时保存，PIN 解锁/重启后 ChatPage 恢复显示。
   /// （名字不在 AppLockPayload 里——解锁构造 ChatPage 时无法获得，故单独存。）
@@ -860,25 +724,10 @@ class VaultPayload {
     return copyWith(spaces: next);
   }
 
-  /// 移除一个空间；移除的是 active 时把 active 让给剩下的第一个。
-  VaultPayload remove(String spaceId) {
-    final next = spaces.where((s) => s.spaceId != spaceId).toList();
-    final nextActive = activeSpaceId == spaceId ? (next.isEmpty ? null : next.first.spaceId) : activeSpaceId;
-    return VaultPayload(spaces: next, activeSpaceId: nextActive);
-  }
-
   VaultPayload copyWith({List<AppLockPayload>? spaces, String? activeSpaceId}) =>
       VaultPayload(
         spaces: spaces ?? this.spaces,
         activeSpaceId: activeSpaceId ?? this.activeSpaceId,
-      );
-
-  /// 只替换某个空间的 token（会话续期后写回 Vault 用，见 `data/space_session.dart`）。
-  VaultPayload updateToken(String spaceId, String token) => copyWith(
-        spaces: [
-          for (final s in spaces)
-            s.spaceId == spaceId ? s.copyWith(token: token) : s,
-        ],
       );
 
   Map<String, dynamic> toJson() => {

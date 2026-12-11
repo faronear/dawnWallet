@@ -70,6 +70,9 @@ class _AssetPageState extends State<AssetPage>
   String _tonTestnetBalance = '...';
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
+
+  /// 全余额刷新进行中（Settings 行刷新钮的转圈禁点态，老板 2026-12-11）。
+  bool _refreshing = false;
   // —— 自动锁屏 ——计时/后台重锁已上收根部 AppLockEnforcer（2026-12-07 方案 A）：
   // 停在任何弹窗/向导/弹层上也照锁。本页只回报 PIN 状态与自选时长；
   // 顶栏锁按钮由共享 LockAppBarButton 自查自治。
@@ -295,7 +298,13 @@ class _AssetPageState extends State<AssetPage>
   Future<void> _refreshBalance() async {
     final account = _current;
     if (account == null) return;
-    setState(() => _error = null);
+    // 进行中再触发直接忽略（与 RefreshIndicator 双保险，老板 2026-12-11：
+    // 先下拉再点按钮/或相反，都不允许并发查询）
+    if (_refreshing) return;
+    setState(() {
+      _error = null;
+      _refreshing = true; // 刷新钮进转圈禁点态
+    });
     try {
       _rpc ??= EthRpcClient();
       final address = deriveEthereumAddress(account.mnemonic, index: 0);
@@ -319,6 +328,7 @@ class _AssetPageState extends State<AssetPage>
     await _refreshPolygonAmoyBalance(account);
     // TON 主网/测试网余额独立拉取（toncenter 免 key；失败不阻断主流程）
     await _refreshTonBalances(account);
+    if (mounted) setState(() => _refreshing = false);
   }
 
   /// TON 主网 + 测试网余额（SLIP-0010 派生地址，toncenter v2 查 balance）。
@@ -791,6 +801,18 @@ class _AssetPageState extends State<AssetPage>
                         ),
                       ),
                       const Spacer(),
+                      // 手动刷新全部余额（老板 2026-12-11）：刷新中转圈禁点
+                      IconButton(
+                        onPressed: _refreshing ? null : _refreshBalance,
+                        icon: _refreshing
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                    strokeWidth: 2.2),
+                              )
+                            : const Icon(Icons.refresh, size: 18),
+                      ),
                       TextButton.icon(
                         onPressed: () => showWalletSettingsSheet(context,
                             account: account,
@@ -807,10 +829,22 @@ class _AssetPageState extends State<AssetPage>
                 ),
                 const SizedBox(height: 6),
                 Expanded(
-                  child: RefreshIndicator(
-                    onRefresh: _refreshBalance,
-                    // 顶部渐隐：滚动内容在 Settings 栏下方柔和淡出，避免硬切
+                  // 下拉刷新（老板 2026-12-11）：RefreshIndicator 的弹层指示器
+                  // 整个不要（即使透明仍占位弹出、打扰列表）——用手动下拉检测
+                  // 替代：列表在顶部继续下拉 ≥64px 触发 _refreshBalance，旋转
+                  // 反馈统一由 Settings 旁的刷新钮承担。
+                  child: NotificationListener<ScrollNotification>(
+                    onNotification: (n) {
+                      if (n is OverscrollNotification &&
+                          n.overscroll < 0 &&
+                          !_refreshing &&
+                          n.dragDetails != null) {
+                        _refreshBalance();
+                      }
+                      return false;
+                    },
                     child: ShaderMask(
+                      // 顶部渐隐：滚动内容在 Settings 栏下方柔和淡出，避免硬切
                       shaderCallback: (bounds) => LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,

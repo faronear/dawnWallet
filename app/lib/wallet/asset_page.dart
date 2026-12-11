@@ -49,6 +49,19 @@ const String balancePending = '...';
 /// 余额「查询过但失败」占位。
 const String balanceFailed = '--';
 
+/// 一个账户的三链派生地址集（session 内缓存一次，见 _derivedFor）。
+class _DerivedAddresses {
+  const _DerivedAddresses({
+    required this.eth,
+    required this.btc,
+    required this.ton,
+  });
+
+  final String eth;
+  final BtcWallet btc;
+  final TonWallet ton;
+}
+
 /// 一个钱包在本 session 内最近一次获取的余额快照（切走时留存、再入场
 /// 恢复显示用，老板 2026-12-11）。原始币串直接存展示值。
 class _BalanceSnapshot {
@@ -185,6 +198,26 @@ class _AssetPageState extends State<AssetPage>
   // 余额、网络无关；SLIP-0010 Ed25519 派生不便宜，build 路径只派生一次
   // （与 TON 弹层的 late final 缓存同理，老板 2026-12-07）。
   final Map<String, String> _addressCache = {};
+
+  // 每账户派生缓存（老板 2026-12-11）：BIP39 种子 + BIP32/SLIP-0010 派生是
+  // 重同步计算（几十至几百 ms），一轮刷新里各 helper 重复派生会连占 UI 线程，
+  // 刷新进行中开弹层/切钱包出现数秒停顿。按账户缓存派生结果，每个账户
+  // 只算一次；key = 账户 id。
+  final Map<String, _DerivedAddresses> _derivedCache = {};
+  String? _derivedCacheId;
+
+  /// 当前账户的派生地址集（缓存命中直接返回，未命中才同步派生）。
+  _DerivedAddresses _derivedFor(WalletAccount account) {
+    if (_derivedCacheId == account.id) return _derivedCache[account.id]!;
+    final d = _DerivedAddresses(
+      eth: deriveEthereumAddress(account.mnemonic, index: 0),
+      btc: deriveBtcAddress(account.mnemonic, index: 0),
+      ton: deriveTonAddress(account.mnemonic, index: 0),
+    );
+    _derivedCacheId = account.id;
+    return _derivedCache[account.id] = d;
+  }
+
   String? _error;
 
   /// 当前显示的币种（剔除隐藏）——ReorderableListView 的 children 顺序
@@ -286,8 +319,9 @@ class _AssetPageState extends State<AssetPage>
 
   /// 逐个拉取代币余额（EVM ERC-20 + TON jetton）；单个失败不打断其余卡片。
   Future<void> _refreshTokenBalances(WalletAccount account) async {
-    final evmAddress = deriveEthereumAddress(account.mnemonic, index: 0);
-    final ton = deriveTonAddress(account.mnemonic, index: 0);
+    final derived = _derivedFor(account);
+    final evmAddress = derived.eth;
+    final ton = derived.ton;
     for (final coin in _coins.where((c) => c.contractAddress != null)) {
       try {
         late final BigInt raw;
@@ -460,7 +494,7 @@ class _AssetPageState extends State<AssetPage>
     bool valid() => mounted && _refreshEpoch == epoch;
     try {
       _rpc ??= EthRpcClient();
-      final address = deriveEthereumAddress(account.mnemonic, index: 0);
+      final address = _derivedFor(account).eth;
       final wei = await _rpc!.getBalance(address);
       if (!valid()) return;
       setState(() => _balance = wei.getInWei.toEtherString());
@@ -494,7 +528,7 @@ class _AssetPageState extends State<AssetPage>
   /// TON 主网 + 测试网余额（SLIP-0010 派生地址，toncenter v2 查 balance）。
   Future<void> _refreshTonBalances(WalletAccount account) async {
     try {
-      final ton = deriveTonAddress(account.mnemonic, index: 0);
+      final ton = _derivedFor(account).ton;
       final mainNanoton =
           await fetchTonBalanceNanoton(ton.v5.mainnetAddress);
       if (mounted && _currentId == account.id) {
@@ -522,7 +556,7 @@ class _AssetPageState extends State<AssetPage>
   /// Polygon Amoy 测试网余额（EVM 同 ETH 派生，RPC 走 amoy 端点）。
   Future<void> _refreshPolygonAmoyBalance(WalletAccount account) async {
     try {
-      final address = deriveEthereumAddress(account.mnemonic, index: 0);
+      final address = _derivedFor(account).eth;
       final client = rpcClientForChain('polygon-amoy');
       final wei = await client.getBalance(address);
       client.dispose();
@@ -538,7 +572,7 @@ class _AssetPageState extends State<AssetPage>
   /// Polygon 原生币余额（POL，EVM 同 ETH 派生路径，RPC 走 polygon 端点）。
   Future<void> _refreshPolygonBalance(WalletAccount account) async {
     try {
-      final address = deriveEthereumAddress(account.mnemonic, index: 0);
+      final address = _derivedFor(account).eth;
       final client = rpcClientForChain('polygon');
       final wei = await client.getBalance(address);
       client.dispose();
@@ -554,7 +588,7 @@ class _AssetPageState extends State<AssetPage>
   /// BTC 余额（segwit 地址查——legacy 与 bech32 同一钱包余额相同）。
   Future<void> _refreshBtcBalance(WalletAccount account) async {
     try {
-      final btc = deriveBtcAddress(account.mnemonic, index: 0);
+      final btc = _derivedFor(account).btc;
       final sats = await fetchBtcBalanceSats(btc.segwitAddress);
       if (!mounted || _currentId != account.id) return;
       setState(() => _btcBalance = satoshiToBtcString(sats));
@@ -568,7 +602,7 @@ class _AssetPageState extends State<AssetPage>
   /// Sepolia 测试网原生币余额（独立于主网 _balance）。
   Future<void> _refreshSepoliaBalance(WalletAccount account) async {
     try {
-      final address = deriveEthereumAddress(account.mnemonic, index: 0);
+      final address = _derivedFor(account).eth;
       final client = rpcClientForChain('sepolia');
       final wei = await client.getBalance(address);
       client.dispose();

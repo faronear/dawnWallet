@@ -1,0 +1,4 @@
+{ "utc": "20261211T164154.580224Z", "time": "2026-12-12 00:41+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "修刷新中切钱包 UI 卡顿：三链派生结果按账户缓存", "detail": ["根因：BIP39 种子+BIP32/SLIP-0010 派生是重同步计算，一轮刷新里 _refreshBalance/_refreshTonBalances/_refreshBtcBalance/_refreshTokenBalances 等各自重复派生，连占 UI 线程——刷新进行中开账户弹层/切钱包出现数秒停顿甚至无响应", "修复：新增 _derivedFor(account)（_DerivedAddresses: eth/btc/ton）session 内按账户缓存一次，6 个 helper 全部改走缓存；_addressCache（卡片地址行）仍在，互不影响", "flutter analyze 通过"] }
+  ] }

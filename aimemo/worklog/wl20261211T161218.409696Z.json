@@ -1,0 +1,4 @@
+{ "utc": "20261211T161218.409696Z", "time": "2026-12-12 00:12+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "代币余额失败写 '--' 终结呼吸三点", "detail": ["_refreshTokenBalances 的 catch 原是空的（单币失败不打断其余），失败币保持 '...' 干等 179s 下轮自动刷新，看起来像无限呼吸", "失败时写 balanceFailed('--')，与原生币各 helper 口径一致", "另答复老板：session = 进程存活期（后台不清、杀掉才清）", "flutter analyze 通过"] }
+  ] }

@@ -314,7 +314,11 @@ class _AssetPageState extends State<AssetPage>
         setState(() => _tokenBalances[coin.key] =
             formatTokenAmount(raw, coin.decimals));
       } catch (_) {
-        // 单个代币余额失败（网络/合约异常）不打断其余卡片
+        // 单个代币余额失败（网络/合约异常）不打断其余卡片；写入 '--' 终结
+        // 呼吸三点——否则会一直呼吸到下轮自动刷新（老板 2026-12-11）
+        if (mounted && _currentId == account.id) {
+          setState(() => _tokenBalances[coin.key] = balanceFailed);
+        }
       }
     }
   }

@@ -1,0 +1,10 @@
+{ "utc": "20261211T184645.411452Z", "time": "2026-12-12 02:46+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "清理 git history 里的 setState/延迟来回折腾废品 commit", "detail": [
+      "老板嫌 history 有废品，要求清掉审查报告第 3 点的 setState 反复折腾，随后追加抹掉 300ms 延迟补丁。最终清除 3 个纯废品：8510b94（一轮只两次 setState，错误归因「setState 风暴吞点按」）+ 7a0a6dd（回滚它），以及 6907968（弹层切换先跑完关闭动画再切数据 = 300ms 延迟，同属错误归因，其代码已被后续 refactor 移除）。e6130dc 含有效的「切走即早退」逻辑，保留。",
+      "安全前提：这些 commit 全部未推送（远端 main 在 19df4b1）；只有 1 个本地分支 + 1 个 worktree；操作前建 backup/before-history-cleanup 备份分支。",
+      "做法：两次 rebase --onto——先 drop 8510b94+7a0a6dd 对，再 drop 6907968。冲突均为被删 commit 的净差异（代币回填写法、注释位置、300ms 注释）；逐处解冲突。",
+      "结果：8510b94 / 7a0a6dd / 6907968 已从 main history 清除；两条对应的废品 worklog（wl...172754 / wl...173851）一并清除；勘误结论保留在真正修复的 wl...180427（真凶是 LongPressDraggable 抢点按）。两次改写后均核对 app/ 代码树与原始逐字节一致，flutter analyze + 18 项相关测试全过。",
+      "backup/before-history-cleanup 分支老板已确认可删；所有改写验证通过后删除。"
+    ] }
+  ] }

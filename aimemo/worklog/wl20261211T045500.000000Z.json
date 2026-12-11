@@ -1,0 +1,7 @@
+{ "utc": "20261211T045500.000000Z", "time": "2026-12-11 12:55+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "标题栏改添加钱包入口", "detail": "资产页标题栏「DAWN Wallet+下拉箭头」改为「DAWN Wallet+纯加号」，点击直达 WalletWizard；账户切换入口保留在 Settings 行钱包名胶囊。曾试过文字改「添加钱包」被老板否决：产品名必须保留。" },
+    { "brief": "添加币种图标统一", "detail": "资产页「添加币种」大按钮从纯加号改为 add_circle_outline 圆环加号，与主菜单「添加币种」一致。" },
+    { "brief": "关闭钮外探弹层方案否决", "detail": "曾把各弹层关闭钮负偏移加到 -20 让其超出弹层可见区，但底部弹层 Material 自带边界裁剪，超出部分被裁掉反而难看，已回退到贴圆弧角 -10（钱包选择弹层 -26 补双重内边距差量）。老板拍板保持现状。" },
+    { "brief": "胶囊不加图标", "detail": "钱包名胶囊内加 account_balance_wallet_outlined 图标后老板觉得太重，已取消。" }
+  ] }

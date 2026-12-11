@@ -1,0 +1,19 @@
+{
+  "utc": "20261211T001703.435218Z",
+  "time": "2026-12-11 08:17+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "共享核心包 einz_shared → dawn_shared（老板拍板，随包名清理一并更名）",
+      "detail": [
+        "shared/ 是仓库内的本地 path 依赖（crypto/protocol/sync 纯 Dart，与 CLI 共用设计），无 pub 发布、无签名/Keychain 牵连，改动成本低",
+        "改动：shared/pubspec.yaml name → dawn_shared（description 同步去掉 Einz 字样）；app/pubspec.yaml 依赖键与注释；git mv 入口文件 lib/einz_shared.dart → dawn_shared.dart、test/einz_shared_test.dart → dawn_shared_test.dart；app 7 文件 + shared 13 文件的 import package:einz_shared/ → package:dawn_shared/；backup.dart/sync_state.dart 注释里的旧文件名引用同步更正",
+        "验证：flutter analyze 无问题；app 全量 82 例测试全过（shared 无独立测试跑批，其测试由 app flutter test 覆盖不到——下次可考虑在 shared/ 目录单跑 dart test）",
+        "至此仓库源码层 einz 品牌残留清零：包名 dawn_wallet（c5da17c）+ 共享包 dawn_shared；仅存数据兼容保留项 = flutter_secure_storage 键前缀 einz.secure."
+      ]
+    }
+  ]
+}

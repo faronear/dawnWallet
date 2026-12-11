@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:einz_shared/einz_shared.dart';
+import 'package:dawn_shared/dawn_shared.dart';
 import 'package:test/test.dart';
 
 void main() {

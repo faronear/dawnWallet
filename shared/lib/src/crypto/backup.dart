@@ -13,7 +13,7 @@ export 'passphrase_crypto.dart'
         kPassphraseExportPrefix,
         PassphraseEnvelope,
         encryptWithPassphrase,
-        decryptWithPassphrase; // 兼容旧调用方的统一出口（einz_shared.dart 也直接导出新库）
+        decryptWithPassphrase; // 兼容旧调用方的统一出口（dawn_shared.dart 也直接导出新库）
 
 /// 助记词表（BIP39 英文词表子集，按词频取 2048 词中的常用项；够用即可）。
 const List<String> _mnemonicWords = [

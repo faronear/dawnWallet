@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
-import 'package:einz_shared/einz_shared.dart';
+import 'package:dawn_shared/dawn_shared.dart';
 
 import 'local_database.dart';
 import 'lock_timer.dart';

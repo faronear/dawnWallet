@@ -17,7 +17,7 @@ import 'package:dawn_wallet/data/local_database.dart';
 import 'package:dawn_wallet/data/lock_timer.dart';
 import 'package:dawn_wallet/l10n/app_localizations.dart';
 import 'package:dawn_wallet/lock_page.dart';
-import 'package:einz_shared/einz_shared.dart';
+import 'package:dawn_shared/dawn_shared.dart';
 
 const _payload = AppLockPayload(
   spaceKeyB64: 'dGhlLXNwYWNlLWtleQ==',

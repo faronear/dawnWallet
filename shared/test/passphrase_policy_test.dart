@@ -4,7 +4,7 @@
 // 服务端只存 argon2id hash → 强度是这条链路的主要防线（见 docs/SECURITY.md §2）。
 import 'package:test/test.dart';
 
-import 'package:einz_shared/einz_shared.dart';
+import 'package:dawn_shared/dawn_shared.dart';
 
 void main() {
   test('长度不足 → tooShort', () {

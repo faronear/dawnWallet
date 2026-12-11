@@ -15,7 +15,7 @@ import 'package:dawn_wallet/l10n/app_localizations.dart';
 import 'package:dawn_wallet/lock_page.dart';
 import 'package:dawn_wallet/main.dart';
 import 'package:dawn_wallet/wallet/wallet_wizard.dart';
-import 'package:einz_shared/einz_shared.dart';
+import 'package:dawn_shared/dawn_shared.dart';
 
 /// 启动门要等真实异步（drift 查询 + 安全存储）才出结果，且启动屏/检测页有无限
 /// 动画 → 不能用 pumpAndSettle，用有限轮次的 pump 推进。

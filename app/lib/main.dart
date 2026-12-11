@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:einz_shared/einz_shared.dart' show pwhashRunsInIsolate;
+import 'package:dawn_shared/dawn_shared.dart' show pwhashRunsInIsolate;
 
 import 'widgets/brand_loading_body.dart';
 import 'app_lock_enforcer.dart';

@@ -1,5 +1,5 @@
-name: einz_shared
-description: Einz 客户端共享核心（crypto/protocol/sync）——纯 Dart，App 与 CLI 共用
+name: dawn_shared
+description: DAWN Wallet 共享核心（crypto/protocol/sync）——纯 Dart，App 与 CLI 共用
 version: 0.1.0
 publish_to: none
 

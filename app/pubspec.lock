@@ -209,6 +209,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "3.1.13"
+  dawn_shared:
+    dependency: "direct main"
+    description:
+      path: "../shared"
+      relative: true
+    source: path
+    version: "0.1.0"
   device_info_plus:
     dependency: "direct main"
     description:
@@ -249,13 +256,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.3.1"
-  einz_shared:
-    dependency: "direct main"
-    description:
-      path: "../shared"
-      relative: true
-    source: path
-    version: "0.1.0"
   eip1559:
     dependency: transitive
     description:

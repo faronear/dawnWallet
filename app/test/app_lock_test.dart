@@ -12,7 +12,7 @@ import 'package:dawn_wallet/data/app_lock.dart';
 import 'package:dawn_wallet/data/local_database.dart';
 import 'package:dawn_wallet/data/lock_timer.dart';
 import 'package:dawn_wallet/data/secure_store.dart';
-import 'package:einz_shared/einz_shared.dart';
+import 'package:dawn_shared/dawn_shared.dart';
 
 void main() {
   setUpAll(() async {

@@ -38,8 +38,8 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
 
-  # Einz 共享核心包（crypto / protocol / sync）——纯 Dart，与 CLI 共用
-  einz_shared:
+  # 共享核心包（原 einz_shared，2026-12-11 随 Dart 包名清理更名）（crypto / protocol / sync）——纯 Dart，与 CLI 共用
+  dawn_shared:
     path: ../shared
 
   # 语音转写模型下载（voice_transcript_model.dart）：http 拉流 + crypto 边下边算 sha256

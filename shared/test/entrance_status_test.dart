@@ -4,7 +4,7 @@
 // ① 在线判定（connected_at 优先、last_seen<60s 兜底、本机走本地 WS）；
 // ② 已撤销 = 独立状态（先判撤销，防 last_seen=now 误判在线；不计入总数）；
 // ③ 时刻口径（online_since→connected_at；max(last_seen, offline_since)）。
-import 'package:einz_shared/einz_shared.dart';
+import 'package:dawn_shared/dawn_shared.dart';
 import 'package:test/test.dart';
 
 void main() {

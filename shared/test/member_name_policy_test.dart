@@ -6,7 +6,7 @@
 // 用例里的 emoji 一律写成码点转义，避免源文件编码/编辑器差异影响断言。
 import 'package:test/test.dart';
 
-import 'package:einz_shared/einz_shared.dart';
+import 'package:dawn_shared/dawn_shared.dart';
 
 void main() {
   const smile = '\u{1F600}'; // 😀

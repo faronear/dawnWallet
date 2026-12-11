@@ -4,7 +4,7 @@
 // 自动取的名（宿主机名、手机型号）走 sanitize 消毒；用户输入的走 check 拒绝。
 import 'package:test/test.dart';
 
-import 'package:einz_shared/einz_shared.dart';
+import 'package:dawn_shared/dawn_shared.dart';
 
 void main() {
   group('checkEntranceNamePolicy（用户输入 → 拒绝）', () {

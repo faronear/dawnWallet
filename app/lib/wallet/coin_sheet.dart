@@ -295,7 +295,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             // （einz 弹层同款）。老板 2026-12-11：显示开关从开关行改为标题行
             // 左上角眼睛图标（开/合表达可见状态），头部回归标题+备注+余额。
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
               child: Stack(
                 alignment: Alignment.center,
                 clipBehavior: Clip.none, // 左右钮上移 10px 后不被 Stack 裁掉
@@ -380,7 +380,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             // 合约地址（老板 2026-12-08）：合约币在标题下显示一行，等宽字体
             // 居中，省略号在中间（MiddleEllipsisText），带复制按钮（_AddressRow
             // 同款：点复制 → ✓ 1.2s 反馈）。
-            // 老板 2026-12-11：作为标题的副标题/备注，紧跟标题、不被显示开关隔开。
+            // 老板 2026-12-11：作为标题的副标题/备注，紧跟标题（标题行下边距
+            // 减半到 5）、不被显示开关隔开。
             if (_isToken)
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
@@ -392,13 +393,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 余额：大字 + 币种符号；旁有刷新小钮
+                    // 余额：大字 + 币种符号；旁有刷新小钮。
+                    // 老板 2026-12-11：字号放大（displaySmall→displayLarge）、
+                    // 品牌深蓝高亮，与收款橙黄/转账青绿三色分工。
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
                           _balance,
-                          style: Theme.of(context).textTheme.displaySmall,
+                          style: Theme.of(context)
+                              .textTheme
+                              .displayLarge
+                              ?.copyWith(
+                                  color: const Color(0xFF2271F7),
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 44),
                         ),
                         const SizedBox(width: 4),
                         Text(
@@ -466,19 +475,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                       for (final address in _tonAddressList)
                         _AddressRow(address),
                     ] else ...[
-                      Text(
-                        AppLocalizations.of(context)!.assetPageReceiveAddress,
-                        style: Theme.of(context).textTheme.labelMedium,
-                      ),
-                      const SizedBox(height: 4),
+                      // 老板 2026-12-11：不显示「收款地址」字样，地址行直接跟上
                       _AddressRow(_address),
                     ],
                     const SizedBox(height: 24),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                       children: [
+                        // 收款橙黄 / 转账青绿（老板 2026-12-11）：两钮同是
+                        // FilledButton，靠 backgroundColor 区分功能。
                         FilledButton.icon(
                           onPressed: _showReceive,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFFF5A623),
+                            foregroundColor: Colors.black87,
+                          ),
                           icon: const Icon(Icons.qr_code),
                           label: Text(
                             AppLocalizations.of(context)!.assetPageReceive,
@@ -497,6 +508,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                                       ),
                                     )
                               : _showSendDialog,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF18A999),
+                            foregroundColor: Colors.white,
+                          ),
                           icon: const Icon(Icons.send),
                           label: Text(
                             AppLocalizations.of(context)!.assetPageTransfer,
@@ -706,6 +721,7 @@ class _AddressRowState extends State<_AddressRow> {
           padding: EdgeInsets.zero,
           // 36×36 命中区（老板 2026-12-08 复核定档）
           constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          visualDensity: VisualDensity.compact,
         ),
       ],
     );

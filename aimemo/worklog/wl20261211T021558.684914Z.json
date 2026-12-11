@@ -1,0 +1,14 @@
+{
+  "utc": "20261211T021558.684914Z",
+  "time": "2026-12-11 10:15+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "标题-副标题间距统一减半", "detail": ["coin_sheet 标题行下边距 10→5→0（地址行复制钮 48 渲染高撑出假间距，加 visualDensity compact 后仍大，最终归零）", "asset_page 我的钱包弹层标题下边距 10→5；wallet_backup_sheet 标题→备注 SizedBox 8→4；option_picker 本就是 5 是基准", "教训：改间距前先确认 Padding 是标题行的还是整弹层的（backup 的 bottom 24 是整弹层留白，误改已还原）"] },
+    { "brief": "收款/转账按钮配色", "detail": "FilledButton 靠 backgroundColor 区分：收款橙黄 #F5A623（黑87字）/ 转账青绿 #18A999（白字）" },
+    { "brief": "余额高亮", "detail": "字号 36→44 加 w600，品牌深蓝 #2271F7，与收款橙黄/转账青绿三色分工" },
+    { "brief": "去掉收款地址标签", "detail": "EVM 币种地址行上方的「收款地址」labelMedium 文字删除，地址行直接跟上；BTC/TON 分段选择器保留" }
+  ]
+}

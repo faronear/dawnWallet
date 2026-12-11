@@ -465,9 +465,10 @@ class _AssetPageState extends State<AssetPage>
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 标题居中、上 14 下 10；右上角关闭圆钮与标题行对齐
+                  // 标题居中、上 14 下 5（老板 2026-12-11：标题-副标题间距
+                  // 与各弹层统一减半）；右上角关闭圆钮与标题行对齐
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
                     child: Stack(
                       alignment: Alignment.center,
                       clipBehavior: Clip.none, // 关闭钮上移 10px 后不被 Stack 裁掉

@@ -72,8 +72,9 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          // 标题下备注（常驻风险说明，不随长按变化）
+          // 标题下备注（常驻风险说明，不随长按变化）；标题-备注间距 4
+          // （老板 2026-12-11：与其他弹层标题组统一，原 8 减半）
+          const SizedBox(height: 4),
           Text(
             l10n.walletBackupRiskHint,
             textAlign: TextAlign.center,

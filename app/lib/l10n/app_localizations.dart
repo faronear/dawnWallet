@@ -233,7 +233,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockOffExplain.
   ///
   /// In en, this message translates to:
-  /// **'Remove PIN and stop auto-lock'**
+  /// **'Remove PIN and do not auto-lock'**
   String get chatPageSetLockOffExplain;
 
   /// No description provided for @lockDurationSecs.
@@ -893,7 +893,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupRiskHint.
   ///
   /// In en, this message translates to:
-  /// **'Keep these words safe and secret! Anyone with them can take all assets in this wallet. Never screenshot, cloud-sync, or send them to anyone.'**
+  /// **'Keep these words safe and secret! Anyone with them can take all assets in this wallet.'**
   String get walletBackupRiskHint;
 
   /// No description provided for @walletBackupShowHint.

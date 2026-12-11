@@ -1,0 +1,5 @@
+{ "utc": "20261211T034848.000000Z", "time": "2026-12-11 11:48+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "耗时提交按钮统一等待态", "detail": "新增 BusyFilledButton（app/lib/widgets/busy_button.dart）：busy 时文字换 18×18 旋转图标并禁用。接入添加币种/PIN 验证/设锁弹窗（原仅置灰）；转账弹窗（coin_sheet）原无反馈，用 StatefulBuilder 补上，失败恢复可重试。锁屏解锁页保持既有图标槽方案不动。" },
+    { "brief": "老板 l10n 措辞一并提交", "detail": "chatPageSetLockOffExplain 改为「不再自动锁屏」；walletBackupRiskHint 删去「不要截图、不要存云端、不要发给任何人」尾句。含在 commit f2d01fd。" }
+  ] }

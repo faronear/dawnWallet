@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
+import '../widgets/busy_button.dart';
 import '../widgets/dialog_keyboard.dart';
 import '../widgets/sheet_close_button.dart';
 import '../widgets/sheet_metrics.dart';
@@ -301,10 +302,11 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
           )),
           child: Text(l10n.cancel),
         ),
-        FilledButton(
-          onPressed: _busy ? null : _submit,
+        BusyFilledButton(
+          busy: _busy,
+          label: l10n.assetPageSave,
+          onPressed: _submit,
           style: dialogKeyboardFocusStyle(FilledButton.styleFrom()),
-          child: Text(l10n.assetPageSave),
         ),
       ],
     );

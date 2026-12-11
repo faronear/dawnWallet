@@ -14,6 +14,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
+import '../widgets/busy_button.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/sheet_close_button.dart';
 import 'btc_client.dart';
@@ -581,7 +582,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       // 含文字输入（地址+金额）：禁下滑/点外关闭，必须点按钮（老板
       // 2026-12-09 与 AddCoinDialog/pin_prompt 同一体验口径）
       enableDrag: false,
-      builder: (context) => Padding(
+      // 广播期间按钮进等待态（StatefulBuilder 局部状态，见下）
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          bool sendBusy = false;
+          void setSendBusy(bool value) => setSheetState(() => sendBusy = value);
+          return Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.of(context).viewInsets.bottom,
           left: 24,
@@ -612,8 +618,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               decoration: InputDecoration(labelText: l10n.assetPageAmountLabel),
             ),
             const SizedBox(height: 16),
-            FilledButton(
+            BusyFilledButton(
+              // 广播交易是网络耗时操作（老板 2026-12-11）：发送期间文字换旋转
+              // 图标并禁用按钮，成功 pop 关闭、失败恢复文字允许重试。
+              busy: sendBusy,
+              label: l10n.assetPageSend,
               onPressed: () async {
+                setSendBusy(true);
                 try {
                   final toHex = toController.text.trim();
                   final hash = _isToken
@@ -648,17 +659,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                   );
                   _refreshBalance();
                 } catch (e) {
+                  setSendBusy(false);
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(l10n.assetPageTransferFailed('$e'))),
                   );
                 }
               },
-              child: Text(l10n.assetPageSend),
             ),
             const SizedBox(height: 24),
           ],
         ),
+          );
+        },
       ),
     );
   }

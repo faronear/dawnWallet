@@ -21,6 +21,7 @@ import '../data/local_database.dart';
 import '../data/lock_timer.dart';
 import '../l10n/app_localizations.dart';
 import 'cancel_button.dart';
+import 'busy_button.dart';
 import 'dialog_keyboard.dart';
 import 'sheet_metrics.dart';
 import 'editable_field.dart';
@@ -699,16 +700,17 @@ class _SetLockDialogState extends State<SetLockDialog> {
         // 老板 2026-12-09：轴拖到最右「停用」顶点时，主按钮变红底白字「停用」，
         // 走的仍是原 Clear 标签的 _clearPin（验旧码 → 删锁包 → 写回明文 Vault）。
         // 其余情况：未设 PIN=「启用」，已设=「更换」。
-        FilledButton(
+        BusyFilledButton(
+          busy: _busy,
+          onPressed: _off ? _clearPin : _submit,
           style: _off
               ? FilledButton.styleFrom(backgroundColor: colors.error)
               : null,
-          onPressed: _busy ? null : (_off ? _clearPin : _submit),
-          child: Text(_off
+          label: _off
               ? l10n.chatPageSetLockOffLabel
               : (_hasPin
                   ? l10n.chatPageSetLockSubmitChange
-                  : l10n.setPinDialogSetPin)),
+                  : l10n.setPinDialogSetPin),
         ),
       ],
     );

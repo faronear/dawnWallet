@@ -79,7 +79,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageSetLockOffLabel => 'Stop';
 
   @override
-  String get chatPageSetLockOffExplain => 'Remove PIN and stop auto-lock';
+  String get chatPageSetLockOffExplain => 'Remove PIN and do not auto-lock';
 
   @override
   String lockDurationSecs(int n) {
@@ -458,7 +458,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletBackupRiskHint =>
-      'Keep these words safe and secret! Anyone with them can take all assets in this wallet. Never screenshot, cloud-sync, or send them to anyone.';
+      'Keep these words safe and secret! Anyone with them can take all assets in this wallet.';
 
   @override
   String get walletBackupShowHint => 'Long-press below to reveal your mnemonic';

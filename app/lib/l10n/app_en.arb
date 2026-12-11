@@ -29,7 +29,7 @@
   "chatPageSetLockSubmitChange": "Change",
   "chatPageSetLockDurationLabel": "Lock after inactivity",
   "chatPageSetLockOffLabel": "Stop",
-  "chatPageSetLockOffExplain": "Remove PIN and stop auto-lock",
+  "chatPageSetLockOffExplain": "Remove PIN and do not auto-lock",
   "lockDurationSecs": "{n} s",
   "@lockDurationSecs": {
     "placeholders": {
@@ -240,7 +240,7 @@
   "walletBackupGateTitle": "Verify to continue",
   "walletBackupGateHint": "Enter PIN to reveal your mnemonic.",
   "walletBackupRiskTitle": "Reveal your mnemonic",
-  "walletBackupRiskHint": "Keep these words safe and secret! Anyone with them can take all assets in this wallet. Never screenshot, cloud-sync, or send them to anyone.",
+  "walletBackupRiskHint": "Keep these words safe and secret! Anyone with them can take all assets in this wallet.",
   "walletBackupShowHint": "Long-press below to reveal your mnemonic",
   "walletBackupWarning": "Never lose or leak them to anyone!"
 }

@@ -78,7 +78,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageSetLockOffLabel => '停用';
 
   @override
-  String get chatPageSetLockOffExplain => '清除当前锁屏码，停止自动锁屏';
+  String get chatPageSetLockOffExplain => '清除当前锁屏码，不再自动锁屏';
 
   @override
   String lockDurationSecs(int n) {
@@ -438,8 +438,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupRiskTitle => '复现你的助记词';
 
   @override
-  String get walletBackupRiskHint =>
-      '安全并机密保管这些词！任何拿到这些词的人都能转走钱包里的全部资产。不要截图、不要存云端、不要发给任何人。';
+  String get walletBackupRiskHint => '安全并机密保管这些词！任何拿到这些词的人都能转走钱包里的全部资产。';
 
   @override
   String get walletBackupShowHint => '长按下方显示助记词';

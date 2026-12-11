@@ -82,6 +82,13 @@ class _AssetPageState extends State<AssetPage>
   /// 全余额刷新进行中（Settings 行刷新钮的转圈禁点态，老板 2026-12-11）。
   bool _refreshing = false;
 
+  /// 刷新代数（老板 2026-12-11）：切换钱包时 +1，旧一轮查询的所有回填
+  /// 按代数作废，新一轮不等旧轮跑完立即开查。
+  int _refreshEpoch = 0;
+
+  /// 正在跑的那一轮的代数（null = 无查询在跑）。
+  int? _runningEpoch;
+
   /// 币种列表自动刷新（老板 2026-12-11）：每 179s（接近 3 分钟的质数秒，
   /// 一轮要打 7+ 个
   /// 公共端点，1 分钟太密易触限流；操作路径——开弹层/切钱包/下拉/点钮——
@@ -318,7 +325,9 @@ class _AssetPageState extends State<AssetPage>
   }
 
   /// 所有币种余额回到「尚未首次获取」态（...），代币余额缓存一并清空。
+  /// 同时提升刷新代数：切换钱包瞬间旧一轮还在跑的话，其回填全部作废。
   void _resetBalances() {
+    _refreshEpoch++;
     _balance = _sepoliaBalance = _btcBalance = _polygonBalance =
         _polygonAmoyBalance = _tonBalance = _tonTestnetBalance = balancePending;
     _tokenBalances.clear();
@@ -327,25 +336,28 @@ class _AssetPageState extends State<AssetPage>
   Future<void> _refreshBalance() async {
     final account = _current;
     if (account == null) return;
-    // 进行中再触发直接忽略（与 RefreshIndicator 双保险，老板 2026-12-11：
-    // 先下拉再点按钮/或相反，都不允许并发查询）
-    if (_refreshing) return;
-    // 竞态守卫（老板 2026-12-11）：整轮查询可能耗时数秒，期间用户切到别的
-    // 钱包的话，旧钱包的查询结果不能回填到新钱包的界面上——每轮开跑记下
-    // 账户 id，回填前核对，不是当前账户就丢弃。
-    final queriedId = account.id;
+    // 代数机制（老板 2026-12-11）：同一代已在跑则忽略（下拉/点钮不并发）；
+    // 切钱包已把代数 +1，旧轮跑着也不挡新轮立即开查——旧轮回填时按代数
+    // 核对，代数不同即作废（取代旧「_currentId 核对」守卫，语义相同但
+    // 切换可打断旧轮）。
+    if (_runningEpoch == _refreshEpoch) return;
+    final epoch = _refreshEpoch;
+    _runningEpoch = epoch;
     setState(() {
       _error = null;
       _refreshing = true; // 刷新钮进转圈禁点态
     });
+    // 任意回填前的统一守卫：页面还在、代数没变（中途没切走钱包）。
+    // 代数核对同时覆盖了账户核对——切钱包必经 _resetBalances 提升代数。
+    bool valid() => mounted && _refreshEpoch == epoch;
     try {
       _rpc ??= EthRpcClient();
       final address = deriveEthereumAddress(account.mnemonic, index: 0);
       final wei = await _rpc!.getBalance(address);
-      if (!mounted || _currentId != queriedId) return;
+      if (!valid()) return;
       setState(() => _balance = wei.getInWei.toEtherString());
     } catch (e) {
-      if (!mounted || _currentId != queriedId) return;
+      if (!valid()) return;
       setState(() {
         _error = '余额获取失败';
         _balance = '--';
@@ -361,7 +373,10 @@ class _AssetPageState extends State<AssetPage>
     await _refreshPolygonAmoyBalance(account);
     // TON 主网/测试网余额独立拉取（toncenter 免 key；失败不阻断主流程）
     await _refreshTonBalances(account);
-    if (mounted) setState(() => _refreshing = false);
+    if (mounted && _refreshEpoch == epoch) {
+      setState(() => _refreshing = false);
+      _runningEpoch = null;
+    }
   }
 
   /// TON 主网 + 测试网余额（SLIP-0010 派生地址，toncenter v2 查 balance）。

@@ -1,0 +1,4 @@
+{ "utc": "20261211T155623.120193Z", "time": "2026-12-11 23:56+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "切换钱包取消旧轮余额查询并立即重查（epoch 机制）", "detail": ["_refreshEpoch/_runningEpoch：_resetBalances（三条切换路径共用）时代数+1，旧轮回填按代数作废；同一代已在跑仍忽略（下拉/点钮不并发）", "新轮不再被旧轮的 _refreshing 挡住——查询进行中切钱包立即可查新钱包，不再等 179s 兜底", "守卫统一为 valid()=mounted && 代数相同；取代逐 helper 核对 _currentId（语义等价：切钱包必经 _resetBalances 提代数）", "flutter analyze 通过", "勘误：此前说「弹层切换路径可能刚改过账户数据」不准确——弹层切换本身不改数据，只是搭 _load 便车重读 Keychain；真正改数据的是改名/新建路径"] }
+  ] }

@@ -261,12 +261,12 @@ class _AssetPageState extends State<AssetPage>
         const Duration(seconds: 179), (_) => _refreshBalance());
   }
 
-  /// 读全局币种列表（默认币种 + 用户添加的代币），并刷新代币余额。
+  /// 读全局币种列表（默认币种 + 用户添加的代币）。代币余额由
+  /// _refreshBalance 主循环统一拉取（含 179s 自动轮），这里不再单独查。
   Future<void> _loadCoins() async {
     final coins = await WalletCoinStore.loadCoins();
     if (!mounted) return;
     setState(() => _coins = coins);
-    await _refreshTokenBalances();
   }
 
   /// 资产页「添加新币种」入口：弹添加弹窗，成功后刷新币种列表与余额。
@@ -285,9 +285,7 @@ class _AssetPageState extends State<AssetPage>
   }
 
   /// 逐个拉取代币余额（EVM ERC-20 + TON jetton）；单个失败不打断其余卡片。
-  Future<void> _refreshTokenBalances() async {
-    final account = _current;
-    if (account == null) return;
+  Future<void> _refreshTokenBalances(WalletAccount account) async {
     final evmAddress = deriveEthereumAddress(account.mnemonic, index: 0);
     final ton = deriveTonAddress(account.mnemonic, index: 0);
     for (final coin in _coins.where((c) => c.contractAddress != null)) {
@@ -483,6 +481,10 @@ class _AssetPageState extends State<AssetPage>
     await _refreshPolygonAmoyBalance(account);
     // TON 主网/测试网余额独立拉取（toncenter 免 key；失败不阻断主流程）
     await _refreshTonBalances(account);
+    // 合约代币（USDT 等）余额独立拉取（老板 2026-12-11：原先只在
+    // _loadCoins 里查，与 _load 竞跑清缓存会丢结果 → 卡片无限呼吸；
+    // 并入主循环后每轮全量刷新都覆盖）
+    await _refreshTokenBalances(account);
     if (mounted && _refreshEpoch == epoch) {
       setState(() => _refreshing = false);
       _runningEpoch = null;

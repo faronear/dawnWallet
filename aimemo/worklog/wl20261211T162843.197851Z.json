@@ -1,0 +1,4 @@
+{ "utc": "20261211T162843.197851Z", "time": "2026-12-12 00:28+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "修 USDT 无限呼吸：代币余额并入 _refreshBalance 主循环", "detail": ["根因：代币余额只在 _loadCoins 里查，启动时与 _load 竞跑——_prepareBalancesFor 清空 _tokenBalances 若在代币查询后执行则结果被清；且 179s 自动刷新只走 _refreshBalance 不查代币，失败/被清后永远不再试", "修复：_refreshTokenBalances(account) 并入 _refreshBalance 主循环尾部（受 epoch 守卫），_loadCoins 不再单独查避免双查", "状态机与老板确认口径一致：未获取/查询中=呼吸三点，失败=静态 --，重查回三点，循环", "flutter analyze 通过"] }
+  ] }

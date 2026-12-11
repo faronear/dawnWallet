@@ -1,0 +1,4 @@
+{ "utc": "20261211T160131.783569Z", "time": "2026-12-12 00:01+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "修弹层切换钱包旧余额串显", "detail": ["根因：弹层 onSelect 先 setState(_currentId=新id) 再调 _load，_load 里 prevId 已是新 id，「前后 id 对比」永远为假 → _resetBalances 从不执行，旧余额挂屏直到 179s 自动刷新", "修复：新增 _balancesForId 记录屏上余额归属（查询开跑时写、重置时清），_load 判断改为「当前 id != 余额归属即重置」，初始 null 也触发重置", "横滑路径不受影响（就地重置不依赖该判断）；epoch 机制不变", "flutter analyze 通过"] }
+  ] }

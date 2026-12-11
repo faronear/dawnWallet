@@ -89,6 +89,12 @@ class _AssetPageState extends State<AssetPage>
   /// 正在跑的那一轮的代数（null = 无查询在跑）。
   int? _runningEpoch;
 
+  /// 当前屏幕上显示的余额属于哪个账户（老板 2026-12-11：切钱包时据此判断
+  /// 是否清残留）。不能靠「_load 前后 _currentId 变没变」判断——弹层切换
+  /// 是先改 _currentId 再调 _load，前后相同，判断永远为假（旧余额串显的
+  /// 根因）。查询开跑时记录归属，重置/查询两头同步维护。
+  String? _balancesForId;
+
   /// 币种列表自动刷新（老板 2026-12-11）：每 179s（接近 3 分钟的质数秒，
   /// 一轮要打 7+ 个
   /// 公共端点，1 分钟太密易触限流；操作路径——开弹层/切钱包/下拉/点钮——
@@ -313,14 +319,14 @@ class _AssetPageState extends State<AssetPage>
   Future<void> _load() async {
     final accounts = await WalletStore.loadAccounts();
     if (!mounted) return;
-    // 记住切换前的账户：换钱包时清空上一钱包的余额残留（老板 2026-12-11：
-    // 刚打开某个钱包、还没完成第一次余额查询前显示 ...，不显示旧值/0）
-    final prevId = _currentId;
     setState(() {
       _accounts = accounts;
       _currentId ??= accounts.keys.firstOrNull;
     });
-    if (_currentId != prevId) _resetBalances();
+    // 屏上余额若不属于当前钱包（初始 null 也算），先清残留再查
+    //（老板 2026-12-11：弹层切换先改 _currentId 再进这里，靠前后 id 对比
+    // 判断永远为假，旧钱包余额曾因此串显）
+    if (_currentId != _balancesForId) _resetBalances();
     await _refreshBalance();
   }
 
@@ -328,6 +334,7 @@ class _AssetPageState extends State<AssetPage>
   /// 同时提升刷新代数：切换钱包瞬间旧一轮还在跑的话，其回填全部作废。
   void _resetBalances() {
     _refreshEpoch++;
+    _balancesForId = null;
     _balance = _sepoliaBalance = _btcBalance = _polygonBalance =
         _polygonAmoyBalance = _tonBalance = _tonTestnetBalance = balancePending;
     _tokenBalances.clear();
@@ -343,6 +350,7 @@ class _AssetPageState extends State<AssetPage>
     if (_runningEpoch == _refreshEpoch) return;
     final epoch = _refreshEpoch;
     _runningEpoch = epoch;
+    _balancesForId = account.id; // 本轮查询结果归属（回填与重置两头维护）
     setState(() {
       _error = null;
       _refreshing = true; // 刷新钮进转圈禁点态

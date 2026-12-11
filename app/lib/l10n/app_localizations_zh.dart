@@ -408,6 +408,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loadingAccounts => '正在加载钱包…';
 
   @override
+  String get startupFailedRetry => '重试';
+
+  @override
+  String get startupFailedClearData => '清空本机数据';
+
+  @override
+  String get startupFailedCleared => '已清空本机数据，请退出并重新打开钱包。';
+
+  @override
   String get walletBackupMnemonic => '复现助记词';
 
   @override

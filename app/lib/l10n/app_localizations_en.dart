@@ -423,6 +423,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadingAccounts => 'Loading wallets…';
 
   @override
+  String get startupFailedRetry => 'Retry';
+
+  @override
+  String get startupFailedClearData => 'Erase local data';
+
+  @override
+  String get startupFailedCleared =>
+      'Local data erased. Please quit and reopen the wallet.';
+
+  @override
   String get walletBackupMnemonic => 'Reveal mnemonic';
 
   @override

@@ -830,6 +830,24 @@ abstract class AppLocalizations {
   /// **'Loading wallets…'**
   String get loadingAccounts;
 
+  /// No description provided for @startupFailedRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get startupFailedRetry;
+
+  /// No description provided for @startupFailedClearData.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase local data'**
+  String get startupFailedClearData;
+
+  /// No description provided for @startupFailedCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Local data erased. Please quit and reopen the wallet.'**
+  String get startupFailedCleared;
+
   /// No description provided for @walletBackupMnemonic.
   ///
   /// In en, this message translates to:

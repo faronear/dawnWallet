@@ -1,0 +1,21 @@
+{
+  "utc": "20261211T003531.010919Z",
+  "time": "2026-12-11 08:35+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "启动失败页品牌化 + 兜底清空交互（从 einz 8eddcc8f 移植）",
+      "detail": [
+        "原状：StartupGate._check() 无 try/catch，本地库打不开会永远停在加载页（无错误页、无逃生口）",
+        "main.dart：_check() 捕获 isSetup 抛错转 _initError；build() 新增错误页——BrandGradientBackground 渐变 + BrandLogo(96)，错误文案白字居中，下方并排「重试」「清空本机数据」（error色）",
+        "新增 _clearLocalDataEscape()：调 hardResetLocalData（关连接+删库文件+清安全存储），完成后 _awaitingRelaunch=true 隐藏两按钮，只留「已清空本机数据，请退出并重新打开」提示——LazyDatabase close 后本进程不可再用，重试/清空无意义",
+        "重试按钮：清 _initError/_db 后重新 _check()",
+        "l10n 新增 startupFailedRetry / startupFailedClearData / startupFailedCleared（zh+en，arb 与生成文件同步手改）",
+        "验证：flutter analyze 无问题；startup_gate_test 2/2 通过"
+      ]
+    }
+  ]
+}

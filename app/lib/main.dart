@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:dawn_shared/dawn_shared.dart' show pwhashRunsInIsolate;
 
 import 'widgets/brand_loading_body.dart';
+import 'widgets/brand_gradient_background.dart';
+import 'brand_logo.dart';
 import 'app_lock_enforcer.dart';
 import 'theme/brand_tokens.dart';
 import 'data/app_lock.dart';
 import 'data/local_database.dart';
+import 'data/local_reset.dart';
 import 'data/locale_settings.dart';
 import 'l10n/app_localizations.dart';
 import 'lock_page.dart';
@@ -223,6 +226,8 @@ class StartupGate extends StatefulWidget {
 class _StartupGateState extends State<StartupGate> {
   LocalDatabase? _db;
   bool? _hasLock;
+  String? _initError; // 本地库初始化失败（isSetup 抛错）→ 展示重试页（不误进向导）
+  bool _awaitingRelaunch = false; // 兜底清空完成、只等用户重启（隐藏操作按钮）
 
   /// 账户加载 future 缓存在 State：语言切换等任何重建不再新建 future
   /// （否则 FutureBuilder 重置回加载页、AssetPage 状态全丢，老板 2026-12-08）。
@@ -238,7 +243,16 @@ class _StartupGateState extends State<StartupGate> {
   Future<void> _check() async {
     final db = widget.db ?? LocalDatabase.shared;
     if (!mounted) return;
-    final hasLock = await AppLockService(db).isSetup;
+    // 库打不开（迁移抛错/文件损坏）不能永远停在加载页：捕获后转重试页，
+    // 并给"清空本机数据"逃生口（不误进向导——配置并未丢失）。
+    bool hasLock;
+    try {
+      hasLock = await AppLockService(db).isSetup;
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _initError = e.toString());
+      return;
+    }
     if (!mounted) return;
     setState(() {
       _db = db;
@@ -247,8 +261,82 @@ class _StartupGateState extends State<StartupGate> {
     });
   }
 
+  // 逃生口（einz 同款）：本地库打不开把 App 锁死在启动页，兜底删库文件 +
+  // 清安全存储。完成后本进程的库不可再用（LazyDatabase close 后不能重开），
+  // 重试/清空都无意义——隐藏两按钮，只剩让用户退出重开。
+  Future<void> _clearLocalDataEscape() async {
+    final db = widget.db ?? LocalDatabase.shared;
+    try {
+      await hardResetLocalData(db);
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _initError = AppLocalizations.of(context)!.startupFailedCleared;
+      _awaitingRelaunch = true;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_initError != null) {
+      // 本地库初始化失败：品牌渐变 + Logo（与启动加载页同布局），错误文案
+      // 居中，下方并排「重试」「清空本机数据」。不误进向导——配置并未丢失。
+      final l10n = AppLocalizations.of(context)!;
+      return Scaffold(
+        body: Container(
+          decoration: BrandGradientBackground.decoration,
+          child: SafeArea(
+            child: Column(
+              children: [
+                const Spacer(flex: 2),
+                const BrandLogo(size: 96, radius: 24),
+                const Spacer(flex: 3),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 32),
+                  child: Text(
+                    _initError!,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      color: Colors.white,
+                      decoration: TextDecoration.none,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                // 兜底清空完成（_awaitingRelaunch）后本进程的库不可再用，
+                // 重试/清空都无意义——只剩让用户退出重开，隐藏操作按钮。
+                if (!_awaitingRelaunch)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      FilledButton(
+                        onPressed: () {
+                          setState(() {
+                            _initError = null;
+                            _db = null;
+                          });
+                          _check();
+                        },
+                        child: Text(l10n.startupFailedRetry),
+                      ),
+                      const SizedBox(width: 16),
+                      FilledButton(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Theme.of(context).colorScheme.error,
+                        ),
+                        onPressed: _clearLocalDataEscape,
+                        child: Text(l10n.startupFailedClearData),
+                      ),
+                    ],
+                  ),
+                const Spacer(flex: 2),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     if (_db == null) {
       // 启动加载：旋转 Logo + 小字说明（标准金蓝渐变背景，与全 app 统一）
       return Scaffold(

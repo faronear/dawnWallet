@@ -1,0 +1,4 @@
+{ "utc": "20261211T162007.403109Z", "time": "2026-12-12 00:20+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "币种弹层余额回传列表并同步缓存", "detail": ["coin_sheet：showCoinSheet/_CoinSheetBody 新增 onBalanceChanged，_refreshBalance 成功后回传 display", "asset_page：_onSheetBalanceChanged 更新 _tokenBalances（合约币）或 _setNativeBalance（原生币按链分发），归属当前钱包时 _stashBalances 入缓存；可见币/隐藏币两处调用点接入", "关掉弹层后列表金额不再短暂停留旧值；转账后弹层刷新的余额也即时反映到列表", "勘误：此前「catch 空是为了不打断其余卡片」是错误归因——隔离靠 catch 在 for 循环内这一结构，空 catch 只是当时没写失败处理", "flutter analyze 2 文件通过"] }
+  ] }

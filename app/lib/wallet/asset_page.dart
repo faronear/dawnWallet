@@ -354,6 +354,40 @@ class _AssetPageState extends State<AssetPage>
     return _balance; // 原生 ETH
   }
 
+  /// 币种弹层刷新成功后的余额回传（老板 2026-12-11）：更新列表页对应币种
+  /// 状态并入 session 缓存（归属当前钱包时），弹层与列表金额保持一致。
+  void _onSheetBalanceChanged(WalletCoin coin, String value) {
+    setState(() {
+      if (coin.contractAddress != null) {
+        _tokenBalances[coin.key] = value;
+      } else {
+        _setNativeBalance(coin.chain, value);
+      }
+    });
+    // 归属当前钱包才入缓存：切走后屏上值已不属于任何缓存条目
+    if (_balancesForId == _currentId) _stashBalances();
+  }
+
+  /// 原生币余额写入对应链的状态字段（弹层回传用）。
+  void _setNativeBalance(String chain, String value) {
+    switch (chain) {
+      case 'sepolia':
+        _sepoliaBalance = value;
+      case 'bitcoin':
+        _btcBalance = value;
+      case 'polygon':
+        _polygonBalance = value;
+      case 'polygon-amoy':
+        _polygonAmoyBalance = value;
+      case 'ton':
+        _tonBalance = value;
+      case 'ton-testnet':
+        _tonTestnetBalance = value;
+      default: // 原生 ETH
+        _balance = value;
+    }
+  }
+
   /// 币种卡片的地址行文本（最通用的一种写法，见 deriveDisplayAddress）。
   /// 未上线的链返回 null——卡片不显示地址行。
   String? _coinAddress(WalletCoin coin) {
@@ -1058,6 +1092,10 @@ class _AssetPageState extends State<AssetPage>
                                     // 三个点）
                                     initialBalance:
                                         _coinBalanceText(_visibleCoins[i]),
+                                    // 弹层内刷新成功即回传：卡片显示与 session
+                                    // 缓存同步（老板 2026-12-11）
+                                    onBalanceChanged: (value) =>
+                                        _onSheetBalanceChanged(coin, value),
                                     // 弹层内切显示开关：立即持久化 + 重载列表
                                     // + 顶部通知（回调内部已做，无需在此重复重载）
                                     onVisibilityChanged: (visible) =>
@@ -1121,6 +1159,9 @@ class _AssetPageState extends State<AssetPage>
                                 account: account,
                                 coin: coin,
                                 hidden: true,
+                                // 弹层内刷新成功即回传：缓存同步（老板 2026-12-11）
+                                onBalanceChanged: (value) =>
+                                    _onSheetBalanceChanged(coin, value),
                                 // 开关打开：从隐藏集合移除，该币按其在全局
                                 // _coins 里的固有位置回到可见列表（不一定是末尾）。
                                 // 与可见币入口共用统一回调（通知+重载）

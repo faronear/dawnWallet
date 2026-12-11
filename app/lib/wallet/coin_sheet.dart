@@ -39,6 +39,10 @@ Future<void> showCoinSheet(
   /// 列表页已知的余额（老板 2026-12-11）：弹层初值直接采用，不再先显示
   /// 三个点等首轮网络查询；null = 列表也还没抓到，保持三个点 + 呼吸。
   String? initialBalance,
+
+  /// 弹层内刷新成功后的余额回传（老板 2026-12-11）：列表页据此即时更新
+  /// 卡片显示并入 session 缓存，弹层与列表金额不再出现短暂不一致。
+  ValueChanged<String>? onBalanceChanged,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -50,6 +54,7 @@ Future<void> showCoinSheet(
         hidden: hidden,
         initialBalance: initialBalance,
         onVisibilityChanged: onVisibilityChanged,
+        onBalanceChanged: onBalanceChanged,
       ),
     ),
   );
@@ -62,6 +67,7 @@ class _CoinSheetBody extends StatefulWidget {
     this.hidden = false,
     this.initialBalance,
     this.onVisibilityChanged,
+    this.onBalanceChanged,
   });
 
   final WalletAccount account;
@@ -77,6 +83,10 @@ class _CoinSheetBody extends StatefulWidget {
 
   /// 显示开关切换回调（隐藏币恢复显示时当场展开完整 UI）。
   final ValueChanged<bool>? onVisibilityChanged;
+
+  /// 弹层内刷新成功后的余额回传（老板 2026-12-11）：列表页即时同步显示
+  /// 与缓存。
+  final ValueChanged<String>? onBalanceChanged;
 
   @override
   State<_CoinSheetBody> createState() => _CoinSheetBodyState();
@@ -224,6 +234,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       }
       if (!mounted) return;
       setState(() => _balance = display);
+      // 成功即回传列表页（老板 2026-12-11）：卡片显示与 session 缓存同步，
+      // 关掉弹层后列表金额不会短暂停留在旧值
+      widget.onBalanceChanged?.call(display);
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = '$e');

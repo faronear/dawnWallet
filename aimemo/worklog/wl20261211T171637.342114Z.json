@@ -1,0 +1,4 @@
+{ "utc": "20261211T171637.342114Z", "time": "2026-12-12 01:16+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "刷新链 helper 间 epoch 早退 + 代币循环合并 setState，再消切换偶发停滞", "detail": ["_refreshBalance 各 helper 之间加 if (!valid()) return：切走钱包后旧轮不再发剩余 HTTP，新轮独占网络与重建（此前旧轮跑完全程，setState 风暴翻倍）", "_refreshTokenBalances 改为先收集 updates 最后一次 setState——逐币 setState 在刷新中连环重建卡片列表，是停滞帮凶之一", "flutter analyze 通过"] }
+  ] }

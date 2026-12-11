@@ -308,10 +308,13 @@ class _AssetPageState extends State<AssetPage>
   }
 
   /// 逐个拉取代币余额（EVM ERC-20 + TON jetton）；单个失败不打断其余卡片。
+  /// 全部算完一次 setState（老板 2026-12-11）：逐币 setState 会在刷新中
+  /// 连环重建卡片列表，是切换停滞的帮凶之一。
   Future<void> _refreshTokenBalances(WalletAccount account) async {
     final derived = await _derivedFor(account);
     final evmAddress = derived.evm;
     final tonRaw = derived.tonRaw;
+    final updates = <String, String>{};
     for (final coin in _coins.where((c) => c.contractAddress != null)) {
       try {
         late final BigInt raw;
@@ -319,7 +322,7 @@ class _AssetPageState extends State<AssetPage>
           final testnet = coin.chain == 'ton-testnet';
           raw = await (testnet ? _jettonTestnet : _jettonMainnet).fetchBalance(
             coin.contractAddress!,
-            testnet ? tonRaw : derived.tonRaw,
+            testnet ? derived.tonTestnetRaw : tonRaw,
           );
         } else {
           final client = rpcClientForChain(coin.chain);
@@ -330,19 +333,15 @@ class _AssetPageState extends State<AssetPage>
             client.dispose();
           }
         }
-        if (!mounted) return;
-        // 已切走钱包：旧结果丢弃（下同，各 helper 同款守卫）
-        if (_currentId != account.id) return;
-        setState(() => _tokenBalances[coin.key] =
-            formatTokenAmount(raw, coin.decimals));
+        // 单个代币查询失败写 '--' 终结呼吸三点，但不打断其余卡片
+        updates[coin.key] = formatTokenAmount(raw, coin.decimals);
       } catch (_) {
-        // 单个代币余额失败（网络/合约异常）不打断其余卡片；写入 '--' 终结
-        // 呼吸三点——否则会一直呼吸到下轮自动刷新（老板 2026-12-11）
-        if (mounted && _currentId == account.id) {
-          setState(() => _tokenBalances[coin.key] = balanceFailed);
-        }
+        updates[coin.key] = balanceFailed;
       }
     }
+    // 已切走钱包：整批结果丢弃
+    if (!mounted || _currentId != account.id) return;
+    setState(() => _tokenBalances.addAll(updates));
   }
 
   /// 读锁屏状态并同步回报根部执法器（PIN 状态/阈值即时生效）。
@@ -508,18 +507,27 @@ class _AssetPageState extends State<AssetPage>
     }
     // Sepolia 余额独立拉取（公共 RPC 限流严，失败不阻断主流程）
     await _refreshSepoliaBalance(account);
+    // 每步之间核对代数（老板 2026-12-11）：切走钱包后不再发剩余请求——
+    // 旧轮的后续 HTTP 与新轮并发会让 setState 风暴翻倍，是切换偶发
+    // 停滞的残留来源；早退后新轮独占网络与重建
+    if (!valid()) return;
     // BTC 余额独立拉取（blockstream/mempool 公共 API；失败不阻断主流程）
     await _refreshBtcBalance(account);
+    if (!valid()) return;
     // Polygon 余额独立拉取（失败不阻断主流程）
     await _refreshPolygonBalance(account);
+    if (!valid()) return;
     // Polygon Amoy 测试网余额独立拉取（失败不阻断主流程）
     await _refreshPolygonAmoyBalance(account);
+    if (!valid()) return;
     // TON 主网/测试网余额独立拉取（toncenter 免 key；失败不阻断主流程）
     await _refreshTonBalances(account);
+    if (!valid()) return;
     // 合约代币（USDT 等）余额独立拉取（老板 2026-12-11：原先只在
     // _loadCoins 里查，与 _load 竞跑清缓存会丢结果 → 卡片无限呼吸；
     // 并入主循环后每轮全量刷新都覆盖）
     await _refreshTokenBalances(account);
+    if (!valid()) return;
     if (mounted && _refreshEpoch == epoch) {
       setState(() => _refreshing = false);
       _runningEpoch = null;

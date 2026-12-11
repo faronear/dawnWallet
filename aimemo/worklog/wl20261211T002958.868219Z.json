@@ -1,0 +1,17 @@
+{
+  "utc": "20261211T002958.868219Z",
+  "time": "2026-12-11 08:29+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "CI 修复：gh-release 升 v3 + 顶层 permissions",
+      "detail": [
+        "从 ~/einz (42d4734..HEAD) 的经验移植：buildMultiPlatform.yml 5 处 softprops/action-gh-release @v2 → @v3（v2 多 job 并发上传同一 latest release 有元数据竞态，且已停维护）",
+        "workflow 顶层（on:/jobs: 平级）新增 permissions: contents: write——默认 token 只读，缺了上传 release 403；注意放 jobs 下会被解析成非法 job 触发 startup_failure"
+      ]
+    }
+  ]
+}

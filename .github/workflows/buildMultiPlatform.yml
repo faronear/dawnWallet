@@ -57,6 +57,11 @@ on:
     tags:
       - 'v*'
 
+# 顶层显式声明：默认 token 只读，缺了 gh-release 上传 release 会 403；
+# 必须与 on:/jobs: 平级——放 jobs 下会被解析成非法 job，触发 startup_failure。
+permissions:
+  contents: write
+
 jobs:
   # 测试先行（方案 B，2026-10-04）：所有出包 job 都 `needs: [test]`——**测试不过就不出包**。
   # 为什么放在这里而不是只靠 testAll.yml：main 推送与 **tag 发版**都得被 gate，而
@@ -189,7 +194,7 @@ jobs:
             app/dawn-app-android.apk
             dawn-app-android.version.txt
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Latest Build
@@ -243,7 +248,7 @@ jobs:
             dawn-app-windows.zip
             dawn-app-windows.version.txt
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Latest Build
@@ -436,7 +441,7 @@ jobs:
             dawn-app-macos-*.zip
             dawn-app-macos-*.version.txt
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Latest Build
@@ -523,7 +528,7 @@ jobs:
             dawn-app-linux-x64.tar.gz
             dawn-app-linux-x64.version.txt
       - name: Upload to Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Latest Build
@@ -712,7 +717,7 @@ jobs:
       # App Store 包进 Releases 的 latest 页（与 android/macos 同款）
       - name: Upload to Release
         if: steps.secrets.outputs.configured == 'true'
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: latest
           name: Latest Build

@@ -49,6 +49,30 @@ const String balancePending = '...';
 /// 余额「查询过但失败」占位。
 const String balanceFailed = '--';
 
+/// 一个钱包在本 session 内最近一次获取的余额快照（切走时留存、再入场
+/// 恢复显示用，老板 2026-12-11）。原始币串直接存展示值。
+class _BalanceSnapshot {
+  const _BalanceSnapshot({
+    required this.eth,
+    required this.sepolia,
+    required this.btc,
+    required this.polygon,
+    required this.polygonAmoy,
+    required this.ton,
+    required this.tonTestnet,
+    required this.tokens,
+  });
+
+  final String eth;
+  final String sepolia;
+  final String btc;
+  final String polygon;
+  final String polygonAmoy;
+  final String ton;
+  final String tonTestnet;
+  final Map<String, String> tokens;
+}
+
 class AssetPage extends StatefulWidget {
   const AssetPage({super.key, required this.initialAccountId});
 
@@ -94,6 +118,56 @@ class _AssetPageState extends State<AssetPage>
   /// 是先改 _currentId 再调 _load，前后相同，判断永远为假（旧余额串显的
   /// 根因）。查询开跑时记录归属，重置/查询两头同步维护。
   String? _balancesForId;
+
+  /// 本 session 内各钱包最近一次获取的余额快照（老板 2026-12-11：切走的
+  /// 钱包余额留存，再入场立即显示缓存值而非三点，随后照常刷新覆盖）。
+  /// 仅内存不持久化——跨 session 的「陈旧余额」有误导性，不缓存。
+  final Map<String, _BalanceSnapshot> _balanceCache = {};
+
+  /// 屏上余额存入缓存（归属钱包 id 非空时）。
+  void _stashBalances() {
+    final id = _balancesForId;
+    if (id == null) return;
+    _balanceCache[id] = _BalanceSnapshot(
+      eth: _balance,
+      sepolia: _sepoliaBalance,
+      btc: _btcBalance,
+      polygon: _polygonBalance,
+      polygonAmoy: _polygonAmoyBalance,
+      ton: _tonBalance,
+      tonTestnet: _tonTestnetBalance,
+      tokens: Map.of(_tokenBalances),
+    );
+  }
+
+  /// 切换余额归属：屏上值先入缓存，再恢复目标钱包的缓存快照（没有则
+  /// 回到三点）。恢复后照常发新查询，回来覆盖为新值。
+  void _prepareBalancesFor(String? newId) {
+    if (newId == _balancesForId) return;
+    _stashBalances();
+    _refreshEpoch++; // 旧轮作废（同原 _resetBalances 语义）
+    _runningEpoch = null;
+    final snap = newId == null ? null : _balanceCache[newId];
+    if (snap == null) {
+      _balancesForId = null;
+      _balance = _sepoliaBalance = _btcBalance = _polygonBalance =
+          _polygonAmoyBalance = _tonBalance = _tonTestnetBalance =
+          balancePending;
+      _tokenBalances.clear();
+      return;
+    }
+    _balancesForId = newId;
+    _balance = snap.eth;
+    _sepoliaBalance = snap.sepolia;
+    _btcBalance = snap.btc;
+    _polygonBalance = snap.polygon;
+    _polygonAmoyBalance = snap.polygonAmoy;
+    _tonBalance = snap.ton;
+    _tonTestnetBalance = snap.tonTestnet;
+    _tokenBalances
+      ..clear()
+      ..addAll(snap.tokens);
+  }
 
   /// 币种列表自动刷新（老板 2026-12-11）：每 179s（接近 3 分钟的质数秒，
   /// 一轮要打 7+ 个
@@ -326,18 +400,8 @@ class _AssetPageState extends State<AssetPage>
     // 屏上余额若不属于当前钱包（初始 null 也算），先清残留再查
     //（老板 2026-12-11：弹层切换先改 _currentId 再进这里，靠前后 id 对比
     // 判断永远为假，旧钱包余额曾因此串显）
-    if (_currentId != _balancesForId) _resetBalances();
+    _prepareBalancesFor(_currentId);
     await _refreshBalance();
-  }
-
-  /// 所有币种余额回到「尚未首次获取」态（...），代币余额缓存一并清空。
-  /// 同时提升刷新代数：切换钱包瞬间旧一轮还在跑的话，其回填全部作废。
-  void _resetBalances() {
-    _refreshEpoch++;
-    _balancesForId = null;
-    _balance = _sepoliaBalance = _btcBalance = _polygonBalance =
-        _polygonAmoyBalance = _tonBalance = _tonTestnetBalance = balancePending;
-    _tokenBalances.clear();
   }
 
   Future<void> _refreshBalance() async {
@@ -695,9 +759,9 @@ class _AssetPageState extends State<AssetPage>
     setState(() {
       _walletEnterFromLeft = delta < 0;
       _currentId = next.id;
-      // 横滑不走 _load，这里就地清残留：先重置成 ...，新查询回来前
-      // 不显示上一个钱包的余额（老板 2026-12-11）
-      _resetBalances();
+      // 横滑不走 _load，就地换余额归属：屏上值入缓存，新钱包有快照则
+      // 立即显示（老板 2026-12-11）
+      _prepareBalancesFor(next.id);
     });
     // 显式驱动：不依赖 AnimatedSwitcher 的 key diff（切换成功却没动画的根因）
     _walletSlide.forward(from: 0);

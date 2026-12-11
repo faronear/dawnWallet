@@ -1,0 +1,4 @@
+{ "utc": "20261211T160935.378994Z", "time": "2026-12-12 00:09+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "session 内余额快照缓存：再入场立即显示上次余额", "detail": ["_BalanceSnapshot（7 币种+代币 map）+ _balanceCache（钱包 id → 快照，仅内存不持久化——跨 session 陈旧余额有误导性）", "_prepareBalancesFor(newId)：屏上值先 _stashBalances 入缓存 → epoch+1 作废旧轮 → 目标钱包有快照立即恢复显示，无则三点；恢复后照常发新查询覆盖", "_load 与横滑统一走 _prepareBalancesFor；原 _resetBalances 无调用点删除", "flutter analyze 通过"] }
+  ] }

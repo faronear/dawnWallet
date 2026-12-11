@@ -479,7 +479,11 @@ class _AssetPageState extends State<AssetPage>
                                   fontWeight: FontWeight.w600, fontSize: 16)),
                         ),
                         Positioned(
-                          left: -10,
+                          // 本弹层是外层 16 + 标题行 16 的双重水平内边距（其他
+                          // 弹层只有 16），左偏移需补足差量：-26 + 32 = 距弹层
+                          // 左缘 6px，与其他弹层的 -10 + 16 = 6px 完全一致，
+                          // 关闭钮才能同样贴到圆弧角（老板 2026-12-11）。
+                          left: -26,
                           top: -10,
                           child: const SheetCloseButton(),
                         ),
@@ -697,11 +701,12 @@ class _AssetPageState extends State<AssetPage>
                 ),
               ),
             ),
-            // 固定标题 DAWN Wallet + 下拉箭头 → 账户切换/添加弹层
-            //（账户名已移到下方 Settings 行左侧，老板 2026-12-07）
+            // 添加钱包入口（老板 2026-12-11：原「DAWN Wallet + 下拉箭头 →
+            // 账户切换弹层」改为「+ 添加」直达添加钱包向导；账户切换仍在
+            // 下方 Settings 行的账户名胶囊）
             Flexible(
               child: Clickable(
-                onTap: _showAccountSwitcher,
+                onTap: _openWizard,
                 behavior: HitTestBehavior.opaque,
                 borderRadius: BorderRadius.circular(12),
                 child: Padding(
@@ -709,13 +714,15 @@ class _AssetPageState extends State<AssetPage>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // 顶栏标题全局共用（老板 2026-12-09：想好中文名自己
-                      // 改，改 arb 一处全 app 生效）
+                      // 顶栏产品名保持不变（老板 2026-12-11），仅图标换成加号、
+                      // 点击直达添加钱包向导
                       Text(AppLocalizations.of(context)!.appPageTitle,
                           style: const TextStyle(
                               fontSize: 17, fontWeight: FontWeight.w700)),
                       const SizedBox(width: 6),
-                      const Icon(Icons.expand_more, size: 20),
+                      // 纯加号：与「添加币种」的圆环加号（add_circle_outline）
+                      // 区分开（老板 2026-12-11）
+                      const Icon(Icons.add, size: 22),
                     ],
                   ),
                 ),
@@ -901,7 +908,10 @@ class _AssetPageState extends State<AssetPage>
                               width: double.infinity,
                               child: FilledButton.icon(
                                 onPressed: _showAddCoin,
-                                icon: const Icon(Icons.add, size: 18),
+                                // 圆环加号：与主菜单「添加币种」图标统一
+                                //（老板 2026-12-11）
+                                icon: const Icon(Icons.add_circle_outline,
+                                    size: 18),
                                 // 加阴影（同可见币 Card 的立体感）：蓝底按钮落在
                                 // 金蓝渐变背景的蓝色区易看不清，阴影把它托起来。
                                 // 只设 elevation/shadowColor，与全局主题 merge 后

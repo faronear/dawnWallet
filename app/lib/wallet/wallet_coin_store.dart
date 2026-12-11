@@ -8,6 +8,8 @@ library;
 import 'dart:convert';
 
 import '../data/local_database.dart';
+import '../data/secure_store.dart';
+import 'wallet_store.dart';
 
 /// 一个币种（原生币或合约代币）。
 class WalletCoin {
@@ -83,7 +85,40 @@ class WalletCoinStore {
   WalletCoinStore._();
 
   static const _key = 'wallet.coins';
+  static const _hiddenKey = 'wallet.hiddenCoins';
   static List<WalletCoin>? _cache;
+
+  /// 全局隐藏币种 key 集合（老板 2026-12-11：可见性从按账户独立改为全钱包
+  /// 公用——币种列表与顺序本就全局一份，可见性跟着列表走不再分裂）。
+  /// 迁移：首次读取时把各账户旧数据里的 hidden_coins 合并（并集）进全局，
+  /// 避免丢失任一账户此前的隐藏设置；之后账户结构不再持有该字段。
+  static Future<Set<String>> loadHiddenKeys() async {
+    final row = await (_db.select(_db.appState)
+          ..where((s) => s.key.equals(_hiddenKey)))
+        .getSingleOrNull();
+    if (row?.value != null && row!.value.isNotEmpty) {
+      return (jsonDecode(row.value) as List).cast<String>().toSet();
+    }
+    // 迁移：直接解析 Keychain 里账户 JSON 的 hidden_coins（旧字段已从
+    // WalletAccount 结构移除，不能走 WalletStore.loadAccounts）。
+    final merged = <String>{};
+    final raw = await SecureStore.read(WalletStore.accountsKey);
+    if (raw != null && raw.isNotEmpty) {
+      for (final e in jsonDecode(raw) as List) {
+        final old = (e as Map<String, dynamic>)['hidden_coins'] as List?;
+        if (old != null) merged.addAll(old.cast<String>());
+      }
+    }
+    await saveHiddenKeys(merged);
+    return merged;
+  }
+
+  static Future<void> saveHiddenKeys(Set<String> keys) async {
+    await _db.into(_db.appState).insertOnConflictUpdate(
+          AppStateCompanion.insert(
+              key: _hiddenKey, value: jsonEncode(keys.toList())),
+        );
+  }
 
   /// 默认币种（恒在列表最前，不持久化——代码内建）。
   /// 预置代币（如 USDT）带合约地址与 decimals，与用户自添代币同路径查余额。

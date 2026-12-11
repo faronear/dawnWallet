@@ -1,0 +1,4 @@
+{ "utc": "20261211T154503.040624Z", "time": "2026-12-11 23:45+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "币种可见性改为全钱包公用", "detail": ["老板拍板：顺序保持全局公用，可见性也从按账户独立改公用，消除分裂", "WalletCoinStore 新增 wallet.hiddenCoins（AppState）+ loadHiddenKeys/saveHiddenKeys；首次读取把各账户旧 hidden_coins 并集迁移进全局（直接解析 Keychain JSON，WalletStore 暴露 accountsKey）", "WalletAccount 删除 hiddenCoins 字段（fromJson/toJson/copyWith），asset_page 删 _persistHidden；_hidden 启动读一次全局，切钱包不再重读", "横滑此前不重读 hiddenCoins 的小 bug 随全局化自然消失", "flutter analyze 3 文件通过"] }
+  ] }

@@ -111,6 +111,8 @@ class _AssetPageState extends State<AssetPage>
 
   /// 弹层显示开关回调（老板 2026-12-08）：改内存集合 → 持久化 → 顶部通知
   /// → 立即重载账户与币种（不等关弹层）。两个弹层入口共用。
+  /// 可见性全局公用（老板 2026-12-11）：直接写 wallet.hiddenCoins，
+  /// 不再随账户走。
   Future<void> _onCoinVisibilityChanged(WalletCoin coin, bool visible) async {
     setState(() {
       visible ? _hidden.remove(coin.key) : _hidden.add(coin.key);
@@ -120,19 +122,10 @@ class _AssetPageState extends State<AssetPage>
     final text = visible
         ? AppLocalizations.of(context)!.assetPageCoinShown(title)
         : AppLocalizations.of(context)!.assetPageCoinHidden(title);
-    await _persistHidden();
+    await WalletCoinStore.saveHiddenKeys(_hidden);
     showTopNoticeOn(overlay, text);
     await _load();
     await _loadCoins();
-  }
-
-  /// 隐藏集合写入账户（Keychain）。
-  Future<void> _persistHidden() async {
-    final account = _current;
-    if (account == null) return;
-    await WalletStore.saveAccount(
-      account.copyWith(hiddenCoins: _hidden.toList()),
-    );
   }
 
   /// 隐藏币圆卡拖拽落定：把新顺序写回 _coins 中隐藏币原有的槽位，
@@ -172,6 +165,10 @@ class _AssetPageState extends State<AssetPage>
     _currentId = widget.initialAccountId;
     _load();
     _loadLockStatus();
+    // 隐藏币集合全局公用（老板 2026-12-11）：启动时读一次 wallet.hiddenCoins，
+    // 不再随账户切换重读。
+    WalletCoinStore.loadHiddenKeys()
+        .then((keys) => mounted ? setState(() => _hidden = keys) : null);
     _loadCoins();
     _autoRefresh = Timer.periodic(
         const Duration(seconds: 179), (_) => _refreshBalance());
@@ -315,7 +312,6 @@ class _AssetPageState extends State<AssetPage>
     setState(() {
       _accounts = accounts;
       _currentId ??= accounts.keys.firstOrNull;
-      _hidden = _current?.hiddenCoins.toSet() ?? {};
     });
     if (_currentId != prevId) _resetBalances();
     await _refreshBalance();
@@ -485,7 +481,6 @@ class _AssetPageState extends State<AssetPage>
       mnemonic: account.mnemonic,
       nextIndex: account.nextIndex,
       passphrase: account.passphrase,
-      hiddenCoins: account.hiddenCoins,
       order: account.order,
       createdAt: account.createdAt,
     ));
@@ -572,8 +567,8 @@ class _AssetPageState extends State<AssetPage>
                         Navigator.pop(context);
                         if (a.id != _currentId) {
                           setState(() => _currentId = a.id);
-                          // 走 _load 而不是只刷余额：切换账户要同步该账户的
-                          // hiddenCoins（显示开关按账户独立，老板 2026-12-08）
+                          // 走 _load：换钱包要清余额残留（可见性已全局公用，
+                          // 老板 2026-12-11，不再需要按账户重读）
                           _load();
                         }
                       },
@@ -1682,7 +1677,6 @@ class _WalletGridState extends State<_WalletGrid> {
           mnemonic: _list[i].mnemonic,
           nextIndex: _list[i].nextIndex,
           passphrase: _list[i].passphrase,
-          hiddenCoins: _list[i].hiddenCoins,
           order: i,
           createdAt: _list[i].createdAt,
         ),

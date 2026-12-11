@@ -17,6 +17,9 @@ import '../data/secure_store.dart';
 class WalletStore {
   WalletStore._();
 
+  /// Keychain 里账户整包 JSON 的 key（wallet_coin_store 迁移旧隐藏币数据用）。
+  static const accountsKey = _accountsKey;
+
   static const _accountsKey = 'accounts';
 
   /// 内存缓存：读一次 Keychain 后进程内复用（写入总是整包覆盖）。
@@ -74,7 +77,6 @@ class WalletAccount {
     required this.mnemonic,
     required this.nextIndex,
     this.passphrase = '',
-    this.hiddenCoins = const [],
     this.order = 0,
     this.createdAt,
   });
@@ -88,10 +90,6 @@ class WalletAccount {
       mnemonic: json['mnemonic'] as String,
       nextIndex: (json['nextIndex'] as num?)?.toInt() ?? 0,
       passphrase: (json['passphrase'] as String?) ?? '',
-      hiddenCoins: (json['hidden_coins'] as List?)
-          ?.map((e) => e as String)
-          .toList() ??
-          const [],
       order: (json['order'] as num?)?.toInt() ?? 0,
       createdAt: ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms),
     );
@@ -113,17 +111,13 @@ class WalletAccount {
   /// BIP39 第 25 词（passphrase），默认空。
   final String passphrase;
 
-  /// 用户隐藏的币种 key（`chain:合约地址` 或 `chain:symbol`，见 WalletCoin.key）。
-  /// 每个账户独立——隐藏只影响该账户的资产列表展示。
-  final List<String> hiddenCoins;
-
   /// 排序序号（我的账户列表拖拽排序；0 = 未排序，按创建时间兜底）。
   final int order;
 
   /// 创建时刻（资产卡片右侧展示 yyyy-mm-dd）。老条目缺省为 null → 显示 '—'。
   final DateTime? createdAt;
 
-  /// 复制账户并覆盖指定字段。只改 hiddenCoins 等单字段时用 copyWith，
+  /// 复制账户并覆盖指定字段。只改 name 等单字段时用 copyWith，
   /// 避免手写整包漏字段（曾漏 order 把账户排序重置成 0，老板 2026-12-08）。
   WalletAccount copyWith({
     String? id,
@@ -131,7 +125,6 @@ class WalletAccount {
     String? mnemonic,
     int? nextIndex,
     String? passphrase,
-    List<String>? hiddenCoins,
     int? order,
     DateTime? createdAt,
   }) =>
@@ -141,7 +134,6 @@ class WalletAccount {
         mnemonic: mnemonic ?? this.mnemonic,
         nextIndex: nextIndex ?? this.nextIndex,
         passphrase: passphrase ?? this.passphrase,
-        hiddenCoins: hiddenCoins ?? this.hiddenCoins,
         order: order ?? this.order,
         createdAt: createdAt ?? this.createdAt,
       );
@@ -152,7 +144,6 @@ class WalletAccount {
         'mnemonic': mnemonic,
         'nextIndex': nextIndex,
         'passphrase': passphrase,
-        'hidden_coins': hiddenCoins,
         'order': order,
         'createdAt': createdAt?.millisecondsSinceEpoch,
       };

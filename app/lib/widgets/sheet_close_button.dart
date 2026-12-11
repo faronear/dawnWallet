@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// 弹层右上角的关闭圆钮（老板 2026-10-24）：圆形淡灰底 + 关闭图标，与标题行
-/// 水平对齐。各底部弹层（选项/阅后即焚/通道/成员/About 等）标题行右上角各挂
+/// 弹层左上角的关闭圆钮（老板 2026-10-24；2026-12-11 从右上角移到左上，
+/// 与通常的返回箭头同方位）：圆形淡灰底 + 关闭图标，与标题行水平对齐。
+/// 各底部弹层（选项/阅后即焚/通道/成员/About 等）标题行左上角各挂
 /// 一个——弹层本就支持下滑/点外部关闭，这个钮给鼠标用户一个明确的可见出口
 /// （桌面端没有下滑手势）。
 ///
 /// 放置方式：标题行从 `Center` 改为 `Stack`（标题仍居中），本钮
-/// `Positioned` 钉右上角；或直接放进标题 `Row` 尾部。点按 = `Navigator.pop`。
+/// `Positioned` 钉左上角；或直接放进标题 `Row` 尾部。点按 = `Navigator.pop`。
 class SheetCloseButton extends StatelessWidget {
   const SheetCloseButton({super.key});
 

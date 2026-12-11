@@ -113,7 +113,7 @@ class _SettingsSheetBody extends StatelessWidget {
                   ),
                 ),
                 const Positioned(
-                  right: -10,
+                  left: -10,
                   top: -10,
                   child: SheetCloseButton(),
                 ),

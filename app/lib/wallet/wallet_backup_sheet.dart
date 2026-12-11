@@ -66,7 +66,7 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
                     fontWeight: FontWeight.w600, fontSize: 16),
               ),
               const Positioned(
-                right: -10,
+                left: -10,
                 top: -10,
                 child: SheetCloseButton(),
               ),

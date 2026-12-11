@@ -144,7 +144,7 @@ class _OptionPickerSheetState extends State<OptionPickerSheet> {
                             fontWeight: FontWeight.w600, fontSize: 16)),
                   ),
                   Positioned(
-                    right: -10,
+                    left: -10,
                     top: -10,
                     child: const SheetCloseButton(),
                   ),

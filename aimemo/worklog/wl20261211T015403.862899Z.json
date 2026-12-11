@@ -1,0 +1,14 @@
+{
+  "utc": "20261211T015403.862899Z",
+  "time": "2026-12-11 09:54+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "币种弹层头部重排", "detail": ["coin_sheet.dart 标题行重构：关闭钮移到左上角（SheetCloseButton 全局 6 处弹层统一移位：asset_page/wallet_settings/wallet_backup/option_picker/main_menu/coin_sheet）", "显示状态改为无底色眼睛图标融入标题行（visibility/visibility_off），放在币名前", "右上角新增三个点更多菜单钮（_moreMenuButton，占位未接菜单，将来放编辑/删除币种等）"] },
+    { "brief": "合约地址移到标题组", "detail": "合约币的合约地址行从显示开关之后移到标题正下方，作为副标题/备注，与标题同一组不被隔开" },
+    { "brief": "隐藏币视觉区分", "detail": ["非隐藏币弹层底色改纯白；隐藏币加暖灰棕蒙版 #8A7E78 18%（黑5%太淡、28%太深像被压到下一层，18% 合适）", "隐藏时币名及 @ chain 部分加删除线 lineThrough", "底色容器用 ShapeDecoration 顶部圆角 28（Material 3 默认），Container(color:) 会盖掉弹层圆角"] },
+    { "brief": "教训：edit_file 模糊匹配", "detail": "给 Container 补闭合括号时 edit_file 模糊匹配曾把缩进弄乱且闭合错到别的方法，最终 dart format 归整；大段结构调整还是直接 write_file 或精确锚点更稳" }
+  ]
+}

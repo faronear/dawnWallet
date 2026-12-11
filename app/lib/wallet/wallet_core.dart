@@ -178,6 +178,16 @@ class TonWallet {
   final int index;
 }
 
+/// 由助记词派生 TON 签名用的 Ed25519 私钥（32 字节）——与
+/// [deriveTonAddress] 同一 SLIP-0010 派生链（m/44'/607'/{index}'），
+/// 供 ton_wallet_signer 签名使用（老板 2026-12-11）。
+List<int> deriveTonPrivateKeyBytes(String mnemonic, {int index = 0}) {
+  final seed = bip39.mnemonicToSeed(mnemonic.trim().toLowerCase());
+  final master = Bip32Slip10Ed25519.fromSeed(seed);
+  final tonKey = master.derivePath("m/44'/$tonCoinType'/$index'");
+  return List<int>.from(tonKey.privateKey.toBytes());
+}
+
 /// 由助记词派生 TON 地址（BIP44 `m/44'/607'/{index}'`，TON 官方 TEP-0003
 /// 多链方案：SLIP-0010 Ed25519，三段全 hardened，无 /0/0 后缀）。
 /// [index] 是卡号序号（映射到 V5R1 的 subwalletNumber，与 BIP44 account 同义）。

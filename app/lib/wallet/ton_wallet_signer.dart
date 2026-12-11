@@ -1,0 +1,197 @@
+import 'package:ton_dart/ton_dart.dart';
+import 'package:ton_dart/src/contracts/wallet_contracts/contracts/versioned/v4.dart';
+import 'package:ton_dart/src/contracts/wallet_contracts/contracts/versioned/v5r1.dart';
+
+/// TON 钱包签名引擎（老板 2026-12-11）：V4R2 与 V5R1 双版本，纯离线。
+///
+/// ton_dart 的 `sendTransfer` 强制先查链上状态（getContractState），不适合
+/// 离线签名，故直接用其底层 `TonSerializationUtils.serializeV4/V5` 构造
+/// 签名体，流程：
+/// 1. seqno 由调用方查链（未部署地址 = 0）；
+/// 2. 构造签名体 cell（TL-B：op + wallet_id/seqno + messages）；
+/// 3. Ed25519 签名 → 外层外部消息（未部署地址附 StateInit）→ BOC。
+/// 广播由 ton_client.sendBoc 负责，签名与网络解耦，单测可全离线跑。
+///
+/// 测试网/主网差异：V4R2 地址两链同哈希；V5R1 的 networkGlobalId 进
+/// StateInit（两链不同账户），构造合约实例时按 chainId 区分。
+
+/// TON 钱包合约版本。
+enum TonWalletVersion { v4r2, v5r1 }
+
+/// 签名所需输入：与 wallet_core 的 TonWallet（地址组）同一助记词派生。
+class TonSignerInput {
+  const TonSignerInput({
+    required this.version,
+    required this.privateKeyBytes,
+    required this.testnet,
+    required this.subwalletNumber,
+  });
+
+  final TonWalletVersion version;
+
+  /// SLIP-0010 派生的 Ed25519 私钥（32 字节，wallet_core 里 tonKey 的私钥）。
+  final List<int> privateKeyBytes;
+
+  final bool testnet;
+
+  /// V5R1 的 subwalletNumber（einz 用卡号 index）；V4R2 用默认 0 与之对齐。
+  final int subwalletNumber;
+}
+
+/// 单笔转账参数。
+class TonTransfer {
+  const TonTransfer({
+    required this.destAddress,
+    required this.amountNanoton,
+    this.body,
+  });
+
+  final String destAddress;
+  final BigInt amountNanoton;
+
+  /// 可选 message body 的**原始字节**（合约 op 调用；base64 cell 不再直接用）。
+  final String? body;
+
+  /// 便捷构造：普通文本附言 → TON comment（op 0x00000000 + UTF-8 文本）。
+  factory TonTransfer.comment(String destAddress, BigInt amountNanoton,
+      String comment) {
+    final commentCell = beginCell()
+        .storeUint(0, 32) // comment op
+        .storeStringTail(comment);
+    return TonTransfer(
+      destAddress: destAddress,
+      amountNanoton: amountNanoton,
+      body: commentCell.endCell().toBase64(),
+    );
+  }
+}
+
+/// 构造外部消息 BOC（base64），可直接 POST 到 toncenter v2 sendBoc。
+/// [seqno] 由调用方先从链上查得（未部署地址=0）。
+Future<String> buildExternalMessageBoc({
+  required TonSignerInput input,
+  required TonTransfer transfer,
+  required int seqno,
+}) async {
+  final privateKey = TonPrivateKey.fromBytes(input.privateKeyBytes);
+  final chainId = input.testnet ? TonChainId.testnet : TonChainId.mainnet;
+  final workchain = TonWorkChain.basechain;
+  final pubBytes = privateKey.toPublicKey().toBytes();
+
+  final dest = TonAddress(transfer.destAddress);
+  final body = (transfer.body == null || transfer.body!.isEmpty)
+      ? beginCell().endCell()
+      : Cell.fromBase64(transfer.body!);
+
+  final outMessage = MessageRelaxed(
+    info: CommonMessageInfoRelaxedInternal(
+      ihrDisabled: true,
+      bounce: dest.isBounceable,
+      bounced: false,
+      dest: dest,
+      value: CurrencyCollection(coins: transfer.amountNanoton),
+      ihrFee: BigInt.zero,
+      forwardFee: BigInt.zero,
+      createdLt: BigInt.zero,
+      createdAt: 0,
+    ),
+    body: body,
+  );
+
+  // —— 签名体（ton_dart serializeV4/V5 同款布局）——
+  // seqno=0 且未部署：32 个 1 位标记（部署+首发的特殊序号），否则超时戳。
+  final timeout = (DateTime.now().millisecondsSinceEpoch ~/ 1000) + 60;
+  const sendMode =
+      SendModeConst.payGasSeparately | SendModeConst.ignoreErrors;
+  final signing = switch (input.version) {
+    TonWalletVersion.v4r2 => TonSerializationUtils.serializeV4(
+        subWalletId: input.subwalletNumber,
+        messages: [
+          OutActionSendMsg(mode: sendMode, outMessage: outMessage),
+        ],
+        accountSeqno: seqno,
+        type: WalletVersion.v4,
+        timeout: timeout,
+      ),
+    TonWalletVersion.v5r1 => TonSerializationUtils.serializeV5(
+        actions: OutActionsV5(actions: [
+          OutActionSendMsg(mode: sendMode, outMessage: outMessage),
+        ]),
+        type: WalletV5AuthType.external,
+        accountSeqno: seqno,
+        context: V5R1ClientContext(
+          subwalletNumber: input.subwalletNumber,
+          chainId: chainId,
+          workchain: workchain,
+        ),
+        timeout: timeout,
+      ),
+  };
+
+  // —— Ed25519 签名 + 外层外部消息 ——
+  final signature = privateKey.sign(signing.hash());
+
+  final StateInit? stateInit =
+      seqno == 0 ? _stateInitFor(input, pubBytes, chainId) : null;
+
+  final external = Message(
+    info: CommonMessageInfoExternalIn(
+        dest: _walletAddress(input, chainId), importFee: BigInt.zero),
+    init: stateInit,
+    body: beginCell()
+        .storeBuffer(signature)
+        .storeSlice(signing.beginParse())
+        .endCell(),
+  );
+  return external.serialize().toBase64();
+}
+
+/// 各版本 StateInit（seqno=0 未部署时随首笔消息部署钱包合约）。
+StateInit? _stateInitFor(TonSignerInput input, List<int> pubBytes, TonChainId chainId) {
+  switch (input.version) {
+    case TonWalletVersion.v4r2:
+      return WalletV4.create(
+        publicKey: pubBytes,
+        workchain: TonWorkChain.basechain,
+        chainId: chainId,
+      ).state?.initialState();
+    case TonWalletVersion.v5r1:
+      return WalletV5R1.create(
+        context: V5R1ClientContext(
+          subwalletNumber: input.subwalletNumber,
+          chainId: chainId,
+          workchain: TonWorkChain.basechain,
+        ),
+        publicKey: pubBytes,
+        workchain: TonWorkChain.basechain,
+        chainId: chainId,
+      ).state?.initialState();
+  }
+}
+
+/// 各版本钱包合约自身地址（外部消息的目的地）。
+TonAddress _walletAddress(TonSignerInput input, TonChainId chainId) {
+  switch (input.version) {
+    case TonWalletVersion.v4r2:
+      return WalletV4.create(
+        publicKey: TonPrivateKey.fromBytes(input.privateKeyBytes)
+            .toPublicKey()
+            .toBytes(),
+        workchain: TonWorkChain.basechain,
+        chainId: chainId,
+      ).address;
+    case TonWalletVersion.v5r1:
+      return WalletV5R1.create(
+        context: V5R1ClientContext(
+          subwalletNumber: input.subwalletNumber,
+          chainId: chainId,
+          workchain: TonWorkChain.basechain,
+        ),
+        publicKey: TonPrivateKey.fromBytes(input.privateKeyBytes)
+            .toPublicKey()
+            .toBytes(),
+        workchain: TonWorkChain.basechain,
+        chainId: chainId,
+      ).address;
+  }
+}

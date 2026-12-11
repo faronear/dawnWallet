@@ -12,6 +12,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
+import 'package:ton_dart/ton_dart.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
@@ -20,10 +21,11 @@ import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/sheet_close_button.dart';
 import 'btc_client.dart';
 import 'jetton_client.dart';
-import 'rpc_client.dart';
 import 'ton_client.dart';
-import 'wallet_coin_store.dart';
+import 'ton_wallet_signer.dart';
 import 'wallet_core.dart';
+import 'rpc_client.dart';
+import 'wallet_coin_store.dart';
 import 'wallet_store.dart';
 
 /// 弹出币种弹层。
@@ -578,10 +580,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                             AppLocalizations.of(context)!.assetPageReceive,
                           ),
                         ),
-                        // BTC/TON 转账未上线（BTC 需 PSBT 构造、TON 需 V4R2 消息
-                        // 签名，均分两步后续做）：占位提示，不进转账弹窗
+                        // BTC 转账未上线（需 PSBT 构造，分两步后续做）：占位
+                        // 提示。TON 已上线（V4R2/V5R1 双版本签名，2026-12-11）。
                         FilledButton.icon(
-                          onPressed: (_isBtc || _isTon)
+                          onPressed: _isBtc
                               ? () => ScaffoldMessenger.of(context)
                                     .showSnackBar(
                                       SnackBar(
@@ -658,6 +660,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     final l10n = AppLocalizations.of(context)!;
     final toController = TextEditingController();
     final amountController = TextEditingController();
+    final commentController = TextEditingController();
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -699,6 +702,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               ),
               decoration: InputDecoration(labelText: l10n.assetPageAmountLabel),
             ),
+            if (_isTon) ...[
+              const SizedBox(height: 12),
+              TextField(
+                controller: commentController,
+                // TON 附言（老板 2026-12-11）：纯文本走 0x00000000 comment
+                // op；oddsgame 合约调用填 0x 开头的 hex body（如 0x56360006
+                // 回收 op）。
+                decoration: InputDecoration(
+                  labelText: l10n.assetPageTonCommentLabel,
+                ),
+              ),
+            ],
             const SizedBox(height: 16),
             BusyFilledButton(
               // 广播交易是网络耗时操作（老板 2026-12-11）：发送期间文字换旋转
@@ -708,6 +723,74 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               onPressed: () async {
                 setSendBusy(true);
                 try {
+                  if (_isTon) {
+                    // TON：V5R1 签名 → sendBoc 广播（老板 2026-12-11）。
+                    // 金额按 9 位小数解析；seqno 未部署地址返回 0（首笔带
+                    // StateInit 部署）。测试网/主网按币种 chain 选端点。
+                    final testnet = widget.coin.chain == 'ton-testnet';
+                    final wallet = deriveTonAddress(widget.account.mnemonic);
+                    final seqno = await fetchTonSeqno(wallet.v5.testnetRawAddress,
+                        testnet: testnet);
+                    // 附言/载荷（老板 2026-12-11）：0x 开头 = 原始 hex body
+                    //（合约 op 调用，如 oddsgame 回收 0x56360006）；否则按
+                    // 纯文本附言（comment op 0x00000000）。留空 = 无 body。
+                    final commentText = commentController.text.trim();
+                    final TonTransfer transfer;
+                    if (commentText.startsWith('0x')) {
+                      final hex = commentText.substring(2);
+                      final bytes = <int>[];
+                      for (var i = 0; i + 1 < hex.length; i += 2) {
+                        bytes.add(int.parse(hex.substring(i, i + 2), radix: 16));
+                      }
+                      transfer = TonTransfer(
+                        destAddress: toController.text.trim(),
+                        amountNanoton: BigInt.from(
+                          (double.parse(amountController.text.trim()) *
+                                  tonNanotonPerUnit)
+                              .round(),
+                        ),
+                        body: beginCell().storeBuffer(bytes).endCell().toBase64(),
+                      );
+                    } else if (commentText.isNotEmpty) {
+                      transfer = TonTransfer.comment(
+                        toController.text.trim(),
+                        BigInt.from(
+                          (double.parse(amountController.text.trim()) *
+                                  tonNanotonPerUnit)
+                              .round(),
+                        ),
+                        commentText,
+                      );
+                    } else {
+                      transfer = TonTransfer(
+                        destAddress: toController.text.trim(),
+                        amountNanoton: BigInt.from(
+                          (double.parse(amountController.text.trim()) *
+                                  tonNanotonPerUnit)
+                              .round(),
+                        ),
+                      );
+                    }
+                    final boc = await buildExternalMessageBoc(
+                      input: TonSignerInput(
+                        version: TonWalletVersion.v5r1,
+                        privateKeyBytes: deriveTonPrivateKeyBytes(
+                            widget.account.mnemonic),
+                        testnet: testnet,
+                        subwalletNumber: 0,
+                      ),
+                      transfer: transfer,
+                      seqno: seqno,
+                    );
+                    await sendTonBoc(boc, testnet: testnet);
+                    if (!context.mounted) return;
+                    Navigator.pop(context);
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l10n.assetPageTonBroadcastOk)),
+                    );
+                    _refreshBalance();
+                    return;
+                  }
                   final toHex = toController.text.trim();
                   final hash = _isToken
                       ? await _client.sendTokenTransfer(

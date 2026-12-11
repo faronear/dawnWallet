@@ -195,6 +195,8 @@
   "assetPageBtcSegwitLabel": "SegWit (bc1)",
   "assetPageBtcLegacyLabel": "Legacy (1...)",
   "assetPageBtcTransferSoon": "BTC transfer coming soon",
+  "assetPageTonBroadcastOk": "TON transfer broadcast; balance updates after confirmation",
+  "assetPageTonCommentLabel": "Comment or hex payload (0x..., optional)",
   "assetPageReceive": "Receive",
   "assetPageTransfer": "Transfer",
   "assetPageReceiveAddress": "Receive address",

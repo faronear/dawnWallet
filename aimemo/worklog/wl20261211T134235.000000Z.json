@@ -1,0 +1,7 @@
+{ "utc": "20261211T134235.000000Z", "time": "2026-12-11 21:42+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "TON 转账功能全链路落地", "detail": "ton_wallet_signer.dart：V4R2/V5R1 双版本纯离线签名（复用 ton_dart 的 serializeV4/V5 TL-B 布局 + Ed25519，seqno=0 时 32 个 1 位标记并附 StateInit 部署）。ton_client.dart 加 sendTonBoc（toncenter v2 sendBoc，不带哈希）与 fetchTonSeqno（runGetMethod，未部署返回 0）。转账弹层解锁 TON：金额 9 位小数、附言（纯文本走 0x00000000 comment op）与 0x 开头 hex 载荷（合约 op 调用，服务 oddsgame 回收 0x56360006）。" },
+    { "brief": "探测结论", "detail": "tool/ton_probe.dart：测试助记词的 V4/V5 地址在测试网均 uninitialized（无 code 无余额）——钱包合约首笔转账时才部署，签名器必须支持未部署地址首发带 StateInit，已实现。" },
+    { "brief": "待实发验证", "detail": "签名链路单测（确定性/双版本差异/派生同源）全过，85 测试全绿；测试网实发与 oddsgame V6 群合约回收 0x56360006（≥0.3 测试 TON）待老板授权后执行。" },
+    { "brief": "底层库坑位记录", "detail": "ton_dart 3.0.0 的 sendTransfer 强制查链不可离线，须绕开直接用 TonSerializationUtils；V5R1 外部签名用 WalletV5AuthType.external 且 sendMsg action 自动加 ignoreErrors 位；MessageRelaxed.body 必填非空（无 body 给空 cell）；CommonMessageInfoRelaxedInternal 全字段必填；BuBytes 无 asBytes。" }
+  ] }

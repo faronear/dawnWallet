@@ -704,6 +704,18 @@ abstract class AppLocalizations {
   /// **'BTC transfer coming soon'**
   String get assetPageBtcTransferSoon;
 
+  /// No description provided for @assetPageTonBroadcastOk.
+  ///
+  /// In en, this message translates to:
+  /// **'TON transfer broadcast; balance updates after confirmation'**
+  String get assetPageTonBroadcastOk;
+
+  /// No description provided for @assetPageTonCommentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment or hex payload (0x..., optional)'**
+  String get assetPageTonCommentLabel;
+
   /// No description provided for @assetPageReceive.
   ///
   /// In en, this message translates to:

@@ -341,6 +341,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageBtcTransferSoon => 'BTC 转账即将支持';
 
   @override
+  String get assetPageTonBroadcastOk => 'TON 转账已广播，余额确认后自动更新';
+
+  @override
+  String get assetPageTonCommentLabel => '附言或 hex 载荷（0x 开头，可选）';
+
+  @override
   String get assetPageReceive => '收款';
 
   @override

@@ -356,6 +356,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageBtcTransferSoon => 'BTC transfer coming soon';
 
   @override
+  String get assetPageTonBroadcastOk =>
+      'TON transfer broadcast; balance updates after confirmation';
+
+  @override
+  String get assetPageTonCommentLabel =>
+      'Comment or hex payload (0x..., optional)';
+
+  @override
   String get assetPageReceive => 'Receive';
 
   @override

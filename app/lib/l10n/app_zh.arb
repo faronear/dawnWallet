@@ -195,6 +195,8 @@
   "assetPageBtcSegwitLabel": "SegWit (bc1)",
   "assetPageBtcLegacyLabel": "Legacy (1...)",
   "assetPageBtcTransferSoon": "BTC 转账即将支持",
+  "assetPageTonBroadcastOk": "TON 转账已广播，余额确认后自动更新",
+  "assetPageTonCommentLabel": "附言或 hex 载荷（0x 开头，可选）",
   "assetPageReceive": "收款",
   "assetPageTransfer": "转账",
   "assetPageReceiveAddress": "我的收款地址",

@@ -69,3 +69,72 @@ String nanotonToTonString(int nanoton, {int fractionDigits = 9}) {
   fracStr = fracStr.replaceAll(RegExp(r'0+$'), ''); // 去小数尾零
   return fracStr.isEmpty ? '$whole' : '$whole.$fracStr';
 }
+
+/// 广播签名后的外部消息 BOC（base64）到 toncenter v2 `sendBoc`。
+/// 返回 true 表示端点接受；链上执行结果（交易哈希/失败原因）需另行查账
+/// ——toncenter v2 sendBoc 只回 `{@type: sendBocResult}` 不带哈希。
+Future<bool> sendTonBoc(String bocBase64, {bool testnet = false}) async {
+  final bases = testnet ? tonTestnetApis : tonMainnetApis;
+  Object? lastError;
+  for (final base in bases) {
+    try {
+      final res = await http.post(
+        Uri.parse('$base/sendBoc'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'boc': bocBase64}),
+      );
+      if (res.statusCode != 200) {
+        throw Exception('HTTP ${res.statusCode}');
+      }
+      final json = jsonDecode(res.body) as Map<String, dynamic>;
+      if (json['ok'] != true) {
+        throw Exception('toncenter: ${json['error']}');
+      }
+      return true;
+    } catch (e) {
+      lastError = e; // 换下一个端点
+    }
+  }
+  throw Exception('TON 广播失败: $lastError');
+}
+
+/// 查钱包合约当前 seqno（toncenter v2 runGetMethod "seqno"）。
+/// 未部署地址（无 code）返回 0——首笔交易带 StateInit 部署钱包。
+Future<int> fetchTonSeqno(String address, {bool testnet = false}) async {
+  final http.Client c = http.Client();
+  final bases = testnet ? tonTestnetApis : tonMainnetApis;
+  Object? lastError;
+  for (final base in bases) {
+    try {
+      final res = await c.post(
+        Uri.parse('$base/runGetMethod'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'address': address,
+          'method': 'seqno',
+          'stack': [],
+        }),
+      );
+      if (res.statusCode != 200) {
+        throw Exception('HTTP ${res.statusCode}');
+      }
+      final json = jsonDecode(res.body) as Map<String, dynamic>;
+      if (json['ok'] != true) {
+        throw Exception('toncenter: ${json['error']}');
+      }
+      final result = json['result'] as Map<String, dynamic>;
+      // 未部署合约：exit_code -1 或 stack 空
+      if (result['exit_code'] != 0) return 0;
+      final stack = (result['stack'] as List).cast<List>();
+      if (stack.isEmpty) return 0;
+      // seqno 是 uint257：['num', '0x...']
+      final cell = (stack.first.last as String?) ?? '0x0';
+      return BigInt.parse(cell.startsWith('0x') ? cell.substring(2) : cell,
+              radix: 16)
+          .toInt();
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw Exception('TON seqno 查询失败: $lastError');
+}

@@ -1,0 +1,4 @@
+{ "utc": "20261211T170538.616683Z", "time": "2026-12-12 01:05+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "地址行派生中补呼吸三点占位", "detail": ["_CoinCard 新增 addressPending 标志（_addressCache 未命中即派生中），渲染分支区分：未上线链不渲染地址行，派生中显示 _PendingAddressText（同款 0.25↔1.0 900ms 呼吸，12px 等宽）", "算好回填 _addressCache 后 setState 自动替换为真实地址", "flutter analyze 通过"] }
+  ] }

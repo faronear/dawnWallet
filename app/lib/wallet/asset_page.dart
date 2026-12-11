@@ -1101,6 +1101,10 @@ class _AssetPageState extends State<AssetPage>
                                   name: '@ ${chainDisplayName(_visibleCoins[i].chain)}',
                                   balance: _coinBalanceText(_visibleCoins[i]),
                                   address: _coinAddress(_visibleCoins[i]),
+                                  // 派生进行中：地址行显示呼吸三点占位
+                                  addressPending:
+                                      !_addressCache.containsKey(
+                                          '${account.id}|${_visibleCoins[i].chain}'),
                                   testnet: _visibleCoins[i].isTestnet,
                                   customToken: _visibleCoins[i].custom,
                                   contractToken:
@@ -1524,6 +1528,7 @@ class _CoinCard extends StatelessWidget {
     required this.onTap,
     this.balance,
     this.address,
+    this.addressPending = false,
     this.testnet = false,
     this.customToken = false,
     this.contractToken = false,
@@ -1542,6 +1547,10 @@ class _CoinCard extends StatelessWidget {
   /// 收款地址（每链取一种最通用写法，见 deriveDisplayAddress）；
   /// null = 未上线的链或暂无账户——不渲染地址行。
   final String? address;
+
+  /// 地址派生进行中（isolate 后台计算）：地址行显示呼吸三点占位，
+  /// 区别于未上线链的直接不渲染（老板 2026-12-11）。
+  final bool addressPending;
 
   /// 设置模式：null = 不可点击。
   final Future<void> Function()? onTap;
@@ -1687,7 +1696,8 @@ class _CoinCard extends StatelessWidget {
                         ),
                         // 地址（老板 2026-12-08 移到图标右侧、名称下方）：
                         // 每卡一条最通用收款地址，单行中省略；需要完整
-                        // 地址时点卡片进弹层。
+                        // 地址时点卡片进弹层。派生进行中显示呼吸三点占位
+                        //（老板 2026-12-11）
                         if (address != null) ...[
                           const SizedBox(height: 4),
                           MiddleEllipsisText(
@@ -1697,6 +1707,9 @@ class _CoinCard extends StatelessWidget {
                                 fontSize: 12,
                                 color: secondaryText),
                           ),
+                        ] else if (addressPending) ...[
+                          const SizedBox(height: 4),
+                          const _PendingAddressText(),
                         ],
                       ],
                     ),
@@ -1737,6 +1750,43 @@ class _CoinCard extends StatelessWidget {
               color: colors.onPrimaryContainer),
         ),
       );
+}
+
+/// 地址「派生进行中」的呼吸三点（老板 2026-12-11）：与余额三点同款
+/// 动画，字号缩小适配地址行；算好后被地址文本替换、动画即释放。
+class _PendingAddressText extends StatefulWidget {
+  const _PendingAddressText();
+
+  @override
+  State<_PendingAddressText> createState() => _PendingAddressTextState();
+}
+
+class _PendingAddressTextState extends State<_PendingAddressText>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.25, end: 1.0).animate(CurvedAnimation(
+          parent: _controller, curve: Curves.easeInOut)),
+      child: Text(balancePending,
+          style: TextStyle(
+              fontFamily: monospaceFontFamily,
+              fontSize: 12,
+              letterSpacing: 1.5,
+              color: const Color(0xFF8A93A6))),
+    );
+  }
 }
 
 /// 余额「尚未首次获取」的呼吸三点（老板 2026-12-11）：透明度 0.25↔1.0

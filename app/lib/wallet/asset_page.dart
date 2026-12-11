@@ -193,19 +193,50 @@ class _AssetPageState extends State<AssetPage>
   final Map<String, DerivedAddressSet> _derivedCache = {};
   final Map<String, Future<DerivedAddressSet>> _deriving = {};
 
-  /// 当前账户的派生地址（isolate 派生；调用方 await 后再用，UI 不卡顿）。
+  /// 当前账户的派生地址。三级缓存：内存 → 账户 JSON（长期，老板 2026-12-12）
+  /// → isolate 派生。读盘命中时指纹校验，助记词/passphrase 变了即作废重算。
+  /// 派生在 isolate 跑，UI 不卡顿；算好后异步回写账户 JSON，下次开 app 免算。
   Future<DerivedAddressSet> _derivedFor(WalletAccount account) {
     final done = _derivedCache[account.id];
     if (done != null) return Future.value(done);
+    // 二级：账户 JSON 里的长期缓存（同步校验指纹，命中直接返回，零耗时）
+    final persisted = account.derivedAddresses;
+    if (persisted != null &&
+        account.derivedFingerprint ==
+            WalletStore.derivedFingerprint(account.mnemonic, account.passphrase)) {
+      _derivedCache[account.id] = persisted;
+      return Future.value(persisted);
+    }
+    // 三级：isolate 派生（_deriving 去重并发调用）
     return _deriving.putIfAbsent(account.id, () {
       final future = compute(deriveAllAddresses, account.mnemonic);
       return future.then((set) {
         _derivedCache[account.id] = set;
         _deriving.remove(account.id);
         if (mounted) setState(() {}); // 地址行/查询路径取缓存
+        _persistDerived(account, set); // 异步回写，不挡本次返回
         return set;
       });
     });
+  }
+
+  /// 把派生结果写回账户 JSON（公开地址数据，与助记词同条目）。fire-and-forget：
+  /// 写失败不影响本次使用（下次开 app 再算一遍而已），不打扰用户。
+  Future<void> _persistDerived(WalletAccount account, DerivedAddressSet set) async {
+    try {
+      final accounts = await WalletStore.loadAccounts();
+      final fresh = accounts[account.id];
+      if (fresh == null) return; // 账户期间被删
+      await WalletStore.saveAccount(fresh.copyWith(
+        derivedAddresses: set,
+        // 指纹必须来自产出 set 的那份 mnemonic（即 account），不能用 fresh：
+        // 否则派生期间若助记词被换，会出现「旧地址 + 新指纹」骗过校验。
+        derivedFingerprint:
+            WalletStore.derivedFingerprint(account.mnemonic, account.passphrase),
+      ));
+    } catch (_) {
+      // 缓存写入失败静默：地址缓存是纯优化，不影响功能
+    }
   }
 
   String? _error;
@@ -649,15 +680,7 @@ class _AssetPageState extends State<AssetPage>
     final newName = controller.text.trim();
     controller.dispose();
     if (ok != true || newName.isEmpty || newName == account.name) return;
-    await WalletStore.saveAccount(WalletAccount(
-      id: account.id,
-      name: newName,
-      mnemonic: account.mnemonic,
-      nextIndex: account.nextIndex,
-      passphrase: account.passphrase,
-      order: account.order,
-      createdAt: account.createdAt,
-    ));
+    await WalletStore.saveAccount(account.copyWith(name: newName));
     await _load();
   }
 
@@ -1901,16 +1924,7 @@ class _WalletGridState extends State<_WalletGrid> {
 
   Future<void> _persist() async {
     await WalletStore.saveAll([
-      for (var i = 0; i < _list.length; i++)
-        WalletAccount(
-          id: _list[i].id,
-          name: _list[i].name,
-          mnemonic: _list[i].mnemonic,
-          nextIndex: _list[i].nextIndex,
-          passphrase: _list[i].passphrase,
-          order: i,
-          createdAt: _list[i].createdAt,
-        ),
+      for (var i = 0; i < _list.length; i++) _list[i].copyWith(order: i),
     ]);
     widget.onChanged();
   }

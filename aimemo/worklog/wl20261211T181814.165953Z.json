@@ -1,0 +1,9 @@
+{ "utc": "20261211T181814.165953Z", "time": "2026-12-12 02:18+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "派生地址长期缓存：存进账户 JSON，免每次开 app 重算", "detail": [
+      "老板提议地址固定就该长期保存。评估：派生在 isolate 不卡 UI，收益主要是地址行早几十~几百毫秒出现；正规 SQLite 归档要 schemaVersion 13→14 + 生成代码 + 迁移，成本不划算。给出三方案，老板选「存进账户 JSON」。",
+      "实现：WalletAccount 加两个可选字段 derivedAddresses(DerivedAddressSet，加 toJson/fromJson) + derivedFingerprint；WalletStore.derivedFingerprint 用 sha256(mnemonic\\0passphrase) 自校验。_derivedFor 变三级缓存：内存 → 账户 JSON(指纹匹配才用) → isolate 派生；派生后异步回写账户 JSON。",
+      "一致性：回写指纹取自产出 set 的那份 mnemonic（account），不是 fresh——否则助记词中途变了会存成「新指纹配旧地址」，骗过校验。改名/排序两处手写 WalletAccount(...) 改用 copyWith，避免丢缓存字段（沿用 2026-12-08 order 漏字段教训）。",
+      "新增 test/wallet_derived_cache_test.dart 三项（落库重载/指纹变化/copyWith 保留），全过；flutter analyze 改动文件干净；已热重载。"
+    ] }
+  ] }

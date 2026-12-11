@@ -4,7 +4,9 @@
 /// - **助记词明文**只存 flutter_secure_storage（iOS Keychain / Android Keystore /
 ///   桌面等价物），绝不进 SQLite / SharedPreferences / 日志；
 /// - 派生索引（卡号序号）等非敏感元数据跟助记词同条目放 JSON；
-/// - 余额/地址缓存等公开数据不在这里（将来归本地库）。
+/// - 余额缓存不在这里；派生地址缓存（公开数据）2026-12-12 起也存这里——
+///   与助记词同条目保证一致性，且省去每次开 app 的几十~几百 ms 派生
+///   （读取处用助记词指纹校验，助记词变更即失效重算）。
 ///
 /// 复用 SecureStore（data/secure_store.dart）的前缀与平台配置；wallet 前缀
 /// 独立于聊天密钥（`accounts.` 段），互不可见。
@@ -12,7 +14,10 @@ library;
 
 import 'dart:convert';
 
+import 'package:crypto/crypto.dart';
+
 import '../data/secure_store.dart';
+import 'wallet_core.dart';
 
 class WalletStore {
   WalletStore._();
@@ -27,6 +32,13 @@ class WalletStore {
 
   /// 清内存缓存（整机清空后调用；Keychain 条目由调用方负责删除）。
   static void clearInMemory() => _cache = null;
+
+  /// 派生地址缓存的指纹：只取能改变派生结果的两个输入。
+  /// 当前 [deriveAllAddresses] 只用 mnemonic（index 固定 0），但把 passphrase
+  /// 一并纳入，将来若接入第 25 词也能自动让旧缓存失效、不会读到错地址。
+  /// 不落助记词原文——Keychain 里本就有，这里只存不可逆短哈希做自校验。
+  static String derivedFingerprint(String mnemonic, String passphrase) =>
+      sha256.convert(utf8.encode('$mnemonic\u0000$passphrase')).toString();
 
   /// 读取全部账户（id → 账户）。无账户返回空 map。
   static Future<Map<String, WalletAccount>> loadAccounts() async {
@@ -79,6 +91,8 @@ class WalletAccount {
     this.passphrase = '',
     this.order = 0,
     this.createdAt,
+    this.derivedAddresses,
+    this.derivedFingerprint,
   });
 
   /// 从 JSON 构建。[createdAt] 缺省（老条目）时回退 Unix epoch（无法确知）。
@@ -92,6 +106,11 @@ class WalletAccount {
       passphrase: (json['passphrase'] as String?) ?? '',
       order: (json['order'] as num?)?.toInt() ?? 0,
       createdAt: ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms),
+      derivedAddresses: json['derivedAddresses'] == null
+          ? null
+          : DerivedAddressSet.fromJson(
+              json['derivedAddresses'] as Map<String, dynamic>),
+      derivedFingerprint: json['derivedFingerprint'] as String?,
     );
   }
 
@@ -117,6 +136,13 @@ class WalletAccount {
   /// 创建时刻（资产卡片右侧展示 yyyy-mm-dd）。老条目缺省为 null → 显示 '—'。
   final DateTime? createdAt;
 
+  /// 长期保存的派生地址缓存（公开数据，与助记词同条目）。读取处必须用
+  /// [derivedFingerprint] 自校验后才可信；null = 尚未缓存或指纹不匹配。
+  final DerivedAddressSet? derivedAddresses;
+
+  /// 写入地址缓存时的助记词指纹（见 WalletStore.derivedFingerprint）。
+  final String? derivedFingerprint;
+
   /// 复制账户并覆盖指定字段。只改 name 等单字段时用 copyWith，
   /// 避免手写整包漏字段（曾漏 order 把账户排序重置成 0，老板 2026-12-08）。
   WalletAccount copyWith({
@@ -127,6 +153,8 @@ class WalletAccount {
     String? passphrase,
     int? order,
     DateTime? createdAt,
+    DerivedAddressSet? derivedAddresses,
+    String? derivedFingerprint,
   }) =>
       WalletAccount(
         id: id ?? this.id,
@@ -136,6 +164,8 @@ class WalletAccount {
         passphrase: passphrase ?? this.passphrase,
         order: order ?? this.order,
         createdAt: createdAt ?? this.createdAt,
+        derivedAddresses: derivedAddresses ?? this.derivedAddresses,
+        derivedFingerprint: derivedFingerprint ?? this.derivedFingerprint,
       );
 
   Map<String, dynamic> toJson() => {
@@ -146,5 +176,7 @@ class WalletAccount {
         'passphrase': passphrase,
         'order': order,
         'createdAt': createdAt?.millisecondsSinceEpoch,
+        if (derivedAddresses != null) 'derivedAddresses': derivedAddresses!.toJson(),
+        if (derivedFingerprint != null) 'derivedFingerprint': derivedFingerprint,
       };
 }

@@ -318,6 +318,29 @@ class DerivedAddressSet {
 
   /// TON 测试网 friendly non-bounceable。
   final String tonTestnetFriendly;
+
+  /// 持久化到账户 JSON（地址缓存长期保存，老板 2026-12-12：免每次开 app
+  /// 重算派生）。纯字符串 map，反序列化走 [fromJson]。
+  Map<String, dynamic> toJson() => {
+        'evm': evm,
+        'btcLegacy': btcLegacy,
+        'btcSegwit': btcSegwit,
+        'tonRaw': tonRaw,
+        'tonTestnetRaw': tonTestnetRaw,
+        'tonMainnetFriendly': tonMainnetFriendly,
+        'tonTestnetFriendly': tonTestnetFriendly,
+      };
+
+  factory DerivedAddressSet.fromJson(Map<String, dynamic> json) =>
+      DerivedAddressSet(
+        evm: json['evm'] as String,
+        btcLegacy: json['btcLegacy'] as String,
+        btcSegwit: json['btcSegwit'] as String,
+        tonRaw: json['tonRaw'] as String,
+        tonTestnetRaw: json['tonTestnetRaw'] as String,
+        tonMainnetFriendly: json['tonMainnetFriendly'] as String,
+        tonTestnetFriendly: json['tonTestnetFriendly'] as String,
+      );
 }
 
 /// 一次算齐一个账户的全部派生地址（在 isolate 里跑，见 compute 调用方）。

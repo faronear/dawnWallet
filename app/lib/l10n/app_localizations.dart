@@ -764,6 +764,12 @@ abstract class AppLocalizations {
   /// **'Add token'**
   String get assetPageAddCoin;
 
+  /// No description provided for @assetPageAddCoinNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Set the contract address and host chain of the new token'**
+  String get assetPageAddCoinNote;
+
   /// No description provided for @assetPageMenuSettings.
   ///
   /// In en, this message translates to:

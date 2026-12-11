@@ -1,0 +1,13 @@
+{
+  "utc": "20261211T025500.350524Z",
+  "time": "2026-12-11 10:55+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "修锁屏码弹窗 Esc 失效", "detail": "本仓 9dfdcc1 把 Esc 动作改成 maybePop（移植 einz 210260e4），但 set_lock_dialog 的 PopScope(canPop:false) 没带 onPopInvokedWithResult 补偿回调，maybePop 被拦后无人补 pop，Esc 失效。补上与 main_menu/lock_page 同款的回调" },
+    { "brief": "补移植 einz 漏网两条", "detail": ["einz 42d4734d：锁屏码弹窗停用顶点时右侧不再重复显示时长值/「停用」", "einz 970c3b14：promptLockCode 加 escCloses 参数（false=无 Cancel、Esc 无效）；本仓该函数暂无调用点，预防性对齐", "教训：移植清单核对要逐条对照 einz git log，不能只信早前报告『已引入』"] },
+    { "brief": "添加币种弹窗改版", "detail": ["标题居中 + 标题下备注（assetPageAddCoinNote）；titlePadding 下 4 + contentPadding 顶部 0 贴紧标题组；备注→表单 24（浮动标签占视觉上沿）", "宿主链改只读输入框入口，点开弹层选链：链名 Wrap 标签（选中蓝底白字），替代过宽原生下拉；弹层带标准 SheetCloseButton，上边距 14 与全局统一"] }
+  ]
+}

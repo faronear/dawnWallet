@@ -7,7 +7,9 @@ library;
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../theme/type_tokens.dart';
 import '../widgets/dialog_keyboard.dart';
+import '../widgets/sheet_close_button.dart';
 import '../widgets/sheet_metrics.dart';
 import 'jetton_client.dart';
 import 'rpc_client.dart';
@@ -45,6 +47,85 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
   void dispose() {
     _contractCtrl.dispose();
     super.dispose();
+  }
+
+  /// 选链弹层（老板 2026-12-11）：每条链一个带背景色的文字标签，流式
+  /// 排列（Wrap）；当前选中链用主题蓝底白字高亮。点选即回。
+  Future<void> _pickChain() async {
+    final l10n = AppLocalizations.of(context)!;
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          // 上边距 14 与其他弹层标题行一致（关闭钮 -10 偏移后距顶 4px）
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // 标题行：居中 + 左上关闭钮（其余弹层同款，老板 2026-12-11）
+              Stack(
+                alignment: Alignment.center,
+                clipBehavior: Clip.none,
+                children: [
+                  Center(
+                    child: Text(
+                      l10n.addCoinChainLabel,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, fontSize: 16),
+                    ),
+                  ),
+                  const Positioned(
+                    left: -10,
+                    top: -10,
+                    child: SheetCloseButton(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  for (final chain in addCoinChains)
+                    InkWell(
+                      borderRadius: BorderRadius.circular(10),
+                      onTap: () => Navigator.pop(sheetContext, chain),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: chain == _chain
+                              ? const Color(0xFF2271F7)
+                              : Colors.black.withValues(alpha: 0.05),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          chainDisplayName(chain),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: chain == _chain
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                            color: chain == _chain
+                                ? Colors.white
+                                : Colors.black87,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null) return;
+    setState(() {
+      _chain = picked;
+      _error = null;
+    });
   }
 
   Future<void> _submit() async {
@@ -149,37 +230,59 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
           const EdgeInsets.symmetric(horizontal: kSheetInsetH, vertical: 24),
       constraints: BoxConstraints(
           minWidth: dialogWidth, maxWidth: kSheetMaxWidth),
-      title: Text(l10n.assetPageAddCoin),
+      // 标题居中（老板 2026-12-11：与其他弹层标题居中统一）；titlePadding
+      // 下边距 4，标题-备注间距与其他弹层统一收紧
+      title: Center(child: Text(l10n.assetPageAddCoin)),
+      titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 4),
+      // M3 contentPadding 默认顶部 24，会把备注从标题推开；改为 0 让
+      // 标题-备注贴紧（底部恢复 24 默认，供 actions 间距）
+      contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      // 标题下备注（老板 2026-12-11）：与 option_picker 弹层同款——12px
+      // outline 居中，表明归标题一组。
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 宿主链：EVM 各主/测试网 + TON 各主/测试网（老板 2026-12-08）
-          DropdownButtonFormField<String>(
-            initialValue: _chain,
-            decoration: InputDecoration(labelText: l10n.addCoinChainLabel),
-            items: [
-              for (final chain in addCoinChains)
-                DropdownMenuItem(
-                  value: chain,
-                  child: Text(chainDisplayName(chain)),
-                ),
-            ],
-            onChanged: (value) => value == null
-                ? null
-                : setState(() {
-                    _chain = value;
-                    _error = null;
-                  }),
+          Center(
+            child: Text(
+              l10n.assetPageAddCoinNote,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.4,
+                color: Theme.of(context).colorScheme.outline,
+              ),
+            ),
+          ),
+          // 备注（标题组）与表单之间拉开一档，分组更清楚（老板 2026-12-11：
+          // 输入框浮动标签占掉视觉上沿，间距给到 24 才有分组感）
+          const SizedBox(height: 24),
+          // 宿主链：改为只读输入框样式入口，点开弹层选链（老板 2026-12-11：
+          // 原生下拉菜单太宽/不好看，弹层+链标签更美观）。EVM 各主/测试网 +
+          // TON 各主/测试网（老板 2026-12-08）。
+          GestureDetector(
+            onTap: _pickChain,
+            child: InputDecorator(
+              decoration: InputDecoration(
+                labelText: l10n.addCoinChainLabel,
+                filled: true,
+                fillColor: Colors.white,
+                suffixIcon: const Icon(Icons.expand_more),
+              ),
+              child: Text(chainDisplayName(_chain)),
+            ),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _contractCtrl,
             autofocus: true,
+            // 合约地址是 0x hex：等宽字体（老板 2026-12-11）
+            style: monospaceStyle(Theme.of(context).textTheme.bodyLarge),
             decoration: InputDecoration(
               labelText: _isTon
                   ? l10n.addCoinJettonAddressLabel
                   : l10n.addCoinContractLabel,
+              filled: true,
+              fillColor: Colors.white,
             ),
           ),
           if (_error != null) ...[

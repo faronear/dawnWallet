@@ -347,7 +347,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageTransfer => '转账';
 
   @override
-  String get assetPageReceiveAddress => '收款地址';
+  String get assetPageReceiveAddress => '我的收款地址';
 
   @override
   String get assetPageReceiveAddressLabel => '收款地址 (0x...)';
@@ -373,6 +373,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get assetPageAddCoin => '添加币种';
+
+  @override
+  String get assetPageAddCoinNote => '设置新币种的合约地址及宿主链';
 
   @override
   String get assetPageMenuSettings => '当前钱包';

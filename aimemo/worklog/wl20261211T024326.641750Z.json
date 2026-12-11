@@ -1,0 +1,11 @@
+{
+  "utc": "20261211T024326.641750Z",
+  "time": "2026-12-11 10:43+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    { "brief": "添加币种弹窗改版", "detail": ["宿主链/合约地址两输入框底色改白（filled），一眼看出可设置项；合约地址用等宽字体", "标题居中 + 标题下备注（l10n assetPageAddCoinNote，12px outline 居中）；titlePadding 下 4 + contentPadding 顶部归 0 让标题-备注贴紧", "备注→表单间距 24：输入框浮动标签占视觉上沿，12 不显分组感", "宿主链控件改为只读输入框入口，点开底部弹层选链：链名做流式 Wrap 标签（选中蓝底白字 #2271F7），替代过宽的原生下拉菜单", "选链弹层带标准 SheetCloseButton（左上）+ 标题居中；弹层上边距 14 与其他弹层统一（20 时关闭钮位置偏低 6px）"] }
+  ]
+}

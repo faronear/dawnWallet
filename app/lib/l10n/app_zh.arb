@@ -197,7 +197,7 @@
   "assetPageBtcTransferSoon": "BTC 转账即将支持",
   "assetPageReceive": "收款",
   "assetPageTransfer": "转账",
-  "assetPageReceiveAddress": "收款地址",
+  "assetPageReceiveAddress": "我的收款地址",
   "assetPageReceiveAddressLabel": "收款地址 (0x...)",
   "assetPageAmountLabel": "金额 (ETH)",
   "assetPageSend": "发送",
@@ -219,6 +219,7 @@
     }
   },
   "assetPageAddCoin": "添加币种",
+  "assetPageAddCoinNote": "设置新币种的合约地址及宿主链",
   "assetPageMenuSettings": "当前钱包",
   "assetPageMenuAddWallet": "添加钱包",
   "assetPageSettings": "设置",

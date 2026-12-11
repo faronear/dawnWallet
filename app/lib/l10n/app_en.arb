@@ -219,6 +219,7 @@
     }
   },
   "assetPageAddCoin": "Add token",
+  "assetPageAddCoinNote": "Set the contract address and host chain of the new token",
   "assetPageMenuSettings": "Current wallet",
   "assetPageMenuAddWallet": "Add wallet",
   "assetPageSettings": "Settings",

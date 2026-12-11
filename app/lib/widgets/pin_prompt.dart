@@ -23,11 +23,15 @@ import '../l10n/app_localizations.dart';
 ///
 /// 校验走 `AppLockService.unlock`：与锁屏同一套 **Argon2id + 防爆破**（连错 5 次锁 30 秒），
 /// 不另造一套。
+/// [escCloses]（移植 einz 970c3b14，老板 2026-12-10）：显性声明本弹窗接不接受
+/// 取消出口。true（默认）：有 Cancel、Esc/返回=取消；false（验证是必经闸门，
+/// 取消毫无意义）：**无 Cancel 按钮、Esc/返回全部无效**。
 Future<String?> promptLockCode(
   BuildContext context, {
   required LocalDatabase db,
   String? title,
   String? hint,
+  bool escCloses = true,
 }) async {
   if (!context.mounted) return null;
   final l10n = AppLocalizations.of(context)!;
@@ -38,20 +42,30 @@ Future<String?> promptLockCode(
     // PopScope canPop:false（那会拦截 Esc 的第一次 pop，实测导致 Esc 关不掉，
     // 老板 2026-12-09；与其他弹窗行为统一）
     barrierDismissible: false,
+    escCloses: escCloses,
     builder: (ctx) => _LockCodeDialog(
       db: db,
       title: title ?? l10n.promptLockCodeTitle,
       hint: hint ?? l10n.promptLockCodeHint,
+      escCloses: escCloses,
     ),
   );
 }
 
 class _LockCodeDialog extends StatefulWidget {
-  const _LockCodeDialog({required this.db, required this.title, required this.hint});
+  const _LockCodeDialog({
+    required this.db,
+    required this.title,
+    required this.hint,
+    required this.escCloses,
+  });
 
   final LocalDatabase db;
   final String title;
   final String hint;
+
+  /// false = 无 Cancel 按钮、Esc 无效（必经闸门场景，移植 einz 970c3b14）。
+  final bool escCloses;
 
   @override
   State<_LockCodeDialog> createState() => _LockCodeDialogState();
@@ -153,10 +167,12 @@ class _LockCodeDialogState extends State<_LockCodeDialog> {
         ],
       ),
       actions: [
-        CancelButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          style: dialogKeyboardFocusStyle(grayButtonStyle()),
-        ),
+        // escCloses:false = 无取消出口（必经闸门），不渲染 Cancel
+        if (widget.escCloses)
+          CancelButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            style: dialogKeyboardFocusStyle(grayButtonStyle()),
+          ),
         FilledButton(
           onPressed: _busy ? null : _submit,
           style: dialogKeyboardFocusStyle(FilledButton.styleFrom()),

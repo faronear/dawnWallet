@@ -390,6 +390,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageAddCoin => 'Add token';
 
   @override
+  String get assetPageAddCoinNote =>
+      'Set the contract address and host chain of the new token';
+
+  @override
   String get assetPageMenuSettings => 'Current wallet';
 
   @override

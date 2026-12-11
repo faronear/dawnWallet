@@ -48,8 +48,15 @@ Future<bool> showWalletSetLockDialog(
     context: context,
     // 含输入框：禁误触关闭（点外面/系统返回都不行），必须点按钮（老板 2026-10-15）
     barrierDismissible: false,
-    builder: (_) => PopScope(
+    builder: (dialogContext) => PopScope(
       canPop: false,
+      // Esc/系统返回 = 取消（老板 2026-11-26；2026-12-11 修复：9dfdcc1 把
+      // Esc 动作改成 maybePop 后，maybePop 被 canPop:false 拦下而本弹窗没有
+      // 补偿回调，Esc 失效）——被拦时程序化补 pop(false) 等同点取消；
+      // 与 main_menu/lock_page 的弹窗同款。
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) Navigator.of(dialogContext).pop(false);
+      },
       child: SetLockDialog(payload: payload, db: database, hasPin: hasPin),
     ),
   );
@@ -634,19 +641,20 @@ class _SetLockDialogState extends State<SetLockDialog> {
                                 ),
                               ),
                               const SizedBox(width: 12),
-                              Text(
-                                _off
-                                    ? l10n.chatPageSetLockOffLabel
-                                    : _formatLockSeconds(_axisSeconds, l10n),
-                                style: TextStyle(
-                                  // 字号明显大于左侧描述（13），拖轴时数值在标签旁变化；
-                                  // 与时长轴滑块同走主题派生色；停在「停用」顶点时
-                                  // 转红警示（老板 2026-12-09）
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w700,
-                                  color: _off ? colors.error : colors.primary,
+                              // 停在「停用」顶点时不显示时长值——左侧红色说明
+                              // 已表达清楚，右侧再跟一个「停用」是重复（移植
+                              // einz 42d4734d，老板 2026-12-10）
+                              if (!_off)
+                                Text(
+                                  _formatLockSeconds(_axisSeconds, l10n),
+                                  style: TextStyle(
+                                    // 字号明显大于左侧描述（13），拖轴时数值
+                                    // 在标签旁变化，与时长轴滑块同走主题派生色
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                    color: colors.primary,
+                                  ),
                                 ),
-                              ),
                             ],
                           ),
                       const SizedBox(height: 8),

@@ -43,6 +43,12 @@ import 'wallet_core.dart';
 import 'wallet_store.dart';
 import 'wallet_wizard.dart';
 
+/// 余额「尚未首次获取」占位（呼吸三点，老板 2026-12-11：不显示 0 或旧值）。
+const String balancePending = '...';
+
+/// 余额「查询过但失败」占位。
+const String balanceFailed = '--';
+
 class AssetPage extends StatefulWidget {
   const AssetPage({super.key, required this.initialAccountId});
 
@@ -57,19 +63,19 @@ class _AssetPageState extends State<AssetPage>
     with SingleTickerProviderStateMixin {
   Map<String, WalletAccount>? _accounts;
   String? _currentId;
-  String _balance = '...';
+  String _balance = balancePending;
   // Sepolia 测试网原生币余额（独立状态；失败显示 '--'）
-  String _sepoliaBalance = '...';
+  String _sepoliaBalance = balancePending;
   // BTC 余额（独立状态；legacy/bech32 地址余额相同，取 segwit 地址查；
   // 失败显示 '--'）
-  String _btcBalance = '...';
+  String _btcBalance = balancePending;
   // Polygon 原生币余额（独立状态；失败显示 '--'）
-  String _polygonBalance = '...';
+  String _polygonBalance = balancePending;
   // Polygon Amoy 测试网余额（独立状态；失败显示 '--'）
-  String _polygonAmoyBalance = '...';
+  String _polygonAmoyBalance = balancePending;
   // TON 主网/测试网余额（独立状态；失败显示 '--'）
-  String _tonBalance = '...';
-  String _tonTestnetBalance = '...';
+  String _tonBalance = balancePending;
+  String _tonTestnetBalance = balancePending;
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
 
@@ -219,6 +225,8 @@ class _AssetPageState extends State<AssetPage>
           }
         }
         if (!mounted) return;
+        // 已切走钱包：旧结果丢弃（下同，各 helper 同款守卫）
+        if (_currentId != account.id) return;
         setState(() => _tokenBalances[coin.key] =
             formatTokenAmount(raw, coin.decimals));
       } catch (_) {
@@ -244,8 +252,11 @@ class _AssetPageState extends State<AssetPage>
 
   /// 币种卡右端显示文本：null = 未上线币种（显示"即将支持"）。
   String? _coinBalanceText(WalletCoin coin) {
-    // 代币优先：链上原生币余额不能当成该链合约代币的余额（老板 2026-12-08）
-    if (coin.contractAddress != null) return _tokenBalances[coin.key];
+    // 代币优先：链上原生币余额不能当成该链合约代币的余额（老板 2026-12-08）；
+    // 还没查到（本会话未获取）时也显示 pending 三点，而不是"即将支持"
+    if (coin.contractAddress != null) {
+      return _tokenBalances[coin.key] ?? balancePending;
+    }
     if (coin.chain == 'sepolia') return _sepoliaBalance;
     if (coin.chain == 'bitcoin') return _btcBalance;
     if (coin.chain == 'polygon') return _polygonBalance;
@@ -298,12 +309,23 @@ class _AssetPageState extends State<AssetPage>
   Future<void> _load() async {
     final accounts = await WalletStore.loadAccounts();
     if (!mounted) return;
+    // 记住切换前的账户：换钱包时清空上一钱包的余额残留（老板 2026-12-11：
+    // 刚打开某个钱包、还没完成第一次余额查询前显示 ...，不显示旧值/0）
+    final prevId = _currentId;
     setState(() {
       _accounts = accounts;
       _currentId ??= accounts.keys.firstOrNull;
       _hidden = _current?.hiddenCoins.toSet() ?? {};
     });
+    if (_currentId != prevId) _resetBalances();
     await _refreshBalance();
+  }
+
+  /// 所有币种余额回到「尚未首次获取」态（...），代币余额缓存一并清空。
+  void _resetBalances() {
+    _balance = _sepoliaBalance = _btcBalance = _polygonBalance =
+        _polygonAmoyBalance = _tonBalance = _tonTestnetBalance = balancePending;
+    _tokenBalances.clear();
   }
 
   Future<void> _refreshBalance() async {
@@ -312,6 +334,10 @@ class _AssetPageState extends State<AssetPage>
     // 进行中再触发直接忽略（与 RefreshIndicator 双保险，老板 2026-12-11：
     // 先下拉再点按钮/或相反，都不允许并发查询）
     if (_refreshing) return;
+    // 竞态守卫（老板 2026-12-11）：整轮查询可能耗时数秒，期间用户切到别的
+    // 钱包的话，旧钱包的查询结果不能回填到新钱包的界面上——每轮开跑记下
+    // 账户 id，回填前核对，不是当前账户就丢弃。
+    final queriedId = account.id;
     setState(() {
       _error = null;
       _refreshing = true; // 刷新钮进转圈禁点态
@@ -320,10 +346,10 @@ class _AssetPageState extends State<AssetPage>
       _rpc ??= EthRpcClient();
       final address = deriveEthereumAddress(account.mnemonic, index: 0);
       final wei = await _rpc!.getBalance(address);
-      if (!mounted) return;
+      if (!mounted || _currentId != queriedId) return;
       setState(() => _balance = wei.getInWei.toEtherString());
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || _currentId != queriedId) return;
       setState(() {
         _error = '余额获取失败';
         _balance = '--';
@@ -348,19 +374,25 @@ class _AssetPageState extends State<AssetPage>
       final ton = deriveTonAddress(account.mnemonic, index: 0);
       final mainNanoton =
           await fetchTonBalanceNanoton(ton.v5.mainnetAddress);
-      if (mounted) setState(() => _tonBalance = nanotonToTonString(mainNanoton));
+      if (mounted && _currentId == account.id) {
+        setState(() => _tonBalance = nanotonToTonString(mainNanoton));
+      }
       // 测试网独立 try：主网成功但测试网失败不应连带把主网也显示 '--'
       try {
         final testNanoton = await fetchTonBalanceNanoton(
             ton.v5.testnetAddress, testnet: true);
-        if (mounted) {
+        if (mounted && _currentId == account.id) {
           setState(() => _tonTestnetBalance = nanotonToTonString(testNanoton));
         }
       } catch (_) {
-        if (mounted) setState(() => _tonTestnetBalance = '--');
+        if (mounted && _currentId == account.id) {
+          setState(() => _tonTestnetBalance = '--');
+        }
       }
     } catch (_) {
-      if (mounted) setState(() => _tonBalance = '--');
+      if (mounted && _currentId == account.id) {
+        setState(() => _tonBalance = '--');
+      }
     }
   }
 
@@ -371,10 +403,12 @@ class _AssetPageState extends State<AssetPage>
       final client = rpcClientForChain('polygon-amoy');
       final wei = await client.getBalance(address);
       client.dispose();
-      if (!mounted) return;
+      if (!mounted || _currentId != account.id) return;
       setState(() => _polygonAmoyBalance = wei.getInWei.toEtherString());
     } catch (_) {
-      if (mounted) setState(() => _polygonAmoyBalance = '--');
+      if (mounted && _currentId == account.id) {
+        setState(() => _polygonAmoyBalance = '--');
+      }
     }
   }
 
@@ -385,10 +419,12 @@ class _AssetPageState extends State<AssetPage>
       final client = rpcClientForChain('polygon');
       final wei = await client.getBalance(address);
       client.dispose();
-      if (!mounted) return;
+      if (!mounted || _currentId != account.id) return;
       setState(() => _polygonBalance = wei.getInWei.toEtherString());
     } catch (_) {
-      if (mounted) setState(() => _polygonBalance = '--');
+      if (mounted && _currentId == account.id) {
+        setState(() => _polygonBalance = '--');
+      }
     }
   }
 
@@ -397,10 +433,12 @@ class _AssetPageState extends State<AssetPage>
     try {
       final btc = deriveBtcAddress(account.mnemonic, index: 0);
       final sats = await fetchBtcBalanceSats(btc.segwitAddress);
-      if (!mounted) return;
+      if (!mounted || _currentId != account.id) return;
       setState(() => _btcBalance = satoshiToBtcString(sats));
     } catch (_) {
-      if (mounted) setState(() => _btcBalance = '--');
+      if (mounted && _currentId == account.id) {
+        setState(() => _btcBalance = '--');
+      }
     }
   }
 
@@ -411,11 +449,13 @@ class _AssetPageState extends State<AssetPage>
       final client = rpcClientForChain('sepolia');
       final wei = await client.getBalance(address);
       client.dispose();
-      if (!mounted) return;
+      if (!mounted || _currentId != account.id) return;
       setState(() => _sepoliaBalance = wei.getInWei.toEtherString());
     } catch (_) {
       // 测试网余额失败不影响主网（卡片显示 '--' 即可）
-      if (mounted) setState(() => _sepoliaBalance = '--');
+      if (mounted && _currentId == account.id) {
+        setState(() => _sepoliaBalance = '--');
+      }
     }
   }
 
@@ -1494,13 +1534,17 @@ class _CoinCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  // 右侧：资金余额；未上线币种显示"即将支持"
+                  // 右侧：资金余额；未上线币种显示"即将支持"；
+                  // 尚未首次获取（...）时三点呼吸，表示查询进行中
                   if (balance != null)
-                    Text(balance!,
-                        style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                            color: primaryText))
+                    if (balance == balancePending)
+                      const _PendingBalanceText()
+                    else
+                      Text(balance!,
+                          style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: primaryText))
                   else
                     Text(AppLocalizations.of(context)!.assetPageMoreChainsSoon,
                         style: TextStyle(
@@ -1526,6 +1570,42 @@ class _CoinCard extends StatelessWidget {
               color: colors.onPrimaryContainer),
         ),
       );
+}
+
+/// 余额「尚未首次获取」的呼吸三点（老板 2026-12-11）：透明度 0.25↔1.0
+/// 往复，表示查询进行中；拿到真值后整个组件被普通 Text 替换、动画即释放。
+class _PendingBalanceText extends StatefulWidget {
+  const _PendingBalanceText();
+
+  @override
+  State<_PendingBalanceText> createState() => _PendingBalanceTextState();
+}
+
+class _PendingBalanceTextState extends State<_PendingBalanceText>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.25, end: 1.0).animate(CurvedAnimation(
+          parent: _controller, curve: Curves.easeInOut)),
+      child: const Text(balancePending,
+          style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.5)),
+    );
+  }
 }
 
 /// 账户/钱包方卡网格（老板 2026-12-08）：每行最多 3 张，一个钱包=一把锁

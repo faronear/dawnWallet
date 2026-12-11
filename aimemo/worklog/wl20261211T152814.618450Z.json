@@ -1,0 +1,4 @@
+{ "utc": "20261211T152814.618450Z", "time": "2026-12-11 23:28+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "余额未首次获取前显示呼吸三点，不显示旧值/0", "detail": ["asset_page.dart：新增 balancePending('...')/balanceFailed('--') 常量，_load 检测到切换钱包时 _resetBalances 清空 7 个余额状态+代币缓存", "币种卡 pending 态渲染 _PendingBalanceText（FadeTransition 0.25�1.0，900ms 往复呼吸），拿到真值后换回普通 Text", "竞态守卫：_refreshBalance 及各链 helper（sepolia/btc/polygon×2/ton/jetton）回填前核对 _currentId==查询时账户 id，防切钱包后旧结果串显", "代币余额 _coinBalanceText 对合约币加 ?? balancePending 回退", "flutter analyze 通过；老板热重启验收（/tmp/einz_flutter.pid 不存在，本轮未发信号）"] }
+  ] }

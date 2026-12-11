@@ -77,7 +77,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   String? _error;
 
   /// 自动刷新（老板 2026-12-11：余额行去掉手动刷新钮，太挤）：弹层打开
-  /// 期间每 30s 拉一次余额，弹层关闭 dispose 时停止。
+  /// 期间每 31s 拉一次余额（质数秒数，老板 2026-12-11），弹层关闭 dispose 时停止。
   Timer? _autoRefresh;
 
   /// 余额行悬浮态（老板 2026-12-11）：悬浮时余额+币名变色，点击强制刷新。
@@ -149,7 +149,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     super.initState();
     _refreshBalance();
     _autoRefresh = Timer.periodic(
-        const Duration(seconds: 30), (_) => _refreshBalance());
+        const Duration(seconds: 31), (_) => _refreshBalance());
   }
 
   @override
@@ -419,7 +419,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                     // 品牌深蓝高亮，与收款橙黄/转账青绿三色分工。
                     Center(
                       child: MouseRegion(
-                        // 手型常驻（老板 2026-12-11：自动刷新 30s 一次，来回
+                        // 手型常驻（老板 2026-12-11：自动刷新 31s 一次，来回
                         // 变箭头不舒服）；刷新中只是点击无效、不变色。
                         cursor: SystemMouseCursors.click,
                         onEnter: (_) => setState(() => _hoverBalance = true),
@@ -491,7 +491,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                       ),
                     ),
                     // 手动刷新钮已移除（老板 2026-12-11：余额行太挤），改
-                    // 30s 自动刷新 + 点击余额强制刷新；刷新反馈 = 呼吸变色。
+                    // 31s 自动刷新 + 点击余额强制刷新；刷新反馈 = 呼吸变色。
                     if (_error != null)
                       Center(
                         child: Text(

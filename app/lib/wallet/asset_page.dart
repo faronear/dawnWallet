@@ -9,6 +9,8 @@
 /// 只读展示 + 本地状态；出错给重试。
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../app_lock_enforcer.dart';
@@ -73,6 +75,12 @@ class _AssetPageState extends State<AssetPage>
 
   /// 全余额刷新进行中（Settings 行刷新钮的转圈禁点态，老板 2026-12-11）。
   bool _refreshing = false;
+
+  /// 币种列表自动刷新（老板 2026-12-11）：每 179s（接近 3 分钟的质数秒，
+  /// 一轮要打 7+ 个
+  /// 公共端点，1 分钟太密易触限流；操作路径——开弹层/切钱包/下拉/点钮——
+  /// 都会即时刷，自动只是兜底）。与下拉/点按共用 _refreshing 守卫互斥。
+  Timer? _autoRefresh;
   // —— 自动锁屏 ——计时/后台重锁已上收根部 AppLockEnforcer（2026-12-07 方案 A）：
   // 停在任何弹窗/向导/弹层上也照锁。本页只回报 PIN 状态与自选时长；
   // 顶栏锁按钮由共享 LockAppBarButton 自查自治。
@@ -159,6 +167,8 @@ class _AssetPageState extends State<AssetPage>
     _load();
     _loadLockStatus();
     _loadCoins();
+    _autoRefresh = Timer.periodic(
+        const Duration(seconds: 179), (_) => _refreshBalance());
   }
 
   /// 读全局币种列表（默认币种 + 用户添加的代币），并刷新代币余额。
@@ -281,6 +291,7 @@ class _AssetPageState extends State<AssetPage>
     _rpc?.dispose();
     _jettonMainnet.dispose();
     _jettonTestnet.dispose();
+    _autoRefresh?.cancel();
     super.dispose();
   }
 

@@ -924,6 +924,11 @@ class _AssetPageState extends State<AssetPage>
                                     context,
                                     account: account,
                                     coin: coin,
+                                    // 列表已抓到的余额直接传给弹层做初值
+                                    //（老板 2026-12-11：打开即显示，不先看
+                                    // 三个点）
+                                    initialBalance:
+                                        _coinBalanceText(_visibleCoins[i]),
                                     // 弹层内切显示开关：立即持久化 + 重载列表
                                     // + 顶部通知（回调内部已做，无需在此重复重载）
                                     onVisibilityChanged: (visible) =>

@@ -33,6 +33,10 @@ Future<void> showCoinSheet(
   required WalletCoin coin,
   bool hidden = false,
   ValueChanged<bool>? onVisibilityChanged,
+
+  /// 列表页已知的余额（老板 2026-12-11）：弹层初值直接采用，不再先显示
+  /// 三个点等首轮网络查询；null = 列表也还没抓到，保持三个点 + 呼吸。
+  String? initialBalance,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -42,6 +46,7 @@ Future<void> showCoinSheet(
         account: account,
         coin: coin,
         hidden: hidden,
+        initialBalance: initialBalance,
         onVisibilityChanged: onVisibilityChanged,
       ),
     ),
@@ -53,6 +58,7 @@ class _CoinSheetBody extends StatefulWidget {
     required this.account,
     required this.coin,
     this.hidden = false,
+    this.initialBalance,
     this.onVisibilityChanged,
   });
 
@@ -63,6 +69,10 @@ class _CoinSheetBody extends StatefulWidget {
   /// 无地址/收款/转账。
   final bool hidden;
 
+  /// 列表页已知的余额（老板 2026-12-11）：弹层初值直接采用，省去"打开先
+  /// 看三个点"的等待；null = 列表也未抓到，初始三个点。
+  final String? initialBalance;
+
   /// 显示开关切换回调（隐藏币恢复显示时当场展开完整 UI）。
   final ValueChanged<bool>? onVisibilityChanged;
 
@@ -72,7 +82,9 @@ class _CoinSheetBody extends StatefulWidget {
 
 class _CoinSheetBodyState extends State<_CoinSheetBody> {
   EthRpcClient? _rpc;
-  String _balance = '...';
+
+  /// 初值取列表页已知余额（老板 2026-12-11），没有才落三个点占位。
+  late String _balance = widget.initialBalance ?? '...';
   bool _loading = false;
   String? _error;
 

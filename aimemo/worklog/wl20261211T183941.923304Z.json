@@ -1,0 +1,13 @@
+{ "utc": "20261211T183941.923304Z", "time": "2026-12-12 02:39+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "审查 cba80fc..HEAD 并修掉全部问题/冗余", "detail": [
+      "老板要求审查隔壁 agent 15 个 commit（cba80fc..6907968），确认问题后按建议全改。发现 6 项，其中 8510b94 被 7a0a6dd 完全回滚（git diff 为空）属纯 churn——但这是历史，无需再动代码（当前已是逐币 setState）。",
+      "1) 修 addressPending 误判：原 !_addressCache.containsKey 让未上线链永远显示呼吸三点。改为 DerivedAddressSet.supportsChain(chain) && 派生集未就绪；两种 null 语义分开。",
+      "2) 去掉弹层切换 onSelect 的 300ms 延迟（6907968 基于错误归因，白等）。直接 setState + _load。",
+      "3) 收敛地址展示逻辑：删除死代码 deriveDisplayAddress，把『每链取哪个地址』收进 DerivedAddressSet.displayAddress + supportsChain(唯一真相)；_coinAddress 从 _derivedCache 读，display_address_test 改用新 API。",
+      "4) 统一余额守卫：6 个 helper 从 _currentId != account.id 改为 epoch 守卫（传 epoch 参数 + 局部 valid()）。A→B→A 快切时旧 A 轮不会再回填（id 相同但代数不同）。",
+      "5) 删双缓存 _addressCache（_derivedCache 的派生物）；新增同步 _readyDerived（内存→账户 JSON，指纹校验），build 首帧即出地址不闪三点。",
+      "6) 顺手修 test/wallet_store_test.dart：5eaa705 删了 hiddenCoins 却没更新该测试导致 analyze 2 处 error；改为验 copyWith 改名保 order/助记词/派生缓存。",
+      "验证：flutter analyze 改动文件干净（仅剩 ton_wallet_signer 等无关存量 info）；wallet_store/derived_cache/display_address/core 共 18 项测试全过；已热重载。"
+    ] }
+  ] }

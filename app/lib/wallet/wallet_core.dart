@@ -257,34 +257,6 @@ TonWallet deriveTonAddress(String mnemonic, {int index = 0}) {
   );
 }
 
-/// 币种卡片地址行用的「最通用收款地址」（老板 2026-12-07）：一条链可能有
-/// 多种地址写法（BTC legacy/segwit、TON 十种组合），列表卡片只挂一种。
-/// 各链取法：
-/// - EVM（ethereum / sepolia / polygon / polygon-amoy 及合约代币）：EIP-55 的
-///   `0x` 地址（所有 EVM 链共用同一地址）
-/// - bitcoin：legacy `1...`（Base58Check；老钱包/老服务都认，最通用）
-/// - ton：V5R1 raw `0:<64 hex>`（账户原始格式，没有 bounceable/网络旗的编码歧义）
-/// - ton-testnet：V5R1 测试网 raw（V5 的 networkGlobalId 进 StateInit，哈希不同）
-///
-/// 未上线的链返回 null（卡片不显示地址行）。
-String? deriveDisplayAddress(String chain, String mnemonic, {int index = 0}) {
-  switch (chain) {
-    case 'ethereum':
-    case 'sepolia':
-    case 'polygon':
-    case 'polygon-amoy':
-      return deriveEthereumAddress(mnemonic, index: index);
-    case 'bitcoin':
-      return deriveBtcAddress(mnemonic, index: index).legacyAddress;
-    case 'ton':
-      return deriveTonAddress(mnemonic, index: index).v5.rawAddress;
-    case 'ton-testnet':
-      return deriveTonAddress(mnemonic, index: index).v5.testnetRawAddress;
-    default:
-      return null;
-  }
-}
-
 /// 一个账户在所有已上线链上的派生地址（纯字符串字段，便于经 `compute`
 /// 跨 isolate 返回；资产页按账户缓存用，老板 2026-12-11）。
 class DerivedAddressSet {
@@ -318,6 +290,46 @@ class DerivedAddressSet {
 
   /// TON 测试网 friendly non-bounceable。
   final String tonTestnetFriendly;
+
+  /// 卡片地址行/币种弹层展示用：每链取一种最通用写法（唯一真相，取代旧
+  /// deriveDisplayAddress）。未上线的链返回 null。
+  /// - EVM（含合约代币宿主链）：EIP-55 `0x`（各 EVM 链共用）
+  /// - bitcoin：legacy `1...`（最通用）
+  /// - ton / ton-testnet：V5R1 raw `0:<hex>`（无 bounceable/网络旗歧义）
+  String? displayAddress(String chain) {
+    switch (chain) {
+      case 'ethereum':
+      case 'sepolia':
+      case 'polygon':
+      case 'polygon-amoy':
+        return evm;
+      case 'bitcoin':
+        return btcLegacy;
+      case 'ton':
+        return tonRaw;
+      case 'ton-testnet':
+        return tonTestnetRaw;
+      default:
+        return null;
+    }
+  }
+
+  /// 该链是否已上线、能派生展示地址。与 [displayAddress] 的 case 一一对应，
+  /// 供「派生中呼吸三点」判断区分「未上线链不渲染」两种 null 语义。
+  static bool supportsChain(String chain) {
+    switch (chain) {
+      case 'ethereum':
+      case 'sepolia':
+      case 'polygon':
+      case 'polygon-amoy':
+      case 'bitcoin':
+      case 'ton':
+      case 'ton-testnet':
+        return true;
+      default:
+        return false;
+    }
+  }
 
   /// 持久化到账户 JSON（地址缓存长期保存，老板 2026-12-12：免每次开 app
   /// 重算派生）。纯字符串 map，反序列化走 [fromJson]。

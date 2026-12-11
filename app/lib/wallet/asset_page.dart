@@ -182,32 +182,36 @@ class _AssetPageState extends State<AssetPage>
   List<WalletCoin> _coins = WalletCoinStore.builtinCoins;
   // 代币余额：key 用 coin.key（chain:合约），同地址跨链不串味
   final Map<String, String> _tokenBalances = {};
-  // 卡片地址行缓存：key = `账户id|链`。地址只跟账户助记词和链有关，与合约、
-  // 余额、网络无关；SLIP-0010 Ed25519 派生不便宜，build 路径只派生一次
-  // （与 TON 弹层的 late final 缓存同理，老板 2026-12-07）。
-  final Map<String, String> _addressCache = {};
-
   // 每账户派生缓存（老板 2026-12-11）：BIP39 种子 + BIP32/SLIP-0010 派生是
   // 重同步计算（几十至几百 ms），在 isolate 里跑（compute）不阻塞 UI；
   // _derivedCache 存算好的结果，_deriving 存进行中的 future 去重。
   final Map<String, DerivedAddressSet> _derivedCache = {};
   final Map<String, Future<DerivedAddressSet>> _deriving = {};
 
-  /// 当前账户的派生地址。三级缓存：内存 → 账户 JSON（长期，老板 2026-12-12）
-  /// → isolate 派生。读盘命中时指纹校验，助记词/passphrase 变了即作废重算。
-  /// 派生在 isolate 跑，UI 不卡顿；算好后异步回写账户 JSON，下次开 app 免算。
-  Future<DerivedAddressSet> _derivedFor(WalletAccount account) {
+  /// 同步取已就绪的派生集：内存 → 账户 JSON（长期，老板 2026-12-12）。
+  /// 读盘命中时指纹校验，助记词/passphrase 变了即作废。无结果返回 null，
+  /// 由 [_derivedFor] 走 isolate 派生。build 路径直接调它，持久化命中时
+  /// 首帧即出地址、不闪呼吸三点。
+  DerivedAddressSet? _readyDerived(WalletAccount account) {
     final done = _derivedCache[account.id];
-    if (done != null) return Future.value(done);
-    // 二级：账户 JSON 里的长期缓存（同步校验指纹，命中直接返回，零耗时）
+    if (done != null) return done;
     final persisted = account.derivedAddresses;
     if (persisted != null &&
         account.derivedFingerprint ==
             WalletStore.derivedFingerprint(account.mnemonic, account.passphrase)) {
-      _derivedCache[account.id] = persisted;
-      return Future.value(persisted);
+      _derivedCache[account.id] = persisted; // 回填内存，后续免校验
+      return persisted;
     }
-    // 三级：isolate 派生（_deriving 去重并发调用）
+    return null;
+  }
+
+  /// 当前账户的派生地址。三级缓存：[_readyDerived]（内存 + 账户 JSON）→
+  /// isolate 派生。派生在 isolate 跑，UI 不卡顿；算好后异步回写账户 JSON，
+  /// 下次开 app 免算。
+  Future<DerivedAddressSet> _derivedFor(WalletAccount account) {
+    final ready = _readyDerived(account);
+    if (ready != null) return Future.value(ready);
+    // isolate 派生（_deriving 去重并发调用）
     return _deriving.putIfAbsent(account.id, () {
       final future = compute(deriveAllAddresses, account.mnemonic);
       return future.then((set) {
@@ -342,7 +346,8 @@ class _AssetPageState extends State<AssetPage>
   /// 逐币独立 setState（老板 2026-12-12：各币种余额独立显现的观感优于整批
   /// 跳出；切换失效的真凶已定位为弹层卡片被 LongPressDraggable 抢走点按，
   /// 与 setState 无关，故可恢复独立显现）。
-  Future<void> _refreshTokenBalances(WalletAccount account) async {
+  Future<void> _refreshTokenBalances(WalletAccount account, int epoch) async {
+    bool valid() => mounted && _refreshEpoch == epoch;
     final derived = await _derivedFor(account);
     final evmAddress = derived.evm;
     final tonRaw = derived.tonRaw;
@@ -365,18 +370,15 @@ class _AssetPageState extends State<AssetPage>
           }
         }
         // 已切走钱包：本币结果丢弃（下同，各 helper 同款守卫）
-        if (!mounted || _currentId != account.id) return;
+        if (!valid()) return;
         setState(() => _tokenBalances[coin.key] =
             formatTokenAmount(raw, coin.decimals));
       } catch (_) {
         // 单个代币查询失败写 '--' 终结呼吸三点，但不打断其余卡片
-        if (!mounted || _currentId != account.id) return;
+        if (!valid()) return;
         setState(() => _tokenBalances[coin.key] = balanceFailed);
       }
     }
-    // 已切走钱包：整批结果丢弃
-    if (!mounted || _currentId != account.id) return;
-    setState(() => _tokenBalances.addAll(updates));
   }
 
   /// 读锁屏状态并同步回报根部执法器（PIN 状态/阈值即时生效）。
@@ -444,28 +446,31 @@ class _AssetPageState extends State<AssetPage>
     }
   }
 
-  /// 币种卡片的地址行文本（最通用的一种写法，见 deriveDisplayAddress）。
-  /// 未上线的链返回 null——卡片不显示地址行；已上线但派生还没算好（isolate
-  /// 异步进行中）也返回 null，算好后 setState 自动补上（老板 2026-12-11：
-  /// 切钱包立即生效，地址算出前不留同步派生阻塞 UI）。
+  /// 币种卡片的地址行文本。从当前账户的派生集按链取最通用写法（唯一真相
+  /// DerivedAddressSet.displayAddress）。未上线的链或派生还没算好都返回 null；
+  /// 已上线但未算好时 [_coinAddressPending] 为真显示呼吸三点，算好后
+  /// _derivedFor 内 setState 重建即出地址（老板 2026-12-11：切钱包立即生效，
+  /// 地址算出前不留同步派生阻塞 UI）。
   String? _coinAddress(WalletCoin coin) {
     final account = _current;
     if (account == null) return null;
-    final cacheKey = '${account.id}|${coin.chain}';
-    final cached = _addressCache[cacheKey];
-    if (cached != null) return cached;
-    // 异步派生（不 await build 路径）：算好 setState 后本方法重跑命中缓存
-    _derivedFor(account).then((set) {
-      final address = switch (coin.chain) {
-        'ethereum' || 'sepolia' || 'polygon' || 'polygon-amoy' => set.evm,
-        'bitcoin' => set.btcLegacy,
-        'ton' => set.tonRaw,
-        'ton-testnet' => set.tonTestnetRaw,
-        _ => null,
-      };
-      if (address != null) _addressCache[cacheKey] = address;
-    });
-    return null;
+    final derived = _readyDerived(account);
+    if (derived == null) {
+      // 异步派生（不 await build 路径）：算好 setState 后本方法重跑命中缓存
+      _derivedFor(account);
+      return null;
+    }
+    return derived.displayAddress(coin.chain);
+  }
+
+  /// 地址行是否该显示「派生中」呼吸三点：只有已上线的链、且派生集还没算好
+  /// 才为真。未上线的链恒为 false（两种 null 语义分开，老板 2026-12-12）。
+  bool _coinAddressPending(WalletCoin coin) {
+    final account = _current;
+    if (account == null || !DerivedAddressSet.supportsChain(coin.chain)) {
+      return false;
+    }
+    return _readyDerived(account) == null;
   }
 
   /// 账户的隐藏币种 key 集合（随账户持久化在 Keychain）。
@@ -541,27 +546,27 @@ class _AssetPageState extends State<AssetPage>
       });
     }
     // Sepolia 余额独立拉取（公共 RPC 限流严，失败不阻断主流程）
-    await _refreshSepoliaBalance(account);
+    await _refreshSepoliaBalance(account, epoch);
     // 每步之间核对代数（老板 2026-12-11）：切走钱包后不再发剩余请求——
     // 旧轮的后续 HTTP 与新轮并发会让 setState 风暴翻倍，是切换偶发
     // 停滞的残留来源；早退后新轮独占网络与重建
     if (!valid()) return;
     // BTC 余额独立拉取（blockstream/mempool 公共 API；失败不阻断主流程）
-    await _refreshBtcBalance(account);
+    await _refreshBtcBalance(account, epoch);
     if (!valid()) return;
     // Polygon 余额独立拉取（失败不阻断主流程）
-    await _refreshPolygonBalance(account);
+    await _refreshPolygonBalance(account, epoch);
     if (!valid()) return;
     // Polygon Amoy 测试网余额独立拉取（失败不阻断主流程）
-    await _refreshPolygonAmoyBalance(account);
+    await _refreshPolygonAmoyBalance(account, epoch);
     if (!valid()) return;
     // TON 主网/测试网余额独立拉取（toncenter 免 key；失败不阻断主流程）
-    await _refreshTonBalances(account);
+    await _refreshTonBalances(account, epoch);
     if (!valid()) return;
     // 合约代币（USDT 等）余额独立拉取（老板 2026-12-11：原先只在
     // _loadCoins 里查，与 _load 竞跑清缓存会丢结果 → 卡片无限呼吸；
     // 并入主循环后每轮全量刷新都覆盖）
-    await _refreshTokenBalances(account);
+    await _refreshTokenBalances(account, epoch);
     if (!valid()) return;
     if (mounted && _refreshEpoch == epoch) {
       setState(() => _refreshing = false);
@@ -570,91 +575,97 @@ class _AssetPageState extends State<AssetPage>
   }
 
   /// TON 主网 + 测试网余额（SLIP-0010 派生地址，toncenter v2 查 balance）。
-  Future<void> _refreshTonBalances(WalletAccount account) async {
+  Future<void> _refreshTonBalances(WalletAccount account, int epoch) async {
+    bool valid() => mounted && _refreshEpoch == epoch;
     try {
       final derived = await _derivedFor(account);
       final mainNanoton =
           await fetchTonBalanceNanoton(derived.tonMainnetFriendly);
-      if (mounted && _currentId == account.id) {
+      if (valid()) {
         setState(() => _tonBalance = nanotonToTonString(mainNanoton));
       }
       // 测试网独立 try：主网成功但测试网失败不应连带把主网也显示 '--'
       try {
         final testNanoton = await fetchTonBalanceNanoton(
             derived.tonTestnetFriendly, testnet: true);
-        if (mounted && _currentId == account.id) {
+        if (valid()) {
           setState(() => _tonTestnetBalance = nanotonToTonString(testNanoton));
         }
       } catch (_) {
-        if (mounted && _currentId == account.id) {
+        if (valid()) {
           setState(() => _tonTestnetBalance = '--');
         }
       }
     } catch (_) {
-      if (mounted && _currentId == account.id) {
+      if (valid()) {
         setState(() => _tonBalance = '--');
       }
     }
   }
 
   /// Polygon Amoy 测试网余额（EVM 同 ETH 派生，RPC 走 amoy 端点）。
-  Future<void> _refreshPolygonAmoyBalance(WalletAccount account) async {
+  Future<void> _refreshPolygonAmoyBalance(WalletAccount account, int epoch) async {
+    bool valid() => mounted && _refreshEpoch == epoch;
     try {
       final address = (await _derivedFor(account)).evm;
       final client = rpcClientForChain('polygon-amoy');
       final wei = await client.getBalance(address);
       client.dispose();
-      if (!mounted || _currentId != account.id) return;
+      if (!valid()) return;
       setState(() => _polygonAmoyBalance = wei.getInWei.toEtherString());
     } catch (_) {
-      if (mounted && _currentId == account.id) {
+      if (valid()) {
         setState(() => _polygonAmoyBalance = '--');
       }
     }
   }
 
   /// Polygon 原生币余额（POL，EVM 同 ETH 派生路径，RPC 走 polygon 端点）。
-  Future<void> _refreshPolygonBalance(WalletAccount account) async {
+  Future<void> _refreshPolygonBalance(WalletAccount account, int epoch) async {
+    bool valid() => mounted && _refreshEpoch == epoch;
     try {
       final address = (await _derivedFor(account)).evm;
       final client = rpcClientForChain('polygon');
       final wei = await client.getBalance(address);
       client.dispose();
-      if (!mounted || _currentId != account.id) return;
+      if (!valid()) return;
       setState(() => _polygonBalance = wei.getInWei.toEtherString());
     } catch (_) {
-      if (mounted && _currentId == account.id) {
+      if (valid()) {
         setState(() => _polygonBalance = '--');
       }
     }
   }
 
   /// BTC 余额（segwit 地址查——legacy 与 bech32 同一钱包余额相同）。
-  Future<void> _refreshBtcBalance(WalletAccount account) async {
+  Future<void> _refreshBtcBalance(WalletAccount account, int epoch) async {
+    bool valid() => mounted && _refreshEpoch == epoch;
     try {
       final btcSegwit = (await _derivedFor(account)).btcSegwit;
       final sats = await fetchBtcBalanceSats(btcSegwit);
-      if (!mounted || _currentId != account.id) return;
+      if (!valid()) return;
       setState(() => _btcBalance = satoshiToBtcString(sats));
     } catch (_) {
-      if (mounted && _currentId == account.id) {
+      if (valid()) {
         setState(() => _btcBalance = '--');
       }
     }
   }
 
   /// Sepolia 测试网原生币余额（独立于主网 _balance）。
-  Future<void> _refreshSepoliaBalance(WalletAccount account) async {
+  Future<void> _refreshSepoliaBalance(WalletAccount account, int epoch) async {
+    // 统一用代数守卫（切走即作废；A→B→A 快切时旧 A 轮也不会回填）
+    bool valid() => mounted && _refreshEpoch == epoch;
     try {
       final address = (await _derivedFor(account)).evm;
       final client = rpcClientForChain('sepolia');
       final wei = await client.getBalance(address);
       client.dispose();
-      if (!mounted || _currentId != account.id) return;
+      if (!valid()) return;
+      // 测试网余额失败不影响主网（卡片显示 '--' 即可）
       setState(() => _sepoliaBalance = wei.getInWei.toEtherString());
     } catch (_) {
-      // 测试网余额失败不影响主网（卡片显示 '--' 即可）
-      if (mounted && _currentId == account.id) {
+      if (valid()) {
         setState(() => _sepoliaBalance = '--');
       }
     }
@@ -763,6 +774,9 @@ class _AssetPageState extends State<AssetPage>
                       onSelect: (a) {
                         Navigator.pop(context);
                         if (a.id != _currentId) {
+                          // 直接切：原先的 300ms 延迟是基于「pop 动画与切数据
+                          // 同帧挤帧」的错误归因（真凶是点按被 LongPressDraggable
+                          // 抢走，已修）。延迟只会让每次切换白等 300ms。
                           setState(() => _currentId = a.id);
                           // 走 _load：换钱包要清余额残留（可见性已全局公用，
                           // 老板 2026-12-11，不再需要按账户重读）
@@ -1138,8 +1152,7 @@ class _AssetPageState extends State<AssetPage>
                                   address: _coinAddress(_visibleCoins[i]),
                                   // 派生进行中：地址行显示呼吸三点占位
                                   addressPending:
-                                      !_addressCache.containsKey(
-                                          '${account.id}|${_visibleCoins[i].chain}'),
+                                      _coinAddressPending(_visibleCoins[i]),
                                   testnet: _visibleCoins[i].isTestnet,
                                   customToken: _visibleCoins[i].custom,
                                   contractToken:
@@ -1579,7 +1592,7 @@ class _CoinCard extends StatelessWidget {
   /// 余额展示文本；null = 未上线币种（右端显示"即将支持"）。
   final String? balance;
 
-  /// 收款地址（每链取一种最通用写法，见 deriveDisplayAddress）；
+  /// 收款地址（每链取一种最通用写法，见 DerivedAddressSet.displayAddress）；
   /// null = 未上线的链或暂无账户——不渲染地址行。
   final String? address;
 

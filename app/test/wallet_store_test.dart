@@ -1,12 +1,19 @@
-// WalletStore 账户持久化回归（2026-12-08）：显示开关只改 hiddenCoins 时，
-// 必须保留账户的 order，否则排序被重置成 0（设置弹层 _saveHidden 漏字段）。
+// WalletStore 账户持久化回归：单字段更新（copyWith 改名/排序）必须保留其余
+// 字段（order/助记词/派生缓存等）——曾因手写整包漏 order 把排序重置成 0
+// （设置弹层 _saveHidden 漏字段，老板 2026-12-08）。
+// 2026-12-12：hiddenCoins 已全局化（见 wallet_coin_store），不再随账户走，
+// 本测试改盯 copyWith 的保字段语义——正是改名/排序路径依赖的行为。
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'package:dawn_wallet/wallet/wallet_core.dart';
 import 'package:dawn_wallet/wallet/wallet_store.dart';
 
 void main() {
+  const mnemonic =
+      'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+
   setUp(() {
     // SecureStore 前缀取自 PackageInfo（bundle id）——普通 test 里连 binding
     // 都没初始化，先 ensureInitialized 再给 mock，否则 fromPlatform 直接抛错。
@@ -22,33 +29,36 @@ void main() {
     WalletStore.clearInMemory();
   });
 
-  test('保存 hiddenCoins 时保留 order / 助记词等其余字段', () async {
-    await WalletStore.saveAccount(const WalletAccount(
+  test('copyWith 改名保留 order / 助记词 / 派生缓存等其余字段', () async {
+    const derived = DerivedAddressSet(
+      evm: '0xevm',
+      btcLegacy: '1legacy',
+      btcSegwit: 'bc1segwit',
+      tonRaw: '0:tonraw',
+      tonTestnetRaw: '0:tonrawtest',
+      tonMainnetFriendly: 'UQmain',
+      tonTestnetFriendly: 'UQtest',
+    );
+    await WalletStore.saveAccount(WalletAccount(
       id: 'acc-1',
       name: '主账户',
-      mnemonic:
-          'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about',
+      mnemonic: mnemonic,
       nextIndex: 2,
       order: 5,
+      derivedAddresses: derived,
+      derivedFingerprint: WalletStore.derivedFingerprint(mnemonic, ''),
     ));
 
-    // 模拟设置弹层：只改 hiddenCoins，order 原样带上
+    // 改名路径（资产页 _renameAccount）：只覆盖 name，其余原样带上
     final account = (await WalletStore.loadAccounts())['acc-1']!;
-    await WalletStore.saveAccount(WalletAccount(
-      id: account.id,
-      name: account.name,
-      mnemonic: account.mnemonic,
-      nextIndex: account.nextIndex,
-      passphrase: account.passphrase,
-      hiddenCoins: const ['ethereum:ETH'],
-      order: account.order,
-      createdAt: account.createdAt,
-    ));
+    await WalletStore.saveAccount(account.copyWith(name: '新名'));
 
     final saved = (await WalletStore.loadAccounts())['acc-1']!;
-    expect(saved.hiddenCoins, ['ethereum:ETH']);
+    expect(saved.name, '新名');
     expect(saved.order, 5);
     expect(saved.nextIndex, 2);
-    expect(saved.name, '主账户');
+    expect(saved.mnemonic, mnemonic);
+    expect(saved.derivedAddresses?.evm, '0xevm');
+    expect(saved.derivedFingerprint, WalletStore.derivedFingerprint(mnemonic, ''));
   });
 }

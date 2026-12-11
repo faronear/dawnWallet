@@ -308,13 +308,13 @@ class _AssetPageState extends State<AssetPage>
   }
 
   /// 逐个拉取代币余额（EVM ERC-20 + TON jetton）；单个失败不打断其余卡片。
-  /// 全部算完一次 setState（老板 2026-12-11）：逐币 setState 会在刷新中
-  /// 连环重建卡片列表，是切换停滞的帮凶之一。
+  /// 逐币独立 setState（老板 2026-12-12：各币种余额独立显现的观感优于整批
+  /// 跳出；切换失效的真凶已定位为弹层卡片被 LongPressDraggable 抢走点按，
+  /// 与 setState 无关，故可恢复独立显现）。
   Future<void> _refreshTokenBalances(WalletAccount account) async {
     final derived = await _derivedFor(account);
     final evmAddress = derived.evm;
     final tonRaw = derived.tonRaw;
-    final updates = <String, String>{};
     for (final coin in _coins.where((c) => c.contractAddress != null)) {
       try {
         late final BigInt raw;
@@ -333,10 +333,14 @@ class _AssetPageState extends State<AssetPage>
             client.dispose();
           }
         }
-        // 单个代币查询失败写 '--' 终结呼吸三点，但不打断其余卡片
-        updates[coin.key] = formatTokenAmount(raw, coin.decimals);
+        // 已切走钱包：本币结果丢弃（下同，各 helper 同款守卫）
+        if (!mounted || _currentId != account.id) return;
+        setState(() => _tokenBalances[coin.key] =
+            formatTokenAmount(raw, coin.decimals));
       } catch (_) {
-        updates[coin.key] = balanceFailed;
+        // 单个代币查询失败写 '--' 终结呼吸三点，但不打断其余卡片
+        if (!mounted || _currentId != account.id) return;
+        setState(() => _tokenBalances[coin.key] = balanceFailed);
       }
     }
     // 已切走钱包：整批结果丢弃
@@ -1968,23 +1972,38 @@ class _WalletGridState extends State<_WalletGrid> {
                           _dragTargetIndex = i;
                         }),
                         onDragEnd: (_) {
-                          setState(() => _dragActive = false);
+                          if (mounted) setState(() => _dragActive = false);
                           // 落定：被拖卡挪到目标槽位
                           final from = _draggingFrom;
                           final to = _dragTargetIndex;
+                          _draggingFrom = null;
+                          _dragTargetIndex = null;
                           if (from != null && to != null && from != to) {
+                            // 真·换序：提交新顺序并持久化
                             final moved = _list.removeAt(from);
                             _list.insert(to, moved);
+                            _persist();
+                          } else if (from != null && from < _list.length) {
+                            // 没有实际位移 —— 这是一次被 LongPressDraggable
+                            // 抢走的点按（刷新/派生长帧时高发）：TapGestureRecognizer
+                            // 在手势竞技场里输给长按，_WalletCard.onTap 不会触发，
+                            // 于是「点新钱包」变成「旧钱包刷新钮转圈 + 弹层不动」。
+                            // 在这里补做用户真正想要的切钱包；关键是**不要**走
+                            // _persist（它 → onChanged → _load → 旧钱包重刷）。
+                            widget.onSelect(_list[from]);
                           }
-                          _draggingFrom = null;
-                          _dragTargetIndex = null;
-                          _persist();
                         },
-                        onDraggableCanceled: (_, _) => setState(() {
-                          _dragActive = false;
-                          _draggingFrom = null;
-                          _dragTargetIndex = null;
-                        }),
+                        onDraggableCanceled: (_, _) {
+                          // onDragEnd 已先于此回调执行（见 Flutter drag_target.dart）：
+                          // 上面已把点按补做掉，这里只做状态清理，绝不触发刷新。
+                          if (mounted) {
+                            setState(() {
+                              _dragActive = false;
+                              _draggingFrom = null;
+                              _dragTargetIndex = null;
+                            });
+                          }
+                        },
                         feedback: MouseRegion(
                           // 拖拽进行中显示抓取光标（老板 2026-12-08）
                           cursor: SystemMouseCursors.grabbing,

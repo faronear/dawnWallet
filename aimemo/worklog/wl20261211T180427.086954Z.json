@@ -1,0 +1,12 @@
+{ "utc": "20261211T180427.086954Z", "time": "2026-12-12 02:04+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "定位并修复弹层点卡片无效切换（真凶非 setState）", "detail": [
+      "真凶：_WalletGrid 卡片是 LongPressDraggable，快速点按在刷新/派生长帧里被长按识别器抢走手势竞技场，_WalletCard.onTap(onSelect) 不触发；而 onDragEnd 无条件 _persist() → onChanged → _load → _refreshBalance，结果是旧钱包刷新钮转圈、弹层不动、不切换。与 setState 风暴无关——这解释了为何前 4 个 commit（epoch 早退/合并 setState/恢复逐币 setState/pop 后延迟 300ms）都只能降概率、无法根除，且刷新已停时点新钱包也会转圈。",
+      "修复：onDragEnd 仅在 from != to（真换序）时 _persist；无位移（from == to，即被误判的点按）改调 widget.onSelect(_list[from]) 补做切钱包，绝不触发 _persist。onDraggableCanceled 只清理状态。Flutter drag_target.dart 确认 onDragEnd 先于 onDraggableCanceled 执行。",
+      "副作用收益：按老板意愿恢复代币逐币独立 setState（独立显现观感更好），切换 bug 既已从手势层根除，不再依赖压低 setState。"
+    ] },
+    { "brief": "验证", "detail": [
+      "flutter analyze：asset_page.dart 无新增问题（既有 test 里的 hiddenCoins 报错与本次无关）",
+      "LEVEL=1 npm run app-mac-reload 已热重载 macOS app"
+    ] }
+  ] }

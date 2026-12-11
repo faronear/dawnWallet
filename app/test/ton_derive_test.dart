@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:einz/wallet/wallet_core.dart';
-import 'package:einz/vendor/bip39/bip39.dart' as bip39;
+import 'package:dawn_wallet/wallet/wallet_core.dart';
+import 'package:dawn_wallet/vendor/bip39/bip39.dart' as bip39;
 import 'package:blockchain_utils/blockchain_utils.dart';
 import 'package:ton_dart/ton_dart.dart';
 

@@ -8,11 +8,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:einz/app_lock_enforcer.dart';
-import 'package:einz/data/app_lock.dart';
-import 'package:einz/data/local_database.dart';
-import 'package:einz/l10n/app_localizations.dart';
-import 'package:einz/widgets/main_menu.dart';
+import 'package:dawn_wallet/app_lock_enforcer.dart';
+import 'package:dawn_wallet/data/app_lock.dart';
+import 'package:dawn_wallet/data/local_database.dart';
+import 'package:dawn_wallet/l10n/app_localizations.dart';
+import 'package:dawn_wallet/widgets/main_menu.dart';
 import 'package:einz_shared/einz_shared.dart';
 
 const _payload = AppLockPayload(

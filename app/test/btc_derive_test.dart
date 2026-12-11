@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:einz/wallet/wallet_core.dart';
+import 'package:dawn_wallet/wallet/wallet_core.dart';
 
 void main() {
   test('BTC 派生：格式与稳定性', () {

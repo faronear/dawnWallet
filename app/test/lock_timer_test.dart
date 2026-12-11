@@ -2,7 +2,7 @@
 // 阈值一律以 kLockSeconds 表达（默认 60s，2026-10-27 由 30 秒改来）；默认值再调不破测试。
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:einz/data/lock_timer.dart';
+import 'package:dawn_wallet/data/lock_timer.dart';
 
 void main() {
   test('未进入后台：不要求重新锁定', () {

@@ -8,10 +8,10 @@ import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:einz/data/app_lock.dart';
-import 'package:einz/data/local_database.dart';
-import 'package:einz/data/lock_timer.dart';
-import 'package:einz/data/secure_store.dart';
+import 'package:dawn_wallet/data/app_lock.dart';
+import 'package:dawn_wallet/data/local_database.dart';
+import 'package:dawn_wallet/data/lock_timer.dart';
+import 'package:dawn_wallet/data/secure_store.dart';
 import 'package:einz_shared/einz_shared.dart';
 
 void main() {

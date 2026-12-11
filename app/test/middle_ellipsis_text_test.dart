@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:einz/widgets/middle_ellipsis_text.dart';
+import 'package:dawn_wallet/widgets/middle_ellipsis_text.dart';
 
 /// 中间省略组件（地址行用）：放得下就原样，放不下则保留首尾、中间省略。
 void main() {

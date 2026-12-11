@@ -1,0 +1,19 @@
+{
+  "utc": "20261211T001222.580464Z",
+  "time": "2026-12-11 08:12+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "Dart 包名 einz → dawn_wallet（老板拍板，纯包名层，产物不受影响）",
+      "detail": [
+        "老板问起包名残留，核实后确认可改：PRODUCT_NAME=dawnWallet、bundle id faronear.dawn.wallet、CI 均不依赖 Dart 包名；此前担心的 Keychain access-group cc.tic.einz 记忆已过时——现 entitlements 已是 faronear.dawn.wallet.dev",
+        "改动：pubspec.yaml name → dawn_wallet；19 个 dart 文件 import package:einz/ → package:dawn_wallet/（sed 批量）；flutter_secure_storage 的 key 前缀 einz.secure. 保留不动——那是已落盘的 Keychain 键名，改了会读不到已存数据",
+        "验证：flutter analyze 无问题；全量 flutter test 82 例全过（此前环境超时的 lock 系测例本次正常）",
+        "顺带澄清：本会话工作目录 /Users/luk/lr/dawnWallet 是指向 /Users/Shared/productX/dawnWallet 的符号链接，同一仓库"
+      ]
+    }
+  ]
+}

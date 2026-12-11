@@ -4,9 +4,9 @@
 // 而拿不到有界高度约束的反复踩坑。
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:einz/l10n/app_localizations.dart';
-import 'package:einz/wallet/wallet_backup_sheet.dart';
-import 'package:einz/wallet/wallet_store.dart';
+import 'package:dawn_wallet/l10n/app_localizations.dart';
+import 'package:dawn_wallet/wallet/wallet_backup_sheet.dart';
+import 'package:dawn_wallet/wallet/wallet_store.dart';
 
 void main() {
   testWidgets('矮窗口下助记词弹层不 overflow、网格可滚动', (tester) async {

@@ -1,7 +1,7 @@
 // wei ↔ ether 换算与 RPC 参数构造的单测（2026-12-03）。不碰网络。
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:einz/wallet/rpc_client.dart';
+import 'package:dawn_wallet/wallet/rpc_client.dart';
 
 void main() {
   group('wei ↔ ether 换算', () {

@@ -4,7 +4,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import 'package:einz/wallet/wallet_store.dart';
+import 'package:dawn_wallet/wallet/wallet_store.dart';
 
 void main() {
   setUp(() {

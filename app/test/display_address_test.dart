@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:einz/wallet/wallet_core.dart';
+import 'package:dawn_wallet/wallet/wallet_core.dart';
 
 /// 币种卡片地址行（deriveDisplayAddress）：每链只取一种最通用写法。
 /// 期望值一律与底层派生函数对齐，避免重复维护已知向量（向量本身在

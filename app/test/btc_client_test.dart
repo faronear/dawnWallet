@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:einz/wallet/btc_client.dart';
+import 'package:dawn_wallet/wallet/btc_client.dart';
 
 void main() {
   group('satoshiToBtcString', () {

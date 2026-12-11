@@ -9,8 +9,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:einz/l10n/app_localizations.dart';
-import 'package:einz/widgets/option_picker_sheet.dart' show OptionPickerItem, OptionPickerSheet, showOptionPickerSheet;
+import 'package:dawn_wallet/l10n/app_localizations.dart';
+import 'package:dawn_wallet/widgets/option_picker_sheet.dart' show OptionPickerItem, OptionPickerSheet, showOptionPickerSheet;
 
 Widget _app(Widget home) => MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,

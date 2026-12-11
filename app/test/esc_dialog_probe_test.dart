@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:einz/widgets/dialog_keyboard.dart';
+import 'package:dawn_wallet/widgets/dialog_keyboard.dart';
 
 void main() {
   testWidgets('escCloses:false：Esc 不应关闭弹窗（欢迎弹窗/冻结升级窗语义）',

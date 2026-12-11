@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:einz/wallet/jetton_client.dart';
+import 'package:dawn_wallet/wallet/jetton_client.dart';
 
 /// jetton master 地址归一化（添加代币时把 UQ/EQ/0Q/kQ 都存成 raw，
 /// 余额查询/去重统一用同一写法）。

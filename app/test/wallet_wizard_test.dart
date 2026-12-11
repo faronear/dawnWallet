@@ -8,10 +8,10 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:einz/data/local_database.dart';
-import 'package:einz/l10n/app_localizations.dart';
-import 'package:einz/wallet/wallet_core.dart';
-import 'package:einz/wallet/wallet_wizard.dart';
+import 'package:dawn_wallet/data/local_database.dart';
+import 'package:dawn_wallet/l10n/app_localizations.dart';
+import 'package:dawn_wallet/wallet/wallet_core.dart';
+import 'package:dawn_wallet/wallet/wallet_wizard.dart';
 
 LocalDatabase _testDb() => LocalDatabase.forTesting(NativeDatabase.memory());
 

@@ -9,12 +9,12 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import 'package:einz/data/app_lock.dart';
-import 'package:einz/data/local_database.dart';
-import 'package:einz/l10n/app_localizations.dart';
-import 'package:einz/lock_page.dart';
-import 'package:einz/main.dart';
-import 'package:einz/wallet/wallet_wizard.dart';
+import 'package:dawn_wallet/data/app_lock.dart';
+import 'package:dawn_wallet/data/local_database.dart';
+import 'package:dawn_wallet/l10n/app_localizations.dart';
+import 'package:dawn_wallet/lock_page.dart';
+import 'package:dawn_wallet/main.dart';
+import 'package:dawn_wallet/wallet/wallet_wizard.dart';
 import 'package:einz_shared/einz_shared.dart';
 
 /// 启动门要等真实异步（drift 查询 + 安全存储）才出结果，且启动屏/检测页有无限

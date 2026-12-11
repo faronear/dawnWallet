@@ -9,7 +9,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:einz/wallet/wallet_core.dart';
+import 'package:dawn_wallet/wallet/wallet_core.dart';
 
 void main() {
   group('BIP39 助记词', () {

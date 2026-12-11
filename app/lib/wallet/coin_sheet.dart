@@ -80,9 +80,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 期间每 30s 拉一次余额，弹层关闭 dispose 时停止。
   Timer? _autoRefresh;
 
+  /// 余额行悬浮态（老板 2026-12-11）：悬浮时余额+币名变色，点击强制刷新。
+  bool _hoverBalance = false;
+
   /// 弹层内的显示状态（老板 2026-12-08）：初值取传入的 hidden；开关切换
   /// 当场改它——隐藏→可见原地展开完整 UI，可见→隐藏原地收缩成开关卡。
   late bool _visible = !widget.hidden;
+
 
   /// BTC 收款地址类型：0 = Native SegWit（bc1...，默认，费率低），
   /// 1 = Legacy（1...，老服务兼容）。
@@ -155,6 +159,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   }
 
   Future<void> _refreshBalance() async {
+    // 刷新中再点余额/定时器到期一律忽略（老板 2026-12-11）：并发查询没有
+    // 任何好处，纯浪费；转圈 = 忙，忙就禁点。
     if (_loading) return;
     setState(() {
       _loading = true;
@@ -407,59 +413,85 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 余额：大字 + 币种符号；旁有刷新小钮。
+                    // 余额：大字 + 币种符号，整体可点击强制刷新（老板
+                    // 2026-12-11：悬浮文字变色 + 手型，无背景块）。
                     // 老板 2026-12-11：字号放大（displaySmall→displayLarge）、
                     // 品牌深蓝高亮，与收款橙黄/转账青绿三色分工。
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      // 币名与余额数字**基线对齐**（老板 2026-12-11：字符下
-                      // 边沿对齐，默认 Row 的居中会让小字悬在半空）
-                      crossAxisAlignment: CrossAxisAlignment.baseline,
-                      textBaseline: TextBaseline.alphabetic,
-                      children: [
-                        // 刷新中的动态反馈（老板 2026-12-11）：余额做深蓝↔浅蓝
-                        // 的呼吸变色。用 TweenAnimationBuilder 驱动 sin 呼吸；
-                        // 不改文字内容/字号/行高，布局零位移。
-                        TweenAnimationBuilder<double>(
-                          tween: Tween(begin: 0, end: 1),
-                          // 换 key 让每次进入/退出刷新态都从头起播
-                          key: ValueKey(_loading),
-                          duration: const Duration(milliseconds: 900),
-                          builder: (context, t, _) {
-                            final breath =
-                                0.5 - 0.5 * math.cos(t * 2 * math.pi);
-                            final color = Color.lerp(
-                              const Color(0xFF2271F7),
-                              const Color(0xFF2271F7).withValues(alpha: 0.35),
-                              _loading ? breath : 0,
-                            )!;
-                            return Text(
-                              _balance,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .displayLarge
-                                  ?.copyWith(
-                                      color: color,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 44),
-                            );
-                          },
-                          onEnd: () {
-                            // 呼吸一轮结束若仍在刷新，再起一轮（循环）
-                            if (_loading && mounted) setState(() {});
-                          },
+                    Center(
+                      child: MouseRegion(
+                        // 手型常驻（老板 2026-12-11：自动刷新 30s 一次，来回
+                        // 变箭头不舒服）；刷新中只是点击无效、不变色。
+                        cursor: SystemMouseCursors.click,
+                        onEnter: (_) => setState(() => _hoverBalance = true),
+                        onExit: (_) => setState(() => _hoverBalance = false),
+                        child: GestureDetector(
+                          onTap:
+                              _loading ? null : () => _refreshBalance(),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            // 币名与余额数字**基线对齐**（老板 2026-12-11：字符下
+                            // 边沿对齐，默认 Row 的居中会让小字悬在半空）
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              // 刷新中的动态反馈（老板 2026-12-11）：余额做深蓝↔浅蓝
+                              // 的呼吸变色。用 TweenAnimationBuilder 驱动 sin 呼吸；
+                              // 不改文字内容/字号/行高，布局零位移。
+                              TweenAnimationBuilder<double>(
+                                tween: Tween(begin: 0, end: 1),
+                                // 换 key 让每次进入/退出刷新态都从头起播
+                                key: ValueKey(_loading),
+                                duration: const Duration(milliseconds: 900),
+                                builder: (context, t, _) {
+                                  final breath =
+                                      0.5 - 0.5 * math.cos(t * 2 * math.pi);
+                                  final base = _hoverBalance && !_loading
+                                      ? const Color(0xFF1A5BD6) // 悬浮加深一档
+                                      : const Color(0xFF2271F7);
+                                  final color = _loading
+                                      ? Color.lerp(
+                                          base,
+                                          base.withValues(alpha: 0.35),
+                                          breath,
+                                        )!
+                                      : base;
+                                  return Text(
+                                    _balance,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .displayLarge
+                                        ?.copyWith(
+                                            color: color,
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 44),
+                                  );
+                                },
+                                onEnd: () {
+                                  // 呼吸一轮结束若仍在刷新，再起一轮（循环）
+                                  if (_loading && mounted) setState(() {});
+                                },
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                widget.coin.symbol,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .titleMedium
+                                    ?.copyWith(
+                                      // 币名跟随悬浮变色（变蓝），与余额一致；
+                                      // 刷新中不变色
+                                      color: _hoverBalance && !_loading
+                                          ? const Color(0xFF1A5BD6)
+                                          : colors.onSurfaceVariant,
+                                    ),
+                              ),
+                            ],
+                          ),
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          widget.coin.symbol,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(color: colors.onSurfaceVariant),
-                        ),
-                        // 手动刷新钮已移除（老板 2026-12-11：余额行太挤），
-                        // 改为 initState 里启动的 30s 自动刷新；刷新反馈 =
-                        // 余额呼吸变色（见上）。
-                      ],
+                      ),
                     ),
+                    // 手动刷新钮已移除（老板 2026-12-11：余额行太挤），改
+                    // 30s 自动刷新 + 点击余额强制刷新；刷新反馈 = 呼吸变色。
                     if (_error != null)
                       Center(
                         child: Text(

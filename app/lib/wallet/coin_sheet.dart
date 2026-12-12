@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:ton_dart/ton_dart.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
@@ -30,6 +31,22 @@ import 'wallet_core.dart';
 import 'rpc_client.dart';
 import 'wallet_coin_store.dart';
 import 'wallet_store.dart';
+
+/// 链 id → 区块链浏览器「地址页」基址（老板 2026-12-12：弹层里的地址
+/// 可点击跳浏览器）；null = 该链未接浏览器。
+String? explorerAddressUrl(String chain, String address) {
+  const bases = <String, String>{
+    'ethereum': 'https://etherscan.io/address/',
+    'sepolia': 'https://sepolia.etherscan.io/address/',
+    'bitcoin': 'https://mempool.space/address/',
+    'polygon': 'https://polygonscan.com/address/',
+    'polygon-amoy': 'https://amoy.polygonscan.com/address/',
+    'ton': 'https://tonviewer.com/',
+    'ton-testnet': 'https://testnet.tonviewer.com/',
+  };
+  final base = bases[chain];
+  return base == null ? null : '$base$address';
+}
 
 /// 弹出币种弹层。
 Future<void> showCoinSheet(
@@ -432,7 +449,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(24, 0, 24, 4),
                   child: Center(
-                    child: _AddressRow(widget.coin.contractAddress!),
+                    child: _AddressRow(
+                      widget.coin.contractAddress!,
+                      chain: widget.coin.chain,
+                    ),
                   ),
                 ),
               Flexible(
@@ -583,7 +603,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                           ),
                         ),
                         const SizedBox(height: 4),
-                        _AddressRow(_btcAddress),
+                        _AddressRow(
+                          _btcAddress,
+                          chain: widget.coin.chain,
+                        ),
                       ] else if (_isTon) ...[
                         // 标签只分合约版本（V5R1 / V4R2）；标签下把该版本的三种
                         // 地址写法全列出来，一行一个、可省略、末尾拷贝。
@@ -603,10 +626,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                         ),
                         const SizedBox(height: 8),
                         for (final address in _tonAddressList)
-                          _AddressRow(address),
+                          _AddressRow(
+                            address,
+                            chain: widget.coin.chain,
+                            // tonviewer 不认 raw `0:` 格式：三种写法同账户，
+                            // 跳转统一用 friendly 地址
+                            linkAddress: _tonSelectedAddress,
+                          ),
                       ] else ...[
                         // 老板 2026-12-11：不显示「收款地址」字样，地址行直接跟上
-                        _AddressRow(_address),
+                        _AddressRow(_address, chain: widget.coin.chain),
                       ],
                       const SizedBox(height: 24),
                       Row(
@@ -939,10 +968,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
 
 /// 地址行（老板 2026-12-07）：地址单行省略，末尾拷贝钮。点拷贝后图标
 /// 短暂变对勾做反馈——弹层里弹 SnackBar 会被弹层自身盖住，看不见。
+/// 地址文字可点击跳区块链浏览器（老板 2026-12-12）：[chain] 对应链已接
+/// 浏览器时生效；TON 三种写法同账户，跳转统一用 [linkAddress]（friendly
+/// 格式，tonviewer 不认 raw `0:` 格式）。
 class _AddressRow extends StatefulWidget {
-  const _AddressRow(this.address);
+  const _AddressRow(this.address, {this.chain, this.linkAddress});
 
   final String address;
+
+  /// 所属链（决定跳哪个浏览器）；null = 不跳。
+  final String? chain;
+
+  /// 点击跳转用的地址串（缺省用 [address] 本身）。
+  final String? linkAddress;
 
   @override
   State<_AddressRow> createState() => _AddressRowState();
@@ -971,15 +1009,36 @@ class _AddressRowState extends State<_AddressRow> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    // 浏览器链接：链已接浏览器才有；跳转地址缺省用本行地址（TON 行传
+    // friendly 覆盖）。可点击时文字着品牌蓝示为链接。
+    final explorerUrl = widget.chain == null
+        ? null
+        : explorerAddressUrl(widget.chain!, widget.linkAddress ?? widget.address);
+    final explorerColor =
+        explorerUrl == null ? null : const Color(0xFF2271F7);
     // mainAxisSize.min：复制按钮紧跟地址文字，不贴容器右缘（老板 2026-12-08）；
     // Flexible 保证长地址仍有界、MiddleEllipsisText 照常中省略
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          child: MiddleEllipsisText(
-            widget.address,
-            style: monospaceStyle(Theme.of(context).textTheme.bodySmall),
+          // 地址可点击跳区块链浏览器（老板 2026-12-12）：链已接浏览器时
+          // 整段地址可点，手型光标 + 悬浮变色给出可点暗示；未接的链原样。
+          child: InkWell(
+            onTap: explorerUrl == null
+                ? null
+                : () => launchUrl(
+                    Uri.parse(explorerUrl),
+                    mode: LaunchMode.externalApplication,
+                  ),
+            mouseCursor: explorerUrl == null
+                ? MouseCursor.defer
+                : SystemMouseCursors.click,
+            child: MiddleEllipsisText(
+              widget.address,
+              style: monospaceStyle(Theme.of(context).textTheme.bodySmall)
+                  .copyWith(color: explorerColor),
+            ),
           ),
         ),
         // 按钮与地址文字间距 4（老板 2026-12-08）

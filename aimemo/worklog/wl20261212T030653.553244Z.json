@@ -1,0 +1,30 @@
+{
+  "utc": "20261212T030653.553244Z",
+  "time": "2026-12-12 11:06+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "查「我的秘境」开场重排在 dawnWallet 是否有同类问题——没有",
+      "detail": [
+        "账户顺序是记录内字段 WalletAccount.order（wallet_store.dart:154），随账户整包从 Keychain 读出，_sortedAccounts（asset_page.dart:699）在 build 里同步排序，弹层拿到的已是最终顺序（:771）。没有 einz 那种「列表先出、顺序异步补」的两段式，AnimatedPositioned 第一帧就在正确槽位。",
+        "币种更彻底：WalletCoinStore.saveOrder 把顺序存成列表本身顺序，loadCoins 读完才 setState。",
+        "结论：dawnWallet 无「每次打开都重排一遍」。"
+      ]
+    },
+    {
+      "brief": "修：新建账户默认 order=0 会插队到第 2 位",
+      "detail": [
+        "拖过一次后 order 是 0..n-1（第一位正好 0）；wallet_wizard 建账户没给 order，默认 0（wallet_store.dart:115），_sortedAccounts「任一 order>0 就按 order 升序」→ 新钱包与老第一名并列 0，稳定排序落在它后面，即第 2 位，不是末尾。",
+        "修法：新建时 order: existing.length（现有账户数 = 最后一名+1），与币种「最新加的排最下方」同口径。",
+        "残留：修复前已建出的 order=0 账户仍会并列在前，不在本次范围（用户基数小、钱包数少，未做数据迁移）。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 仅 3 条既有 info（test/ton_wallet_signer_test.dart、tool/ton_probe.dart，非本次文件）；未跑 widget 测试（老板自测 UI）；已 LEVEL=1 npm run app-mac-reload。提交时未带工作区里他人的 l10n 改动（app_en.arb / app_zh.arb / app_localizations_zh.dart）。"
+    }
+  ]
+}

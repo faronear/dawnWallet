@@ -117,6 +117,10 @@ class _WalletWizardState extends State<WalletWizard> {
           : _nameController.text.trim(),
       mnemonic: flow.generated,
       nextIndex: 1, // index 0 立即派生为默认卡号
+      // 新账户排到末尾（老板 2026-12-12）：order 默认 0 会和第一个账户撞号，
+      // 拖过一次之后（order 0..n-1）新钱包会被 _sortedAccounts 插到第 2 位。
+      // 取现有账户数 = 最后一名 + 1，与币种「最新加的排最下方」同口径。
+      order: existing.length,
       createdAt: DateTime.now(),
     );
     await WalletStore.saveAccount(account);

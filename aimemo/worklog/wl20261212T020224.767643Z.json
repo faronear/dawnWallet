@@ -1,0 +1,14 @@
+{
+  "utc": "20261212T020224.767643Z",
+  "time": "2026-12-12 10:02+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "列表卡片余额呼吸变色",
+      "detail": "老板指出全币种刷新时已有余额文字无呼吸效果——此前呼吸变色只实现在币种弹层 coin_sheet.dart，列表卡片只有「...」三点占位会呼吸。把弹层同款 cos 呼吸（900ms/轮，_breathCycle 循环重启方案）搬到 asset_page.dart：_CoinCard 新增 refreshing 参数（由 _refreshing 驱动），新增 _BreathingBalanceText 组件；基准色不用弹层的硬编码深蓝 #1A5BD6，改用卡片当前文字色做透明度呼吸（适配白/浅黄/灰三种卡底）。flutter analyze 通过。"
+    }
+  ]
+}

@@ -10,6 +10,7 @@
 library;
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -1182,6 +1183,8 @@ class _AssetPageState extends State<AssetPage>
                                   // 派生进行中：地址行显示呼吸三点占位
                                   addressPending:
                                       _coinAddressPending(_visibleCoins[i]),
+                                  // 全币种刷新进行中：余额文字呼吸变色
+                                  refreshing: _refreshing,
                                   testnet: _visibleCoins[i].isTestnet,
                                   customToken: _visibleCoins[i].custom,
                                   contractToken:
@@ -1609,11 +1612,16 @@ class _CoinCard extends StatelessWidget {
     this.testnet = false,
     this.customToken = false,
     this.contractToken = false,
+    this.refreshing = false,
     this.iconAsset,
   });
 
   /// 合约代币（自添或预置如 USDT）：名称旁挂青色「合约」徽标。
   final bool contractToken;
+
+  /// 全币种刷新进行中：已有余额文字做深蓝↔浅蓝呼吸变色（老板 2026-12-12：
+  /// 与弹层刷新反馈同款），刷新结束回普通样式。
+  final bool refreshing;
 
   final String symbol;
   final String name;
@@ -1792,10 +1800,16 @@ class _CoinCard extends StatelessWidget {
                     ),
                   ),
                   // 右侧：资金余额；未上线币种显示"即将支持"；
-                  // 尚未首次获取（...）时三点呼吸，表示查询进行中
+                  // 尚未首次获取（...）时三点呼吸；刷新进行中已有余额
+                  // 文字做呼吸变色（老板 2026-12-12）
                   if (balance != null)
                     if (balance == balancePending)
                       const _PendingBalanceText()
+                    else if (refreshing)
+                      _BreathingBalanceText(
+                          text: balance!,
+                          baseColor: primaryText,
+                          key: ValueKey('breath-$balance'))
                     else
                       Text(balance!,
                           style: TextStyle(
@@ -1898,6 +1912,58 @@ class _PendingBalanceTextState extends State<_PendingBalanceText>
               fontSize: 16,
               fontWeight: FontWeight.w600,
               letterSpacing: 1.5)),
+    );
+  }
+}
+
+/// 列表卡片余额的呼吸变色（老板 2026-12-12）：与弹层（coin_sheet）刷新
+/// 反馈同款——TweenAnimationBuilder 驱动 sin 呼吸，深蓝基准色↔浅透明往复；
+/// 不改文字内容/字号/行高，布局零位移。循环计数 _breathCycle 每轮在
+/// 1↔2 之间切换让 tween.end 变化，动画才能连续重启（end 恒为 1 会定格）。
+class _BreathingBalanceText extends StatefulWidget {
+  const _BreathingBalanceText({
+    required this.text,
+    required this.baseColor,
+    super.key,
+  });
+
+  final String text;
+  final Color baseColor;
+
+  @override
+  State<_BreathingBalanceText> createState() => _BreathingBalanceTextState();
+}
+
+class _BreathingBalanceTextState extends State<_BreathingBalanceText> {
+  int _breathCycle = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      // begin/end 同步平移（偶数轮 0→1、奇数轮 1→2）：每轮跨度恒为 1，
+      // cos(value*2π) 恰好一周期，节奏匀速 900ms/轮；end 变化仍能让动画重启
+      tween: Tween(
+          begin: _breathCycle.isEven ? 0 : 1,
+          end: _breathCycle.isEven ? 1 : 2),
+      key: ValueKey(_breathCycle),
+      duration: const Duration(milliseconds: 900),
+      builder: (context, t, _) {
+        final breath = 0.5 - 0.5 * math.cos(t * 2 * math.pi);
+        return Text(
+          widget.text,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: Color.lerp(
+                widget.baseColor, widget.baseColor.withValues(alpha: 0.35),
+                breath),
+          ),
+        );
+      },
+      onEnd: () {
+        // 呼吸一轮结束递增 end 触发下一轮（仅 setState 不重启 tween.end=1 的动画）
+        if (mounted) setState(() => _breathCycle++);
+      },
     );
   }
 }

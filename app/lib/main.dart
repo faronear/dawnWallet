@@ -16,6 +16,7 @@ import 'data/locale_settings.dart';
 import 'l10n/app_localizations.dart';
 import 'lock_page.dart';
 import 'widgets/dialog_keyboard.dart';
+import 'widgets/cancel_button.dart';
 import 'wallet/asset_page.dart';
 import 'wallet/wallet_store.dart';
 import 'wallet/wallet_wizard.dart';
@@ -314,14 +315,20 @@ class _StartupGateState extends State<StartupGate> {
       context: context,
       barrierDismissible: false, // 不可逆的清空：禁点弹窗外误触
       builder: (ctx) => AlertDialog(
-        title: Text(l10n.startupFailedClearDataTitle),
+        // 标题居中（einz 弹窗同款）
+        title: Center(child: Text(l10n.startupFailedClearDataTitle)),
         content: Text(l10n.startupFailedClearDataMessage),
         actions: [
-          TextButton(
+          // 取消钮与提交钮同一块头（grayButtonStyle 最小 96x50，与全局
+          // FilledButton 主题一致），只靠颜色区分——原先的裸 TextButton
+          // 没有灰底、高度也偏小（einz main.dart 同弹窗同款，2026-12-12）
+          CancelButton(
+            autofocus: true, // 销毁类弹窗：初始焦点在取消上，Enter 走安全项
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(l10n.cancel),
+            style: dialogKeyboardFocusStyle(grayButtonStyle()),
           ),
           FilledButton(
+            style: dialogKeyboardFocusStyle(FilledButton.styleFrom()),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: Text(l10n.confirm),
           ),

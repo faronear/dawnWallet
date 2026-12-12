@@ -1,0 +1,20 @@
+{
+  "utc": "20261212T044155.094461Z",
+  "time": "2026-12-12 12:41+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "启动失败兜底页清空数据弹窗：取消钮换灰底 CancelButton，与提交钮同高",
+      "detail": [
+        "老板 2026-12-12 反馈：清空数据确认弹窗里取消钮背景区域太小。实测确认：dawnWallet main.dart _clearLocalDataEscape 的取消钮是裸 TextButton——没有灰底、高度也偏小；提交钮走全局 FilledButton 主题（最小 96x50、17 号粗体）。",
+        "修法照抄 einz main.dart 同弹窗：CancelButton(autofocus: true, style: dialogKeyboardFocusStyle(grayButtonStyle()))，提交 FilledButton 也套 dialogKeyboardFocusStyle；标题补居中（einz 同款）。",
+        "临时探针实测（AlertDialog + grayButtonStyle + 全局 FilledButton 主题）：修前 dawnWallet 取消钮无灰底且偏小，修后取消=96x50、提交=96x50，完全一致。",
+        "einz 侧核对结论：其清空数据弹窗本就用 CancelButton(grayButtonStyle)，探针实测取消=96x50、提交（长标签「清空本机数据」）=150x50——高度已一致（均为 50），只是宽度随标签变长，符合「至少高度一致」的标准，未做改动。",
+        "验证：flutter analyze 无新增 issue；startup_gate 测试通过。临时探针测试已删。"
+      ]
+    }
+  ]
+}

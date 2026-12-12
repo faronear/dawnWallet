@@ -9,8 +9,8 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
 import '../widgets/busy_button.dart';
+import '../widgets/cancel_button.dart';
 import '../widgets/dialog_keyboard.dart';
-import '../widgets/sheet_close_button.dart';
 import '../widgets/sheet_metrics.dart';
 import 'jetton_client.dart';
 import 'rpc_client.dart';
@@ -50,83 +50,43 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
     super.dispose();
   }
 
-  /// 选链弹层（老板 2026-12-11）：每条链一个带背景色的文字标签，流式
-  /// 排列（Wrap）；当前选中链用主题蓝底白字高亮。点选即回。
-  Future<void> _pickChain() async {
-    final l10n = AppLocalizations.of(context)!;
-    final picked = await showModalBottomSheet<String>(
-      context: context,
-      builder: (sheetContext) => SafeArea(
-        child: Padding(
-          // 上边距 14 与其他弹层标题行一致（关闭钮 -10 偏移后距顶 4px）
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // 标题行：居中 + 左上关闭钮（其余弹层同款，老板 2026-12-11）
-              Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none,
-                children: [
-                  Center(
-                    child: Text(
-                      l10n.addCoinChainLabel,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 16),
-                    ),
-                  ),
-                  const Positioned(
-                    left: -10,
-                    top: -10,
-                    child: SheetCloseButton(),
-                  ),
-                ],
+  /// 宿主链选项标签（老板 2026-12-12）：直接做进弹窗正文（原先是只读框 +
+  /// 点开选链弹层，多一步还多层），流式排列（Wrap）；当前选中链用主题蓝底
+  /// 白字高亮，点选即换。
+  Widget _chainChips() {
+    return Wrap(
+      spacing: 10,
+      runSpacing: 10,
+      children: [
+        for (final chain in addCoinChains)
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => setState(() {
+              _chain = chain;
+              _error = null;
+            }),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              decoration: BoxDecoration(
+                color: chain == _chain
+                    ? const Color(0xFF2271F7)
+                    : Colors.black.withValues(alpha: 0.05),
+                borderRadius: BorderRadius.circular(10),
               ),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  for (final chain in addCoinChains)
-                    InkWell(
-                      borderRadius: BorderRadius.circular(10),
-                      onTap: () => Navigator.pop(sheetContext, chain),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 8),
-                        decoration: BoxDecoration(
-                          color: chain == _chain
-                              ? const Color(0xFF2271F7)
-                              : Colors.black.withValues(alpha: 0.05),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          chainDisplayName(chain),
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: chain == _chain
-                                ? FontWeight.w600
-                                : FontWeight.w400,
-                            color: chain == _chain
-                                ? Colors.white
-                                : Colors.black87,
-                          ),
-                        ),
-                      ),
-                    ),
-                ],
+              child: Text(
+                chainDisplayName(chain),
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: chain == _chain
+                      ? FontWeight.w600
+                      : FontWeight.w400,
+                  color: chain == _chain ? Colors.white : Colors.black87,
+                ),
               ),
-            ],
+            ),
           ),
-        ),
-      ),
+      ],
     );
-    if (picked == null) return;
-    setState(() {
-      _chain = picked;
-      _error = null;
-    });
   }
 
   Future<void> _submit() async {
@@ -187,14 +147,16 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
         name = await rpc.getTokenName(addr) ?? symbol;
         decimals = await rpc.getTokenDecimals(addr);
       }
-      final added = await WalletCoinStore.addToken(WalletCoin(
-        chain: _chain,
-        symbol: symbol,
-        name: name,
-        custom: true,
-        contractAddress: contractAddress,
-        decimals: decimals,
-      ));
+      final added = await WalletCoinStore.addToken(
+        WalletCoin(
+          chain: _chain,
+          symbol: symbol,
+          name: name,
+          custom: true,
+          contractAddress: contractAddress,
+          decimals: decimals,
+        ),
+      );
       if (!mounted) return;
       // 同链同合约地址已存在：红字提示、弹窗不关闭（老板 2026-12-09，
       // 此前静默关闭让用户以为添加成功）
@@ -224,13 +186,19 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
     // （窄窗吃满 → 360~480 平滑变宽 → 480 封顶，与最大弹层同宽），
     // 全程单调连续无跳变。
     final screenWidth = MediaQuery.sizeOf(context).width;
-    final dialogWidth = (screenWidth - 2 * kSheetInsetH)
-        .clamp(kSheetMinWidth, kSheetMaxWidth);
+    final dialogWidth = (screenWidth - 2 * kSheetInsetH).clamp(
+      kSheetMinWidth,
+      kSheetMaxWidth,
+    );
     return AlertDialog(
-      insetPadding:
-          const EdgeInsets.symmetric(horizontal: kSheetInsetH, vertical: 24),
+      insetPadding: const EdgeInsets.symmetric(
+        horizontal: kSheetInsetH,
+        vertical: 24,
+      ),
       constraints: BoxConstraints(
-          minWidth: dialogWidth, maxWidth: kSheetMaxWidth),
+        minWidth: dialogWidth,
+        maxWidth: kSheetMaxWidth,
+      ),
       // 标题居中（老板 2026-12-11：与其他弹层标题居中统一）；titlePadding
       // 下边距 4，标题-备注间距与其他弹层统一收紧
       title: Center(child: Text(l10n.assetPageAddCoin)),
@@ -257,22 +225,8 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
           // 备注（标题组）与表单之间拉开一档，分组更清楚（老板 2026-12-11：
           // 输入框浮动标签占掉视觉上沿，间距给到 24 才有分组感）
           const SizedBox(height: 24),
-          // 宿主链：改为只读输入框样式入口，点开弹层选链（老板 2026-12-11：
-          // 原生下拉菜单太宽/不好看，弹层+链标签更美观）。EVM 各主/测试网 +
-          // TON 各主/测试网（老板 2026-12-08）。
-          GestureDetector(
-            onTap: _pickChain,
-            child: InputDecorator(
-              decoration: InputDecoration(
-                labelText: l10n.addCoinChainLabel,
-                filled: true,
-                fillColor: Colors.white,
-                suffixIcon: const Icon(Icons.expand_more),
-              ),
-              child: Text(chainDisplayName(_chain)),
-            ),
-          ),
-          const SizedBox(height: 12),
+          // 合约地址在上（老板 2026-12-12），宿主链标签在下。EVM 各主/测试
+          // 网 + TON 各主/测试网（老板 2026-12-08）。
           TextField(
             controller: _contractCtrl,
             autofocus: true,
@@ -286,21 +240,40 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
               fillColor: Colors.white,
             ),
           ),
+          const SizedBox(height: 16),
+          // 宿主链：选项标签直接做进弹窗（老板 2026-12-12：删除点开弹层的
+          // 中转步骤）
+          // 宿主链：选项标签直接做进弹窗（老板 2026-12-12：删除点开弹层的
+          // 中转步骤）。用 OutlineInputBorder 外框围起来，「宿主链」标签压
+          // 在框线上——与合约地址输入框同一外框观感（老板 2026-12-12）
+          InputDecorator(
+            decoration: InputDecoration(
+              labelText: l10n.addCoinChainLabel,
+              border: const OutlineInputBorder(),
+              // 白底与合约地址框一致（老板 2026-12-12：默认弹窗底色跟
+              // outline 框色太接近，框线看不出）
+              filled: true,
+              fillColor: Colors.white,
+              contentPadding: const EdgeInsets.fromLTRB(14, 20, 14, 14),
+            ),
+            child: _chainChips(),
+          ),
           if (_error != null) ...[
             const SizedBox(height: 8),
-            Text(_error!, style: const TextStyle(color: Colors.red, fontSize: 13)),
+            Text(
+              _error!,
+              style: const TextStyle(color: Colors.red, fontSize: 13),
+            ),
           ],
         ],
       ),
       actions: [
-        TextButton(
+        // 与设置锁屏码弹窗同款的灰底取消钮（老板 2026-12-12：原 64 宽
+        // TextButton 比「保存」小太多）；样式叠 dialogKeyboardFocusStyle
+        //（Esc/Tab 聚焦描边与弹窗其他按钮一致）
+        CancelButton(
           onPressed: _busy ? null : () => Navigator.pop(context),
-          // 与 Save 按钮同尺寸（dialogKeyboardFocusStyle 统一几何，
-          // 老板 2026-12-09：Cancel 不要一小一大）
-          style: dialogKeyboardFocusStyle(TextButton.styleFrom(
-            minimumSize: const Size(64, 50),
-          )),
-          child: Text(l10n.cancel),
+          style: dialogKeyboardFocusStyle(TextButton.styleFrom()),
         ),
         BusyFilledButton(
           busy: _busy,

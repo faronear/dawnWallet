@@ -1,0 +1,18 @@
+{
+  "utc": "20261212T021731.806333Z",
+  "time": "2026-12-12 10:17+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "转账弹层接入全局标准",
+      "detail": "coin_sheet _showSendDialog 套 EscDialog（Esc=关闭，广播 busy 时 PopScope 拦下）+ 关闭钮换左上角 SheetCloseButton（内容 padding 24，偏移 -20 贴边对齐其他弹层）"
+    },
+    {
+      "brief": "添加币种弹窗改版",
+      "detail": ["删除宿主链选择弹层（~90 行 _pickChain），链标签 Wrap 直接进弹窗正文", "合约地址在上、宿主链标签在下", "宿主链用 InputDecorator+OutlineInputBorder 围框、白底，标签压框线；上内边距 20 与首行标签拉开距离", "取消按钮换设置锁屏码弹窗同款 CancelButton（96x50 灰底）"]
+    }
+  ]
+}

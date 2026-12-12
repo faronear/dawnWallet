@@ -50,7 +50,7 @@ import 'wallet_wizard.dart';
 const String balancePending = '...';
 
 /// 余额「查询过但失败」占位（老板 2026-12-12：三横更醒目）。
-const String balanceFailed = '---';
+const String balanceFailed = '...';
 
 /// 一个钱包在本 session 内最近一次获取的余额快照（切走时留存、再入场
 /// 恢复显示用，老板 2026-12-11）。原始币串直接存展示值。

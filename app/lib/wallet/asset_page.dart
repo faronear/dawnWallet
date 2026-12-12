@@ -322,7 +322,7 @@ class _AssetPageState extends State<AssetPage>
       duration: const Duration(milliseconds: 600),
     )..value = 1;
     _currentId = widget.initialAccountId;
-    _load();
+    _resolveStartupAccount();
     _loadLockStatus();
     // 隐藏币集合全局公用（老板 2026-12-11）：启动时读一次 wallet.hiddenCoins，
     // 不再随账户切换重读。
@@ -519,6 +519,21 @@ class _AssetPageState extends State<AssetPage>
     _jettonTestnet.dispose();
     _autoRefresh?.cancel();
     super.dispose();
+  }
+
+  /// 启动钱包恢复（老板 2026-12-12）：优先回到上次退出时使用的钱包，
+  /// 与钱包排序无关。持久化 id 无效（钱包已删/未记录）时回退
+  /// initialAccountId（列表第一个）。恢复完成再进 _load，避免闪一次
+  /// 默认钱包的余额查询。
+  Future<void> _resolveStartupAccount() async {
+    final last = await WalletCoinStore.loadLastAccountId();
+    if (!mounted) return;
+    if (last != null && last != _currentId) {
+      final accounts = _accounts ?? await WalletStore.loadAccounts();
+      if (!mounted) return;
+      if (accounts.containsKey(last)) _currentId = last;
+    }
+    await _load();
   }
 
   Future<void> _load() async {
@@ -808,6 +823,8 @@ class _AssetPageState extends State<AssetPage>
                             // 同帧挤帧」的错误归因（真凶是点按被 LongPressDraggable
                             // 抢走，已修）。延迟只会让每次切换白等 300ms。
                             setState(() => _currentId = a.id);
+                            // 记住上次使用的钱包（老板 2026-12-12）：启动恢复用
+                            WalletCoinStore.saveLastAccountId(a.id);
                             // 走 _load：换钱包要清余额残留（可见性已全局公用，
                             // 老板 2026-12-11，不再需要按账户重读）
                             _load();
@@ -872,6 +889,8 @@ class _AssetPageState extends State<AssetPage>
           db: LocalDatabase.shared,
           onDone: (id) {
             setState(() => _currentId = id);
+            // 新建钱包也算「上次使用」（老板 2026-12-12）
+            WalletCoinStore.saveLastAccountId(id);
             _load();
           },
         ),
@@ -926,6 +945,8 @@ class _AssetPageState extends State<AssetPage>
     setState(() {
       _walletEnterFromLeft = delta < 0;
       _currentId = next.id;
+      // 横滑切换同样要记「上次使用的钱包」（老板 2026-12-12）
+      WalletCoinStore.saveLastAccountId(next.id);
       // 横滑不走 _load，就地换余额归属：屏上值入缓存，新钱包有快照则
       // 立即显示（老板 2026-12-11）
       _prepareBalancesFor(next.id);
@@ -2039,6 +2060,9 @@ class _CoinCard extends StatelessWidget {
                       ],
                     ),
                   ),
+                  // 左列与余额之间留固定间距（老板 2026-12-12）：窄窗口下
+                  // 名称/地址被压到最短时，余额不会直接顶住左列内容。
+                  const SizedBox(width: 12),
                   // 右侧：资金余额；未上线币种显示"即将支持"；
                   // 尚未首次获取（...）时三点呼吸；刷新进行中已有余额
                   // 文字做呼吸变色（老板 2026-12-12）。字色与弹层（coin_sheet

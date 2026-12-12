@@ -86,7 +86,24 @@ class WalletCoinStore {
 
   static const _key = 'wallet.coins';
   static const _hiddenKey = 'wallet.hiddenCoins';
+  static const _lastAccountKey = 'wallet.lastAccountId';
   static List<WalletCoin>? _cache;
+
+  /// 上次使用的钱包 id（老板 2026-12-12）：启动时恢复到退出前的钱包，
+  /// 与钱包排序无关。纯 UI 元数据存 AppState（id 非敏感，不进 Keychain）。
+  static Future<String?> loadLastAccountId() async {
+    final row = await (_db.select(_db.appState)
+          ..where((s) => s.key.equals(_lastAccountKey)))
+        .getSingleOrNull();
+    final value = row?.value ?? '';
+    return value.isEmpty ? null : value;
+  }
+
+  static Future<void> saveLastAccountId(String id) async {
+    await _db.into(_db.appState).insertOnConflictUpdate(
+          AppStateCompanion.insert(key: _lastAccountKey, value: id),
+        );
+  }
 
   /// 全局隐藏币种 key 集合（老板 2026-12-11：可见性从按账户独立改为全钱包
   /// 公用——币种列表与顺序本就全局一份，可见性跟着列表走不再分裂）。

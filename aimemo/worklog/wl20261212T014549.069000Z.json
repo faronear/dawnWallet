@@ -1,0 +1,22 @@
+{
+  "utc": "20261212T014549.069000Z",
+  "time": "2026-12-12 09:45+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "撤回 4bfc941 无意义 worklog 提交",
+      "detail": "该提交仅新增一条记录 codebuddy 复核通过的 worklog 条目，无实质内容，git reset 撤回到 8943cb4"
+    },
+    {
+      "brief": "删除 ton_wallet_signer.dart 死代码",
+      "detail": "8943cb4 把 ^\\d*$ 正则移到 BigInt.parse 之前后，原先的 text.startsWith('-') 负数检查（89-90 行）和 whole < BigInt.zero 检查（99 行）变成死代码，一并删除，分析零警告，6 个测试全绿"
+    },
+    {
+      "brief": "复核最新 commit 并修正注释措辞",
+      "detail": "复核确认删除两处负数检查确属死代码：负号必落在 wholePart 或 fracPart 之一，均被前移的纯数字正则拦截；6 个测试全绿、analyze 无问题，无代码依赖旧报错文案。原注释『负数在此正则前已被拦截』措辞不准，改为『负数会被此正则拦截』，并 amend 进本提交"
+    }
+  ]
+}

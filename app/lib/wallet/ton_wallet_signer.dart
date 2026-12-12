@@ -66,6 +66,32 @@ class TonTransfer {
   }
 }
 
+/// 解析用户输入的 TON 金额为 nanoton（纯 BigInt 整数运算，老板 2026-12-11
+/// 评审：double 53 位精度不够，大金额/长小数会有纳甸级误差）。
+/// [decimals] 小数位（TON=9）。格式：`[整数][.小数]`，小数超出 [decimals]
+/// 位截断（不四舍五入，钱包惯例）；空串/负数抛异常。
+BigInt parseTonAmountToNanoton(String input, {int decimals = 9}) {
+  final text = input.trim();
+  if (text.isEmpty) throw const FormatException('金额为空');
+  final parts = text.split('.');
+  if (parts.length > 2) throw FormatException('金额格式错误: $text');
+  final wholePart = parts[0];
+  final fracPart = parts.length == 2 ? parts[1] : '';
+  if (wholePart.isEmpty && fracPart.isEmpty) {
+    throw FormatException('金额格式错误: $text');
+  }
+  final negative = text.startsWith('-');
+  if (negative) throw const FormatException('金额不能为负');
+  final whole = wholePart.isEmpty ? BigInt.zero : BigInt.parse(wholePart);
+  if (whole < BigInt.zero) throw const FormatException('金额不能为负');
+  // 小数超出位数直接截断（与 nanotonToTonString 的显示策略互逆）
+  final fracDigits = fracPart.length > decimals
+      ? fracPart.substring(0, decimals)
+      : fracPart.padRight(decimals, '0');
+  final frac = fracDigits.isEmpty ? BigInt.zero : BigInt.parse(fracDigits);
+  return whole * BigInt.from(10).pow(decimals) + frac;
+}
+
 /// 构造外部消息 BOC（base64），可直接 POST 到 toncenter v2 sendBoc。
 /// [seqno] 由调用方先从链上查得（未部署地址=0）。
 Future<String> buildExternalMessageBoc({
@@ -103,6 +129,10 @@ Future<String> buildExternalMessageBoc({
   final timeout = (DateTime.now().millisecondsSinceEpoch ~/ 1000) + 60;
   const sendMode =
       SendModeConst.payGasSeparately | SendModeConst.ignoreErrors;
+  // V4 的 subWalletId 三处必须同源（老板 2026-12-11 评审）：签名体、
+  // 地址 StateInit、部署 StateInit 全部用 input.subwalletNumber（=0），
+  // 与 wallet_core 派生的 V4 地址一致；ton_dart 的默认值
+  // （698983914+workchain.id）只在 create 未传时生效，易造成不一致。
   final signing = switch (input.version) {
     TonWalletVersion.v4r2 => TonSerializationUtils.serializeV4(
         subWalletId: input.subwalletNumber,

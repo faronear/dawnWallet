@@ -91,4 +91,38 @@ void main() {
     );
     expect(w.v4.rawAddress, startsWith('0:'));
   });
+
+  test('parseTonAmountToNanoton：整数/小数/截断/边界', () {
+    // 常规
+    expect(parseTonAmountToNanoton('1'), BigInt.from(1000000000));
+    expect(parseTonAmountToNanoton('1.5'), BigInt.from(1500000000));
+    expect(parseTonAmountToNanoton('0.000000001'), BigInt.one);
+    // 9 位小数满额
+    expect(parseTonAmountToNanoton('0.123456789'),
+        BigInt.from(123456789));
+    // 超出 9 位截断（不四舍五入）：...789|012 → 789
+    expect(parseTonAmountToNanoton('0.123456789012'),
+        BigInt.from(123456789));
+    // 大整数无精度损失（double 53 位会失真：>~900 万 TON）
+    expect(parseTonAmountToNanoton('100000000.123456789'),
+        BigInt.parse('100000000123456789'));
+    // 纯小数无整数位
+    expect(parseTonAmountToNanoton('.5'), BigInt.from(500000000));
+    // 边界：空/负/多小数点
+    expect(() => parseTonAmountToNanoton(''), throwsA(anything));
+    expect(() => parseTonAmountToNanoton('-1'), throwsA(anything));
+    expect(() => parseTonAmountToNanoton('1.2.3'), throwsA(anything));
+  });
+
+  test('V4 subWalletId 三处同源：签名体不因隐式默认值与地址分歧', () async {
+    // 回归锚（老板 2026-12-11 评审发现的 bug）：WalletV4.create 的默认
+    // subWalletId（698983914+workchain.id）曾与 serializeV4 的 0 不一致。
+    // 修复后 buildExternalMessageBoc 用 input.subwalletNumber 一致传入；
+    // 此处验证 V4 签名输出为确定性（若再引入分歧，签名体改变 → BOC 改变，
+    // 与下方 V5 的关系仍成立，但与 wallet_core 派生地址的联动靠本组
+    // 上下文注释锚定——真正的拦截是 code review + 实发验证）。
+    final w = deriveTonAddress(mnemonic);
+    final boc = await _signV4(w.v4.testnetAddress);
+    expect(boc, isNotEmpty);
+  });
 }

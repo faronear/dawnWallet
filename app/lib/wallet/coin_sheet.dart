@@ -774,6 +774,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                     //（合约 op 调用，如 oddsgame 回收 0x56360006）；否则按
                     // 纯文本附言（comment op 0x00000000）。留空 = 无 body。
                     final commentText = commentController.text.trim();
+                    // 金额纯 BigInt 解析（老板 2026-12-11 评审：double 精度
+                    // 不够），解析失败直接抛给外层 catch 显示。
+                    final amountNanoton = parseTonAmountToNanoton(
+                        amountController.text);
                     final TonTransfer transfer;
                     if (commentText.startsWith('0x')) {
                       final hex = commentText.substring(2);
@@ -783,31 +787,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                       }
                       transfer = TonTransfer(
                         destAddress: toController.text.trim(),
-                        amountNanoton: BigInt.from(
-                          (double.parse(amountController.text.trim()) *
-                                  tonNanotonPerUnit)
-                              .round(),
-                        ),
+                        amountNanoton: amountNanoton,
                         body: beginCell().storeBuffer(bytes).endCell().toBase64(),
                       );
                     } else if (commentText.isNotEmpty) {
                       transfer = TonTransfer.comment(
                         toController.text.trim(),
-                        BigInt.from(
-                          (double.parse(amountController.text.trim()) *
-                                  tonNanotonPerUnit)
-                              .round(),
-                        ),
+                        amountNanoton,
                         commentText,
                       );
                     } else {
                       transfer = TonTransfer(
                         destAddress: toController.text.trim(),
-                        amountNanoton: BigInt.from(
-                          (double.parse(amountController.text.trim()) *
-                                  tonNanotonPerUnit)
-                              .round(),
-                        ),
+                        amountNanoton: amountNanoton,
                       );
                     }
                     final boc = await buildExternalMessageBoc(

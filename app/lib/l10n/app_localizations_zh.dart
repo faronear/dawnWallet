@@ -384,7 +384,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageAddCoinNote => '设置新币种的合约地址及宿主链';
 
   @override
-  String get assetPageMenuSettings => '当前钱包';
+  String get assetPageMenuSettings => '设置钱包';
 
   @override
   String get assetPageMenuAddWallet => '添加钱包';

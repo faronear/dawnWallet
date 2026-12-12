@@ -222,7 +222,7 @@
   },
   "assetPageAddCoin": "添加币种",
   "assetPageAddCoinNote": "设置新币种的合约地址及宿主链",
-  "assetPageMenuSettings": "当前钱包",
+  "assetPageMenuSettings": "设置钱包",
   "assetPageMenuAddWallet": "添加钱包",
   "assetPageSettings": "设置",
   "assetPageCoinsSettingsHint": "当前钱包设置",

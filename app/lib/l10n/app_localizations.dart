@@ -785,7 +785,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageMenuSettings.
   ///
   /// In en, this message translates to:
-  /// **'Current wallet'**
+  /// **'Wallet settings'**
   String get assetPageMenuSettings;
 
   /// No description provided for @assetPageMenuAddWallet.

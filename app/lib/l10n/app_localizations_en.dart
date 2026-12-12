@@ -435,14 +435,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get loadingAccounts => 'Loading wallets…';
 
   @override
-  String get startupFailedRetry => 'Retry';
+  String get startupFailed =>
+      'Startup failed — the local data may be damaged. Try your luck to reload the data, or clear the data for a fresh automatic restart.';
 
   @override
-  String get startupFailedClearData => 'Erase local data';
+  String get startupFailedRetry => 'Try your luck';
 
   @override
-  String get startupFailedCleared =>
-      'Local data erased. Please quit and reopen the wallet.';
+  String get startupFailedClearData => 'Clear data';
+
+  @override
+  String get startupFailedClearDataTitle => 'Clear data?';
+
+  @override
+  String get startupFailedClearDataMessage =>
+      'Clearing all data in the app triggers a fresh automatic restart, but your previous data will be unrecoverable.';
 
   @override
   String get walletBackupMnemonic => 'Reveal mnemonic';

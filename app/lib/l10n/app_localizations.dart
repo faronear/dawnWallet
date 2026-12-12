@@ -848,23 +848,35 @@ abstract class AppLocalizations {
   /// **'Loading wallets…'**
   String get loadingAccounts;
 
+  /// No description provided for @startupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Startup failed — the local data may be damaged. Try your luck to reload the data, or clear the data for a fresh automatic restart.'**
+  String get startupFailed;
+
   /// No description provided for @startupFailedRetry.
   ///
   /// In en, this message translates to:
-  /// **'Retry'**
+  /// **'Try your luck'**
   String get startupFailedRetry;
 
   /// No description provided for @startupFailedClearData.
   ///
   /// In en, this message translates to:
-  /// **'Erase local data'**
+  /// **'Clear data'**
   String get startupFailedClearData;
 
-  /// No description provided for @startupFailedCleared.
+  /// No description provided for @startupFailedClearDataTitle.
   ///
   /// In en, this message translates to:
-  /// **'Local data erased. Please quit and reopen the wallet.'**
-  String get startupFailedCleared;
+  /// **'Clear data?'**
+  String get startupFailedClearDataTitle;
+
+  /// No description provided for @startupFailedClearDataMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Clearing all data in the app triggers a fresh automatic restart, but your previous data will be unrecoverable.'**
+  String get startupFailedClearDataMessage;
 
   /// No description provided for @walletBackupMnemonic.
   ///

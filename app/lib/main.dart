@@ -1,3 +1,6 @@
+import 'dart:async';
+import 'dart:io' show exit;
+
 import 'package:flutter/material.dart';
 import 'package:dawn_shared/dawn_shared.dart' show pwhashRunsInIsolate;
 
@@ -12,6 +15,7 @@ import 'data/local_reset.dart';
 import 'data/locale_settings.dart';
 import 'l10n/app_localizations.dart';
 import 'lock_page.dart';
+import 'widgets/dialog_keyboard.dart';
 import 'wallet/asset_page.dart';
 import 'wallet/wallet_store.dart';
 import 'wallet/wallet_wizard.dart';
@@ -227,7 +231,7 @@ class _StartupGateState extends State<StartupGate> {
   LocalDatabase? _db;
   bool? _hasLock;
   String? _initError; // 本地库初始化失败（isSetup 抛错）→ 展示重试页（不误进向导）
-  bool _awaitingRelaunch = false; // 兜底清空完成、只等用户重启（隐藏操作按钮）
+  int _retryCount = 0; // 自动重试计数（含连接重建），耗尽后转失败页
 
   /// 账户加载 future 缓存在 State：语言切换等任何重建不再新建 future
   /// （否则 FutureBuilder 重置回加载页、AssetPage 状态全丢，老板 2026-12-08）。
@@ -243,14 +247,28 @@ class _StartupGateState extends State<StartupGate> {
   Future<void> _check() async {
     final db = widget.db ?? LocalDatabase.shared;
     if (!mounted) return;
-    // 库打不开（迁移抛错/文件损坏）不能永远停在加载页：捕获后转重试页，
-    // 并给"清空本机数据"逃生口（不误进向导——配置并未丢失）。
+    // 库打不开（迁移抛错/文件损坏）不能永远停在加载页：捕获后自动重试，
+    // 耗尽后转失败页给"试试手气/清空数据"（不误进向导——配置并未丢失）。
     bool hasLock;
     try {
       hasLock = await AppLockService(db).isSetup;
     } catch (e) {
       if (!mounted) return;
-      setState(() => _initError = e.toString());
+      if (_retryCount < 4) {
+        _retryCount++;
+        // 重试前**重建数据库连接**（移植 einz 2026-12-11）：失败可能是连接
+        // 本身 wedged（句柄泄漏/竞态卡死）——光重跑查询救不回来，先 close
+        // 旧连接再建新的（close 失败不阻塞：hardReset 同款尽力而为）。
+        // 库文件真损坏时重建也无用，耗尽后仍落到"清空数据"。
+        try {
+          await db.close();
+        } catch (_) {}
+        LocalDatabase.resetShared();
+        await Future<void>.delayed(const Duration(seconds: 1));
+        if (mounted) _check();
+      } else {
+        setState(() => _initError = e.toString());
+      }
       return;
     }
     if (!mounted) return;
@@ -261,19 +279,80 @@ class _StartupGateState extends State<StartupGate> {
     });
   }
 
-  // 逃生口（einz 同款）：本地库打不开把 App 锁死在启动页，兜底删库文件 +
-  // 清安全存储。完成后本进程的库不可再用（LazyDatabase close 后不能重开），
-  // 重试/清空都无意义——隐藏两按钮，只剩让用户退出重开。
+  /// 失败后的重试：重置计数 + `_check()`（einz 定稿交互，2026-12-12 移植）。
+  ///
+  /// [showLoading]：「试试手气」按钮点击 = true，先切回 Logo 旋转加载态
+  /// （用户点了按钮，需要看到"正在做事"的反馈）；弹窗取消的隐式重试 = false，
+  /// 界面停在原失败页不闪加载页。
+  Future<void> _retryAfterFailure({required bool showLoading}) async {
+    if (!mounted) return;
+    _retryCount = 0;
+    if (showLoading) {
+      setState(() {
+        _initError = null;
+        _db = null; // 回到加载态：Logo 旋转页
+      });
+    }
+    await _check();
+  }
+
+  /// 彻底关闭应用（硬重置后本进程的库已不可用，重启才能重新初始化）。
+  Future<void> _exitApp() async {
+    // 给硬重置的收尾留一拍，避免退出动作打断未完成的 IO
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    exit(0);
+  }
+
+  // 逃生口（einz 同款）：本地库打不开把 App 锁死在启动页。确认后两条路：
+  // ① 本地库还能打开 → 按行清（resetLocalData）后**原地**回向导；② 打不开
+  // → 兜底 hardResetLocalData（关连接 + 删库文件 + 清安全存储）+ resetShared
+  // 重建空库连接进向导；重建后首次查询仍失败 = 环境彻底坏，才退出应用。
+  // 两条路都**不可逆**，故先过确认弹窗。
   Future<void> _clearLocalDataEscape() async {
+    final l10n = AppLocalizations.of(context)!;
+    final ok = await showEscDialog<bool>(
+      context: context,
+      barrierDismissible: false, // 不可逆的清空：禁点弹窗外误触
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.startupFailedClearDataTitle),
+        content: Text(l10n.startupFailedClearDataMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.confirm),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
     final db = widget.db ?? LocalDatabase.shared;
     try {
+      await resetLocalData(db); // 库还能打开：清完可原地重来
+    } catch (_) {
+      // 库打不开：删库文件兜底，然后**重建空库连接**（drift 惰性打开会在
+      // 新文件上建全新库），复用路①的原地回向导；重建后首次查询仍失败 =
+      // 环境彻底坏，才退出应用让用户重开。
       await hardResetLocalData(db);
-    } catch (_) {}
+      if (!mounted) return;
+      LocalDatabase.resetShared();
+      try {
+        await LocalDatabase.shared.customSelect('SELECT 1').get();
+      } catch (_) {
+        await _exitApp();
+        return;
+      }
+    }
     if (!mounted) return;
     setState(() {
-      _initError = AppLocalizations.of(context)!.startupFailedCleared;
-      _awaitingRelaunch = true;
+      _initError = null;
+      _retryCount = 0;
+      _db = null; // 回加载态，_check 重新起步（全新空库 → 向导）
     });
+    _check();
   }
 
   @override
@@ -294,7 +373,8 @@ class _StartupGateState extends State<StartupGate> {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 32),
                   child: Text(
-                    _initError!,
+                    // 友好文案不展示技术细节（einz 定稿口径）；原始错误留在日志
+                    l10n.startupFailed,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontSize: 15,
@@ -304,32 +384,26 @@ class _StartupGateState extends State<StartupGate> {
                   ),
                 ),
                 const SizedBox(height: 24),
-                // 兜底清空完成（_awaitingRelaunch）后本进程的库不可再用，
-                // 重试/清空都无意义——只剩让用户退出重开，隐藏操作按钮。
-                if (!_awaitingRelaunch)
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      FilledButton(
-                        onPressed: () {
-                          setState(() {
-                            _initError = null;
-                            _db = null;
-                          });
-                          _check();
-                        },
-                        child: Text(l10n.startupFailedRetry),
+                // 双按钮（einz 定稿交互）：「试试手气」= 重试（带 Logo 旋转
+                // 加载态）；「清空数据」= 直接走清空流程（确认弹窗，不自动
+                // 重试）。红色留给破坏性操作，重试是常规出口。
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FilledButton(
+                      onPressed: () => _retryAfterFailure(showLoading: true),
+                      child: Text(l10n.startupFailedRetry),
+                    ),
+                    const SizedBox(width: 16),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.error,
                       ),
-                      const SizedBox(width: 16),
-                      FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Theme.of(context).colorScheme.error,
-                        ),
-                        onPressed: _clearLocalDataEscape,
-                        child: Text(l10n.startupFailedClearData),
-                      ),
-                    ],
-                  ),
+                      onPressed: _clearLocalDataEscape,
+                      child: Text(l10n.startupFailedClearData),
+                    ),
+                  ],
+                ),
                 const Spacer(flex: 2),
               ],
             ),

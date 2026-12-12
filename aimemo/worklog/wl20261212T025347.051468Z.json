@@ -1,0 +1,28 @@
+{
+  "utc": "20261212T025347.051468Z",
+  "time": "2026-12-12 10:53:42 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "移植 einz 启动失败兜底定稿到 dawn（三 commit：ac2a0402 / 7796446b / ed99fb56）",
+      "detail": [
+        "LocalDatabase.shared 改为可重建：新增 resetShared()（static final → static），lib/data/local_database.dart",
+        "_check 加自动重试：最多 4 次，每次重试前 close 旧连接 + resetShared() 重建（连接 wedged 类失败自动救回），间隔 1s",
+        "_clearLocalDataEscape 定稿：先过确认弹窗（showEscDialog + AlertDialog，barrierDismissible:false）；确认后两态——库能打开→resetLocalData 原地清空回向导；打不开→hardResetLocalData + resetShared + SELECT 1 探活，成功原地回向导，仍失败才 _exitApp()（300ms 收尾后 exit(0)）",
+        "失败页定稿双按钮：「试试手气」= 重试（showLoading 切回 Logo 加载态），「清空数据」= 直接开确认弹窗；删 _awaitingRelaunch 及按钮隐藏逻辑；错误文案改友好提示（不展示原始异常）",
+        "l10n：startupFailedRetry=试试手气/Try your luck，startupFailedClearData=清空数据/Clear data，新增 startupFailed/startupFailedClearDataTitle/startupFailedClearDataMessage，删 startupFailedCleared（arb 中英 + 三个生成 dart 均已同步）"
+      ]
+    },
+    {
+      "brief": "验证与热重启",
+      "detail": "flutter analyze 通过（仅剩 test/tool 存量 3 条 info，与本次无关）。热重启未执行：/tmp/dawnWallet_flutter_macos.pid 不存在，老板的 flutter debug 会话没在跑，下次 npm run app-mac-run 启动即新代码。"
+    },
+    {
+      "brief": "macOS date 不支持微秒",
+      "detail": "BSD date 无 %6N，worklog 微秒时间戳改用 python3 datetime 生成。"
+    }
+  ]
+}

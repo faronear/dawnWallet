@@ -24,11 +24,12 @@ Future<void> resetLocalData(LocalDatabase db) async {
 }
 
 /// **兜底清空**（当 [resetLocalData] 本身失败时用——本地库**打不开**：迁移抛错 / 文件
-/// 损坏）。改成**关连接 + 删库文件**（含 `-wal`/`-shm`，dev 隔离目录同款路径）+
+/// 损坏）。**关连接 + 删库文件**（含 `-wal`/`-shm`，dev 隔离目录同款路径）+
 /// 清安全存储。
 ///
-/// ⚠️ drift 的 `LazyDatabase` 一旦 `close()` **不能重开**，故调用后本进程的
-/// `LocalDatabase` 不可再用——调用方**必须退出/重启 App**（下次启动是全新安装）。
+/// close 后本进程的旧连接不可复用，但删掉的是旧库文件——调用 `LocalDatabase
+/// .resetShared()` 重建连接后，drift 惰性打开会在新文件上建全新空库，可原地
+/// 继续（2026-12-12 移植 einz）。仅当重建后仍查不动（环境彻底坏）才退出应用。
 Future<void> hardResetLocalData(LocalDatabase db) async {
   // 1) 释放库连接（关不掉也要继续删文件，尽力而为）
   try {

@@ -181,7 +181,14 @@ class LocalDatabase extends _$LocalDatabase {
   /// 全 App 共享的单例连接：LocalDatabase() 是惰性打开，多处 new 会导致
   /// 同一 SQLite 文件被开多个连接（drift 警告 race condition，且从不关闭）。
   /// 调用点一律用 [shared]；测试用 [forTesting] 自带 executor，不受影响。
-  static final LocalDatabase shared = LocalDatabase();
+  /// 非 final：硬重置删库文件后 [resetShared] 重建新连接（2026-12-12 移植 einz）。
+  static LocalDatabase shared = LocalDatabase();
+
+  /// 硬重置后重建共享连接：旧库文件已删，drift 惰性打开会在新文件上
+  /// 建全新库。旧连接必须已 close（hardResetLocalData 做过）。
+  static void resetShared() {
+    shared = LocalDatabase();
+  }
 
   /// 测试用连接：executor 外包一层 [DatabaseConnection]（同 [_openConnection]），
   /// 保证测试与生产走同一条流store 语义（closeStreamsSynchronously 的缘由见

@@ -114,6 +114,19 @@ void main() {
     expect(() => parseTonAmountToNanoton('1.2.3'), throwsA(anything));
   });
 
+  test('parseTonAmountToNanoton：非法字符与过小金额（审查回归）', () {
+    // P2 回归：小数部分带符号曾被 BigInt.parse 静默接受（1.-2 → 错误金额）
+    expect(() => parseTonAmountToNanoton('1.-2'), throwsA(isA<FormatException>()));
+    expect(() => parseTonAmountToNanoton('1.+2'), throwsA(isA<FormatException>()));
+    expect(() => parseTonAmountToNanoton('1.2a'), throwsA(isA<FormatException>()));
+    expect(() => parseTonAmountToNanoton('1e3'), throwsA(isA<FormatException>()));
+    // P3 回归：有效数字全落在截断位外 → 结果为 0，不能静默广播 0 值转账
+    expect(() => parseTonAmountToNanoton('0.0000000004'),
+        throwsA(isA<FormatException>()));
+    // 边界：刚好 1 nanoton 仍合法（0 值拒绝不能误伤最小单位）
+    expect(parseTonAmountToNanoton('0.000000001'), BigInt.one);
+  });
+
   test('V4 签名 BOC 的目的地址 == wallet_core 派生的 V4 地址（回归锚）', () async {
     // 回归锚（老板 2026-12-12 评审发现的 bug）：签名侧 wallet_id 曾用 0，
     // 而 wallet_core 派生地址用 ton_dart 默认 698983191——两者是不同的

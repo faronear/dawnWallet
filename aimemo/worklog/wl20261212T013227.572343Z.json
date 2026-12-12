@@ -1,0 +1,10 @@
+{ "utc": "20261212T013227.572343Z", "time": "2026-12-12 09:32+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "复核审查余项：金额校验顺序 + 下拉刷新注释 + 回归测试", "detail": [
+      "复核 1b23060（别人新修的 4 个 P3：拖拽时长门槛 / 派生缓存容错 / 原子更新 / 过小金额拒绝），与本轮审查项不重叠",
+      "ton_wallet_signer.dart：把 ^\\d*$ 纯数字校验从 BigInt.parse 之后移到之前——整数部分不再依赖 parse 对非法字符的抛错行为，1.-2 / 1e3 统一走 FormatException('金额格式错误')",
+      "app/test/ton_wallet_signer_test.dart：新增「非法字符与过小金额（审查回归）」测试——1.-2 / 1.+2 / 1.2a / 1e3 抛异常；0.0000000004 截断后为 0 抛异常；0.000000001 合法不误伤。flutter test 6/6 通过",
+      "asset_page.dart：修正下拉刷新注释的技术归因——clamping 把越界量 clamp 掉→发 OverscrollNotification；bouncing 允许 pixels 越界→发 ScrollUpdateNotification（overscroll 恒 0）。原注释写成 clamping 不发 OverscrollNotification 是错的；纯注释改动，逻辑不变",
+      "flutter analyze：仅 3 条存量 info（dangling library doc ×2、relative lib import ×1），无新增问题"
+    ] }
+  ] }

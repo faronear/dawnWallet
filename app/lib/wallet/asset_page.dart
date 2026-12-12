@@ -1104,9 +1104,11 @@ class _AssetPageState extends State<AssetPage>
                   child: NotificationListener<ScrollNotification>(
                     onNotification: (n) {
                       if (_refreshing) return false;
-                      // 两种滚动物理都要覆盖（老板 2026-12-12：此前只认
-                      // OverscrollNotification，clamping 物理下顶部拖拽
-                      // 不产生该通知，下拉整段静默、刷新钮不转）。
+                      // 两种滚动物理都要覆盖（2026-12-12 复核）：clamping
+                      // 在顶部把越界量 clamp 掉 → 发 OverscrollNotification；
+                      // bouncing 允许 pixels 越界 → 发 ScrollUpdateNotification
+                      // （overscroll 恒 0，不会发 OverscrollNotification）。
+                      // 此前只认前者，弹性物理下顶部拖拽静默、刷新钮不转。
                       // dragDetails 只在用户拖拽时非 null（滚轮/惯性为 null）
                       double? delta;
                       if (n is OverscrollNotification &&

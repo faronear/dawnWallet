@@ -1,0 +1,18 @@
+{
+  "utc": "20261212T052315.848526Z",
+  "time": "2026-12-12 13:23+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "glm5.3-flash",
+  "notes": [
+    {
+      "brief": "历史重写：删除状态栏高度调整的 4 个无效 commit，网格滚动修复重新落一个干净 commit",
+      "detail": [
+        "老板 2026-12-12 要求从 history 里彻底删除反复调整状态栏按钮高度的 4 个 commits（原 3e1d82b/95f60b8/208744e/6da4015 及撤回 commit 04f1987），重新开始。",
+        "做法：git reset --hard 03ab1e5 回到调整前，再把最终 asset_page.dart（原始状态栏 + 网格滚动修复）恢复并重新提交。相应 worklog 文件（044851/050004/050952/051802）随 commits 一并从仓库消失，过程以此条记录。",
+        "验证：diff 只含 _WalletGrid 的 SingleChildScrollView 滚动修复与缩进；flutter analyze 无新增 issue；startup_gate/option_picker 8 例全过。"
+      ]
+    }
+  ]
+}

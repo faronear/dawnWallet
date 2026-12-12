@@ -2245,133 +2245,139 @@ class _WalletGridState extends State<_WalletGrid> {
           final cellH = cellW;
           final rows = (_list.length + 2) ~/ 3;
           final totalH = rows * cellH + (rows - 1) * gap;
-          return SizedBox(
-            height: totalH,
-            child: Stack(
-              clipBehavior: Clip.none,
-              children: [
-                for (var i = 0; i < _list.length; i++)
-                  AnimatedPositioned(
-                    key: ValueKey(_list[i].id),
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOut,
-                    left: (_displayedSlot(i) % 3) * (cellW + gap),
-                    top: (_displayedSlot(i) ~/ 3) * (cellH + gap),
-                    width: cellW,
-                    height: cellH,
-                    child: DragTarget<String>(
-                      onWillAcceptWithDetails: (details) =>
-                          details.data != _list[i].id,
-                      // 拖拽期间 _list 不动：悬停只更新目标槽位，其他卡按
-                      // 让位槽位动画滑过去（"一路补位"）；松手才提交顺序
-                      onMove: (details) {
-                        final slot = _displayedSlot(i);
-                        if (_dragTargetIndex != slot) {
-                          setState(() => _dragTargetIndex = slot);
-                        }
-                      },
-                      builder: (context, candidate, rejected) {
-                        final a = _list[i];
-                        // 长按（150ms）启动拖拽：多钱包时网格内部要能竖向滚动，
-                        // 点住即拖会抢走手势仲裁导致滚不动（einz b754c7a4 教训）。
-                        // 原地松手仍是单击切换，拖经其他卡实时补位（一路补位）。
-                        return LongPressDraggable<String>(
-                          data: a.id,
-                          delay: const Duration(milliseconds: 150),
-                          onDragStarted: () => setState(() {
-                            _dragActive = true;
-                            _draggingFrom = i;
-                            _dragTargetIndex = i;
-                            // 记录起拖时刻：真·拖拽通常远超 400ms，被抢走的
-                            // 点按则很快松手（<400ms），据此区分两种手势
-                            _dragStartedAt = DateTime.now();
-                          }),
-                          onDragEnd: (_) {
-                            if (mounted) setState(() => _dragActive = false);
-                            // 落定：被拖卡挪到目标槽位
-                            final from = _draggingFrom;
-                            final to = _dragTargetIndex;
-                            _draggingFrom = null;
-                            _dragTargetIndex = null;
-                            if (from != null && to != null && from != to) {
-                              // 真·换序：提交新顺序并持久化
-                              final moved = _list.removeAt(from);
-                              _list.insert(to, moved);
-                              _persist();
-                            } else if (from != null && from < _list.length) {
-                              // 没有实际位移 —— 可能是一次被 LongPressDraggable
-                              // 抢走的点按（TapGestureRecognizer 在手势竞技场里
-                              // 输给长按，_WalletCard.onTap 不触发），也可能是
-                              // 长按不动 / 拖起又放回的取消操作。用时长门槛区分
-                              //（老板 2026-12-12 审查 P3）：只有短按（<400ms）
-                              // 才补做切换，长按查看/取消拖拽保持原 no-op。
-                              final started = _dragStartedAt;
-                              final quick =
-                                  started != null &&
-                                  DateTime.now().difference(started) <
-                                      const Duration(milliseconds: 400);
-                              if (quick) widget.onSelect(_list[from]);
-                            }
-                          },
-                          onDraggableCanceled: (_, _) {
-                            // onDragEnd 已先于此回调执行（见 Flutter drag_target.dart）：
-                            // 上面已把点按补做掉，这里只做状态清理，绝不触发刷新。
-                            if (mounted) {
-                              setState(() {
-                                _dragActive = false;
-                                _draggingFrom = null;
-                                _dragTargetIndex = null;
-                              });
-                            }
-                          },
-                          feedback: MouseRegion(
-                            // 拖拽进行中显示抓取光标（老板 2026-12-08）
-                            cursor: SystemMouseCursors.grabbing,
-                            // 0.8 倍向**中心**均匀缩，带 200ms 渐变缓冲（老板
-                            // 2026-12-08：不要一下子突变）；Transform 默认绕中心缩
-                            child: TweenAnimationBuilder<double>(
-                              tween: Tween(begin: 1.0, end: 0.8),
-                              duration: const Duration(milliseconds: 200),
-                              curve: Curves.easeOutCubic,
-                              builder: (context, scale, child) =>
-                                  Transform.scale(scale: scale, child: child),
-                              child: Material(
-                                elevation: 6,
-                                borderRadius: BorderRadius.circular(14),
-                                child: Container(
-                                  // 拖影保持悬停时的灰蒙版（老板 2026-12-09）：
-                                  // 前景遮罩模拟 hover 态，持续整个拖拽过程
-                                  // 直到松手
-                                  foregroundDecoration: BoxDecoration(
-                                    color: BrandTokens.inkScrimColor.withValues(
-                                      alpha: BrandTokens.inkHoverOpacity,
+          // 矮屏时网格可能超出可用高度：套 SingleChildScrollView 内部滚动，
+          // 底部「添加账户」按钮固定在弹层底部不随列表滚（老板 2026-12-12 反馈）
+          return SingleChildScrollView(
+            child: SizedBox(
+              height: totalH,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (var i = 0; i < _list.length; i++)
+                    AnimatedPositioned(
+                      key: ValueKey(_list[i].id),
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOut,
+                      left: (_displayedSlot(i) % 3) * (cellW + gap),
+                      top: (_displayedSlot(i) ~/ 3) * (cellH + gap),
+                      width: cellW,
+                      height: cellH,
+                      child: DragTarget<String>(
+                        onWillAcceptWithDetails: (details) =>
+                            details.data != _list[i].id,
+                        // 拖拽期间 _list 不动：悬停只更新目标槽位，其他卡按
+                        // 让位槽位动画滑过去（"一路补位"）；松手才提交顺序
+                        onMove: (details) {
+                          final slot = _displayedSlot(i);
+                          if (_dragTargetIndex != slot) {
+                            setState(() => _dragTargetIndex = slot);
+                          }
+                        },
+                        builder: (context, candidate, rejected) {
+                          final a = _list[i];
+                          // 长按（150ms）启动拖拽：多钱包时网格内部要能竖向滚动，
+                          // 点住即拖会抢走手势仲裁导致滚不动（einz b754c7a4 教训）。
+                          // 原地松手仍是单击切换，拖经其他卡实时补位（一路补位）。
+                          return LongPressDraggable<String>(
+                            data: a.id,
+                            delay: const Duration(milliseconds: 150),
+                            onDragStarted: () => setState(() {
+                              _dragActive = true;
+                              _draggingFrom = i;
+                              _dragTargetIndex = i;
+                              // 记录起拖时刻：真·拖拽通常远超 400ms，被抢走的
+                              // 点按则很快松手（<400ms），据此区分两种手势
+                              _dragStartedAt = DateTime.now();
+                            }),
+                            onDragEnd: (_) {
+                              if (mounted) setState(() => _dragActive = false);
+                              // 落定：被拖卡挪到目标槽位
+                              final from = _draggingFrom;
+                              final to = _dragTargetIndex;
+                              _draggingFrom = null;
+                              _dragTargetIndex = null;
+                              if (from != null && to != null && from != to) {
+                                // 真·换序：提交新顺序并持久化
+                                final moved = _list.removeAt(from);
+                                _list.insert(to, moved);
+                                _persist();
+                              } else if (from != null && from < _list.length) {
+                                // 没有实际位移 —— 可能是一次被 LongPressDraggable
+                                // 抢走的点按（TapGestureRecognizer 在手势竞技场里
+                                // 输给长按，_WalletCard.onTap 不触发），也可能是
+                                // 长按不动 / 拖起又放回的取消操作。用时长门槛区分
+                                //（老板 2026-12-12 审查 P3）：只有短按（<400ms）
+                                // 才补做切换，长按查看/取消拖拽保持原 no-op。
+                                final started = _dragStartedAt;
+                                final quick =
+                                    started != null &&
+                                    DateTime.now().difference(started) <
+                                        const Duration(milliseconds: 400);
+                                if (quick) widget.onSelect(_list[from]);
+                              }
+                            },
+                            onDraggableCanceled: (_, _) {
+                              // onDragEnd 已先于此回调执行（见 Flutter drag_target.dart）：
+                              // 上面已把点按补做掉，这里只做状态清理，绝不触发刷新。
+                              if (mounted) {
+                                setState(() {
+                                  _dragActive = false;
+                                  _draggingFrom = null;
+                                  _dragTargetIndex = null;
+                                });
+                              }
+                            },
+                            feedback: MouseRegion(
+                              // 拖拽进行中显示抓取光标（老板 2026-12-08）
+                              cursor: SystemMouseCursors.grabbing,
+                              // 0.8 倍向**中心**均匀缩，带 200ms 渐变缓冲（老板
+                              // 2026-12-08：不要一下子突变）；Transform 默认绕中心缩
+                              child: TweenAnimationBuilder<double>(
+                                tween: Tween(begin: 1.0, end: 0.8),
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOutCubic,
+                                builder: (context, scale, child) =>
+                                    Transform.scale(scale: scale, child: child),
+                                child: Material(
+                                  elevation: 6,
+                                  borderRadius: BorderRadius.circular(14),
+                                  child: Container(
+                                    // 拖影保持悬停时的灰蒙版（老板 2026-12-09）：
+                                    // 前景遮罩模拟 hover 态，持续整个拖拽过程
+                                    // 直到松手
+                                    foregroundDecoration: BoxDecoration(
+                                      color: BrandTokens.inkScrimColor
+                                          .withValues(
+                                            alpha: BrandTokens.inkHoverOpacity,
+                                          ),
+                                      borderRadius: BorderRadius.circular(14),
                                     ),
-                                    borderRadius: BorderRadius.circular(14),
-                                  ),
-                                  child: SizedBox(
-                                    width: cellW,
-                                    height: cellH,
-                                    child: _WalletCard(
-                                      account: a,
-                                      current: a.id == widget.currentId,
-                                      onTap: () {},
-                                      mouseCursor: SystemMouseCursors.grabbing,
+                                    child: SizedBox(
+                                      width: cellW,
+                                      height: cellH,
+                                      child: _WalletCard(
+                                        account: a,
+                                        current: a.id == widget.currentId,
+                                        onTap: () {},
+                                        mouseCursor:
+                                            SystemMouseCursors.grabbing,
+                                      ),
                                     ),
                                   ),
                                 ),
                               ),
                             ),
-                          ),
-                          // 原卡拖拽期间内容透明、只留缩小拖影；与 child 同类型
-                          // 同 key，松手切换时 element 复用、hover 态不闪回原色
-                          //（老板 2026-12-09）
-                          childWhenDragging: _card(a, dimmed: true),
-                          child: _card(a),
-                        );
-                      },
+                            // 原卡拖拽期间内容透明、只留缩小拖影；与 child 同类型
+                            // 同 key，松手切换时 element 复用、hover 态不闪回原色
+                            //（老板 2026-12-09）
+                            childWhenDragging: _card(a, dimmed: true),
+                            child: _card(a),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             ),
           );
         },

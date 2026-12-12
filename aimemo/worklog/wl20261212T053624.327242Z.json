@@ -1,0 +1,19 @@
+{
+  "utc": "20261212T053624.327242Z",
+  "time": "2026-12-12 13:36+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "glm5.3-flash",
+  "notes": [
+    {
+      "brief": "钱包状态栏布局调整：设置钮移到名称后（齿轮图标），刷新左边加添加币种钮",
+      "detail": [
+        "老板 2026-12-12 要求：1) 设置按钮放到钱包名称后边跟在一起；2) 刷新图标左边加一个添加币种的图标；3) 设置图标换成标准齿轮。",
+        "新布局：左侧 [钱包名称胶囊][8][设置齿轮钮]，右侧 [添加币种钮][8][刷新钮]，中间 Spacer。",
+        "设置图标从 Icons.tune 换成标准齿轮 Icons.settings；添加币种用 Icons.add_circle_outline（与币种列表的添加入口同款），onPressed 复用 _showAddCoin；三钮沿用 34×34 SizedBox + padding zero 规格，相邻间距 8。",
+        "验证：flutter analyze 无新增 issue；startup_gate/option_picker 8 例全过。"
+      ]
+    }
+  ]
+}

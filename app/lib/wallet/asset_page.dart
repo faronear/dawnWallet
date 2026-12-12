@@ -1133,7 +1133,46 @@ class _AssetPageState extends State<AssetPage>
                                         ),
                                       ),
                                     ),
+                                    const SizedBox(width: 8),
+                                    // 设置（标准齿轮图标，老板 2026-12-12：放到
+                                    // 钱包名称后边跟在一起）
+                                    SizedBox(
+                                      width: 34,
+                                      height: 34,
+                                      child: IconButton(
+                                        onPressed: () =>
+                                            showWalletSettingsSheet(
+                                              context,
+                                              account: account,
+                                              onRename: () async {
+                                                // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
+                                                Navigator.pop(context);
+                                                await _renameAccount(account);
+                                              },
+                                            ),
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(
+                                          Icons.settings,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ),
                                     const Spacer(),
+                                    // 添加币种（老板 2026-12-12：放刷新左边；图标与
+                                    // 币种列表的「添加币种」入口同款 add_circle_outline）
+                                    SizedBox(
+                                      width: 34,
+                                      height: 34,
+                                      child: IconButton(
+                                        onPressed: _showAddCoin,
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(
+                                          Icons.add_circle_outline,
+                                          size: 18,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
                                     // 手动刷新全部余额（老板 2026-12-11）：刷新中转圈禁点。
                                     // 刷新/设置统一 34×34 图标钮（与钱包名称胶囊同高，
                                     // 老板 2026-12-12），两钮间距 8
@@ -1158,26 +1197,6 @@ class _AssetPageState extends State<AssetPage>
                                                 Icons.refresh,
                                                 size: 18,
                                               ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    // 设置（纯图标，老板 2026-12-12：与刷新钮同高）
-                                    SizedBox(
-                                      width: 34,
-                                      height: 34,
-                                      child: IconButton(
-                                        onPressed: () =>
-                                            showWalletSettingsSheet(
-                                              context,
-                                              account: account,
-                                              onRename: () async {
-                                                // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
-                                                Navigator.pop(context);
-                                                await _renameAccount(account);
-                                              },
-                                            ),
-                                        padding: EdgeInsets.zero,
-                                        icon: const Icon(Icons.tune, size: 18),
                                       ),
                                     ),
                                   ],

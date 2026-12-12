@@ -91,16 +91,16 @@ class _AssetPageState extends State<AssetPage>
   Map<String, WalletAccount>? _accounts;
   String? _currentId;
   String _balance = balancePending;
-  // Sepolia 测试网原生币余额（独立状态；失败显示 '--'）
+  // Sepolia 测试网原生币余额（独立状态；失败显示 balanceFailed）
   String _sepoliaBalance = balancePending;
   // BTC 余额（独立状态；legacy/bech32 地址余额相同，取 segwit 地址查；
-  // 失败显示 '--'）
+  // 失败显示 balanceFailed）
   String _btcBalance = balancePending;
-  // Polygon 原生币余额（独立状态；失败显示 '--'）
+  // Polygon 原生币余额（独立状态；失败显示 balanceFailed）
   String _polygonBalance = balancePending;
-  // Polygon Amoy 测试网余额（独立状态；失败显示 '--'）
+  // Polygon Amoy 测试网余额（独立状态；失败显示 balanceFailed）
   String _polygonAmoyBalance = balancePending;
-  // TON 主网/测试网余额（独立状态；失败显示 '--'）
+  // TON 主网/测试网余额（独立状态；失败显示 balanceFailed）
   String _tonBalance = balancePending;
   String _tonTestnetBalance = balancePending;
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
@@ -395,7 +395,7 @@ class _AssetPageState extends State<AssetPage>
               _tokenBalances[coin.key] = formatTokenAmount(raw, coin.decimals),
         );
       } catch (_) {
-        // 单个代币查询失败写 '--' 终结呼吸三点，但不打断其余卡片
+        // 单个代币查询失败写 balanceFailed 终结呼吸三点，但不打断其余卡片
         if (!valid()) return;
         setState(() => _tokenBalances[coin.key] = balanceFailed);
       }
@@ -578,7 +578,7 @@ class _AssetPageState extends State<AssetPage>
       if (!valid()) return;
       setState(() {
         _error = '余额获取失败';
-        _balance = '--';
+        _balance = balanceFailed;
       });
     }
     // Sepolia 余额独立拉取（公共 RPC 限流严，失败不阻断主流程）
@@ -621,7 +621,7 @@ class _AssetPageState extends State<AssetPage>
       if (valid()) {
         setState(() => _tonBalance = nanotonToTonString(mainNanoton));
       }
-      // 测试网独立 try：主网成功但测试网失败不应连带把主网也显示 '--'
+      // 测试网独立 try：主网成功但测试网失败不应连带把主网也显示 balanceFailed
       try {
         final testNanoton = await fetchTonBalanceNanoton(
           derived.tonTestnetFriendly,
@@ -632,12 +632,12 @@ class _AssetPageState extends State<AssetPage>
         }
       } catch (_) {
         if (valid()) {
-          setState(() => _tonTestnetBalance = '--');
+          setState(() => _tonTestnetBalance = balanceFailed);
         }
       }
     } catch (_) {
       if (valid()) {
-        setState(() => _tonBalance = '--');
+        setState(() => _tonBalance = balanceFailed);
       }
     }
   }
@@ -657,7 +657,7 @@ class _AssetPageState extends State<AssetPage>
       setState(() => _polygonAmoyBalance = wei.getInWei.toEtherString());
     } catch (_) {
       if (valid()) {
-        setState(() => _polygonAmoyBalance = '--');
+        setState(() => _polygonAmoyBalance = balanceFailed);
       }
     }
   }
@@ -674,7 +674,7 @@ class _AssetPageState extends State<AssetPage>
       setState(() => _polygonBalance = wei.getInWei.toEtherString());
     } catch (_) {
       if (valid()) {
-        setState(() => _polygonBalance = '--');
+        setState(() => _polygonBalance = balanceFailed);
       }
     }
   }
@@ -689,7 +689,7 @@ class _AssetPageState extends State<AssetPage>
       setState(() => _btcBalance = satoshiToBtcString(sats));
     } catch (_) {
       if (valid()) {
-        setState(() => _btcBalance = '--');
+        setState(() => _btcBalance = balanceFailed);
       }
     }
   }
@@ -704,11 +704,11 @@ class _AssetPageState extends State<AssetPage>
       final wei = await client.getBalance(address);
       client.dispose();
       if (!valid()) return;
-      // 测试网余额失败不影响主网（卡片显示 '--' 即可）
+      // 测试网余额失败不影响主网（卡片显示 balanceFailed 即可）
       setState(() => _sepoliaBalance = wei.getInWei.toEtherString());
     } catch (_) {
       if (valid()) {
-        setState(() => _sepoliaBalance = '--');
+        setState(() => _sepoliaBalance = balanceFailed);
       }
     }
   }
@@ -2203,11 +2203,11 @@ class _PendingBalanceTextState extends State<_PendingBalanceText>
 
 /// 余额小数点前部分放大（老板 2026-12-12）：整数部分 22px、小数部分（含
 /// 小数点）14px 且更淡（[fractionColor]，静态 = 基准色降不透明度 0.4，弹层
-/// 同款），一眼区分小数点前后；无小数点（'--' 等占位）时整串按基准 16px。
+/// 同款），一眼区分小数点前后；无小数点（balanceFailed 等占位）时整串按基准 16px。
 /// 基线由 Text 的统一 style 决定，大小字自然基线对齐。
 TextSpan balanceSizeSpan(String balance, Color color, Color fractionColor) {
   final dot = balance.indexOf('.');
-  // 无小数点（'0'、'---' 占位等）整串按**整数大小**显示（老板 2026-12-12：
+  // 无小数点（'0'、balanceFailed 占位等）整串按**整数大小**显示（老板 2026-12-12：
   // 与弹层口径统一），占位更醒目。
   if (dot < 0) {
     return TextSpan(

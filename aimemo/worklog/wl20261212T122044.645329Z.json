@@ -1,0 +1,5 @@
+{ "utc": "20261212T122044.645329Z", "time": "2026-12-12 20:20+0800", "host": "DoomBase", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "asset_page 失败占位统一 balanceFailed", "detail": ["代码 7 处：_balance/_tonBalance/_tonTestnetBalance/_polygonBalance/_polygonAmoyBalance/_btcBalance/_sepoliaBalance 的失败占位由 '--' 改为 balanceFailed 常量", "注释 10 处（9 处 '--' + 1 处 '---'）占位说法同步改为 balanceFailed", "flutter analyze 0 issues；已热重启/热重载，老板验收后提交"]
+    }
+  ] }

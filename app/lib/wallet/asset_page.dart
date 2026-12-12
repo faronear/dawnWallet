@@ -1092,6 +1092,8 @@ class _AssetPageState extends State<AssetPage>
                                       behavior: HitTestBehavior.opaque,
                                       borderRadius: BorderRadius.circular(20),
                                       child: Container(
+                                        height: 34,
+                                        alignment: Alignment.center,
                                         decoration: BoxDecoration(
                                           color: Colors.white.withValues(
                                             alpha: 0.55,
@@ -1102,7 +1104,6 @@ class _AssetPageState extends State<AssetPage>
                                         ),
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 12,
-                                          vertical: 6,
                                         ),
                                         child: Row(
                                           mainAxisSize: MainAxisSize.min,
@@ -1133,35 +1134,50 @@ class _AssetPageState extends State<AssetPage>
                                       ),
                                     ),
                                     const Spacer(),
-                                    // 手动刷新全部余额（老板 2026-12-11）：刷新中转圈禁点
-                                    IconButton(
-                                      onPressed: _refreshing
-                                          ? null
-                                          : _refreshBalance,
-                                      icon: _refreshing
-                                          ? const SizedBox(
-                                              width: 18,
-                                              height: 18,
-                                              child: CircularProgressIndicator(
-                                                strokeWidth: 2.2,
+                                    // 手动刷新全部余额（老板 2026-12-11）：刷新中转圈禁点。
+                                    // 刷新/设置统一 34×34 图标钮（与钱包名称胶囊同高，
+                                    // 老板 2026-12-12），两钮间距 8
+                                    SizedBox(
+                                      width: 34,
+                                      height: 34,
+                                      child: IconButton(
+                                        onPressed: _refreshing
+                                            ? null
+                                            : _refreshBalance,
+                                        padding: EdgeInsets.zero,
+                                        icon: _refreshing
+                                            ? const SizedBox(
+                                                width: 18,
+                                                height: 18,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                      strokeWidth: 2.2,
+                                                    ),
+                                              )
+                                            : const Icon(
+                                                Icons.refresh,
+                                                size: 18,
                                               ),
-                                            )
-                                          : const Icon(Icons.refresh, size: 18),
-                                    ),
-                                    TextButton.icon(
-                                      onPressed: () => showWalletSettingsSheet(
-                                        context,
-                                        account: account,
-                                        onRename: () async {
-                                          // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
-                                          Navigator.pop(context);
-                                          await _renameAccount(account);
-                                        },
                                       ),
-                                      icon: const Icon(Icons.tune, size: 18),
-                                      label: Text(
-                                        AppLocalizations.of(context)!
-                                            .assetPageSettings,
+                                    ),
+                                    const SizedBox(width: 8),
+                                    // 设置（纯图标，老板 2026-12-12：与刷新钮同高）
+                                    SizedBox(
+                                      width: 34,
+                                      height: 34,
+                                      child: IconButton(
+                                        onPressed: () =>
+                                            showWalletSettingsSheet(
+                                              context,
+                                              account: account,
+                                              onRename: () async {
+                                                // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
+                                                Navigator.pop(context);
+                                                await _renameAccount(account);
+                                              },
+                                            ),
+                                        padding: EdgeInsets.zero,
+                                        icon: const Icon(Icons.tune, size: 18),
                                       ),
                                     ),
                                   ],

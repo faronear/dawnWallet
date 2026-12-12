@@ -1,0 +1,19 @@
+{
+  "utc": "20261212T052711.424791Z",
+  "time": "2026-12-12 13:27+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "glm5.3-flash",
+  "notes": [
+    {
+      "brief": "钱包状态栏重做：设置钮去文字改纯图标，刷新/设置统一 34×34 并加间距",
+      "detail": [
+        "老板 2026-12-12 三点要求：设置按钮去掉文字标签（状态行全用图标钮）；刷新/设置图标钮高度一致、最好与钱包名称同高；两钮之间留间距。",
+        "实现：设置钮从 TextButton.icon（带「设置」文字）改为 IconButton(Icons.tune)，与刷新钮统一外套 SizedBox(34×34) + padding: zero；两钮之间加 SizedBox(width: 8)；名称胶囊加固定 height: 34 + alignment center。",
+        "探针实测（提交前）：名称胶囊原为 35 高（文字行高 + padding），比按钮的 34 高 1px——名称胶囊固定 34 后三者完全一致。这次先探针再提交，避免上轮的反复。",
+        "验证：flutter analyze 无新增 issue；startup_gate/option_picker 8 例全过。探针已删。"
+      ]
+    }
+  ]
+}

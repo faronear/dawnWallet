@@ -1,0 +1,17 @@
+{
+  "utc": "20261212T235331.603544Z",
+  "time": "2026-12-13 07:53:31 +0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "BTC 列表默认显示 SegWit 地址 + 弹层按格式分查余额",
+      "detail": [
+        "wallet_core.dart displayAddress('bitcoin') 从 legacy 1... 改为 segwit bc1...：列表卡片默认显示更通用的 SegWit 地址（display_address_test.dart 断言同步更新，4 例全过）。",
+        "coin_sheet.dart：BTC SegWit/Legacy 标签挪到余额上方（与 TON V5/V4 同款）；余额查询改为按当前标签查对应地址（原来只查 segwit），新增 _btcTypeBalances 缓存，切标签先回显上次结果再后台重查。"
+      ]
+    }
+  ]
+}

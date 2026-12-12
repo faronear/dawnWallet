@@ -161,6 +161,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 上次结果再后台重查，不再每次都从 '...' 重新起步。弹层关闭即销毁。
   final Map<int, String> _tonVersionBalances = {};
 
+  /// BTC 各地址格式（0=SegWit/1=Legacy）最近一次查到的余额（老板 2026-12-13）：
+  /// 两种格式链上余额独立（UTXO 各自记），切标签先回显上次结果再后台重查。
+  final Map<int, String> _btcTypeBalances = {};
+
   bool get _isBtc => widget.coin.chain == 'bitcoin';
 
   bool get _isTon =>
@@ -224,8 +228,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     try {
       String display;
       if (_isBtc) {
-        // BTC：blockstream/mempool 公共 API（segwit 地址查，legacy 同钱包）
-        final sats = await fetchBtcBalanceSats(_btc.segwitAddress);
+        // BTC：blockstream/mempool 公共 API。segwit/legacy 是同一把私钥的
+        // 两种脚本锁法，但链上余额分开记（UTXO 各自独立），按标签各查各的。
+        final sats = await fetchBtcBalanceSats(_btcAddress);
         display = satoshiToBtcString(sats);
       } else if (_isTon) {
         final testnet = widget.coin.chain == 'ton-testnet';
@@ -267,6 +272,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       if (_isTon) {
         // 按版本记录最近一次结果，V5/V4 切换时先回显再后台重查
         _tonVersionBalances[_tonContractVersion] = display;
+      }
+      if (_isBtc) {
+        // BTC 同款（老板 2026-12-13）：按格式记录，切标签先回显再重查
+        _btcTypeBalances[_btcAddressType] = display;
       }
       setState(() => _balance = display);
       // 成功即回传列表页（老板 2026-12-11）：卡片显示与 session 缓存同步，
@@ -504,6 +513,38 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                         ),
                         const SizedBox(height: 12),
                       ],
+                      // BTC 格式开关挪到余额上方（老板 2026-12-13）：与 TON
+                      // 同款——segwit/legacy 链上余额独立（UTXO 各自记），切换
+                      // 先回显该格式上次结果，没有缓存才落三点占位。
+                      if (_isBtc) ...[
+                        Center(
+                          child: SegmentedButton<int>(
+                            style: SegmentedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            segments: [
+                              ButtonSegment(
+                                value: 0,
+                                label: Text(l10n.assetPageBtcSegwitLabel),
+                              ),
+                              ButtonSegment(
+                                value: 1,
+                                label: Text(l10n.assetPageBtcLegacyLabel),
+                              ),
+                            ],
+                            selected: {_btcAddressType},
+                            onSelectionChanged: (s) {
+                              setState(() {
+                                _btcAddressType = s.first;
+                                _balance =
+                                    _btcTypeBalances[s.first] ?? '...';
+                              });
+                              _refreshBalance();
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       Center(
                         child: MouseRegion(
                           // 手型常驻（老板 2026-12-11：自动刷新 31s 一次，来回
@@ -621,31 +662,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                             style: const TextStyle(color: Colors.red),
                           ),
                         ),
-                      const SizedBox(height: 24),
-                      // BTC 格式标签（老板 2026-12-07 SegWit/Legacy 二选一）。
-                      // 地址行已全部移到二维码下方（老板 2026-12-12）。
-                      if (_isBtc) ...[
-                        Center(
-                          child: SegmentedButton<int>(
-                            style: SegmentedButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            segments: [
-                              ButtonSegment(
-                                value: 0,
-                                label: Text(l10n.assetPageBtcSegwitLabel),
-                              ),
-                              ButtonSegment(
-                                value: 1,
-                                label: Text(l10n.assetPageBtcLegacyLabel),
-                              ),
-                            ],
-                            selected: {_btcAddressType},
-                            onSelectionChanged: (s) =>
-                                setState(() => _btcAddressType = s.first),
-                          ),
-                        ),
-                      ],
                       const SizedBox(height: 24),
                       // 收款二维码常驻（老板 2026-12-12：原独立收款弹窗直接
                       // 集成进弹层，不再要收款钮）：白底描边卡住 200×200 二维

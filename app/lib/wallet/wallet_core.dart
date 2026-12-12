@@ -304,7 +304,9 @@ class DerivedAddressSet {
       case 'polygon-amoy':
         return evm;
       case 'bitcoin':
-        return btcLegacy;
+        // 默认显示 SegWit（老板 2026-12-13：segwit 更重要/更通用，列表卡片
+        // 默认用它；legacy 仍在币种弹层里以标签形式可查）
+        return btcSegwit;
       case 'ton':
         return tonRaw;
       case 'ton-testnet':

@@ -17,10 +17,10 @@ void main() {
     }
   });
 
-  test('BTC → legacy 1... 地址', () {
+  test('BTC → 默认显示 SegWit bc1...（legacy 仍在弹层标签可查）', () {
     final btc = deriveBtcAddress(mnemonic, index: 0);
-    expect(set.displayAddress('bitcoin'), btc.legacyAddress);
-    expect(set.displayAddress('bitcoin'), startsWith('1'));
+    expect(set.displayAddress('bitcoin'), btc.segwitAddress);
+    expect(set.displayAddress('bitcoin'), startsWith('bc1'));
   });
 
   test('TON → V5R1 raw 0:<64 hex>（主网/测试网各自哈希）', () {

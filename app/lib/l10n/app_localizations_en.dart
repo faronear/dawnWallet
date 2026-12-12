@@ -436,7 +436,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupFailed =>
-      'Startup failed — the local data may be damaged. Try your luck to reload the data, or clear the data for a fresh automatic restart.';
+      'Startup failed — the local data may be damaged. Try your luck to reload the data, or clear the data for a fresh restart.';
 
   @override
   String get startupFailedRetry => 'Try your luck';
@@ -449,7 +449,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get startupFailedClearDataMessage =>
-      'Clearing all data in the app triggers a fresh automatic restart, but your previous data will be unrecoverable.';
+      'Clear all data in the app for a fresh restart, but your previous content will be unrecoverable.';
 
   @override
   String get walletBackupMnemonic => 'Reveal mnemonic';

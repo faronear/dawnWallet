@@ -851,7 +851,7 @@ abstract class AppLocalizations {
   /// No description provided for @startupFailed.
   ///
   /// In en, this message translates to:
-  /// **'Startup failed — the local data may be damaged. Try your luck to reload the data, or clear the data for a fresh automatic restart.'**
+  /// **'Startup failed — the local data may be damaged. Try your luck to reload the data, or clear the data for a fresh restart.'**
   String get startupFailed;
 
   /// No description provided for @startupFailedRetry.
@@ -875,7 +875,7 @@ abstract class AppLocalizations {
   /// No description provided for @startupFailedClearDataMessage.
   ///
   /// In en, this message translates to:
-  /// **'Clearing all data in the app triggers a fresh automatic restart, but your previous data will be unrecoverable.'**
+  /// **'Clear all data in the app for a fresh restart, but your previous content will be unrecoverable.'**
   String get startupFailedClearDataMessage;
 
   /// No description provided for @walletBackupMnemonic.

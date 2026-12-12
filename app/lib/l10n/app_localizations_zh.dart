@@ -417,8 +417,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get loadingAccounts => '正在加载钱包…';
 
   @override
-  String get startupFailed =>
-      '启动初始化失败，本地数据可能已损坏。你可以试试手气重新加载数据，或者清空数据自动全新重启。';
+  String get startupFailed => '启动初始化失败，本地数据可能已损坏。你可以试试手气重新加载数据，或者一次性清空数据全新重启。';
 
   @override
   String get startupFailedRetry => '试试手气';
@@ -430,8 +429,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get startupFailedClearDataTitle => '清空数据？';
 
   @override
-  String get startupFailedClearDataMessage =>
-      '清空本应用的全部数据后自动全新重启，但你将无法找回从前的数据。';
+  String get startupFailedClearDataMessage => '清空本应用的全部数据全新重启，但你将无法找回从前的内容。';
 
   @override
   String get walletBackupMnemonic => '复现助记词';

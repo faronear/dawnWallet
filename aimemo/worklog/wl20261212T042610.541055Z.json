@@ -1,0 +1,20 @@
+{
+  "utc": "20261212T042610.541055Z",
+  "time": "2026-12-12 12:26+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "转账从底部弹层改成弹窗（AlertDialog）",
+      "detail": [
+        "老板 2026-12-12 要求：_showSendDialog 从 showModalBottomSheet 改为 showDialog + AlertDialog，与 AddCoinDialog/set_lock_dialog 同一口径。",
+        "保留 EscDialog + PopScope(canPop: !sendBusy)：Esc = 关闭，广播 busy 期间 Esc/系统返回拦下；原 SheetFrame + SheetCloseButton（busy 时 IgnorePointer/Opacity 禁用）删除，改用 actions 里的 CancelButton（sendBusy 时禁用）+ BusyFilledButton，与 AddCoinDialog 同款 dialogKeyboardFocusStyle。",
+        "弹窗宽度参数照抄 AddCoinDialog：insetPadding 水平 kSheetInsetH、minWidth 连续跟随可用宽（kSheetMinWidth~kSheetMaxWidth）；titlePadding(24,24,24,4) + contentPadding(24,0,24,24)，标题居中上移到 AlertDialog.title。",
+        "controller 释放仍走 showDialog future 的 whenComplete；原 viewInsets 键盘避让 padding 删除（AlertDialog 自带 insetPadding 处理）。",
+        "验证：flutter analyze 无新增 issue；esc_dialog_probe/option_picker/wallet_backup/wallet_main_menu 四个测试文件 13 例全过。"
+      ]
+    }
+  ]
+}

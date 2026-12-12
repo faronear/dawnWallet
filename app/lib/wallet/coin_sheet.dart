@@ -17,9 +17,11 @@ import 'package:ton_dart/ton_dart.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
 import '../widgets/busy_button.dart';
+import '../widgets/cancel_button.dart';
 import '../widgets/dialog_keyboard.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/sheet_close_button.dart';
+import '../widgets/sheet_metrics.dart';
 import 'btc_client.dart';
 import 'jetton_client.dart';
 import 'ton_client.dart';
@@ -685,13 +687,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     bool sendBusy = false;
     // 弹层关闭时释放 3 个 controller（老板 2026-12-12 审查发现原先从未
     // dispose、每次转账泄漏）；pop 在 onPressed 里调用，future 完成即释放。
-    showModalBottomSheet<void>(
+    showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      // 含文字输入（地址+金额）：禁下滑/点外关闭，必须点按钮（老板
-      // 2026-12-09 与 AddCoinDialog/pin_prompt 同一体验口径）
-      enableDrag: false,
-      isDismissible: false, // 注释说禁点外关闭，原先只禁了下滑，点遮罩仍能关
+      // 含文字输入（地址+金额）：禁点外关闭，必须点按钮（老板 2026-12-09
+      // 与 AddCoinDialog/pin_prompt 同一体验口径）
+      barrierDismissible: false,
       // 广播期间按钮进等待态（StatefulBuilder 局部状态，见下）
       builder: (context) => StatefulBuilder(
         builder: (context, setSheetState) {
@@ -706,210 +706,199 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           return EscDialog<void>(
             child: PopScope(
               canPop: !sendBusy,
-              child: SheetFrame(
-                // 广播 busy 期间禁点（SheetCloseButton 不支持 disabled，用
-                // IgnorePointer + 半透明表达禁用态）
-                closeButton: IgnorePointer(
-                  ignoring: sendBusy,
-                  child: Opacity(
-                    opacity: sendBusy ? 0.4 : 1.0,
-                    child: const SheetCloseButton(),
-                  ),
+              child: AlertDialog(
+                // 宽度与 AddCoinDialog 同口径：insetPadding 水平 kSheetInsetH，
+                // minWidth 连续跟随可用宽（360~480 封顶，与最大弹层同宽）
+                insetPadding: const EdgeInsets.symmetric(
+                  horizontal: kSheetInsetH,
+                  vertical: 24,
                 ),
-                child: Padding(
-                  padding: EdgeInsets.only(
-                    bottom: MediaQuery.of(context).viewInsets.bottom,
-                    left: 24,
-                    right: 24,
-                    top: 24,
-                  ),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // 标题行：居中 + 左上关闭钮（全局统一标准，老板 2026-12-12）；
-                      // isDismissible:false 后弹层唯一出口是成功广播——关闭钮给显式
-                      // 出口，广播 busy 期间禁用防误触
-                      // 标题居中；关闭钮由 SheetFrame 统一钉在弹层左上角
-                      Center(
-                        child: Text(
-                          l10n.assetPageTransfer,
-                          style: Theme.of(context).textTheme.titleLarge,
-                        ),
+                constraints: BoxConstraints(
+                  minWidth:
+                      (MediaQuery.sizeOf(context).width - 2 * kSheetInsetH)
+                          .clamp(kSheetMinWidth, kSheetMaxWidth),
+                ),
+                // 标题居中（与其他弹窗/弹层标题居中统一）；titlePadding 下 4、
+                // contentPadding 顶 0 贴紧标题组（AddCoinDialog 同款）
+                title: Center(child: Text(l10n.assetPageTransfer)),
+                titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 4),
+                contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextField(
+                      controller: toController,
+                      decoration: InputDecoration(
+                        labelText: l10n.assetPageReceiveAddressLabel,
                       ),
-                      const SizedBox(height: 16),
-                      TextField(
-                        controller: toController,
-                        decoration: InputDecoration(
-                          labelText: l10n.assetPageReceiveAddressLabel,
-                        ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: amountController,
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
                       ),
+                      decoration: InputDecoration(
+                        labelText: l10n.assetPageAmountLabel,
+                      ),
+                    ),
+                    if (_isTon) ...[
                       const SizedBox(height: 12),
                       TextField(
-                        controller: amountController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
+                        controller: commentController,
+                        // TON 附言（老板 2026-12-11）：纯文本走 0x00000000 comment
+                        // op；oddsgame 合约调用填 0x 开头的 hex body（如 0x56360006
+                        // 回收 op）。
                         decoration: InputDecoration(
-                          labelText: l10n.assetPageAmountLabel,
+                          labelText: l10n.assetPageTonCommentLabel,
                         ),
                       ),
-                      if (_isTon) ...[
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: commentController,
-                          // TON 附言（老板 2026-12-11）：纯文本走 0x00000000 comment
-                          // op；oddsgame 合约调用填 0x 开头的 hex body（如 0x56360006
-                          // 回收 op）。
-                          decoration: InputDecoration(
-                            labelText: l10n.assetPageTonCommentLabel,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      BusyFilledButton(
-                        // 广播交易是网络耗时操作（老板 2026-12-11）：发送期间文字换旋转
-                        // 图标并禁用按钮，成功 pop 关闭、失败恢复文字允许重试。
-                        busy: sendBusy,
-                        label: l10n.assetPageSend,
-                        onPressed: () async {
-                          setSendBusy(true);
-                          try {
-                            if (_isTon) {
-                              // TON：V5R1 签名 → sendBoc 广播（老板 2026-12-11）。
-                              // 金额按 9 位小数解析；seqno 未部署地址返回 0（首笔带
-                              // StateInit 部署）。测试网/主网按币种 chain 选端点。
-                              final testnet =
-                                  widget.coin.chain == 'ton-testnet';
-                              final wallet = deriveTonAddress(
-                                widget.account.mnemonic,
+                    ],
+                  ],
+                ),
+                // 与 AddCoinDialog 同款 actions 口径：灰底取消 + 发送主钮；
+                // 广播 busy 期间取消钮禁用防误触（等价原 SheetCloseButton 的
+                // IgnorePointer 禁用态）
+                actions: [
+                  CancelButton(
+                    onPressed: sendBusy ? null : () => Navigator.pop(context),
+                    style: dialogKeyboardFocusStyle(TextButton.styleFrom()),
+                  ),
+                  BusyFilledButton(
+                    // 广播交易是网络耗时操作（老板 2026-12-11）：发送期间文字换旋转
+                    // 图标并禁用按钮，成功 pop 关闭、失败恢复文字允许重试。
+                    busy: sendBusy,
+                    label: l10n.assetPageSend,
+                    onPressed: () async {
+                      setSendBusy(true);
+                      try {
+                        if (_isTon) {
+                          // TON：V5R1 签名 → sendBoc 广播（老板 2026-12-11）。
+                          // 金额按 9 位小数解析；seqno 未部署地址返回 0（首笔带
+                          // StateInit 部署）。测试网/主网按币种 chain 选端点。
+                          final testnet = widget.coin.chain == 'ton-testnet';
+                          final wallet = deriveTonAddress(
+                            widget.account.mnemonic,
+                          );
+                          // seqno 必须查与签名同一网络的钱包地址：V5 主/测试网因
+                          // networkGlobalId 进 StateInit 而地址不同。此前硬编码
+                          // testnetRawAddress，主网转账会拿测试网地址的 seqno 签名
+                          // → 主网广播失败（老板 2026-12-12 审查发现）。
+                          final seqnoAddress = testnet
+                              ? wallet.v5.testnetRawAddress
+                              : wallet.v5.rawAddress;
+                          final seqno = await fetchTonSeqno(
+                            seqnoAddress,
+                            testnet: testnet,
+                          );
+                          // 附言/载荷（老板 2026-12-11）：0x 开头 = 原始 hex body
+                          //（合约 op 调用，如 oddsgame 回收 0x56360006）；否则按
+                          // 纯文本附言（comment op 0x00000000）。留空 = 无 body。
+                          final commentText = commentController.text.trim();
+                          // 金额纯 BigInt 解析（老板 2026-12-11 评审：double 精度
+                          // 不够），解析失败直接抛给外层 catch 显示。
+                          final amountNanoton = parseTonAmountToNanoton(
+                            amountController.text,
+                          );
+                          final TonTransfer transfer;
+                          if (commentText.startsWith('0x')) {
+                            final hex = commentText.substring(2);
+                            final bytes = <int>[];
+                            for (var i = 0; i + 1 < hex.length; i += 2) {
+                              bytes.add(
+                                int.parse(hex.substring(i, i + 2), radix: 16),
                               );
-                              // seqno 必须查与签名同一网络的钱包地址：V5 主/测试网因
-                              // networkGlobalId 进 StateInit 而地址不同。此前硬编码
-                              // testnetRawAddress，主网转账会拿测试网地址的 seqno 签名
-                              // → 主网广播失败（老板 2026-12-12 审查发现）。
-                              final seqnoAddress = testnet
-                                  ? wallet.v5.testnetRawAddress
-                                  : wallet.v5.rawAddress;
-                              final seqno = await fetchTonSeqno(
-                                seqnoAddress,
-                                testnet: testnet,
-                              );
-                              // 附言/载荷（老板 2026-12-11）：0x 开头 = 原始 hex body
-                              //（合约 op 调用，如 oddsgame 回收 0x56360006）；否则按
-                              // 纯文本附言（comment op 0x00000000）。留空 = 无 body。
-                              final commentText = commentController.text.trim();
-                              // 金额纯 BigInt 解析（老板 2026-12-11 评审：double 精度
-                              // 不够），解析失败直接抛给外层 catch 显示。
-                              final amountNanoton = parseTonAmountToNanoton(
-                                amountController.text,
-                              );
-                              final TonTransfer transfer;
-                              if (commentText.startsWith('0x')) {
-                                final hex = commentText.substring(2);
-                                final bytes = <int>[];
-                                for (var i = 0; i + 1 < hex.length; i += 2) {
-                                  bytes.add(
-                                    int.parse(
-                                      hex.substring(i, i + 2),
-                                      radix: 16,
-                                    ),
-                                  );
-                                }
-                                transfer = TonTransfer(
-                                  destAddress: toController.text.trim(),
-                                  amountNanoton: amountNanoton,
-                                  body: beginCell()
-                                      .storeBuffer(bytes)
-                                      .endCell()
-                                      .toBase64(),
-                                );
-                              } else if (commentText.isNotEmpty) {
-                                transfer = TonTransfer.comment(
-                                  toController.text.trim(),
-                                  amountNanoton,
-                                  commentText,
-                                );
-                              } else {
-                                transfer = TonTransfer(
-                                  destAddress: toController.text.trim(),
-                                  amountNanoton: amountNanoton,
-                                );
-                              }
-                              final boc = await buildExternalMessageBoc(
-                                input: TonSignerInput(
-                                  version: TonWalletVersion.v5r1,
-                                  privateKeyBytes: deriveTonPrivateKeyBytes(
-                                    widget.account.mnemonic,
-                                  ),
-                                  testnet: testnet,
-                                  subwalletNumber: 0,
-                                ),
-                                transfer: transfer,
-                                seqno: seqno,
-                              );
-                              await sendTonBoc(boc, testnet: testnet);
-                              if (!context.mounted) return;
-                              Navigator.pop(context);
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text(l10n.assetPageTonBroadcastOk),
-                                ),
-                              );
-                              _refreshBalance();
-                              return;
                             }
-                            final toHex = toController.text.trim();
-                            final hash = _isToken
-                                ? await _client.sendTokenTransfer(
-                                    wallet: deriveEthereumCredentials(
-                                      widget.account.mnemonic,
-                                    ),
-                                    contractHex: widget.coin.contractAddress!,
-                                    toHex: toHex,
-                                    amount: _parseAmount(
-                                      amountController.text,
-                                      widget.coin.decimals,
-                                    ),
-                                  )
-                                : await _client.sendTransfer(
-                                    wallet: deriveEthereumCredentials(
-                                      widget.account.mnemonic,
-                                    ),
-                                    toHex: toHex,
-                                    amountWei: WeiFormatting.fromEtherString(
-                                      amountController.text,
-                                    ),
-                                  );
-                            if (!context.mounted) return;
-                            Navigator.pop(context);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  l10n.assetPageBroadcast(
-                                    '${hash.substring(0, 20)}…',
-                                  ),
-                                ),
-                              ),
+                            transfer = TonTransfer(
+                              destAddress: toController.text.trim(),
+                              amountNanoton: amountNanoton,
+                              body: beginCell()
+                                  .storeBuffer(bytes)
+                                  .endCell()
+                                  .toBase64(),
                             );
-                            _refreshBalance();
-                          } catch (e) {
-                            setSendBusy(false);
-                            if (!context.mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  l10n.assetPageTransferFailed('$e'),
-                                ),
-                              ),
+                          } else if (commentText.isNotEmpty) {
+                            transfer = TonTransfer.comment(
+                              toController.text.trim(),
+                              amountNanoton,
+                              commentText,
+                            );
+                          } else {
+                            transfer = TonTransfer(
+                              destAddress: toController.text.trim(),
+                              amountNanoton: amountNanoton,
                             );
                           }
-                        },
-                      ),
-                      const SizedBox(height: 24),
-                    ],
+                          final boc = await buildExternalMessageBoc(
+                            input: TonSignerInput(
+                              version: TonWalletVersion.v5r1,
+                              privateKeyBytes: deriveTonPrivateKeyBytes(
+                                widget.account.mnemonic,
+                              ),
+                              testnet: testnet,
+                              subwalletNumber: 0,
+                            ),
+                            transfer: transfer,
+                            seqno: seqno,
+                          );
+                          await sendTonBoc(boc, testnet: testnet);
+                          if (!context.mounted) return;
+                          Navigator.pop(context);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(l10n.assetPageTonBroadcastOk),
+                            ),
+                          );
+                          _refreshBalance();
+                          return;
+                        }
+                        final toHex = toController.text.trim();
+                        final hash = _isToken
+                            ? await _client.sendTokenTransfer(
+                                wallet: deriveEthereumCredentials(
+                                  widget.account.mnemonic,
+                                ),
+                                contractHex: widget.coin.contractAddress!,
+                                toHex: toHex,
+                                amount: _parseAmount(
+                                  amountController.text,
+                                  widget.coin.decimals,
+                                ),
+                              )
+                            : await _client.sendTransfer(
+                                wallet: deriveEthereumCredentials(
+                                  widget.account.mnemonic,
+                                ),
+                                toHex: toHex,
+                                amountWei: WeiFormatting.fromEtherString(
+                                  amountController.text,
+                                ),
+                              );
+                        if (!context.mounted) return;
+                        Navigator.pop(context);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              l10n.assetPageBroadcast(
+                                '${hash.substring(0, 20)}…',
+                              ),
+                            ),
+                          ),
+                        );
+                        _refreshBalance();
+                      } catch (e) {
+                        setSendBusy(false);
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(l10n.assetPageTransferFailed('$e')),
+                          ),
+                        );
+                      }
+                    },
                   ),
-                ),
+                ],
               ),
             ),
           );

@@ -42,12 +42,21 @@ class SheetCloseButton extends StatelessWidget {
 /// 用法：`SheetFrame(child: SafeArea(...))`（或包住弹层最外层 Padding）——
 /// 内容自己的内边距留在 child 里，圆钮按弹层左缘 6 / 顶缘 4 定位。
 class SheetFrame extends StatelessWidget {
-  const SheetFrame({super.key, required this.child, this.closeButton});
+  const SheetFrame({
+    super.key,
+    required this.child,
+    this.closeButton,
+    this.topRight,
+  });
 
   final Widget child;
 
   /// 替换默认关闭钮（如转账弹层广播 busy 期间要套 IgnorePointer/Opacity）。
   final Widget? closeButton;
+
+  /// 右上角按钮槽位（如币种弹层的更多菜单钮）：钉在弹层右上角
+  /// （距右缘 6 / 顶缘 4），与关闭钮同款定位，命中盒完整落在弹层内。
+  final Widget? topRight;
 
   @override
   Widget build(BuildContext context) {
@@ -59,6 +68,7 @@ class SheetFrame extends StatelessWidget {
           top: 4,
           child: closeButton ?? const SheetCloseButton(),
         ),
+        if (topRight != null) Positioned(right: 6, top: 4, child: topRight!),
       ],
     );
   }

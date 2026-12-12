@@ -342,6 +342,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         ),
       ),
       child: SheetFrame(
+        // 右上角更多菜单钮：与关闭钮同款钉在弹层角上，命中盒完整落在弹层内
+        topRight: _moreMenuButton(),
         child: SafeArea(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -352,81 +354,71 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               // 左上角眼睛图标（开/合表达可见状态），头部回归标题+备注+余额。
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
-                child: Stack(
-                  alignment: Alignment.center,
-                  clipBehavior: Clip.none, // 左右钮上移 10px 后不被 Stack 裁掉
-                  children: [
-                    Center(
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          // 显示状态眼钮（老板 2026-12-11）：与币名连在一起放标题
-                          // 行最前，眼睛开/合表达资产页列表/托盘的可见状态。
-                          _visibilityEyeButton(
-                            visible: _visible,
-                            onChanged: (v) {
-                              setState(() => _visible = v);
-                              widget.onVisibilityChanged?.call(v);
-                            },
-                          ),
-                          const SizedBox(width: 4),
-                          Flexible(
-                            // 标题 SYMBOL @ chain name（老板 2026-12-08，与资产页
-                            // 卡片同款）；@ 链名部分小字。coinTitle 公共函数拼接
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: widget.coin.symbol,
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 16,
-                                      // 隐藏币：币名加删除线（老板 2026-12-11）
-                                      decoration: _visible
-                                          ? null
-                                          : TextDecoration.lineThrough,
-                                    ),
-                                  ),
-                                  TextSpan(
-                                    text:
-                                        ' @ ${chainDisplayName(widget.coin.chain)}',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: colors.onSurfaceVariant,
-                                      // 隐藏币：@ chain 同加删除线（老板 2026-12-11）
-                                      decoration: _visible
-                                          ? null
-                                          : TextDecoration.lineThrough,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          if (widget.coin.isTestnet) ...[
-                            const SizedBox(width: 6),
-                            _coinBadge(
-                              AppLocalizations.of(context)!
-                                  .assetPageTestnetBadge,
-                              contract: false,
-                            ),
-                          ],
-                          if (widget.coin.contractAddress != null) ...[
-                            const SizedBox(width: 6),
-                            _coinBadge(
-                              AppLocalizations.of(context)!
-                                  .assetPageContractBadge,
-                              contract: true,
-                            ),
-                          ],
-                        ],
+                child: Center(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // 显示状态眼钮（老板 2026-12-11）：与币名连在一起放标题
+                      // 行最前，眼睛开/合表达资产页列表/托盘的可见状态。
+                      _visibilityEyeButton(
+                        visible: _visible,
+                        onChanged: (v) {
+                          setState(() => _visible = v);
+                          widget.onVisibilityChanged?.call(v);
+                        },
                       ),
-                    ),
-                    // 右上角：更多菜单钮；关闭钮由 SheetFrame 统一钉在弹层左上角
-                    Positioned(right: -10, top: -10, child: _moreMenuButton()),
-                  ],
+                      const SizedBox(width: 4),
+                      Flexible(
+                        // 标题 SYMBOL @ chain name（老板 2026-12-08，与资产页
+                        // 卡片同款）；@ 链名部分小字。coinTitle 公共函数拼接
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              TextSpan(
+                                text: widget.coin.symbol,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 16,
+                                  // 隐藏币：币名加删除线（老板 2026-12-11）
+                                  decoration: _visible
+                                      ? null
+                                      : TextDecoration.lineThrough,
+                                ),
+                              ),
+                              TextSpan(
+                                text:
+                                    ' @ ${chainDisplayName(widget.coin.chain)}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colors.onSurfaceVariant,
+                                  // 隐藏币：@ chain 同加删除线（老板 2026-12-11）
+                                  decoration: _visible
+                                      ? null
+                                      : TextDecoration.lineThrough,
+                                ),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (widget.coin.isTestnet) ...[
+                        const SizedBox(width: 6),
+                        _coinBadge(
+                          AppLocalizations.of(context)!.assetPageTestnetBadge,
+                          contract: false,
+                        ),
+                      ],
+                      if (widget.coin.contractAddress != null) ...[
+                        const SizedBox(width: 6),
+                        _coinBadge(
+                          AppLocalizations.of(context)!.assetPageContractBadge,
+                          contract: true,
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
               ),
               // 合约地址（老板 2026-12-08）：合约币在标题下显示一行，等宽字体

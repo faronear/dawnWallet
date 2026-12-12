@@ -441,10 +441,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // 余额：大字 + 币种符号，整体可点击强制刷新（老板
-                      // 2026-12-11：悬浮文字变色 + 手型，无背景块）。
-                      // 老板 2026-12-11：字号放大（displaySmall→displayLarge）、
-                      // 品牌深蓝高亮，与收款橙黄/转账青绿三色分工。
+                      // 余额：仅大字数字（老板 2026-12-12：删掉币名，整数
+                      // 44px / 小数 28px 区分），整体可点击强制刷新（悬浮
+                      // 文字变色 + 手型，无背景块）。品牌深蓝高亮，与收款
+                      // 橙黄/转账青绿三色分工。
                       Center(
                         child: MouseRegion(
                           // 手型常驻（老板 2026-12-11：自动刷新 31s 一次，来回
@@ -488,8 +488,44 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                                             breath,
                                           )!
                                         : base;
-                                    return Text(
-                                      _balance,
+                                    // 小数部分围绕自己的淡蓝基准做**同比例**呼吸
+                                    // （同样 1→0.35 的不透明度比，老板 2026-12-12）：
+                                    // 若直接用整数呼吸色 ×0.4，色差被压扁后整段
+                                    // 都很淡，呼吸只在整数上看得见。
+                                    final fractionBase = base.withValues(
+                                      alpha: 0.4,
+                                    );
+                                    final fractionColor = _loading
+                                        ? Color.lerp(
+                                            fractionBase,
+                                            fractionBase.withValues(alpha: 0.35),
+                                            breath,
+                                          )!
+                                        : fractionBase;
+                                    // 小数点前部分放大（老板 2026-12-12）：整数部分
+                                    // 保持 44px，小数部分（含小数点）缩到 28px，
+                                    // 一眼区分；无小数点（三个点占位等）整串 44px。
+                                    // 大小字同一 Text.rich 根样式，自然基线对齐。
+                                    final dot = _balance.indexOf('.');
+                                    return Text.rich(
+                                      TextSpan(
+                                        children: [
+                                          TextSpan(
+                                            text: dot < 0
+                                                ? _balance
+                                                : _balance.substring(0, dot),
+                                          ),
+                                          if (dot >= 0)
+                                            TextSpan(
+                                              text: _balance.substring(dot),
+                                              style: TextStyle(
+                                                fontSize: 28,
+                                                fontWeight: FontWeight.w600,
+                                                color: fractionColor,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
                                       style: Theme.of(context)
                                           .textTheme
                                           .displayLarge
@@ -507,18 +543,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                                       setState(() => _breathCycle++);
                                     }
                                   },
-                                ),
-                                const SizedBox(width: 4),
-                                Text(
-                                  widget.coin.symbol,
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(
-                                        // 币名跟随悬浮变色（变蓝），与余额一致；
-                                        // 刷新中不变色
-                                        color: _hoverBalance && !_loading
-                                            ? const Color(0xFF1A5BD6)
-                                            : colors.onSurfaceVariant,
-                                      ),
                                 ),
                               ],
                             ),

@@ -49,8 +49,8 @@ import 'wallet_wizard.dart';
 /// 余额「尚未首次获取」占位（呼吸三点，老板 2026-12-11：不显示 0 或旧值）。
 const String balancePending = '...';
 
-/// 余额「查询过但失败」占位。
-const String balanceFailed = '--';
+/// 余额「查询过但失败」占位（老板 2026-12-12：三横更醒目）。
+const String balanceFailed = '---';
 
 /// 一个钱包在本 session 内最近一次获取的余额快照（切走时留存、再入场
 /// 恢复显示用，老板 2026-12-11）。原始币串直接存展示值。
@@ -1977,7 +1977,7 @@ class _CoinCard extends StatelessWidget {
                                       .assetPageContractBadge,
                                   style: TextStyle(
                                     fontSize: 10,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w700,
                                     color: const Color(0xFF6B4400),
                                   ),
                                 ),
@@ -2008,23 +2008,28 @@ class _CoinCard extends StatelessWidget {
                   ),
                   // 右侧：资金余额；未上线币种显示"即将支持"；
                   // 尚未首次获取（...）时三点呼吸；刷新进行中已有余额
-                  // 文字做呼吸变色（老板 2026-12-12）
+                  // 文字做呼吸变色（老板 2026-12-12）。字色与弹层（coin_sheet
+                  // 余额行）同款品牌深蓝（老板 2026-12-12）。
                   if (balance != null)
                     if (balance == balancePending)
                       const _PendingBalanceText()
                     else if (refreshing)
                       _BreathingBalanceText(
                         text: balance!,
-                        baseColor: primaryText,
+                        baseColor: const Color(0xFF2271F7),
                         key: ValueKey('breath-$balance'),
                       )
                     else
-                      Text(
-                        balance!,
+                      Text.rich(
+                        balanceSizeSpan(
+                          balance!,
+                          const Color(0xFF2271F7),
+                          const Color(0xFF2271F7).withValues(alpha: 0.4),
+                        ),
                         style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
-                          color: primaryText,
+                          color: const Color(0xFF2271F7),
                         ),
                       )
                   else
@@ -2139,6 +2144,34 @@ class _PendingBalanceTextState extends State<_PendingBalanceText>
   }
 }
 
+/// 余额小数点前部分放大（老板 2026-12-12）：整数部分 22px、小数部分（含
+/// 小数点）14px 且更淡（[fractionColor]，静态 = 基准色降不透明度 0.4，弹层
+/// 同款），一眼区分小数点前后；无小数点（'--' 等占位）时整串按基准 16px。
+/// 基线由 Text 的统一 style 决定，大小字自然基线对齐。
+TextSpan balanceSizeSpan(String balance, Color color, Color fractionColor) {
+  final dot = balance.indexOf('.');
+  // 无小数点（'0'、'---' 占位等）整串按**整数大小**显示（老板 2026-12-12：
+  // 与弹层口径统一），占位更醒目。
+  if (dot < 0) {
+    return TextSpan(
+      text: balance,
+      style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+    );
+  }
+  return TextSpan(
+    children: [
+      TextSpan(
+        text: balance.substring(0, dot),
+        style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+      ),
+      TextSpan(
+        text: balance.substring(dot),
+        style: TextStyle(fontSize: 14, color: fractionColor),
+      ),
+    ],
+  );
+}
+
 /// 列表卡片余额的呼吸变色（老板 2026-12-12）：与弹层（coin_sheet）刷新
 /// 反馈同款——TweenAnimationBuilder 驱动 sin 呼吸，深蓝基准色↔浅透明往复；
 /// 不改文字内容/字号/行高，布局零位移。循环计数 _breathCycle 每轮在
@@ -2173,16 +2206,25 @@ class _BreathingBalanceTextState extends State<_BreathingBalanceText> {
       duration: const Duration(milliseconds: 900),
       builder: (context, t, _) {
         final breath = 0.5 - 0.5 * math.cos(t * 2 * math.pi);
-        return Text(
-          widget.text,
+        final color = Color.lerp(
+          widget.baseColor,
+          widget.baseColor.withValues(alpha: 0.35),
+          breath,
+        );
+        // 小数部分围绕自己的淡蓝基准做**同比例**呼吸（同样 1→0.35 的不透明
+        // 度比），明暗对比与整数部分一致——若直接用整数呼吸色 ×0.4，色差被
+        // 压扁后整段都很淡，呼吸只在整数上看得见（老板 2026-12-12）。
+        final fractionColor = Color.lerp(
+          widget.baseColor.withValues(alpha: 0.4),
+          widget.baseColor.withValues(alpha: 0.4 * 0.35),
+          breath,
+        );
+        return Text.rich(
+          balanceSizeSpan(widget.text, color!, fractionColor!),
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w600,
-            color: Color.lerp(
-              widget.baseColor,
-              widget.baseColor.withValues(alpha: 0.35),
-              breath,
-            ),
+            color: color,
           ),
         );
       },

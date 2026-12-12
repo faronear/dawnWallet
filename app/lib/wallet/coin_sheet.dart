@@ -626,8 +626,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                               ButtonSegment(value: 1, label: Text('V4')),
                             ],
                             selected: {_tonContractVersion},
-                            onSelectionChanged: (s) =>
-                                setState(() => _tonContractVersion = s.first),
+                            onSelectionChanged: (s) {
+                              setState(() {
+                                _tonContractVersion = s.first;
+                                // 切版本立即重查余额（老板 2026-12-12）：不同
+                                // 版本是不同账户，先回三点占位，避免停留显示
+                                // 前一个版本的余额到下轮自动刷新。
+                                _balance = '...';
+                              });
+                              _refreshBalance();
+                            },
                           ),
                         ),
                         const SizedBox(height: 8),

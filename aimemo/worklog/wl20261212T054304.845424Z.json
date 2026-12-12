@@ -1,0 +1,19 @@
+{
+  "utc": "20261212T054304.845424Z",
+  "time": "2026-12-12 13:43+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "glm5.3-flash",
+  "notes": [
+    {
+      "brief": "重命名钱包弹窗：取消钮换灰底 CancelButton，与提交钮同大",
+      "detail": [
+        "老板 2026-12-12 反馈：「重命名钱包」弹窗取消按钮太小，按规范与其他弹窗一致——取消钮和提交钮一样大。",
+        "修法与启动失败页清空数据弹窗（03ab1e5）同款：裸 TextButton 取消钮换成 CancelButton(dialogKeyboardFocusStyle(grayButtonStyle()))，最小 96x50 与全局 FilledButton 主题一致；提交 FilledButton 补 dialogKeyboardFocusStyle。",
+        "位置：asset_page.dart _renameAccount 的 AlertDialog。同文件此前已引 dialog_keyboard.dart，新增 cancel_button.dart import。",
+        "验证：flutter analyze 无新增 issue；startup_gate/option_picker 8 例全过。"
+      ]
+    }
+  ]
+}

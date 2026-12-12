@@ -25,6 +25,7 @@ import '../theme/brand_tokens.dart';
 import '../theme/type_tokens.dart';
 import '../widgets/brand_gradient_background.dart';
 import '../widgets/clickable.dart';
+import '../widgets/cancel_button.dart';
 import '../widgets/dialog_keyboard.dart';
 import '../widgets/lock_app_bar_button.dart';
 import '../widgets/main_menu.dart';
@@ -709,11 +710,14 @@ class _AssetPageState extends State<AssetPage>
         title: Text(l10n.assetPageRenameTitle),
         content: TextField(controller: controller, autofocus: true),
         actions: [
-          TextButton(
+          // 取消钮与提交钮同一块头（grayButtonStyle 最小 96x50，与全局
+          // FilledButton 主题一致），只靠颜色区分（其他弹窗同款规范）
+          CancelButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(l10n.cancel),
+            style: dialogKeyboardFocusStyle(grayButtonStyle()),
           ),
           FilledButton(
+            style: dialogKeyboardFocusStyle(FilledButton.styleFrom()),
             onPressed: () => Navigator.pop(ctx, true),
             child: Text(l10n.assetPageSave),
           ),

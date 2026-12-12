@@ -1,6 +1,4 @@
 import 'package:ton_dart/ton_dart.dart';
-import 'package:ton_dart/src/contracts/wallet_contracts/contracts/versioned/v4.dart';
-import 'package:ton_dart/src/contracts/wallet_contracts/contracts/versioned/v5r1.dart';
 
 /// TON 钱包签名引擎（老板 2026-12-11）：V4R2 与 V5R1 双版本，纯离线。
 ///
@@ -18,6 +16,13 @@ import 'package:ton_dart/src/contracts/wallet_contracts/contracts/versioned/v5r1
 /// TON 钱包合约版本。
 enum TonWalletVersion { v4r2, v5r1 }
 
+/// V4R2 钱包的 wallet_id（即 ton_dart 的 defaultSubWalletId 698983191 +
+/// basechain.id=0）。必须与 wallet_core.deriveTonAddress 的 V4 派生同源——
+/// 那处 `WalletV4.create` 不传 subWalletId，用的就是 ton_dart 默认值。
+/// 2026-12-12 修：先前错误地用 0（input.subwalletNumber）让签名在另一个
+/// 地址上操作，与用户看到的收款地址不符（V4 UI 暂不可达，故未酿成事故）。
+const int tonV4WalletId = 698983191;
+
 /// 签名所需输入：与 wallet_core 的 TonWallet（地址组）同一助记词派生。
 class TonSignerInput {
   const TonSignerInput({
@@ -34,7 +39,8 @@ class TonSignerInput {
 
   final bool testnet;
 
-  /// V5R1 的 subwalletNumber（einz 用卡号 index）；V4R2 用默认 0 与之对齐。
+  /// V5R1 的 subwalletNumber（einz 用卡号 index）。V4R2 不用此字段——
+  /// 其 wallet_id 恒为 [tonV4WalletId]，与 wallet_core 的 V4 派生同源。
   final int subwalletNumber;
 }
 
@@ -129,13 +135,12 @@ Future<String> buildExternalMessageBoc({
   final timeout = (DateTime.now().millisecondsSinceEpoch ~/ 1000) + 60;
   const sendMode =
       SendModeConst.payGasSeparately | SendModeConst.ignoreErrors;
-  // V4 的 subWalletId 三处必须同源（老板 2026-12-11 评审）：签名体、
-  // 地址 StateInit、部署 StateInit 全部用 input.subwalletNumber（=0），
-  // 与 wallet_core 派生的 V4 地址一致；ton_dart 的默认值
-  // （698983914+workchain.id）只在 create 未传时生效，易造成不一致。
+  // V4 签名体的 wallet_id 必须与 wallet_core 派生的 V4 地址同源：那处用
+  // ton_dart 默认的 698983191（见 [tonV4WalletId]），不是卡号 index。
+  // V5R1 才用 input.subwalletNumber（=index）——两种合约的 wallet id 语义不同。
   final signing = switch (input.version) {
     TonWalletVersion.v4r2 => TonSerializationUtils.serializeV4(
-        subWalletId: input.subwalletNumber,
+        subWalletId: tonV4WalletId,
         messages: [
           OutActionSendMsg(mode: sendMode, outMessage: outMessage),
         ],
@@ -184,9 +189,8 @@ StateInit? _stateInitFor(TonSignerInput input, List<int> pubBytes, TonChainId ch
         publicKey: pubBytes,
         workchain: TonWorkChain.basechain,
         chainId: chainId,
-        // 必须与 serializeV4 的 subWalletId 一致，否则部署的合约 wallet_id
-        // 与签名 body 里的 wallet_id 不符，交易被拒（老板 2026-12-12 审查）
-        subWalletId: input.subwalletNumber,
+        // 与 serializeV4 / wallet_core 派生同源（tonV4WalletId）
+        subWalletId: tonV4WalletId,
       ).state?.initialState();
     case TonWalletVersion.v5r1:
       return WalletV5R1.create(
@@ -212,8 +216,8 @@ TonAddress _walletAddress(TonSignerInput input, TonChainId chainId) {
             .toBytes(),
         workchain: TonWorkChain.basechain,
         chainId: chainId,
-        // 同上：地址须与 serializeV4 的 wallet_id 对齐
-        subWalletId: input.subwalletNumber,
+        // 同上：地址须与 serializeV4 / wallet_core 派生同源
+        subWalletId: tonV4WalletId,
       ).address;
     case TonWalletVersion.v5r1:
       return WalletV5R1.create(

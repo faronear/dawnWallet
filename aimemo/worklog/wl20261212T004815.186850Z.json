@@ -1,0 +1,10 @@
+{ "utc": "20261212T004815.186850Z", "time": "2026-12-12 08:48+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "评估并纠正隔壁 agent 73018e3 的 V4 wallet_id 错误修复", "detail": [
+      "老板让评估最新 commit 73018e3（隔壁 agent：V4 subWalletId 三处同源 + 金额 BigInt 解析）。评估结论：金额解析对；V4 修复错——而且是我 f0e2490 埋下、被它继承固化的。",
+      "错误本质：f0e2490/73018e3 把签名三处 subWalletId 改成 0（input.subwalletNumber），注释称『与 wallet_core 派生地址一致』。实测证伪：wallet_core.deriveTonAddress 的 WalletV4.create 不传 subWalletId → 用 ton_dart 默认 698983191；地址 0:335996ba...。而 subWalletId=0 的地址是 0:0839f889...——两个不同地址。用户看到的 V4 收款地址 ≠ 签名操作地址，V4 若启用交易会被拒/钱在另一地址。V4 在 UI 不可达（coin_sheet 固定 v5r1），故未酿成事故。",
+      "修复（老板选方案2）：定义公开常量 tonV4WalletId=698983191（与 wallet_core 派生同源），签名三处（serializeV4 + 两处 WalletV4.create）统一用它；修正 TonSignerInput.subwalletNumber 注释（V4 不用此字段，V5 才用）；删两条多余的 ton_dart/src implementation import。",
+      "回归测试升级：把原来只验『BOC 非空/确定性』的弱断言（抓不到 wallet_id 错误）改为端到端——Cell.fromBase64→Message.deserialize→取 CommonMessageInfoExternalIn.dest，断言 == wallet_core 的 V4 rawAddress。验证有效性：故意把常量改回 0，测试即失败（Expected 0:77fd... ≠ Actual 0:cf98...），已还原。",
+      "验证：analyze 改动文件干净；flutter test 全 90 项通过（含新回归锚）；已热重载。"
+    ] }
+  ] }

@@ -114,15 +114,22 @@ void main() {
     expect(() => parseTonAmountToNanoton('1.2.3'), throwsA(anything));
   });
 
-  test('V4 subWalletId 三处同源：签名体不因隐式默认值与地址分歧', () async {
-    // 回归锚（老板 2026-12-11 评审发现的 bug）：WalletV4.create 的默认
-    // subWalletId（698983914+workchain.id）曾与 serializeV4 的 0 不一致。
-    // 修复后 buildExternalMessageBoc 用 input.subwalletNumber 一致传入；
-    // 此处验证 V4 签名输出为确定性（若再引入分歧，签名体改变 → BOC 改变，
-    // 与下方 V5 的关系仍成立，但与 wallet_core 派生地址的联动靠本组
-    // 上下文注释锚定——真正的拦截是 code review + 实发验证）。
+  test('V4 签名 BOC 的目的地址 == wallet_core 派生的 V4 地址（回归锚）', () async {
+    // 回归锚（老板 2026-12-12 评审发现的 bug）：签名侧 wallet_id 曾用 0，
+    // 而 wallet_core 派生地址用 ton_dart 默认 698983191——两者是不同的
+    // 地址（用户看到的收款地址 ≠ 签名操作地址）。修复后签名三处统一用
+    // [tonV4WalletId]。此处从 BOC 解析出目的地址做端到端断言——仅验
+    // 「BOC 非空/确定性」抓不到这个 bug（wallet_id 错了照样确定性）。
     final w = deriveTonAddress(mnemonic);
     final boc = await _signV4(w.v4.testnetAddress);
-    expect(boc, isNotEmpty);
+
+    final cell = Cell.fromBase64(boc);
+    final message = Message.deserialize(cell.beginParse());
+    final info = message.info as CommonMessageInfoExternalIn;
+    expect(
+      info.dest.toRawAddress(),
+      w.v4.rawAddress,
+      reason: '签名 BOC 必须在 wallet_core 给用户的 V4 地址上操作',
+    );
   });
 }

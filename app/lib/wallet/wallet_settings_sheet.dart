@@ -63,10 +63,12 @@ class _SettingsSheetBody extends StatelessWidget {
       return;
     }
     if (!root.mounted) return;
-    final pin = await promptLockCode(root,
-        db: db,
-        title: l10n.walletBackupGateTitle,
-        hint: l10n.walletBackupGateHint);
+    final pin = await promptLockCode(
+      root,
+      db: db,
+      title: l10n.walletBackupGateTitle,
+      hint: l10n.walletBackupGateHint,
+    );
     if (pin == null || !root.mounted) return;
     await showMnemonicBackupSheet(root, account: account);
   }
@@ -74,101 +76,111 @@ class _SettingsSheetBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom * 0.5),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // 标题行：账户名称居中 + 右上关闭钮（einz 弹层同款）
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            child: Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none, // 关闭钮上移 10px 后不被 Stack 裁掉
-              children: [
-                Center(
-                  // 钱包名旁放改名入口（老板 2026-12-09：从钱包卡面挪来，
-                  // 卡片只保留切换/拖拽，改名收进设置弹层）
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(account.name,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.w600, fontSize: 16)),
-                      const SizedBox(width: 4),
-                      Clickable(
-                        behavior: HitTestBehavior.opaque,
-                        onTap: onRename,
-                        circle: true,
-                        child: const SizedBox(
-                          width: 28,
-                          height: 28,
-                          child: Icon(Icons.edit_outlined,
-                              size: 16, color: Colors.black87),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const Positioned(
-                  left: -10,
-                  top: -10,
-                  child: SheetCloseButton(),
-                ),
-              ],
-            ),
-          ),
-          // 备份助记词入口行（老板 2026-12-09）：锁图标 + 标题/副标题两行，
-          // 与弹层其它设置项并列；点击走 _backup 的验证门与展示流程
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-            child: Clickable(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => _backup(context),
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: Theme.of(context)
-                        .colorScheme
-                        .outlineVariant
-                        .withValues(alpha: 0.6),
-                  ),
-                ),
+    return SheetFrame(
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom * 0.5,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 标题行：账户名称居中 + 右上关闭钮（einz 弹层同款）
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              child: Center(
+                // 钱包名旁放改名入口（老板 2026-12-09：从钱包卡面挪来，
+                // 卡片只保留切换/拖拽，改名收进设置弹层）；关闭钮由 SheetFrame
+                // 统一钉在弹层左上角
                 child: Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.lock_outline,
-                        size: 20, color: Colors.black87),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l10n.walletBackupMnemonic,
-                              style: const TextStyle(
-                                  fontSize: 14, fontWeight: FontWeight.w600)),
-                          const SizedBox(height: 2),
-                          Text(l10n.walletBackupMnemonicSub,
-                              style: TextStyle(
-                                  fontSize: 12,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant)),
-                        ],
+                    Text(
+                      account.name,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
                       ),
                     ),
-                    const Icon(Icons.chevron_right, size: 20),
+                    const SizedBox(width: 4),
+                    Clickable(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onRename,
+                      circle: true,
+                      child: const SizedBox(
+                        width: 28,
+                        height: 28,
+                        child: Icon(
+                          Icons.edit_outlined,
+                          size: 16,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
-          ),
-        ],
+            // 备份助记词入口行（老板 2026-12-09）：锁图标 + 标题/副标题两行，
+            // 与弹层其它设置项并列；点击走 _backup 的验证门与展示流程
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+              child: Clickable(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _backup(context),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant
+                          .withValues(alpha: 0.6),
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.lock_outline,
+                        size: 20,
+                        color: Colors.black87,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              l10n.walletBackupMnemonic,
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              l10n.walletBackupMnemonicSub,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right, size: 20),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

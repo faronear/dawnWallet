@@ -23,9 +23,8 @@ Future<void> showMnemonicBackupSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,
-    builder: (context) => SafeArea(
-      child: _BackupSheetBody(mnemonic: account.mnemonic),
-    ),
+    builder: (context) =>
+        SafeArea(child: _BackupSheetBody(mnemonic: account.mnemonic)),
   );
 }
 
@@ -49,74 +48,70 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // 标题行 + 右上关闭钮（其余弹层同款）
-          Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              Text(
+    return SheetFrame(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 标题行居中；关闭钮由 SheetFrame 统一钉在弹层左上角
+            Center(
+              child: Text(
                 l10n.walletBackupRiskTitle,
                 style: const TextStyle(
-                    fontWeight: FontWeight.w600, fontSize: 16),
+                  fontWeight: FontWeight.w600,
+                  fontSize: 16,
+                ),
               ),
-              const Positioned(
-                left: -10,
-                top: -10,
-                child: SheetCloseButton(),
+            ),
+            // 标题下备注（常驻风险说明，不随长按变化）；标题-备注间距 4
+            // （老板 2026-12-11：与其他弹层标题组统一，原 8 减半）
+            const SizedBox(height: 4),
+            Text(
+              l10n.walletBackupRiskHint,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.4,
+                color: Colors.grey,
               ),
-            ],
-          ),
-          // 标题下备注（常驻风险说明，不随长按变化）；标题-备注间距 4
-          // （老板 2026-12-11：与其他弹层标题组统一，原 8 减半）
-          const SizedBox(height: 4),
-          Text(
-            l10n.walletBackupRiskHint,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, height: 1.4, color: Colors.grey),
-          ),
-          const SizedBox(height: 8),
-          // 网格上方操作提示：常驻「长按显示助记词」，长按中换红字警示
-          Text(
-            _revealed
-                ? l10n.walletBackupWarning
-                : l10n.walletBackupShowHint,
-            textAlign: TextAlign.center,
-            style: TextStyle(
+            ),
+            const SizedBox(height: 8),
+            // 网格上方操作提示：常驻「长按显示助记词」，长按中换红字警示
+            Text(
+              _revealed ? l10n.walletBackupWarning : l10n.walletBackupShowHint,
+              textAlign: TextAlign.center,
+              style: TextStyle(
                 fontSize: 12,
                 color: _revealed
                     ? Colors.red
-                    : Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
-          const SizedBox(height: 8),
-          // 12/24 词编号网格：未按住时套模糊+透明度双层遮罩（单层 blur 挡不住
-          // 大字号轮廓）。长按网格任意处显示，松手回模糊。
-          //
-          // ✅ 关键：Flexible 必须是**本 Column 的直接子节点**。本 Column 从
-          // showModalBottomSheet 拿到有界的 loose 高度约束（maxHeight = 屏高），
-          // Flexible 才能分到剩余空间；窗口矮时网格被钳到剩余空间、内部滚动，
-          // 标题/备注/提示固定不动。
-          // ❌ 不能把 Flexible 塞进另一个 Column(mainAxisSize.min)：非 flex
-          // 子节点拿到的是无界垂直约束，Flexible 拿不到剩余空间，SingleChildScrollView
-          // 会按内容全高展开 → Column 撑爆屏高 → Bottom overflowed（反复踩坑）。
-          // ❌ 也不能硬编码 maxHeight：不跟弹层实际可用空间联动，窗口矮时滚动区
-          // 自身仍会被压到屏幕底线下。
-          Flexible(
-            child: GestureDetector(
-              onLongPressStart: (_) => setState(() => _revealed = true),
-              onLongPressEnd: (_) => setState(() => _revealed = false),
-              onLongPressCancel: () => setState(() => _revealed = false),
-              child: SingleChildScrollView(
-                child: _wordsGrid(),
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
-          ),
-        ],
+            const SizedBox(height: 8),
+            // 12/24 词编号网格：未按住时套模糊+透明度双层遮罩（单层 blur 挡不住
+            // 大字号轮廓）。长按网格任意处显示，松手回模糊。
+            //
+            // ✅ 关键：Flexible 必须是**本 Column 的直接子节点**。本 Column 从
+            // showModalBottomSheet 拿到有界的 loose 高度约束（maxHeight = 屏高），
+            // Flexible 才能分到剩余空间；窗口矮时网格被钳到剩余空间、内部滚动，
+            // 标题/备注/提示固定不动。
+            // ❌ 不能把 Flexible 塞进另一个 Column(mainAxisSize.min)：非 flex
+            // 子节点拿到的是无界垂直约束，Flexible 拿不到剩余空间，SingleChildScrollView
+            // 会按内容全高展开 → Column 撑爆屏高 → Bottom overflowed（反复踩坑）。
+            // ❌ 也不能硬编码 maxHeight：不跟弹层实际可用空间联动，窗口矮时滚动区
+            // 自身仍会被压到屏幕底线下。
+            Flexible(
+              child: GestureDetector(
+                onLongPressStart: (_) => setState(() => _revealed = true),
+                onLongPressEnd: (_) => setState(() => _revealed = false),
+                onLongPressCancel: () => setState(() => _revealed = false),
+                child: SingleChildScrollView(child: _wordsGrid()),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -157,18 +152,25 @@ class MnemonicWordsGrid extends StatelessWidget {
           physics: const NeverScrollableScrollPhysics(),
           itemCount: words.length,
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3, childAspectRatio: 2.6, mainAxisSpacing: 8, crossAxisSpacing: 8),
+            crossAxisCount: 3,
+            childAspectRatio: 2.6,
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+          ),
           itemBuilder: (context, i) => Row(
             // 序号在格子外左侧、单词在灰格里居中（老板 2026-12-09：
             // 序号移出格子，格内长单词不会被挤）
             children: [
               SizedBox(
                 width: 16,
-                child: Text('${i + 1}',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                        fontSize: 11,
-                        color: Theme.of(context).colorScheme.outline)),
+                child: Text(
+                  '${i + 1}',
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
+                ),
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -178,9 +180,13 @@ class MnemonicWordsGrid extends StatelessWidget {
                     color: const Color(0xFFF5F5F7),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Text(words[i],
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600)),
+                  child: Text(
+                    words[i],
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
             ],

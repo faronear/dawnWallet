@@ -1,0 +1,21 @@
+{
+  "utc": "20261212T035418.269352Z",
+  "time": "2026-12-12 11:53+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "移植 einz bd8aae5：弹层关闭钮贴角却点不到——统一改用 SheetFrame",
+      "detail": [
+        "老板 2026-12-12 指示：einz commit bd8aae512c 修的「关闭钮负偏移钉在标题行小 Stack 上，超出布局盒的部分不参与命中测试/不亮手型」问题，本仓同样存在，照同方案修。",
+        "sheet_close_button.dart 移植 SheetFrame（Stack = 整个弹层内容 + Positioned(6,4) 关闭钮），比 einz 多一个可选 closeButton 参数（转账弹层广播 busy 期间要套 IgnorePointer/Opacity 禁用）。",
+        "7 处弹层统一改造：option_picker_sheet / main_menu(关于) / wallet_settings / wallet_backup / asset_page(账户切换) / coin_sheet(主弹层) / coin_sheet(转账弹层)，标题行 Stack+Positioned 全删，只留 Center(标题)。",
+        "按钮盒 32×32，Positioned(6,4) 与原视觉位置一致（-10+16=6 / -10+14=4）；转账弹层从距边 4px 改为统一 6/4，差 2px，与其他弹层口径对齐。",
+        "coin_sheet 主弹层右上角 _moreMenuButton 仍是 right:-10 钉在标题行小 Stack 上，同样有命中盒问题；目前是占位（onPressed 空），暂未动，接菜单时需一并处理。",
+        "验证：flutter analyze 仅剩 3 条无关既有 info；option_picker/wallet_main_menu/wallet_backup/esc_dialog_probe 四个测试文件 13 例全过。"
+      ]
+    }
+  ]
+}

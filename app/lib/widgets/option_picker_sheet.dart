@@ -123,117 +123,120 @@ class _OptionPickerSheetState extends State<OptionPickerSheet> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final warning = widget.warningFor?.call(_picked);
-    return SafeArea(
-      child: StatefulBuilder(
-        builder: (ctx, setSheetState) => Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // 标题**居中**（老板 2026-09-15）：靠左会与下面的选项行分不清层次。
-            // 下边距 5（老板 2026-10-02：原标题-备注 10 太开，减半增加整体感；
-            // 有 note 的弹层由此获得紧凑的标题组）。右上角关闭圆钮（老板
-            // 2026-10-24）与标题行水平对齐——Stack 钉角，标题仍居中。
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
-              child: Stack(
-                alignment: Alignment.center,
-                clipBehavior: Clip.none, // 关闭钮上移 10px 后不被 Stack 裁掉
-                children: [
-                  Center(
-                    child: Text(widget.title,
-                        style: const TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 16)),
-                  ),
-                  Positioned(
-                    left: -10,
-                    top: -10,
-                    child: const SheetCloseButton(),
-                  ),
-                ],
-              ),
-            ),
-            // 标题下的小备注（老板 2026-09-25）。三级区分全靠字号/字重/颜色：
-            // 标题 16/w600/主色 · 备注 12/常规/**outline**（比选项说明更淡一档，
-            // 老板 2026-09-25：onSurfaceVariant 和选项的 12px 说明同色，看着糊）·
-            // 选项 15/w600 + 12 说明。
-            // 间距上贴着标题（上 0）、离选项远一点（下 14），表明它归标题那一组。
-            if (widget.note != null)
+    return SheetFrame(
+      child: SafeArea(
+        child: StatefulBuilder(
+          builder: (ctx, setSheetState) => Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 标题**居中**（老板 2026-09-15）：靠左会与下面的选项行分不清层次。
+              // 下边距 5（老板 2026-10-02：原标题-备注 10 太开，减半增加整体感；
+              // 有 note 的弹层由此获得紧凑的标题组）。关闭钮由 SheetFrame 统一
+              // 钉在弹层左上角，标题仍居中。
               Padding(
-                padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
                 child: Center(
                   child: Text(
-                    widget.note!,
-                    // 换行后的每一行都要居中（Center 只管整块，不管行内对齐）
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
+                    widget.title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+              ),
+              // 标题下的小备注（老板 2026-09-25）。三级区分全靠字号/字重/颜色：
+              // 标题 16/w600/主色 · 备注 12/常规/**outline**（比选项说明更淡一档，
+              // 老板 2026-09-25：onSurfaceVariant 和选项的 12px 说明同色，看着糊）·
+              // 选项 15/w600 + 12 说明。
+              // 间距上贴着标题（上 0）、离选项远一点（下 14），表明它归标题那一组。
+              if (widget.note != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 0, 24, 14),
+                  child: Center(
+                    child: Text(
+                      widget.note!,
+                      // 换行后的每一行都要居中（Center 只管整块，不管行内对齐）
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
                         fontSize: 12,
                         height: 1.4,
                         // outline 比 onSurfaceVariant 更淡：不用和选项的 12px 说明
                         // 撞成同一档灰；弹窗内"大标题下的小字说明"本就用这一档
-                        color: scheme.outline),
+                        color: scheme.outline,
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            // 「作用于本机所有空间」勾选框（老板 2026-10-15）。位置按弹层模式分化：
-            // - **点选即生效**（无提交按钮）：放选项区**上方**（标题+备注下）——
-            //   选项即"提交"，放下方用户先点到选项、sheet 随即关闭，没机会改范围；
-            // - **单选+提交**：放**提交按钮上方**（选项区下方）——提交前统一确认
-            //   "选什么 + 作用域"，防呆（老板 2026-10-15 体验后拍板）。
-            // 两种情况下都固定不随选项滚动；不传 scopeAllLabel 的弹层整个不渲染。
-            if (widget.scopeAllLabel != null && !_needsSubmit)
-              _scopeAllCheckbox(),
-            // 选项区可滚动：档位多（阅后即焚 6 档）+ 窗口不高时，原先是死 Column →
-            // 底部内容被裁掉并报 RenderFlex overflow（老板 2026-09-24 要求改可滚动）。
-            // 标题/勾选框与底部「提交」按钮固定，只有中间这几行滚。
-            Flexible(
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    for (final option in widget.options)
-                      _OptionRow(
-                        option: option,
-                        // 提交模式高亮"待提交的选择"；点选即生效模式高亮当前生效值
-                        active: option.value == _picked,
-                        onTap: _needsSubmit
-                            ? () => setSheetState(() => _picked = option.value)
-                            : () => _apply(option.value),
-                      ),
-                    if (warning != null)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                        child: Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(warning,
-                              style: TextStyle(fontSize: 12, color: scheme.error)),
+              // 「作用于本机所有空间」勾选框（老板 2026-10-15）。位置按弹层模式分化：
+              // - **点选即生效**（无提交按钮）：放选项区**上方**（标题+备注下）——
+              //   选项即"提交"，放下方用户先点到选项、sheet 随即关闭，没机会改范围；
+              // - **单选+提交**：放**提交按钮上方**（选项区下方）——提交前统一确认
+              //   "选什么 + 作用域"，防呆（老板 2026-10-15 体验后拍板）。
+              // 两种情况下都固定不随选项滚动；不传 scopeAllLabel 的弹层整个不渲染。
+              if (widget.scopeAllLabel != null && !_needsSubmit)
+                _scopeAllCheckbox(),
+              // 选项区可滚动：档位多（阅后即焚 6 档）+ 窗口不高时，原先是死 Column →
+              // 底部内容被裁掉并报 RenderFlex overflow（老板 2026-09-24 要求改可滚动）。
+              // 标题/勾选框与底部「提交」按钮固定，只有中间这几行滚。
+              Flexible(
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      for (final option in widget.options)
+                        _OptionRow(
+                          option: option,
+                          // 提交模式高亮"待提交的选择"；点选即生效模式高亮当前生效值
+                          active: option.value == _picked,
+                          onTap: _needsSubmit
+                              ? () =>
+                                    setSheetState(() => _picked = option.value)
+                              : () => _apply(option.value),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            // 单选+提交模式下，勾选框放**提交按钮上方**（选项区下方）
-            if (widget.scopeAllLabel != null && _needsSubmit)
-              _scopeAllCheckbox(),
-            if (_needsSubmit)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    // 选项与作用域都没动：不必提交。**勾选态也算改动**——只勾
-                    // "所有秘境"不改选项同样是有效操作（把当前模式推广到所有
-                    // 空间），必须能提交（老板 2026-10-15）。
-                    onPressed: (_picked == widget.selected &&
-                            _scopeAll == widget.initialScopeAll)
-                        ? null
-                        : () => _apply(_picked),
-                    child: Text(widget.submitLabel!),
+                      if (warning != null)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+                          child: Align(
+                            alignment: Alignment.centerLeft,
+                            child: Text(
+                              warning,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.error,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              )
-            else
-              const SizedBox(height: 12),
-          ],
+              ),
+              // 单选+提交模式下，勾选框放**提交按钮上方**（选项区下方）
+              if (widget.scopeAllLabel != null && _needsSubmit)
+                _scopeAllCheckbox(),
+              if (_needsSubmit)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      // 选项与作用域都没动：不必提交。**勾选态也算改动**——只勾
+                      // "所有秘境"不改选项同样是有效操作（把当前模式推广到所有
+                      // 空间），必须能提交（老板 2026-10-15）。
+                      onPressed:
+                          (_picked == widget.selected &&
+                              _scopeAll == widget.initialScopeAll)
+                          ? null
+                          : () => _apply(_picked),
+                      child: Text(widget.submitLabel!),
+                    ),
+                  ),
+                )
+              else
+                const SizedBox(height: 12),
+            ],
+          ),
         ),
       ),
     );
@@ -241,14 +244,14 @@ class _OptionPickerSheetState extends State<OptionPickerSheet> {
 
   /// 「作用于本机所有空间」勾选框行（两个位置共用：选项区上方 / 提交按钮上方）。
   Widget _scopeAllCheckbox() => Padding(
-        // 底部 4：与下方内容（选项行 / 提交按钮）之间留出分组感
-        padding: const EdgeInsets.only(bottom: 4),
-        child: LabeledCheckbox(
-          label: widget.scopeAllLabel!,
-          value: _scopeAll,
-          onChanged: (v) => setState(() => _scopeAll = v),
-        ),
-      );
+    // 底部 4：与下方内容（选项行 / 提交按钮）之间留出分组感
+    padding: const EdgeInsets.only(bottom: 4),
+    child: LabeledCheckbox(
+      label: widget.scopeAllLabel!,
+      value: _scopeAll,
+      onChanged: (v) => setState(() => _scopeAll = v),
+    ),
+  );
 }
 
 /// 单选项行：**选中项有背景高亮**（浅 tint 圆角 + 对勾）——几个设置弹层统一。
@@ -276,7 +279,8 @@ class _OptionRow extends StatelessWidget {
             ? BrandTokens.activeColor
             : Colors.black.withValues(alpha: 0.05),
         borderRadius: BorderRadius.circular(12),
-        child: InkWell(mouseCursor: SystemMouseCursors.click,
+        child: InkWell(
+          mouseCursor: SystemMouseCursors.click,
           borderRadius: BorderRadius.circular(12),
           hoverColor: Colors.black.withValues(alpha: 0.10),
           highlightColor: Colors.black.withValues(alpha: 0.14),
@@ -299,22 +303,26 @@ class _OptionRow extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(option.label,
-                          // 选中态：实心蓝底 → 白字（老板 2026-12-06）
-                          style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: active ? Colors.white : null)),
+                      Text(
+                        option.label,
+                        // 选中态：实心蓝底 → 白字（老板 2026-12-06）
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                          color: active ? Colors.white : null,
+                        ),
+                      ),
                       if (option.description != null) ...[
                         const SizedBox(height: 3),
                         Text(
                           option.description!,
                           style: TextStyle(
-                              fontSize: 12,
-                              // 选中态描述字也提亮（87% 白，与未选中 onSurfaceVariant 层级对应）
-                              color: active
-                                  ? Colors.white.withValues(alpha: 0.87)
-                                  : scheme.onSurfaceVariant),
+                            fontSize: 12,
+                            // 选中态描述字也提亮（87% 白，与未选中 onSurfaceVariant 层级对应）
+                            color: active
+                                ? Colors.white.withValues(alpha: 0.87)
+                                : scheme.onSurfaceVariant,
+                          ),
                         ),
                       ],
                     ],

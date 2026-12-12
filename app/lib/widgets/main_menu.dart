@@ -210,10 +210,17 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                   children: [
                     Text(l10n.chatPagePinLabel, style: menuLabelStyle(context)),
                     const Spacer(),
-                    Icon(Icons.lock_outline, size: 18, color: menuLabelStyle(context).color),
+                    Icon(
+                      Icons.lock_outline,
+                      size: 18,
+                      color: menuLabelStyle(context).color,
+                    ),
                     if (hasPin) ...[
                       const SizedBox(width: 4),
-                      menuValue(lockBadgeText(lockSeconds), menuValueStyle(context)),
+                      menuValue(
+                        lockBadgeText(lockSeconds),
+                        menuValueStyle(context),
+                      ),
                     ],
                   ],
                 ),
@@ -227,12 +234,17 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                 value: 'settings',
                 child: Row(
                   children: [
-                    Text(l10n.assetPageMenuSettings,
-                        style: menuLabelStyle(context)),
+                    Text(
+                      l10n.assetPageMenuSettings,
+                      style: menuLabelStyle(context),
+                    ),
                     const Spacer(),
                     // 与资产页设置按钮同图标（老板 2026-12-09）
-                    Icon(Icons.tune,
-                        size: 18, color: menuLabelStyle(context).color),
+                    Icon(
+                      Icons.tune,
+                      size: 18,
+                      color: menuLabelStyle(context).color,
+                    ),
                   ],
                 ),
               ),
@@ -244,11 +256,16 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                 value: 'addWallet',
                 child: Row(
                   children: [
-                    Text(l10n.assetPageMenuAddWallet,
-                        style: menuLabelStyle(context)),
+                    Text(
+                      l10n.assetPageMenuAddWallet,
+                      style: menuLabelStyle(context),
+                    ),
                     const Spacer(),
-                    Icon(Icons.account_balance_wallet_outlined,
-                        size: 18, color: menuLabelStyle(context).color),
+                    Icon(
+                      Icons.account_balance_wallet_outlined,
+                      size: 18,
+                      color: menuLabelStyle(context).color,
+                    ),
                   ],
                 ),
               ),
@@ -260,12 +277,14 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                 value: 'addCoin',
                 child: Row(
                   children: [
-                    Text(l10n.assetPageAddCoin,
-                        style: menuLabelStyle(context)),
+                    Text(l10n.assetPageAddCoin, style: menuLabelStyle(context)),
                     const Spacer(),
                     // 双圆叠层 = 代币叠加在链上的语义（比裸加号更"token"）
-                    Icon(Icons.add_circle_outline,
-                        size: 18, color: menuLabelStyle(context).color),
+                    Icon(
+                      Icons.add_circle_outline,
+                      size: 18,
+                      color: menuLabelStyle(context).color,
+                    ),
                   ],
                 ),
               ),
@@ -296,69 +315,71 @@ Future<void> showWalletAboutSheet(BuildContext context) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (context) => SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-            child: Stack(
-              alignment: Alignment.center,
-              clipBehavior: Clip.none, // 关闭钮上移 10px 后不被 Stack 裁掉
-              children: [
-                Center(
-                  child: Text(AppLocalizations.of(context)!.aboutPageTitle,
-                      style: const TextStyle(
-                          fontWeight: FontWeight.w600, fontSize: 16)),
+    builder: (context) => SheetFrame(
+      child: SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // 关闭钮由 SheetFrame 统一钉在弹层左上角
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+              child: Center(
+                child: Text(
+                  AppLocalizations.of(context)!.aboutPageTitle,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
                 ),
-                Positioned(
-                  left: -10,
-                  top: -10,
-                  child: const SheetCloseButton(),
-                ),
-              ],
-            ),
-          ),
-          Flexible(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-              child: FutureBuilder<PackageInfo>(
-                future: PackageInfo.fromPlatform(),
-                builder: (context, snap) {
-                  final info = snap.data;
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Center(child: BrandLogo(size: 72, radius: 16)),
-                      const SizedBox(height: 18),
-                      Text(
-                        'A new dawn for digital assets.\n\n'
-                        '你的密钥、你的资产——助记词只存在本机安全存储，我们无法窥视。',
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(
-                              color:
-                                  Theme.of(context).colorScheme.onSurfaceVariant,
-                              height: 1.5,
-                            ),
-                      ),
-                      const SizedBox(height: 28),
-                      const Divider(),
-                      const SizedBox(height: 12),
-                      // 版本号带构建号：报问题时两个都要（einz 同款口径）
-                      Text('版本', style: Theme.of(context).textTheme.labelMedium),
-                      const SizedBox(height: 4),
-                      Text(info == null ? '…' : '${info.version} (${info.buildNumber})',
-                          style: Theme.of(context).textTheme.bodyLarge),
-                    ],
-                  );
-                },
               ),
             ),
-          ),
-        ],
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: FutureBuilder<PackageInfo>(
+                  future: PackageInfo.fromPlatform(),
+                  builder: (context, snap) {
+                    final info = snap.data;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Center(child: BrandLogo(size: 72, radius: 16)),
+                        const SizedBox(height: 18),
+                        Text(
+                          'A new dawn for digital assets.\n\n'
+                          '你的密钥、你的资产——助记词只存在本机安全存储，我们无法窥视。',
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                                height: 1.5,
+                              ),
+                        ),
+                        const SizedBox(height: 28),
+                        const Divider(),
+                        const SizedBox(height: 12),
+                        // 版本号带构建号：报问题时两个都要（einz 同款口径）
+                        Text(
+                          '版本',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          info == null
+                              ? '…'
+                              : '${info.version} (${info.buildNumber})',
+                          style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

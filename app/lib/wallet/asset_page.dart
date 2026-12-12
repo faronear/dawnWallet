@@ -154,7 +154,7 @@ class _AssetPageState extends State<AssetPage>
       _balancesForId = null;
       _balance = _sepoliaBalance = _btcBalance = _polygonBalance =
           _polygonAmoyBalance = _tonBalance = _tonTestnetBalance =
-          balancePending;
+              balancePending;
       _tokenBalances.clear();
       return;
     }
@@ -199,7 +199,10 @@ class _AssetPageState extends State<AssetPage>
     final persisted = account.derivedAddresses;
     if (persisted != null &&
         account.derivedFingerprint ==
-            WalletStore.derivedFingerprint(account.mnemonic, account.passphrase)) {
+            WalletStore.derivedFingerprint(
+              account.mnemonic,
+              account.passphrase,
+            )) {
       _derivedCache[account.id] = persisted; // 回填内存，后续免校验
       return persisted;
     }
@@ -229,15 +232,23 @@ class _AssetPageState extends State<AssetPage>
   /// 写失败不影响本次使用（下次开 app 再算一遍而已），不打扰用户。
   /// 走 WalletStore.updateAccount 原子更新（老板 2026-12-12 审查 P3）：
   /// 读-改-写串行化，并发保存不再基于旧快照互相覆盖。
-  Future<void> _persistDerived(WalletAccount account, DerivedAddressSet set) async {
+  Future<void> _persistDerived(
+    WalletAccount account,
+    DerivedAddressSet set,
+  ) async {
     try {
-      await WalletStore.updateAccount(account.id, (fresh) => fresh.copyWith(
-        derivedAddresses: set,
-        // 指纹必须来自产出 set 的那份 mnemonic（即 account），不能用 fresh：
-        // 否则派生期间若助记词被换，会出现「旧地址 + 新指纹」骗过校验。
-        derivedFingerprint:
-            WalletStore.derivedFingerprint(account.mnemonic, account.passphrase),
-      ));
+      await WalletStore.updateAccount(
+        account.id,
+        (fresh) => fresh.copyWith(
+          derivedAddresses: set,
+          // 指纹必须来自产出 set 的那份 mnemonic（即 account），不能用 fresh：
+          // 否则派生期间若助记词被换，会出现「旧地址 + 新指纹」骗过校验。
+          derivedFingerprint: WalletStore.derivedFingerprint(
+            account.mnemonic,
+            account.passphrase,
+          ),
+        ),
+      );
     } catch (_) {
       // 缓存写入失败静默：地址缓存是纯优化，不影响功能
     }
@@ -289,6 +300,7 @@ class _AssetPageState extends State<AssetPage>
     });
     await WalletCoinStore.saveOrder(_coins);
   }
+
   EthRpcClient? _rpc;
   // TON jetton 只读客户端（主/测试网各一个，复用 HTTP 连接池）
   final TonJettonClient _jettonMainnet = TonJettonClient(testnet: false);
@@ -305,18 +317,22 @@ class _AssetPageState extends State<AssetPage>
     // 时长 600ms（老板 2026-12-09 要求放长）：300ms 太快，左右滑时
     // 整页一闪而过看不清转场方向。
     _walletSlide = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 600))
-      ..value = 1;
+      vsync: this,
+      duration: const Duration(milliseconds: 600),
+    )..value = 1;
     _currentId = widget.initialAccountId;
     _load();
     _loadLockStatus();
     // 隐藏币集合全局公用（老板 2026-12-11）：启动时读一次 wallet.hiddenCoins，
     // 不再随账户切换重读。
-    WalletCoinStore.loadHiddenKeys()
-        .then((keys) => mounted ? setState(() => _hidden = keys) : null);
+    WalletCoinStore.loadHiddenKeys().then(
+      (keys) => mounted ? setState(() => _hidden = keys) : null,
+    );
     _loadCoins();
     _autoRefresh = Timer.periodic(
-        const Duration(seconds: 179), (_) => _refreshBalance());
+      const Duration(seconds: 179),
+      (_) => _refreshBalance(),
+    );
   }
 
   /// 读全局币种列表（默认币种 + 用户添加的代币）。代币余额由
@@ -364,15 +380,19 @@ class _AssetPageState extends State<AssetPage>
           final client = rpcClientForChain(coin.chain);
           try {
             raw = await client.getTokenBalance(
-                coin.contractAddress!, evmAddress);
+              coin.contractAddress!,
+              evmAddress,
+            );
           } finally {
             client.dispose();
           }
         }
         // 已切走钱包：本币结果丢弃（下同，各 helper 同款守卫）
         if (!valid()) return;
-        setState(() => _tokenBalances[coin.key] =
-            formatTokenAmount(raw, coin.decimals));
+        setState(
+          () =>
+              _tokenBalances[coin.key] = formatTokenAmount(raw, coin.decimals),
+        );
       } catch (_) {
         // 单个代币查询失败写 '--' 终结呼吸三点，但不打断其余卡片
         if (!valid()) return;
@@ -579,15 +599,18 @@ class _AssetPageState extends State<AssetPage>
     bool valid() => mounted && _refreshEpoch == epoch;
     try {
       final derived = await _derivedFor(account);
-      final mainNanoton =
-          await fetchTonBalanceNanoton(derived.tonMainnetFriendly);
+      final mainNanoton = await fetchTonBalanceNanoton(
+        derived.tonMainnetFriendly,
+      );
       if (valid()) {
         setState(() => _tonBalance = nanotonToTonString(mainNanoton));
       }
       // 测试网独立 try：主网成功但测试网失败不应连带把主网也显示 '--'
       try {
         final testNanoton = await fetchTonBalanceNanoton(
-            derived.tonTestnetFriendly, testnet: true);
+          derived.tonTestnetFriendly,
+          testnet: true,
+        );
         if (valid()) {
           setState(() => _tonTestnetBalance = nanotonToTonString(testNanoton));
         }
@@ -604,7 +627,10 @@ class _AssetPageState extends State<AssetPage>
   }
 
   /// Polygon Amoy 测试网余额（EVM 同 ETH 派生，RPC 走 amoy 端点）。
-  Future<void> _refreshPolygonAmoyBalance(WalletAccount account, int epoch) async {
+  Future<void> _refreshPolygonAmoyBalance(
+    WalletAccount account,
+    int epoch,
+  ) async {
     bool valid() => mounted && _refreshEpoch == epoch;
     try {
       final address = (await _derivedFor(account)).evm;
@@ -683,8 +709,14 @@ class _AssetPageState extends State<AssetPage>
         title: Text(l10n.assetPageRenameTitle),
         content: TextField(controller: controller, autofocus: true),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(l10n.cancel)),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(l10n.assetPageSave)),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.assetPageSave),
+          ),
         ],
       ),
     );
@@ -701,8 +733,10 @@ class _AssetPageState extends State<AssetPage>
     if (list.any((a) => a.order > 0)) {
       list.sort((a, b) => a.order.compareTo(b.order));
     } else {
-      list.sort((a, b) => (a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0))
-          .compareTo(b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0)));
+      list.sort(
+        (a, b) => (a.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0))
+            .compareTo(b.createdAt ?? DateTime.fromMillisecondsSinceEpoch(0)),
+      );
     }
     return list;
   }
@@ -720,109 +754,104 @@ class _AssetPageState extends State<AssetPage>
       builder: (context) => StatefulBuilder(
         builder: (context, setSheetState) {
           final accounts = _accounts ?? const <String, WalletAccount>{};
-          return SafeArea(
-            child: Padding(
-              // 顶边 0：标题自己的 Padding 负责上 14 留白（同 einz space_switcher）
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              child: Column(
-                // 弹层撑满可用高度：矮屏时标题/添加按钮钉在两端，列表内部滚动
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 标题居中、上 14 下 5（老板 2026-12-11：标题-副标题间距
-                  // 与各弹层统一减半）；右上角关闭圆钮与标题行对齐
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
-                    child: Stack(
-                      alignment: Alignment.center,
-                      clipBehavior: Clip.none, // 关闭钮上移 10px 后不被 Stack 裁掉
-                      children: [
-                        Center(
-                          child: Text(AppLocalizations.of(context)!.assetPageMyAccounts,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w600, fontSize: 16)),
-                        ),
-                        Positioned(
-                          // 本弹层是外层 16 + 标题行 16 的双重水平内边距（其他
-                          // 弹层只有 16），左偏移需补足差量：-26 + 32 = 距弹层
-                          // 左缘 6px，与其他弹层的 -10 + 16 = 6px 完全一致，
-                          // 关闭钮才能同样贴到圆弧角（老板 2026-12-11）。
-                          left: -26,
-                          top: -10,
-                          child: const SheetCloseButton(),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // 标题下的安全说明（einz 许多弹层同款节奏；老板 2026-12-06：居中）
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                    child: Text(
-                      AppLocalizations.of(context)!.assetPageAccountsMnemonicHint,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.outline),
-                    ),
-                  ),
-                  // 钱包方卡网格（每行最多 3 张）：一钱包=一把锁（助记词即锁，
-                  // 给用户实体记忆）；长按卡片即拖，松手即持久化顺序
-                  Flexible(
-                    child: _WalletGrid(
-                      accounts: _sortedAccounts(accounts),
-                      currentId: _currentId,
-                      onSelect: (a) {
-                        Navigator.pop(context);
-                        if (a.id != _currentId) {
-                          // 直接切：原先的 300ms 延迟是基于「pop 动画与切数据
-                          // 同帧挤帧」的错误归因（真凶是点按被 LongPressDraggable
-                          // 抢走，已修）。延迟只会让每次切换白等 300ms。
-                          setState(() => _currentId = a.id);
-                          // 走 _load：换钱包要清余额残留（可见性已全局公用，
-                          // 老板 2026-12-11，不再需要按账户重读）
-                          _load();
-                        }
-                      },
-                      onChanged: () {
-                        if (mounted) _load();
-                      },
-                    ),
-                  ),
-                  // 底部「＋ 添加账户」通往向导（einz space_switcher 同款位置，
-                  // 固定在弹层底部不随列表滚动）
-                  Padding(
-                    // 上方留白与弹层底部一致（老板 2026-12-08：上 16 = 下 16）
-                    padding: const EdgeInsets.only(top: 16),
-                    // einz space_switcher「添加另一个秘境」同款：常态淡灰底
-                    // 提示"这里可以点"，悬浮/按住再渐变加深；图标+文字整体居中
-                    child: Material(
-                      color: Colors.black.withValues(alpha: 0.05),
-                      borderRadius: BorderRadius.circular(12),
-                      clipBehavior: Clip.antiAlias, // 让 ink 跟着圆角裁
-                      child: InkWell(
-                        mouseCursor: SystemMouseCursors.click,
-                        hoverColor: Colors.black.withValues(alpha: 0.10),
-                        highlightColor: Colors.black.withValues(alpha: 0.14),
-                        onTap: () {
-                          Navigator.pop(context);
-                          _openWizard();
-                        },
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 12),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.add),
-                              const SizedBox(width: 6),
-                              Text(AppLocalizations.of(context)!
-                                  .assetPageMenuAddWallet),
-                            ],
+          return SheetFrame(
+            child: SafeArea(
+              child: Padding(
+                // 顶边 0：标题自己的 Padding 负责上 14 留白（同 einz space_switcher）
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                child: Column(
+                  // 弹层撑满可用高度：矮屏时标题/添加按钮钉在两端，列表内部滚动
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 标题居中、上 14 下 5（老板 2026-12-11：标题-副标题间距
+                    // 与各弹层统一减半）；关闭钮由 SheetFrame 统一钉在左上角
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
+                      child: Center(
+                        child: Text(
+                          AppLocalizations.of(context)!.assetPageMyAccounts,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 16,
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                    // 标题下的安全说明（einz 许多弹层同款节奏；老板 2026-12-06：居中）
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                      child: Text(
+                        AppLocalizations.of(context)!
+                            .assetPageAccountsMnemonicHint,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
+                      ),
+                    ),
+                    // 钱包方卡网格（每行最多 3 张）：一钱包=一把锁（助记词即锁，
+                    // 给用户实体记忆）；长按卡片即拖，松手即持久化顺序
+                    Flexible(
+                      child: _WalletGrid(
+                        accounts: _sortedAccounts(accounts),
+                        currentId: _currentId,
+                        onSelect: (a) {
+                          Navigator.pop(context);
+                          if (a.id != _currentId) {
+                            // 直接切：原先的 300ms 延迟是基于「pop 动画与切数据
+                            // 同帧挤帧」的错误归因（真凶是点按被 LongPressDraggable
+                            // 抢走，已修）。延迟只会让每次切换白等 300ms。
+                            setState(() => _currentId = a.id);
+                            // 走 _load：换钱包要清余额残留（可见性已全局公用，
+                            // 老板 2026-12-11，不再需要按账户重读）
+                            _load();
+                          }
+                        },
+                        onChanged: () {
+                          if (mounted) _load();
+                        },
+                      ),
+                    ),
+                    // 底部「＋ 添加账户」通往向导（einz space_switcher 同款位置，
+                    // 固定在弹层底部不随列表滚动）
+                    Padding(
+                      // 上方留白与弹层底部一致（老板 2026-12-08：上 16 = 下 16）
+                      padding: const EdgeInsets.only(top: 16),
+                      // einz space_switcher「添加另一个秘境」同款：常态淡灰底
+                      // 提示"这里可以点"，悬浮/按住再渐变加深；图标+文字整体居中
+                      child: Material(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        borderRadius: BorderRadius.circular(12),
+                        clipBehavior: Clip.antiAlias, // 让 ink 跟着圆角裁
+                        child: InkWell(
+                          mouseCursor: SystemMouseCursors.click,
+                          hoverColor: Colors.black.withValues(alpha: 0.10),
+                          highlightColor: Colors.black.withValues(alpha: 0.14),
+                          onTap: () {
+                            Navigator.pop(context);
+                            _openWizard();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const Icon(Icons.add),
+                                const SizedBox(width: 6),
+                                Text(
+                                  AppLocalizations.of(context)!
+                                      .assetPageMenuAddWallet,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           );
@@ -835,10 +864,13 @@ class _AssetPageState extends State<AssetPage>
     Navigator.push(
       context,
       MaterialPageRoute<void>(
-        builder: (_) => WalletWizard(db: LocalDatabase.shared, onDone: (id) {
-          setState(() => _currentId = id);
-          _load();
-        }),
+        builder: (_) => WalletWizard(
+          db: LocalDatabase.shared,
+          onDone: (id) {
+            setState(() => _currentId = id);
+            _load();
+          },
+        ),
       ),
     );
   }
@@ -848,13 +880,15 @@ class _AssetPageState extends State<AssetPage>
   void _showAccountSettings() {
     final account = _accounts?[_currentId];
     if (account == null) return;
-    showWalletSettingsSheet(context,
-        account: account,
-        onRename: () async {
-          // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
-          Navigator.pop(context);
-          await _renameAccount(account);
-        });
+    showWalletSettingsSheet(
+      context,
+      account: account,
+      onRename: () async {
+        // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
+        Navigator.pop(context);
+        await _renameAccount(account);
+      },
+    );
   }
 
   // 横滑切换钱包的起点（onPointerDown 记录、onPointerUp 消费，见 build）。
@@ -905,7 +939,8 @@ class _AssetPageState extends State<AssetPage>
     // 顶栏和内容等加载完一起出现
     if (_accounts == null) {
       return BrandLoadingBody(
-          text: AppLocalizations.of(context)!.loadingAccounts);
+        text: AppLocalizations.of(context)!.loadingAccounts,
+      );
     }
     // 品牌渐变背景（wizard 同款）+ 菜单蒙版：菜单弹出时连 AppBar 一起变暗
     //（einz 1e09358b 同款）
@@ -942,392 +977,501 @@ class _AssetPageState extends State<AssetPage>
           ),
           Positioned.fill(
             child: SlideTransition(
-              position: Tween<Offset>(
-                begin: Offset(_walletEnterFromLeft ? -1.0 : 1.0, 0),
-                end: Offset.zero,
-              ).animate(CurvedAnimation(
-                  parent: _walletSlide, curve: Curves.easeInOutCubic)),
-              child: BrandGradientBackground(
-      child: MenuScrim(
-      visible: _menuOpen,
-      // 交互信号由 main.dart 根部 Listener/滚动通知/键盘事件统一喂执法器
-      child: Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
-        // 透明：让渐变背景透上来（渐变在 Scaffold 之下铺满整屏含顶栏）
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        // 列表滚动时 Flutter 默认会套用 scrolledUnderElevation（3）在顶栏上
-        // 蒙一层表面色/投影；这里保持常驻透明，滚动时不再突然变色
-        scrolledUnderElevation: 0,
-        // einz 聊天页同款布局（todo.md）：Logo 在左（→关于弹层），
-        // 旁边是账户名+下拉箭头（→账户切换/添加弹层）
-        titleSpacing: 0,
-        title: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Logo → 关于弹层（einz 锁屏页/聊天页同款交互）
-            // 高亮区离窗口边缘留 8px（与返回箭头一致），Logo 位置不变
-            Padding(
-              padding: const EdgeInsets.only(left: 8),
-              child: Clickable(
-                onTap: () => showWalletAboutSheet(context),
-                // 高亮：42×42 圆角正方形，高度与标题高亮一致（28 Logo + 四周 7 留白）
-                borderRadius: BorderRadius.circular(12),
-                child: const Padding(
-                  padding: EdgeInsets.all(7),
-                  child: BrandLogo(size: 28),
-                ),
-              ),
-            ),
-            // 添加钱包入口（老板 2026-12-11：原「DAWN Wallet + 下拉箭头 →
-            // 账户切换弹层」改为「+ 添加」直达添加钱包向导；账户切换仍在
-            // 下方 Settings 行的账户名胶囊）
-            Flexible(
-              child: Clickable(
-                onTap: _openWizard,
-                behavior: HitTestBehavior.opaque,
-                borderRadius: BorderRadius.circular(12),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 11),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // 顶栏产品名保持不变（老板 2026-12-11），仅图标换成加号、
-                      // 点击直达添加钱包向导
-                      Text(AppLocalizations.of(context)!.appPageTitle,
-                          style: const TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.w700)),
-                      const SizedBox(width: 6),
-                      // 纯加号：与「添加币种」的圆环加号（add_circle_outline）
-                      // 区分开（老板 2026-12-11）
-                      const Icon(Icons.add, size: 22),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          // 锁屏入口（与向导页共用组件；仅已设 PIN 时出现）
-          LockAppBarButton(onConfigure: _showSetLockDialog),
-          // 主菜单（einz 同款：☰ → PIN/语言/关于/退出；资产页传 showPin 显示 PIN 行）
-          WalletMainMenuButton(
-            showPin: true,
-            onAddCoin: _showAddCoin,
-            onSettings: _showAccountSettings,
-            onAddWallet: _openWizard,
-            onOpened: () => setState(() => _menuOpen = true),
-            onCanceled: () => setState(() => _menuOpen = false),
-          ),
-        ],
-      ),
-      body: account == null
-          ? Center(
-              child: Text(AppLocalizations.of(context)!.assetPageNoAccounts))
-          : Column(
-              children: [
-                // Settings 行固定在顶部：币种列表滚动时不跟着顶上去（老板 2026-12-07）
-                Padding(
-                  // 左右 8px 与标题栏 Logo/主菜单的边距对齐（老板 2026-12-07）
-                  padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-                  child: Row(
-                    children: [
-                      // 左侧：当前账户名 + 下拉箭头 → 账户切换/添加弹层
-                      //（与顶栏 DAWN Wallet 标题同款交互，老板 2026-12-08）
-                      Clickable(
-                        onTap: _showAccountSwitcher,
-                        behavior: HitTestBehavior.opaque,
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.55),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 6),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(maxWidth: 180),
-                                child: Text(
-                                  account.name,
-                                  style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w600,
-                                      color: Color(0xFF1E2A44)),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              const Icon(Icons.expand_more,
-                                  size: 20, color: Color(0xFF1E2A44)),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const Spacer(),
-                      // 手动刷新全部余额（老板 2026-12-11）：刷新中转圈禁点
-                      IconButton(
-                        onPressed: _refreshing ? null : _refreshBalance,
-                        icon: _refreshing
-                            ? const SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2.2),
-                              )
-                            : const Icon(Icons.refresh, size: 18),
-                      ),
-                      TextButton.icon(
-                        onPressed: () => showWalletSettingsSheet(context,
-                            account: account,
-                            onRename: () async {
-                              // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
-                              Navigator.pop(context);
-                              await _renameAccount(account);
-                            }),
-                        icon: const Icon(Icons.tune, size: 18),
-                        label: Text(AppLocalizations.of(context)!.assetPageSettings),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Expanded(
-                  // 下拉刷新（老板 2026-12-11）：RefreshIndicator 的弹层指示器
-                  // 整个不要（即使透明仍占位弹出、打扰列表）——用手动下拉检测
-                  // 替代：列表在顶部继续下拉 ≥64px 触发 _refreshBalance，旋转
-                  // 反馈统一由 Settings 旁的刷新钮承担。
-                  child: NotificationListener<ScrollNotification>(
-                    onNotification: (n) {
-                      if (_refreshing) return false;
-                      // 两种滚动物理都要覆盖（2026-12-12 复核）：clamping
-                      // 在顶部把越界量 clamp 掉 → 发 OverscrollNotification；
-                      // bouncing 允许 pixels 越界 → 发 ScrollUpdateNotification
-                      // （overscroll 恒 0，不会发 OverscrollNotification）。
-                      // 此前只认前者，弹性物理下顶部拖拽静默、刷新钮不转。
-                      // dragDetails 只在用户拖拽时非 null（滚轮/惯性为 null）
-                      double? delta;
-                      if (n is OverscrollNotification &&
-                          n.overscroll < 0 &&
-                          n.dragDetails != null) {
-                        delta = n.overscroll.abs();
-                      } else if (n is ScrollUpdateNotification &&
-                          n.scrollDelta != null &&
-                          n.scrollDelta! < 0 &&
-                          n.metrics.pixels <= 0 &&
-                          n.dragDetails != null) {
-                        delta = n.scrollDelta!.abs();
-                      }
-                      if (delta == null) return false;
-                      // 累计下拉距离，≥64px 才触发（老板 2026-12-12：
-                      // 修注释与代码不符——原先轻微回弹即刷整轮 7+ 端点）
-                      _pullRefreshAccum += delta;
-                      if (_pullRefreshAccum >= 64) {
-                        _pullRefreshAccum = 0;
-                        _refreshBalance();
-                      }
-                      return false;
-                    },
-                    child: ShaderMask(
-                      // 顶部渐隐：滚动内容在 Settings 栏下方柔和淡出，避免硬切
-                      shaderCallback: (bounds) => LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: const [Colors.transparent, Colors.white],
-                      ).createShader(Rect.fromLTWH(0, 0, bounds.width, 12)),
-                      blendMode: BlendMode.dstIn,
-                      child: ReorderableListView(
-                        shrinkWrap: true,
-                        // 仅长按可拖（卡片点击不受干扰，与设置弹层同款交互）
-                        buildDefaultDragHandles: false,
-                        // 拖拽浮起副本：0.9 缩放 + 握拳光标（设置弹层同款）
-                        proxyDecorator: (child, index, animation) {
-                          return Material(
-                            type: MaterialType.transparency,
-                            child: MouseRegion(
-                              cursor: SystemMouseCursors.grabbing,
-                              child: AnimatedBuilder(
-                                animation: animation,
-                                builder: (context, _) {
-                                  final scale = 1.0 - 0.1 * animation.value;
-                                  return Transform.scale(
-                                      scale: scale, child: child);
-                                },
-                              ),
-                            ),
-                          );
-                        },
-                        padding: const EdgeInsets.fromLTRB(8, 12, 8, 24),
-                        children: [
-                          // 币种卡片列表（老板 2026-12-05）：每个币种一张卡，左币种名 /
-                          // 右余额；点击弹出币种弹层（收款/转账）。隐藏的币种不显示。
-                          // index 必须用「可见列表」的位置——隐藏币跳过后 children
-                          // 顺序与 _coins 原索引错位，按原索引会拖错卡片（老板
-                          // 2026-12-08 实测长按缩放的是下方另一张卡）。
-                          for (var i = 0; i < _visibleCoins.length; i++)
-                            ReorderableDelayedDragStartListener(
-                              key: ValueKey(_visibleCoins[i].key),
-                              index: i,
-                              child: _CoinCard(
-                                  symbol: _visibleCoins[i].symbol,
-                                  // 首行小字：@ 链名（老板 2026-12-08：链名并入
-                                  // 首行，原第二行副标题删除）
-                                  name: '@ ${chainDisplayName(_visibleCoins[i].chain)}',
-                                  balance: _coinBalanceText(_visibleCoins[i]),
-                                  address: _coinAddress(_visibleCoins[i]),
-                                  // 派生进行中：地址行显示呼吸三点占位
-                                  addressPending:
-                                      _coinAddressPending(_visibleCoins[i]),
-                                  // 全币种刷新进行中：余额文字呼吸变色
-                                  refreshing: _refreshing,
-                                  testnet: _visibleCoins[i].isTestnet,
-                                  customToken: _visibleCoins[i].custom,
-                                  contractToken:
-                                      _visibleCoins[i].contractAddress != null,
-                                  iconAsset: _visibleCoins[i].iconAsset,
-                                onTap: () async {
-                                  final coin = _visibleCoins[i];
-                                  if (coin.chain != 'ethereum' &&
-                                      !coin.isTestnet &&
-                                      coin.chain != 'bitcoin' &&
-                                      coin.chain != 'polygon' &&
-                                      coin.chain != 'ton') {
-                                    // 与全局口径统一：顶部通知条（非底部 SnackBar，
-                                    // 老板 2026-12-09）
-                                    showTopNotice(context,
-                                        AppLocalizations.of(context)!
-                                            .assetPageMoreChainsSoon);
-                                    return;
-                                  }
-                                  await showCoinSheet(
-                                    context,
-                                    account: account,
-                                    coin: coin,
-                                    // 列表已抓到的余额直接传给弹层做初值
-                                    //（老板 2026-12-11：打开即显示，不先看
-                                    // 三个点）
-                                    initialBalance:
-                                        _coinBalanceText(_visibleCoins[i]),
-                                    // 弹层内刷新成功即回传：卡片显示与 session
-                                    // 缓存同步（老板 2026-12-11）
-                                    onBalanceChanged: (value) =>
-                                        _onSheetBalanceChanged(coin, value),
-                                    // 弹层内切显示开关：立即持久化 + 重载列表
-                                    // + 顶部通知（回调内部已做，无需在此重复重载）
-                                    onVisibilityChanged: (visible) =>
-                                        _onCoinVisibilityChanged(
-                                            coin, visible),
-                                  );
-                                },
-                                ),
-                              ),
-                          if (_error != null)
-                            Padding(
-                              // ReorderableListView 断言每个 child 必须有 key
-                              key: const ValueKey('__error__'),
-                              padding: const EdgeInsets.only(top: 12),
-                              child: Center(
-                                  child: Text(_error!,
-                                      style: const TextStyle(color: Colors.red))),
-                            ),
-                          // 「添加新币种」卡（老板 2026-12-09）：蓝底主操作按钮，
-                          // 直接复用收款/转账同款 FilledButton.icon——配色（主题
-                          // activeColor）与悬停/点按反馈天然一致；外层撑满整宽，
-                          // 放在可见长卡与隐藏币圆卡之间。
-                          Padding(
-                            key: const ValueKey('__add_coin__'),
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: SizedBox(
-                              width: double.infinity,
-                              child: FilledButton.icon(
-                                onPressed: _showAddCoin,
-                                // 圆环加号：与主菜单「添加币种」图标统一
-                                //（老板 2026-12-11）
-                                icon: const Icon(Icons.add_circle_outline,
-                                    size: 18),
-                                // 加阴影（同可见币 Card 的立体感）：蓝底按钮落在
-                                // 金蓝渐变背景的蓝色区易看不清，阴影把它托起来。
-                                // 只设 elevation/shadowColor，与全局主题 merge 后
-                                // 蓝底/字重/悬停点按反馈继续继承。
-                                style: FilledButton.styleFrom(
-                                  elevation: 4,
-                                  shadowColor: Colors.black.withValues(alpha: 0.35),
-                                ),
-                                // 字号改回黑底时的 14（主题 FilledButton 默认 17）；
-                                // 只覆盖字号，蓝底/字重/反馈等继续继承主题
-                                label: Text(
-                                  AppLocalizations.of(context)!.assetPageAddCoin,
-                                  style: const TextStyle(fontSize: 14),
-                                ),
-                              ),
-                            ),
-                          ),
-                          // 隐藏币托盘（老板 2026-12-08 / 09）：一排只含 symbol 的
-                          // 圆形小卡，排在可见列表下方随其滚动（footer，不固定底座）；
-                          // 长按可拖拽排序（自研一路补位，同钱包网格），点击弹层内
-                          // 开关恢复显示。
-                          if (_hiddenCoins.isNotEmpty)
-                            _HiddenCoinTray(
-                              key: const ValueKey('__hidden_tray__'),
-                              coins: _hiddenCoins,
-                              onTapCoin: (coin) => showCoinSheet(
-                                context,
-                                account: account,
-                                coin: coin,
-                                hidden: true,
-                                // 弹层内刷新成功即回传：缓存同步（老板 2026-12-11）
-                                onBalanceChanged: (value) =>
-                                    _onSheetBalanceChanged(coin, value),
-                                // 开关打开：从隐藏集合移除，该币按其在全局
-                                // _coins 里的固有位置回到可见列表（不一定是末尾）。
-                                // 与可见币入口共用统一回调（通知+重载）
-                                onVisibilityChanged: (visible) =>
-                                    _onCoinVisibilityChanged(coin, visible),
-                              ),
-                              onReorder: _onHiddenReorder,
-                            ),
-                        ],
-                    // 拖拽松手立即生效：更新顺序并持久化（老板 2026-12-08），
-                    // 不用等进设置弹层保存。oldIndex/newIndex 是可见列表
-                    // 的位置，需映射回 _coins 原索引再搬动。
-                    onReorderItem: (oldIndex, newIndex) {
-                      setState(() {
-                        final movedCoin = _visibleCoins[oldIndex];
-                        _coins.remove(movedCoin);
-                        // onReorderItem 的 newIndex 已被 Flutter 调整为
-                        // 「移除后的插入位置」（源码 if (newIndex > oldIndex)
-                        // newIndex -= 1），所以锚点必须取移除之后的可见列表。
-                        // 用移除前的 visible[newIndex] 会让向下拖少挪一格
-                        // （老板 2026-12-09 实测：放手位置 ≠ 落地位置）。
-                        final anchorCoin = newIndex < _visibleCoins.length
-                            ? _visibleCoins[newIndex]
-                            : null;
-                        if (anchorCoin == null) {
-                          _coins.insert(_coins.length, movedCoin);
-                        } else {
-                          _coins.insert(
-                              _coins.indexOf(anchorCoin), movedCoin);
-                        }
-                      });
-                      WalletCoinStore.saveOrder(_coins);
-                    },
-                      ),
+              position:
+                  Tween<Offset>(
+                    begin: Offset(_walletEnterFromLeft ? -1.0 : 1.0, 0),
+                    end: Offset.zero,
+                  ).animate(
+                    CurvedAnimation(
+                      parent: _walletSlide,
+                      curve: Curves.easeInOutCubic,
                     ),
                   ),
+              child: BrandGradientBackground(
+                child: MenuScrim(
+                  visible: _menuOpen,
+                  // 交互信号由 main.dart 根部 Listener/滚动通知/键盘事件统一喂执法器
+                  child: Scaffold(
+                    backgroundColor: Colors.transparent,
+                    appBar: AppBar(
+                      // 透明：让渐变背景透上来（渐变在 Scaffold 之下铺满整屏含顶栏）
+                      backgroundColor: Colors.transparent,
+                      elevation: 0,
+                      // 列表滚动时 Flutter 默认会套用 scrolledUnderElevation（3）在顶栏上
+                      // 蒙一层表面色/投影；这里保持常驻透明，滚动时不再突然变色
+                      scrolledUnderElevation: 0,
+                      // einz 聊天页同款布局（todo.md）：Logo 在左（→关于弹层），
+                      // 旁边是账户名+下拉箭头（→账户切换/添加弹层）
+                      titleSpacing: 0,
+                      title: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          // Logo → 关于弹层（einz 锁屏页/聊天页同款交互）
+                          // 高亮区离窗口边缘留 8px（与返回箭头一致），Logo 位置不变
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: Clickable(
+                              onTap: () => showWalletAboutSheet(context),
+                              // 高亮：42×42 圆角正方形，高度与标题高亮一致（28 Logo + 四周 7 留白）
+                              borderRadius: BorderRadius.circular(12),
+                              child: const Padding(
+                                padding: EdgeInsets.all(7),
+                                child: BrandLogo(size: 28),
+                              ),
+                            ),
+                          ),
+                          // 添加钱包入口（老板 2026-12-11：原「DAWN Wallet + 下拉箭头 →
+                          // 账户切换弹层」改为「+ 添加」直达添加钱包向导；账户切换仍在
+                          // 下方 Settings 行的账户名胶囊）
+                          Flexible(
+                            child: Clickable(
+                              onTap: _openWizard,
+                              behavior: HitTestBehavior.opaque,
+                              borderRadius: BorderRadius.circular(12),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 11,
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // 顶栏产品名保持不变（老板 2026-12-11），仅图标换成加号、
+                                    // 点击直达添加钱包向导
+                                    Text(
+                                      AppLocalizations.of(context)!
+                                          .appPageTitle,
+                                      style: const TextStyle(
+                                        fontSize: 17,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                    // 纯加号：与「添加币种」的圆环加号（add_circle_outline）
+                                    // 区分开（老板 2026-12-11）
+                                    const Icon(Icons.add, size: 22),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      actions: [
+                        // 锁屏入口（与向导页共用组件；仅已设 PIN 时出现）
+                        LockAppBarButton(onConfigure: _showSetLockDialog),
+                        // 主菜单（einz 同款：☰ → PIN/语言/关于/退出；资产页传 showPin 显示 PIN 行）
+                        WalletMainMenuButton(
+                          showPin: true,
+                          onAddCoin: _showAddCoin,
+                          onSettings: _showAccountSettings,
+                          onAddWallet: _openWizard,
+                          onOpened: () => setState(() => _menuOpen = true),
+                          onCanceled: () => setState(() => _menuOpen = false),
+                        ),
+                      ],
+                    ),
+                    body: account == null
+                        ? Center(
+                            child: Text(
+                              AppLocalizations.of(context)!.assetPageNoAccounts,
+                            ),
+                          )
+                        : Column(
+                            children: [
+                              // Settings 行固定在顶部：币种列表滚动时不跟着顶上去（老板 2026-12-07）
+                              Padding(
+                                // 左右 8px 与标题栏 Logo/主菜单的边距对齐（老板 2026-12-07）
+                                padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                                child: Row(
+                                  children: [
+                                    // 左侧：当前账户名 + 下拉箭头 → 账户切换/添加弹层
+                                    //（与顶栏 DAWN Wallet 标题同款交互，老板 2026-12-08）
+                                    Clickable(
+                                      onTap: _showAccountSwitcher,
+                                      behavior: HitTestBehavior.opaque,
+                                      borderRadius: BorderRadius.circular(20),
+                                      child: Container(
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.55,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            20,
+                                          ),
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 6,
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            ConstrainedBox(
+                                              constraints: const BoxConstraints(
+                                                maxWidth: 180,
+                                              ),
+                                              child: Text(
+                                                account.name,
+                                                style: const TextStyle(
+                                                  fontSize: 16,
+                                                  fontWeight: FontWeight.w600,
+                                                  color: Color(0xFF1E2A44),
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                            const SizedBox(width: 6),
+                                            const Icon(
+                                              Icons.expand_more,
+                                              size: 20,
+                                              color: Color(0xFF1E2A44),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const Spacer(),
+                                    // 手动刷新全部余额（老板 2026-12-11）：刷新中转圈禁点
+                                    IconButton(
+                                      onPressed: _refreshing
+                                          ? null
+                                          : _refreshBalance,
+                                      icon: _refreshing
+                                          ? const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child: CircularProgressIndicator(
+                                                strokeWidth: 2.2,
+                                              ),
+                                            )
+                                          : const Icon(Icons.refresh, size: 18),
+                                    ),
+                                    TextButton.icon(
+                                      onPressed: () => showWalletSettingsSheet(
+                                        context,
+                                        account: account,
+                                        onRename: () async {
+                                          // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
+                                          Navigator.pop(context);
+                                          await _renameAccount(account);
+                                        },
+                                      ),
+                                      icon: const Icon(Icons.tune, size: 18),
+                                      label: Text(
+                                        AppLocalizations.of(context)!
+                                            .assetPageSettings,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Expanded(
+                                // 下拉刷新（老板 2026-12-11）：RefreshIndicator 的弹层指示器
+                                // 整个不要（即使透明仍占位弹出、打扰列表）——用手动下拉检测
+                                // 替代：列表在顶部继续下拉 ≥64px 触发 _refreshBalance，旋转
+                                // 反馈统一由 Settings 旁的刷新钮承担。
+                                child: NotificationListener<ScrollNotification>(
+                                  onNotification: (n) {
+                                    if (_refreshing) return false;
+                                    // 两种滚动物理都要覆盖（2026-12-12 复核）：clamping
+                                    // 在顶部把越界量 clamp 掉 → 发 OverscrollNotification；
+                                    // bouncing 允许 pixels 越界 → 发 ScrollUpdateNotification
+                                    // （overscroll 恒 0，不会发 OverscrollNotification）。
+                                    // 此前只认前者，弹性物理下顶部拖拽静默、刷新钮不转。
+                                    // dragDetails 只在用户拖拽时非 null（滚轮/惯性为 null）
+                                    double? delta;
+                                    if (n is OverscrollNotification &&
+                                        n.overscroll < 0 &&
+                                        n.dragDetails != null) {
+                                      delta = n.overscroll.abs();
+                                    } else if (n is ScrollUpdateNotification &&
+                                        n.scrollDelta != null &&
+                                        n.scrollDelta! < 0 &&
+                                        n.metrics.pixels <= 0 &&
+                                        n.dragDetails != null) {
+                                      delta = n.scrollDelta!.abs();
+                                    }
+                                    if (delta == null) return false;
+                                    // 累计下拉距离，≥64px 才触发（老板 2026-12-12：
+                                    // 修注释与代码不符——原先轻微回弹即刷整轮 7+ 端点）
+                                    _pullRefreshAccum += delta;
+                                    if (_pullRefreshAccum >= 64) {
+                                      _pullRefreshAccum = 0;
+                                      _refreshBalance();
+                                    }
+                                    return false;
+                                  },
+                                  child: ShaderMask(
+                                    // 顶部渐隐：滚动内容在 Settings 栏下方柔和淡出，避免硬切
+                                    shaderCallback: (bounds) =>
+                                        LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: const [
+                                            Colors.transparent,
+                                            Colors.white,
+                                          ],
+                                        ).createShader(
+                                          Rect.fromLTWH(0, 0, bounds.width, 12),
+                                        ),
+                                    blendMode: BlendMode.dstIn,
+                                    child: ReorderableListView(
+                                      shrinkWrap: true,
+                                      // 仅长按可拖（卡片点击不受干扰，与设置弹层同款交互）
+                                      buildDefaultDragHandles: false,
+                                      // 拖拽浮起副本：0.9 缩放 + 握拳光标（设置弹层同款）
+                                      proxyDecorator:
+                                          (child, index, animation) {
+                                            return Material(
+                                              type: MaterialType.transparency,
+                                              child: MouseRegion(
+                                                cursor:
+                                                    SystemMouseCursors.grabbing,
+                                                child: AnimatedBuilder(
+                                                  animation: animation,
+                                                  builder: (context, _) {
+                                                    final scale =
+                                                        1.0 -
+                                                        0.1 * animation.value;
+                                                    return Transform.scale(
+                                                      scale: scale,
+                                                      child: child,
+                                                    );
+                                                  },
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                      padding: const EdgeInsets.fromLTRB(
+                                        8,
+                                        12,
+                                        8,
+                                        24,
+                                      ),
+                                      children: [
+                                        // 币种卡片列表（老板 2026-12-05）：每个币种一张卡，左币种名 /
+                                        // 右余额；点击弹出币种弹层（收款/转账）。隐藏的币种不显示。
+                                        // index 必须用「可见列表」的位置——隐藏币跳过后 children
+                                        // 顺序与 _coins 原索引错位，按原索引会拖错卡片（老板
+                                        // 2026-12-08 实测长按缩放的是下方另一张卡）。
+                                        for (
+                                          var i = 0;
+                                          i < _visibleCoins.length;
+                                          i++
+                                        )
+                                          ReorderableDelayedDragStartListener(
+                                            key: ValueKey(_visibleCoins[i].key),
+                                            index: i,
+                                            child: _CoinCard(
+                                              symbol: _visibleCoins[i].symbol,
+                                              // 首行小字：@ 链名（老板 2026-12-08：链名并入
+                                              // 首行，原第二行副标题删除）
+                                              name:
+                                                  '@ ${chainDisplayName(_visibleCoins[i].chain)}',
+                                              balance: _coinBalanceText(
+                                                _visibleCoins[i],
+                                              ),
+                                              address: _coinAddress(
+                                                _visibleCoins[i],
+                                              ),
+                                              // 派生进行中：地址行显示呼吸三点占位
+                                              addressPending:
+                                                  _coinAddressPending(
+                                                    _visibleCoins[i],
+                                                  ),
+                                              // 全币种刷新进行中：余额文字呼吸变色
+                                              refreshing: _refreshing,
+                                              testnet:
+                                                  _visibleCoins[i].isTestnet,
+                                              customToken:
+                                                  _visibleCoins[i].custom,
+                                              contractToken:
+                                                  _visibleCoins[i]
+                                                      .contractAddress !=
+                                                  null,
+                                              iconAsset:
+                                                  _visibleCoins[i].iconAsset,
+                                              onTap: () async {
+                                                final coin = _visibleCoins[i];
+                                                if (coin.chain != 'ethereum' &&
+                                                    !coin.isTestnet &&
+                                                    coin.chain != 'bitcoin' &&
+                                                    coin.chain != 'polygon' &&
+                                                    coin.chain != 'ton') {
+                                                  // 与全局口径统一：顶部通知条（非底部 SnackBar，
+                                                  // 老板 2026-12-09）
+                                                  showTopNotice(
+                                                    context,
+                                                    AppLocalizations.of(
+                                                      context,
+                                                    )!.assetPageMoreChainsSoon,
+                                                  );
+                                                  return;
+                                                }
+                                                await showCoinSheet(
+                                                  context,
+                                                  account: account,
+                                                  coin: coin,
+                                                  // 列表已抓到的余额直接传给弹层做初值
+                                                  //（老板 2026-12-11：打开即显示，不先看
+                                                  // 三个点）
+                                                  initialBalance:
+                                                      _coinBalanceText(
+                                                        _visibleCoins[i],
+                                                      ),
+                                                  // 弹层内刷新成功即回传：卡片显示与 session
+                                                  // 缓存同步（老板 2026-12-11）
+                                                  onBalanceChanged: (value) =>
+                                                      _onSheetBalanceChanged(
+                                                        coin,
+                                                        value,
+                                                      ),
+                                                  // 弹层内切显示开关：立即持久化 + 重载列表
+                                                  // + 顶部通知（回调内部已做，无需在此重复重载）
+                                                  onVisibilityChanged: (visible) =>
+                                                      _onCoinVisibilityChanged(
+                                                        coin,
+                                                        visible,
+                                                      ),
+                                                );
+                                              },
+                                            ),
+                                          ),
+                                        if (_error != null)
+                                          Padding(
+                                            // ReorderableListView 断言每个 child 必须有 key
+                                            key: const ValueKey('__error__'),
+                                            padding: const EdgeInsets.only(
+                                              top: 12,
+                                            ),
+                                            child: Center(
+                                              child: Text(
+                                                _error!,
+                                                style: const TextStyle(
+                                                  color: Colors.red,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        // 「添加新币种」卡（老板 2026-12-09）：蓝底主操作按钮，
+                                        // 直接复用收款/转账同款 FilledButton.icon——配色（主题
+                                        // activeColor）与悬停/点按反馈天然一致；外层撑满整宽，
+                                        // 放在可见长卡与隐藏币圆卡之间。
+                                        Padding(
+                                          key: const ValueKey('__add_coin__'),
+                                          padding: const EdgeInsets.only(
+                                            bottom: 12,
+                                          ),
+                                          child: SizedBox(
+                                            width: double.infinity,
+                                            child: FilledButton.icon(
+                                              onPressed: _showAddCoin,
+                                              // 圆环加号：与主菜单「添加币种」图标统一
+                                              //（老板 2026-12-11）
+                                              icon: const Icon(
+                                                Icons.add_circle_outline,
+                                                size: 18,
+                                              ),
+                                              // 加阴影（同可见币 Card 的立体感）：蓝底按钮落在
+                                              // 金蓝渐变背景的蓝色区易看不清，阴影把它托起来。
+                                              // 只设 elevation/shadowColor，与全局主题 merge 后
+                                              // 蓝底/字重/悬停点按反馈继续继承。
+                                              style: FilledButton.styleFrom(
+                                                elevation: 4,
+                                                shadowColor: Colors.black
+                                                    .withValues(alpha: 0.35),
+                                              ),
+                                              // 字号改回黑底时的 14（主题 FilledButton 默认 17）；
+                                              // 只覆盖字号，蓝底/字重/反馈等继续继承主题
+                                              label: Text(
+                                                AppLocalizations.of(context)!
+                                                    .assetPageAddCoin,
+                                                style: const TextStyle(
+                                                  fontSize: 14,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        // 隐藏币托盘（老板 2026-12-08 / 09）：一排只含 symbol 的
+                                        // 圆形小卡，排在可见列表下方随其滚动（footer，不固定底座）；
+                                        // 长按可拖拽排序（自研一路补位，同钱包网格），点击弹层内
+                                        // 开关恢复显示。
+                                        if (_hiddenCoins.isNotEmpty)
+                                          _HiddenCoinTray(
+                                            key: const ValueKey(
+                                              '__hidden_tray__',
+                                            ),
+                                            coins: _hiddenCoins,
+                                            onTapCoin: (coin) => showCoinSheet(
+                                              context,
+                                              account: account,
+                                              coin: coin,
+                                              hidden: true,
+                                              // 弹层内刷新成功即回传：缓存同步（老板 2026-12-11）
+                                              onBalanceChanged: (value) =>
+                                                  _onSheetBalanceChanged(
+                                                    coin,
+                                                    value,
+                                                  ),
+                                              // 开关打开：从隐藏集合移除，该币按其在全局
+                                              // _coins 里的固有位置回到可见列表（不一定是末尾）。
+                                              // 与可见币入口共用统一回调（通知+重载）
+                                              onVisibilityChanged: (visible) =>
+                                                  _onCoinVisibilityChanged(
+                                                    coin,
+                                                    visible,
+                                                  ),
+                                            ),
+                                            onReorder: _onHiddenReorder,
+                                          ),
+                                      ],
+                                      // 拖拽松手立即生效：更新顺序并持久化（老板 2026-12-08），
+                                      // 不用等进设置弹层保存。oldIndex/newIndex 是可见列表
+                                      // 的位置，需映射回 _coins 原索引再搬动。
+                                      onReorderItem: (oldIndex, newIndex) {
+                                        setState(() {
+                                          final movedCoin =
+                                              _visibleCoins[oldIndex];
+                                          _coins.remove(movedCoin);
+                                          // onReorderItem 的 newIndex 已被 Flutter 调整为
+                                          // 「移除后的插入位置」（源码 if (newIndex > oldIndex)
+                                          // newIndex -= 1），所以锚点必须取移除之后的可见列表。
+                                          // 用移除前的 visible[newIndex] 会让向下拖少挪一格
+                                          // （老板 2026-12-09 实测：放手位置 ≠ 落地位置）。
+                                          final anchorCoin =
+                                              newIndex < _visibleCoins.length
+                                              ? _visibleCoins[newIndex]
+                                              : null;
+                                          if (anchorCoin == null) {
+                                            _coins.insert(
+                                              _coins.length,
+                                              movedCoin,
+                                            );
+                                          } else {
+                                            _coins.insert(
+                                              _coins.indexOf(anchorCoin),
+                                              movedCoin,
+                                            );
+                                          }
+                                        });
+                                        WalletCoinStore.saveOrder(_coins);
+                                      },
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
                 ),
-              ],
+              ),
             ),
-      ),
-      ),
-      ),
-      ),
-      ),
-      ],
+          ),
+        ],
       ),
     );
   }
@@ -1385,116 +1529,125 @@ class _HiddenCoinTrayState extends State<_HiddenCoinTray> {
   Widget build(BuildContext context) {
     return MouseRegion(
       cursor: _dragActive ? SystemMouseCursors.grabbing : MouseCursor.defer,
-      child: LayoutBuilder(builder: (context, constraints) {
-        // 圆卡 56 + 间距 10 手算槽位，复刻 Wrap 的自适应换行
-        const cell = _chipSize + _gap;
-        final columns = (constraints.maxWidth + _gap) ~/ cell;
-        final safeColumns = columns < 1 ? 1 : columns;
-        final rows = (widget.coins.length + safeColumns - 1) ~/ safeColumns;
-        final totalH = rows * cell - _gap;
-        return SizedBox(
-          height: totalH,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              for (var i = 0; i < widget.coins.length; i++)
-                AnimatedPositioned(
-                  key: ValueKey(widget.coins[i].key),
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
-                  left: (_displayedSlot(i) % safeColumns) * cell,
-                  top: (_displayedSlot(i) ~/ safeColumns) * cell,
-                  width: _chipSize,
-                  height: _chipSize,
-                  child: DragTarget<String>(
-                    onWillAcceptWithDetails: (details) =>
-                        details.data != widget.coins[i].key,
-                    onMove: (details) {
-                      final slot = _displayedSlot(i);
-                      if (_dragTargetIndex != slot) {
-                        setState(() => _dragTargetIndex = slot);
-                      }
-                    },
-                    builder: (context, candidate, rejected) {
-                      final coin = widget.coins[i];
-                      return LongPressDraggable<String>(
-                        data: coin.key,
-                        // 长按 150ms 启动：托盘在可滚动列表里，点住即拖会
-                        // 抢走手势仲裁导致列表滚不动（einz b754c7a4 教训）
-                        delay: const Duration(milliseconds: 150),
-                        onDragStarted: () => setState(() {
-                          _dragActive = true;
-                          _draggingFrom = i;
-                          _dragTargetIndex = i;
-                        }),
-                        onDragEnd: (_) {
-                          final from = _draggingFrom;
-                          final target = _dragTargetIndex;
-                          setState(() {
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // 圆卡 56 + 间距 10 手算槽位，复刻 Wrap 的自适应换行
+          const cell = _chipSize + _gap;
+          final columns = (constraints.maxWidth + _gap) ~/ cell;
+          final safeColumns = columns < 1 ? 1 : columns;
+          final rows = (widget.coins.length + safeColumns - 1) ~/ safeColumns;
+          final totalH = rows * cell - _gap;
+          return SizedBox(
+            height: totalH,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                for (var i = 0; i < widget.coins.length; i++)
+                  AnimatedPositioned(
+                    key: ValueKey(widget.coins[i].key),
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    left: (_displayedSlot(i) % safeColumns) * cell,
+                    top: (_displayedSlot(i) ~/ safeColumns) * cell,
+                    width: _chipSize,
+                    height: _chipSize,
+                    child: DragTarget<String>(
+                      onWillAcceptWithDetails: (details) =>
+                          details.data != widget.coins[i].key,
+                      onMove: (details) {
+                        final slot = _displayedSlot(i);
+                        if (_dragTargetIndex != slot) {
+                          setState(() => _dragTargetIndex = slot);
+                        }
+                      },
+                      builder: (context, candidate, rejected) {
+                        final coin = widget.coins[i];
+                        return LongPressDraggable<String>(
+                          data: coin.key,
+                          // 长按 150ms 启动：托盘在可滚动列表里，点住即拖会
+                          // 抢走手势仲裁导致列表滚不动（einz b754c7a4 教训）
+                          delay: const Duration(milliseconds: 150),
+                          onDragStarted: () => setState(() {
+                            _dragActive = true;
+                            _draggingFrom = i;
+                            _dragTargetIndex = i;
+                          }),
+                          onDragEnd: (_) {
+                            final from = _draggingFrom;
+                            final target = _dragTargetIndex;
+                            setState(() {
+                              _dragActive = false;
+                              _draggingFrom = null;
+                              _dragTargetIndex = null;
+                            });
+                            if (from != null &&
+                                target != null &&
+                                from != target) {
+                              final keys = widget.coins
+                                  .map((c) => c.key)
+                                  .toList();
+                              final moved = keys.removeAt(from);
+                              keys.insert(target, moved);
+                              widget.onReorder(keys);
+                            }
+                          },
+                          onDraggableCanceled: (_, _) => setState(() {
                             _dragActive = false;
                             _draggingFrom = null;
                             _dragTargetIndex = null;
-                          });
-                          if (from != null && target != null && from != target) {
-                            final keys =
-                                widget.coins.map((c) => c.key).toList();
-                            final moved = keys.removeAt(from);
-                            keys.insert(target, moved);
-                            widget.onReorder(keys);
-                          }
-                        },
-                        onDraggableCanceled: (_, _) => setState(() {
-                          _dragActive = false;
-                          _draggingFrom = null;
-                          _dragTargetIndex = null;
-                        }),
-                        feedback: MouseRegion(
-                          cursor: SystemMouseCursors.grabbing,
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween(begin: 1.0, end: 0.8),
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOutCubic,
-                            builder: (context, scale, child) =>
-                                Transform.scale(scale: scale, child: child),
-                            child: Material(
-                              elevation: 6,
-                              shape: const CircleBorder(),
-                              child: Container(
-                                // 拖影保持悬停时的灰蒙版（同钱包列表拖拽）：
-                                // 前景遮罩模拟 hover 态，持续整个拖拽过程，
-                                // 避免一开始拖拽就从变色闪回原色晃一下
-                                // （老板 2026-12-09）
-                                foregroundDecoration: BoxDecoration(
-                                  color: BrandTokens.inkScrimColor.withValues(
-                                      alpha: BrandTokens.inkHoverOpacity),
-                                  shape: BoxShape.circle,
+                          }),
+                          feedback: MouseRegion(
+                            cursor: SystemMouseCursors.grabbing,
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 1.0, end: 0.8),
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, scale, child) =>
+                                  Transform.scale(scale: scale, child: child),
+                              child: Material(
+                                elevation: 6,
+                                shape: const CircleBorder(),
+                                child: Container(
+                                  // 拖影保持悬停时的灰蒙版（同钱包列表拖拽）：
+                                  // 前景遮罩模拟 hover 态，持续整个拖拽过程，
+                                  // 避免一开始拖拽就从变色闪回原色晃一下
+                                  // （老板 2026-12-09）
+                                  foregroundDecoration: BoxDecoration(
+                                    color: BrandTokens.inkScrimColor.withValues(
+                                      alpha: BrandTokens.inkHoverOpacity,
+                                    ),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: _HiddenCoinChip(
+                                    coin: coin,
+                                    onTap: () {},
+                                  ),
                                 ),
-                                child: _HiddenCoinChip(coin: coin, onTap: () {}),
                               ),
                             ),
                           ),
-                        ),
-                        // 原卡拖拽期间内容透明、占位保留、槽位不跳；与 child
-                        // 同类型同 key，松手切换时 element 复用、hover 态不闪
-                        childWhenDragging: _HiddenCoinChip(
-                          key: ValueKey(coin.key),
-                          coin: coin,
-                          onTap: () {},
-                          dimmed: true,
-                        ),
-                        child: _HiddenCoinChip(
-                          key: ValueKey(coin.key),
-                          coin: coin,
-                          onTap: () => widget.onTapCoin(coin),
-                        ),
-                      );
-                    },
+                          // 原卡拖拽期间内容透明、占位保留、槽位不跳；与 child
+                          // 同类型同 key，松手切换时 element 复用、hover 态不闪
+                          childWhenDragging: _HiddenCoinChip(
+                            key: ValueKey(coin.key),
+                            coin: coin,
+                            onTap: () {},
+                            dimmed: true,
+                          ),
+                          child: _HiddenCoinChip(
+                            key: ValueKey(coin.key),
+                            coin: coin,
+                            onTap: () => widget.onTapCoin(coin),
+                          ),
+                        );
+                      },
+                    ),
                   ),
-                ),
-            ],
-          ),
-        );
-      }),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -1531,10 +1684,10 @@ class _HiddenCoinChip extends StatelessWidget {
       color: dimmed
           ? Colors.transparent
           : (coin.custom
-              ? const Color(0xFFFFF4DB)
-              : (coin.isTestnet
-                  ? const Color(0xFFD6DBE6)
-                  : colors.surfaceContainerLow)),
+                ? const Color(0xFFFFF4DB)
+                : (coin.isTestnet
+                      ? const Color(0xFFD6DBE6)
+                      : colors.surfaceContainerLow)),
       shape: CircleBorder(
         side: BorderSide(color: dimmed ? Colors.transparent : borderColor),
       ),
@@ -1544,8 +1697,9 @@ class _HiddenCoinChip extends StatelessWidget {
         customBorder: const CircleBorder(),
         // hover/点按：与可见币卡片同款中性半透明蒙版（老板 2026-12-09）
         hoverColor: inkScrim.withValues(alpha: BrandTokens.inkHoverOpacity),
-        highlightColor:
-            inkScrim.withValues(alpha: BrandTokens.inkHighlightOpacity),
+        highlightColor: inkScrim.withValues(
+          alpha: BrandTokens.inkHighlightOpacity,
+        ),
         splashColor: inkScrim.withValues(alpha: BrandTokens.inkSplashOpacity),
         child: Opacity(
           // 只让内容透明、保留 Material + InkWell，与 child 同类型同 key，
@@ -1575,7 +1729,9 @@ class _HiddenCoinChip extends StatelessWidget {
                     const SizedBox(height: 2),
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 5, vertical: 1),
+                        horizontal: 5,
+                        vertical: 1,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.green.withValues(alpha: 0.15),
                         borderRadius: BorderRadius.circular(4),
@@ -1583,9 +1739,10 @@ class _HiddenCoinChip extends StatelessWidget {
                       child: Text(
                         AppLocalizations.of(context)!.assetPageTestnetBadge,
                         style: TextStyle(
-                            fontSize: 8,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.green.shade800),
+                          fontSize: 8,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.green.shade800,
+                        ),
                       ),
                     ),
                   ],
@@ -1667,14 +1824,10 @@ class _CoinCard extends StatelessWidget {
       // 预置主网币 null（主题白卡）。
       color: customToken
           ? customBg
-          : (testnet
-              ? const Color(0xFFD6DBE6)
-              : null),
+          : (testnet ? const Color(0xFFD6DBE6) : null),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(
-          color: colors.outlineVariant.withValues(alpha: 0.6),
-        ),
+        side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
       ),
       child: InkWell(
         mouseCursor: SystemMouseCursors.click,
@@ -1683,8 +1836,9 @@ class _CoinCard extends StatelessWidget {
         // 改回默认那种灰色蒙版）；深底卡用白灰、浅底卡用黑灰，色值/透明度
         // 统一在 BrandTokens 一处定义
         hoverColor: inkScrim.withValues(alpha: BrandTokens.inkHoverOpacity),
-        highlightColor:
-            inkScrim.withValues(alpha: BrandTokens.inkHighlightOpacity),
+        highlightColor: inkScrim.withValues(
+          alpha: BrandTokens.inkHighlightOpacity,
+        ),
         splashColor: inkScrim.withValues(alpha: BrandTokens.inkSplashOpacity),
         onTap: onTap,
         child: Padding(
@@ -1704,8 +1858,7 @@ class _CoinCard extends StatelessWidget {
                         width: 40,
                         height: 40,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) =>
-                            _coinLetterAvatar(colors),
+                        errorBuilder: (_, _, _) => _coinLetterAvatar(colors),
                       ),
                     )
                   else
@@ -1717,26 +1870,36 @@ class _CoinCard extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            Text(symbol,
-                                style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: primaryText)),
+                            Text(
+                              symbol,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: primaryText,
+                              ),
+                            ),
                             // @ 链名小字（老板 2026-12-08：链名并入首行，
                             // 原第二行副标题删除）；@ 后链名用第二行原小字样式
                             const SizedBox(width: 4),
                             Flexible(
-                              child: Text(name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                      fontSize: 12, color: secondaryText)),
+                              child: Text(
+                                name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: secondaryText,
+                                ),
+                              ),
                             ),
                             // 测试链徽标（琥珀底小圆角）：防测试币与真钱混淆
-                            if (testnet) ...[                              const SizedBox(width: 6),
+                            if (testnet) ...[
+                              const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.green.withValues(alpha: 0.15),
                                   borderRadius: BorderRadius.circular(6),
@@ -1745,11 +1908,12 @@ class _CoinCard extends StatelessWidget {
                                   AppLocalizations.of(context)!
                                       .assetPageTestnetBadge,
                                   style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w700,
-                                      // 测试网绿色系（老板 2026-12-10：与
-                                      // Contract 黄系对调，自添币卡已是浅黄）
-                                      color: Colors.green.shade800),
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    // 测试网绿色系（老板 2026-12-10：与
+                                    // Contract 黄系对调，自添币卡已是浅黄）
+                                    color: Colors.green.shade800,
+                                  ),
                                 ),
                               ),
                             ],
@@ -1761,7 +1925,9 @@ class _CoinCard extends StatelessWidget {
                               const SizedBox(width: 6),
                               Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 6, vertical: 2),
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFFFB930)
                                       .withValues(alpha: 0.30),
@@ -1771,9 +1937,10 @@ class _CoinCard extends StatelessWidget {
                                   AppLocalizations.of(context)!
                                       .assetPageContractBadge,
                                   style: TextStyle(
-                                      fontSize: 10,
-                                      fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF6B4400)),
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w600,
+                                    color: const Color(0xFF6B4400),
+                                  ),
                                 ),
                               ),
                             ],
@@ -1788,9 +1955,10 @@ class _CoinCard extends StatelessWidget {
                           MiddleEllipsisText(
                             address!,
                             style: TextStyle(
-                                fontFamily: monospaceFontFamily,
-                                fontSize: 12,
-                                color: secondaryText),
+                              fontFamily: monospaceFontFamily,
+                              fontSize: 12,
+                              color: secondaryText,
+                            ),
                           ),
                         ] else if (addressPending) ...[
                           const SizedBox(height: 4),
@@ -1807,19 +1975,24 @@ class _CoinCard extends StatelessWidget {
                       const _PendingBalanceText()
                     else if (refreshing)
                       _BreathingBalanceText(
-                          text: balance!,
-                          baseColor: primaryText,
-                          key: ValueKey('breath-$balance'))
+                        text: balance!,
+                        baseColor: primaryText,
+                        key: ValueKey('breath-$balance'),
+                      )
                     else
-                      Text(balance!,
-                          style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w600,
-                              color: primaryText))
-                  else
-                    Text(AppLocalizations.of(context)!.assetPageMoreChainsSoon,
+                      Text(
+                        balance!,
                         style: TextStyle(
-                            fontSize: 12, color: secondaryText)),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: primaryText,
+                        ),
+                      )
+                  else
+                    Text(
+                      AppLocalizations.of(context)!.assetPageMoreChainsSoon,
+                      style: TextStyle(fontSize: 12, color: secondaryText),
+                    ),
                 ],
               ),
             ],
@@ -1831,16 +2004,17 @@ class _CoinCard extends StatelessWidget {
 
   /// 无官方图标的币种（用户自添代币）回退：币种名首字母圆形头像。
   Widget _coinLetterAvatar(ColorScheme colors) => CircleAvatar(
-        radius: 20,
-        backgroundColor: colors.primaryContainer,
-        child: Text(
-          symbol.substring(0, 1),
-          style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: colors.onPrimaryContainer),
-        ),
-      );
+    radius: 20,
+    backgroundColor: colors.primaryContainer,
+    child: Text(
+      symbol.substring(0, 1),
+      style: TextStyle(
+        fontSize: 16,
+        fontWeight: FontWeight.w700,
+        color: colors.onPrimaryContainer,
+      ),
+    ),
+  );
 }
 
 /// 地址「派生进行中」的呼吸三点（老板 2026-12-11）：与余额三点同款
@@ -1868,14 +2042,19 @@ class _PendingAddressTextState extends State<_PendingAddressText>
   @override
   Widget build(BuildContext context) {
     return FadeTransition(
-      opacity: Tween<double>(begin: 0.25, end: 1.0).animate(CurvedAnimation(
-          parent: _controller, curve: Curves.easeInOut)),
-      child: Text(balancePending,
-          style: TextStyle(
-              fontFamily: monospaceFontFamily,
-              fontSize: 12,
-              letterSpacing: 1.5,
-              color: const Color(0xFF8A93A6))),
+      opacity: Tween<double>(
+        begin: 0.25,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
+      child: Text(
+        balancePending,
+        style: TextStyle(
+          fontFamily: monospaceFontFamily,
+          fontSize: 12,
+          letterSpacing: 1.5,
+          color: const Color(0xFF8A93A6),
+        ),
+      ),
     );
   }
 }
@@ -1905,13 +2084,18 @@ class _PendingBalanceTextState extends State<_PendingBalanceText>
   @override
   Widget build(BuildContext context) {
     return FadeTransition(
-      opacity: Tween<double>(begin: 0.25, end: 1.0).animate(CurvedAnimation(
-          parent: _controller, curve: Curves.easeInOut)),
-      child: const Text(balancePending,
-          style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 1.5)),
+      opacity: Tween<double>(
+        begin: 0.25,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
+      child: const Text(
+        balancePending,
+        style: TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w600,
+          letterSpacing: 1.5,
+        ),
+      ),
     );
   }
 }
@@ -1943,8 +2127,9 @@ class _BreathingBalanceTextState extends State<_BreathingBalanceText> {
       // begin/end 同步平移（偶数轮 0→1、奇数轮 1→2）：每轮跨度恒为 1，
       // cos(value*2π) 恰好一周期，节奏匀速 900ms/轮；end 变化仍能让动画重启
       tween: Tween(
-          begin: _breathCycle.isEven ? 0 : 1,
-          end: _breathCycle.isEven ? 1 : 2),
+        begin: _breathCycle.isEven ? 0 : 1,
+        end: _breathCycle.isEven ? 1 : 2,
+      ),
       key: ValueKey(_breathCycle),
       duration: const Duration(milliseconds: 900),
       builder: (context, t, _) {
@@ -1955,8 +2140,10 @@ class _BreathingBalanceTextState extends State<_BreathingBalanceText> {
             fontSize: 16,
             fontWeight: FontWeight.w600,
             color: Color.lerp(
-                widget.baseColor, widget.baseColor.withValues(alpha: 0.35),
-                breath),
+              widget.baseColor,
+              widget.baseColor.withValues(alpha: 0.35),
+              breath,
+            ),
           ),
         );
       },
@@ -2047,149 +2234,148 @@ class _WalletGridState extends State<_WalletGrid> {
     // 非拖拽时 defer，回退各卡自带的抓手光标。MouseRegion 包在网格内部，
     // 不套在 Flexible 外（避免隔断 ParentData 链）。
     return MouseRegion(
-      cursor: _dragActive
-          ? SystemMouseCursors.grabbing
-          : MouseCursor.defer,
-      child: LayoutBuilder(builder: (context, constraints) {
-        // 每行 3 张方卡：槽位坐标手算（列 x、行 y），卡片挂 AnimatedPositioned
-        // ——重排时其他卡**自动滑进空位**（老板 2026-12-08，系统
-        // ReorderableListView 同款体验）
-        const gap = 8.0;
-        final cellW = (constraints.maxWidth - 2 * gap) / 3;
-        final cellH = cellW;
-        final rows = (_list.length + 2) ~/ 3;
-        final totalH = rows * cellH + (rows - 1) * gap;
-        return SizedBox(
-          height: totalH,
-          child: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              for (var i = 0; i < _list.length; i++)
-                AnimatedPositioned(
-                  key: ValueKey(_list[i].id),
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOut,
-                  left: (_displayedSlot(i) % 3) * (cellW + gap),
-                  top: (_displayedSlot(i) ~/ 3) * (cellH + gap),
-                  width: cellW,
-                  height: cellH,
-                  child: DragTarget<String>(
-                    onWillAcceptWithDetails: (details) =>
-                        details.data != _list[i].id,
-                    // 拖拽期间 _list 不动：悬停只更新目标槽位，其他卡按
-                    // 让位槽位动画滑过去（"一路补位"）；松手才提交顺序
-                    onMove: (details) {
-                      final slot = _displayedSlot(i);
-                      if (_dragTargetIndex != slot) {
-                        setState(() => _dragTargetIndex = slot);
-                      }
-                    },
-                    builder: (context, candidate, rejected) {
-                      final a = _list[i];
-                      // 长按（150ms）启动拖拽：多钱包时网格内部要能竖向滚动，
-                      // 点住即拖会抢走手势仲裁导致滚不动（einz b754c7a4 教训）。
-                      // 原地松手仍是单击切换，拖经其他卡实时补位（一路补位）。
-                      return LongPressDraggable<String>(
-                        data: a.id,
-                        delay: const Duration(milliseconds: 150),
-                        onDragStarted: () => setState(() {
-                          _dragActive = true;
-                          _draggingFrom = i;
-                          _dragTargetIndex = i;
-                          // 记录起拖时刻：真·拖拽通常远超 400ms，被抢走的
-                          // 点按则很快松手（<400ms），据此区分两种手势
-                          _dragStartedAt = DateTime.now();
-                        }),
-                        onDragEnd: (_) {
-                          if (mounted) setState(() => _dragActive = false);
-                          // 落定：被拖卡挪到目标槽位
-                          final from = _draggingFrom;
-                          final to = _dragTargetIndex;
-                          _draggingFrom = null;
-                          _dragTargetIndex = null;
-                          if (from != null && to != null && from != to) {
-                            // 真·换序：提交新顺序并持久化
-                            final moved = _list.removeAt(from);
-                            _list.insert(to, moved);
-                            _persist();
-                          } else if (from != null && from < _list.length) {
-                            // 没有实际位移 —— 可能是一次被 LongPressDraggable
-                            // 抢走的点按（TapGestureRecognizer 在手势竞技场里
-                            // 输给长按，_WalletCard.onTap 不触发），也可能是
-                            // 长按不动 / 拖起又放回的取消操作。用时长门槛区分
-                            //（老板 2026-12-12 审查 P3）：只有短按（<400ms）
-                            // 才补做切换，长按查看/取消拖拽保持原 no-op。
-                            final started = _dragStartedAt;
-                            final quick =
-                                started != null &&
-                                    DateTime.now().difference(started) <
-                                        const Duration(milliseconds: 400);
-                            if (quick) widget.onSelect(_list[from]);
-                          }
-                        },
-                        onDraggableCanceled: (_, _) {
-                          // onDragEnd 已先于此回调执行（见 Flutter drag_target.dart）：
-                          // 上面已把点按补做掉，这里只做状态清理，绝不触发刷新。
-                          if (mounted) {
-                            setState(() {
-                              _dragActive = false;
-                              _draggingFrom = null;
-                              _dragTargetIndex = null;
-                            });
-                          }
-                        },
-                        feedback: MouseRegion(
-                          // 拖拽进行中显示抓取光标（老板 2026-12-08）
-                          cursor: SystemMouseCursors.grabbing,
-                          // 0.8 倍向**中心**均匀缩，带 200ms 渐变缓冲（老板
-                          // 2026-12-08：不要一下子突变）；Transform 默认绕中心缩
-                          child: TweenAnimationBuilder<double>(
-                            tween: Tween(begin: 1.0, end: 0.8),
-                            duration: const Duration(milliseconds: 200),
-                            curve: Curves.easeOutCubic,
-                            builder: (context, scale, child) =>
-                                Transform.scale(scale: scale, child: child),
-                            child: Material(
-                              elevation: 6,
-                              borderRadius: BorderRadius.circular(14),
-                              child: Container(
-                                // 拖影保持悬停时的灰蒙版（老板 2026-12-09）：
-                                // 前景遮罩模拟 hover 态，持续整个拖拽过程
-                                // 直到松手
-                                foregroundDecoration: BoxDecoration(
-                                  color: BrandTokens.inkScrimColor
-                                      .withValues(
-                                          alpha: BrandTokens.inkHoverOpacity),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: SizedBox(
-                                  width: cellW,
-                                  height: cellH,
-                                  child: _WalletCard(
-                                    account: a,
-                                    current: a.id == widget.currentId,
-                                    onTap: () {},
-                                    mouseCursor:
-                                        SystemMouseCursors.grabbing,
+      cursor: _dragActive ? SystemMouseCursors.grabbing : MouseCursor.defer,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // 每行 3 张方卡：槽位坐标手算（列 x、行 y），卡片挂 AnimatedPositioned
+          // ——重排时其他卡**自动滑进空位**（老板 2026-12-08，系统
+          // ReorderableListView 同款体验）
+          const gap = 8.0;
+          final cellW = (constraints.maxWidth - 2 * gap) / 3;
+          final cellH = cellW;
+          final rows = (_list.length + 2) ~/ 3;
+          final totalH = rows * cellH + (rows - 1) * gap;
+          return SizedBox(
+            height: totalH,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                for (var i = 0; i < _list.length; i++)
+                  AnimatedPositioned(
+                    key: ValueKey(_list[i].id),
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    left: (_displayedSlot(i) % 3) * (cellW + gap),
+                    top: (_displayedSlot(i) ~/ 3) * (cellH + gap),
+                    width: cellW,
+                    height: cellH,
+                    child: DragTarget<String>(
+                      onWillAcceptWithDetails: (details) =>
+                          details.data != _list[i].id,
+                      // 拖拽期间 _list 不动：悬停只更新目标槽位，其他卡按
+                      // 让位槽位动画滑过去（"一路补位"）；松手才提交顺序
+                      onMove: (details) {
+                        final slot = _displayedSlot(i);
+                        if (_dragTargetIndex != slot) {
+                          setState(() => _dragTargetIndex = slot);
+                        }
+                      },
+                      builder: (context, candidate, rejected) {
+                        final a = _list[i];
+                        // 长按（150ms）启动拖拽：多钱包时网格内部要能竖向滚动，
+                        // 点住即拖会抢走手势仲裁导致滚不动（einz b754c7a4 教训）。
+                        // 原地松手仍是单击切换，拖经其他卡实时补位（一路补位）。
+                        return LongPressDraggable<String>(
+                          data: a.id,
+                          delay: const Duration(milliseconds: 150),
+                          onDragStarted: () => setState(() {
+                            _dragActive = true;
+                            _draggingFrom = i;
+                            _dragTargetIndex = i;
+                            // 记录起拖时刻：真·拖拽通常远超 400ms，被抢走的
+                            // 点按则很快松手（<400ms），据此区分两种手势
+                            _dragStartedAt = DateTime.now();
+                          }),
+                          onDragEnd: (_) {
+                            if (mounted) setState(() => _dragActive = false);
+                            // 落定：被拖卡挪到目标槽位
+                            final from = _draggingFrom;
+                            final to = _dragTargetIndex;
+                            _draggingFrom = null;
+                            _dragTargetIndex = null;
+                            if (from != null && to != null && from != to) {
+                              // 真·换序：提交新顺序并持久化
+                              final moved = _list.removeAt(from);
+                              _list.insert(to, moved);
+                              _persist();
+                            } else if (from != null && from < _list.length) {
+                              // 没有实际位移 —— 可能是一次被 LongPressDraggable
+                              // 抢走的点按（TapGestureRecognizer 在手势竞技场里
+                              // 输给长按，_WalletCard.onTap 不触发），也可能是
+                              // 长按不动 / 拖起又放回的取消操作。用时长门槛区分
+                              //（老板 2026-12-12 审查 P3）：只有短按（<400ms）
+                              // 才补做切换，长按查看/取消拖拽保持原 no-op。
+                              final started = _dragStartedAt;
+                              final quick =
+                                  started != null &&
+                                  DateTime.now().difference(started) <
+                                      const Duration(milliseconds: 400);
+                              if (quick) widget.onSelect(_list[from]);
+                            }
+                          },
+                          onDraggableCanceled: (_, _) {
+                            // onDragEnd 已先于此回调执行（见 Flutter drag_target.dart）：
+                            // 上面已把点按补做掉，这里只做状态清理，绝不触发刷新。
+                            if (mounted) {
+                              setState(() {
+                                _dragActive = false;
+                                _draggingFrom = null;
+                                _dragTargetIndex = null;
+                              });
+                            }
+                          },
+                          feedback: MouseRegion(
+                            // 拖拽进行中显示抓取光标（老板 2026-12-08）
+                            cursor: SystemMouseCursors.grabbing,
+                            // 0.8 倍向**中心**均匀缩，带 200ms 渐变缓冲（老板
+                            // 2026-12-08：不要一下子突变）；Transform 默认绕中心缩
+                            child: TweenAnimationBuilder<double>(
+                              tween: Tween(begin: 1.0, end: 0.8),
+                              duration: const Duration(milliseconds: 200),
+                              curve: Curves.easeOutCubic,
+                              builder: (context, scale, child) =>
+                                  Transform.scale(scale: scale, child: child),
+                              child: Material(
+                                elevation: 6,
+                                borderRadius: BorderRadius.circular(14),
+                                child: Container(
+                                  // 拖影保持悬停时的灰蒙版（老板 2026-12-09）：
+                                  // 前景遮罩模拟 hover 态，持续整个拖拽过程
+                                  // 直到松手
+                                  foregroundDecoration: BoxDecoration(
+                                    color: BrandTokens.inkScrimColor.withValues(
+                                      alpha: BrandTokens.inkHoverOpacity,
+                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: SizedBox(
+                                    width: cellW,
+                                    height: cellH,
+                                    child: _WalletCard(
+                                      account: a,
+                                      current: a.id == widget.currentId,
+                                      onTap: () {},
+                                      mouseCursor: SystemMouseCursors.grabbing,
+                                    ),
                                   ),
                                 ),
                               ),
                             ),
                           ),
-                        ),
-                        // 原卡拖拽期间内容透明、只留缩小拖影；与 child 同类型
-                        // 同 key，松手切换时 element 复用、hover 态不闪回原色
-                        //（老板 2026-12-09）
-                        childWhenDragging: _card(a, dimmed: true),
-                        child: _card(a),
-                      );
-                    },
+                          // 原卡拖拽期间内容透明、只留缩小拖影；与 child 同类型
+                          // 同 key，松手切换时 element 复用、hover 态不闪回原色
+                          //（老板 2026-12-09）
+                          childWhenDragging: _card(a, dimmed: true),
+                          child: _card(a),
+                        );
+                      },
+                    ),
                   ),
-                ),
-            ],
-          ),
-        );
-      }),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -2247,12 +2433,15 @@ class _WalletCard extends StatelessWidget {
         mouseCursor: mouseCursor,
         // 悬停/点按：中性半透明灰蒙版（老板 2026-12-09：金黄太显眼，
         // 改回默认那种灰色蒙版）；色值/透明度走 BrandTokens 一处定义
-        hoverColor:
-            BrandTokens.inkScrimColor.withValues(alpha: BrandTokens.inkHoverOpacity),
-        highlightColor: BrandTokens.inkScrimColor
-            .withValues(alpha: BrandTokens.inkHighlightOpacity),
-        splashColor: BrandTokens.inkScrimColor
-            .withValues(alpha: BrandTokens.inkSplashOpacity),
+        hoverColor: BrandTokens.inkScrimColor.withValues(
+          alpha: BrandTokens.inkHoverOpacity,
+        ),
+        highlightColor: BrandTokens.inkScrimColor.withValues(
+          alpha: BrandTokens.inkHighlightOpacity,
+        ),
+        splashColor: BrandTokens.inkScrimColor.withValues(
+          alpha: BrandTokens.inkSplashOpacity,
+        ),
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Opacity(
@@ -2277,8 +2466,10 @@ class _WalletCard extends StatelessWidget {
                           // 选中卡加深金描边勾出轮廓（老板 2026-12-09）
                           border: current
                               ? Border.all(
-                                  color: BrandTokens.walletCardActiveBorderColor,
-                                  width: 2)
+                                  color:
+                                      BrandTokens.walletCardActiveBorderColor,
+                                  width: 2,
+                                )
                               : null,
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -2304,11 +2495,13 @@ class _WalletCard extends StatelessWidget {
                     Positioned(
                       left: 0,
                       top: 0,
-                      child: Icon(Icons.lock_outline,
-                          size: 12,
-                          color: current
-                              ? scheme.onSurface
-                              : scheme.onSurfaceVariant),
+                      child: Icon(
+                        Icons.lock_outline,
+                        size: 12,
+                        color: current
+                            ? scheme.onSurface
+                            : scheme.onSurfaceVariant,
+                      ),
                     ),
                     // 居中主体：总额（主角）+ 名称
                     Positioned.fill(
@@ -2324,7 +2517,7 @@ class _WalletCard extends StatelessWidget {
                               fontWeight: FontWeight.w700,
                               color: scheme.onSurface,
                               fontFeatures: const [
-                                FontFeature.tabularFigures()
+                                FontFeature.tabularFigures(),
                               ],
                             ),
                           ),

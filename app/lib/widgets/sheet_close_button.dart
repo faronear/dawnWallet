@@ -6,8 +6,11 @@ import 'package:flutter/material.dart';
 /// 一个——弹层本就支持下滑/点外部关闭，这个钮给鼠标用户一个明确的可见出口
 /// （桌面端没有下滑手势）。
 ///
-/// 放置方式：标题行从 `Center` 改为 `Stack`（标题仍居中），本钮
-/// `Positioned` 钉左上角；或直接放进标题 `Row` 尾部。点按 = `Navigator.pop`。
+/// 放置方式：**不要**把它 Positioned 到标题行的小 Stack 上再用负偏移往角上推
+/// ——超出那个 Stack 布局盒的部分不参与命中测试（RenderBox.hitTest 先按自身
+/// size 过滤），看着贴在圆弧角、实际只有标题行高度那一条能点、悬停也不变手型
+/// （老板 2026-12-12 反馈，einz 同问题同修法）。统一用 [SheetFrame] 包住整个
+/// 弹层内容。点按 = `Navigator.pop`。
 class SheetCloseButton extends StatelessWidget {
   const SheetCloseButton({super.key});
 
@@ -26,6 +29,37 @@ class SheetCloseButton extends StatelessWidget {
       color: Theme.of(context).colorScheme.outline,
       icon: const Icon(Icons.close),
       onPressed: () => Navigator.of(context).pop(),
+    );
+  }
+}
+
+/// 弹层内容 + 左上角关闭圆钮（[SheetCloseButton]）（einz 同款，2026-12-12 移植）。
+///
+/// 圆钮必须与**整块弹层内容**同处一个 Stack：这样 Stack 的布局盒 = 整个弹层，
+/// 圆钮完整落在盒内，命中测试才完整。把负偏移钉在标题行那个小 Stack 上时，
+/// 超出部分既不亮手型也点不到（老板 2026-12-12）。
+///
+/// 用法：`SheetFrame(child: SafeArea(...))`（或包住弹层最外层 Padding）——
+/// 内容自己的内边距留在 child 里，圆钮按弹层左缘 6 / 顶缘 4 定位。
+class SheetFrame extends StatelessWidget {
+  const SheetFrame({super.key, required this.child, this.closeButton});
+
+  final Widget child;
+
+  /// 替换默认关闭钮（如转账弹层广播 busy 期间要套 IgnorePointer/Opacity）。
+  final Widget? closeButton;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      children: [
+        child,
+        Positioned(
+          left: 6,
+          top: 4,
+          child: closeButton ?? const SheetCloseButton(),
+        ),
+      ],
     );
   }
 }

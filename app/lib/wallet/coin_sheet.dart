@@ -471,10 +471,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                               // 的呼吸变色。用 TweenAnimationBuilder 驱动 sin 呼吸；
                               // 不改文字内容/字号/行高，布局零位移。
                               TweenAnimationBuilder<double>(
-                                // end 在 1↔2 切换（onEnd 里 _breathCycle++），
-                                // 每轮目标值变化 → 重新起播，速率恒定。
+                                // begin/end 同步平移（偶数轮 0→1、奇数轮 1→2）：
+                                // 每轮跨度恒为 1，cos(value*2π) 恰好一周期，
+                                // 节奏匀速 900ms/轮；end 变化仍能让动画重启
                                 tween: Tween(
-                                    begin: 0, end: _breathCycle.isEven ? 1 : 2),
+                                    begin: _breathCycle.isEven ? 0 : 1,
+                                    end: _breathCycle.isEven ? 1 : 2),
                                 // 换 key 让每次进入/退出刷新态都从头起播
                                 key: ValueKey(_loading),
                                 duration: const Duration(milliseconds: 900),
@@ -716,9 +718,22 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              l10n.assetPageTransfer,
-              style: Theme.of(context).textTheme.titleLarge,
+            // 标题行 + 取消按钮（老板 2026-12-12 审查 P2）：isDismissible:false
+            // 后弹层唯一出口是成功广播，误开/不想转的用户会被困住——
+            // 给一个显式出口，广播 busy 期间禁用防误触
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  l10n.assetPageTransfer,
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+                IconButton(
+                  onPressed: sendBusy ? null : () => Navigator.pop(context),
+                  icon: const Icon(Icons.close),
+                  tooltip: l10n.cancel,
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             TextField(

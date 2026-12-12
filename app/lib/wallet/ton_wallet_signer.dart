@@ -90,6 +90,12 @@ BigInt parseTonAmountToNanoton(String input, {int decimals = 9}) {
   if (negative) throw const FormatException('金额不能为负');
   final whole = wholePart.isEmpty ? BigInt.zero : BigInt.parse(wholePart);
   if (whole < BigInt.zero) throw const FormatException('金额不能为负');
+  // 整数/小数两部分都必须是纯数字（老板 2026-12-12 审查 P2）：BigInt.parse
+  // 会接受带符号串（如小数部分 "-2"），导致 1.-2 静默算出错误金额而不是抛异常
+  if (!RegExp(r'^\d*$').hasMatch(wholePart) ||
+      !RegExp(r'^\d*$').hasMatch(fracPart)) {
+    throw FormatException('金额格式错误: $text');
+  }
   // 小数超出位数直接截断（与 nanotonToTonString 的显示策略互逆）
   final fracDigits = fracPart.length > decimals
       ? fracPart.substring(0, decimals)

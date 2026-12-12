@@ -1,0 +1,4 @@
+{ "utc": "20261212T011929.053779Z", "time": "2026-12-12 09:19+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "修复 codebuddy commits 审查发现的 3 个 P2 问题", "detail": ["P2-1 转账弹层：标题行加关闭按钮（busy 时禁用），isDismissible:false 不再困死误开用户", "P2-2 parseTonAmountToNanoton：整数/小数部分补 ^\d*$ 纯数字校验，1.-2 等带符号输入抛 FormatException 而非静默算错（signer 测试 5/5 通过）", "P2-3 呼吸动画：begin 随 end 同步平移（0→1 / 1→2），每轮跨度恒为 1，节奏匀速 900ms/轮", "flutter analyze 通过"] }
+  ] }

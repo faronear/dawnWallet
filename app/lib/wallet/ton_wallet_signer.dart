@@ -101,7 +101,13 @@ BigInt parseTonAmountToNanoton(String input, {int decimals = 9}) {
       ? fracPart.substring(0, decimals)
       : fracPart.padRight(decimals, '0');
   final frac = fracDigits.isEmpty ? BigInt.zero : BigInt.parse(fracDigits);
-  return whole * BigInt.from(10).pow(decimals) + frac;
+  final result = whole * BigInt.from(10).pow(decimals) + frac;
+  // 结果为 0 说明输入的有效数字全在小数截断位之外（如 0.0000000004），
+  // 静默广播 0 值转账只会白付手续费（老板 2026-12-12 审查 P3），直接拒绝
+  if (result == BigInt.zero) {
+    throw FormatException('金额过小: $text');
+  }
+  return result;
 }
 
 /// 构造外部消息 BOC（base64），可直接 POST 到 toncenter v2 sendBoc。

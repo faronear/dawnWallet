@@ -79,6 +79,29 @@ class WalletStore {
     await SecureStore.write(_accountsKey, raw);
     _cache = accounts;
   }
+
+  /// 队列尾指针（老板 2026-12-12 审查 P3）：updateAccount 的读-改-写必须
+  /// 串行化，否则两个并发更新会各自基于旧快照整包覆盖，互相丢字段。
+  static Future<void> _updateQueue = Future.value();
+
+  /// 原子更新单个账户（老板 2026-12-12 审查 P3）：读-改-写在队列里串行
+  /// 执行，回调拿到的总是最新快照，并发保存不再互相覆盖（改名/排序/
+  /// 派生缓存回写共用此入口）。账户不存在时回调返回 null 即跳过写入。
+  static Future<void> updateAccount(
+    String id,
+    WalletAccount? Function(WalletAccount) mutate,
+  ) {
+    _updateQueue = _updateQueue.then((_) async {
+      final accounts = await loadAccounts();
+      final current = accounts[id];
+      if (current == null) return; // 账户期间被删
+      final updated = mutate(current);
+      if (updated == null) return;
+      accounts[id] = updated;
+      await _flush(accounts);
+    });
+    return _updateQueue;
+  }
 }
 
 /// 一个助记词账户的持久化元数据。助记词本体也在 JSON 里（整包进 Keychain）。
@@ -106,10 +129,7 @@ class WalletAccount {
       passphrase: (json['passphrase'] as String?) ?? '',
       order: (json['order'] as num?)?.toInt() ?? 0,
       createdAt: ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms),
-      derivedAddresses: json['derivedAddresses'] == null
-          ? null
-          : DerivedAddressSet.fromJson(
-              json['derivedAddresses'] as Map<String, dynamic>),
+      derivedAddresses: _parseDerivedCache(json['derivedAddresses']),
       derivedFingerprint: json['derivedFingerprint'] as String?,
     );
   }
@@ -179,4 +199,16 @@ class WalletAccount {
         if (derivedAddresses != null) 'derivedAddresses': derivedAddresses!.toJson(),
         if (derivedFingerprint != null) 'derivedFingerprint': derivedFingerprint,
       };
+}
+
+/// 解析持久化的派生地址缓存（老板 2026-12-12 审查 P3）：任何解析失败
+///（格式变更/截断写入/缺键）都降级为 null——缓存是纯优化数据，坏了就当
+/// 没存过重新派生，绝不能让 loadAccounts 抛异常导致账户加载失败。
+DerivedAddressSet? _parseDerivedCache(dynamic json) {
+  if (json is! Map<String, dynamic>) return null;
+  try {
+    return DerivedAddressSet.fromJson(json);
+  } catch (_) {
+    return null;
+  }
 }

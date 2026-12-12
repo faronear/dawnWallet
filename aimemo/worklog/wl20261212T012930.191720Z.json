@@ -1,0 +1,4 @@
+{ "utc": "20261212T012930.191720Z", "time": "2026-12-12 09:29+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "修复审查发现的 4 个 P3 问题", "detail": ["P3-1 拖拽时长门槛：onDragStarted 记录 _dragStartedAt（_WalletGridState），onDragEnd 无位移时仅 <400ms 的短按才补做 onSelect——长按查看/拖起放回的取消操作恢复 no-op", "P3-2 缓存容错：WalletStore._parseDerivedCache 把 DerivedAddressSet.fromJson 包 try/catch，坏缓存降级为 null 重新派生，loadAccounts 不再因纯优化数据抛异常", "P3-3 原子更新：WalletStore.updateAccount(id, mutate) 用 future 队列串行化读-改-写，_persistDerived 改走此入口，并发保存不再基于旧快照互相覆盖（改名/排序不再被回滚）", "P3-4 金额过小拒绝：parseTonAmountToNanoton 结果为 0（有效数字全在截断位外）抛 FormatException，不再静默广播 0 值转账", "flutter analyze 4 文件通过；ton_wallet_signer/wallet_store/wallet_derived_cache 测试全过"] }
+  ] }

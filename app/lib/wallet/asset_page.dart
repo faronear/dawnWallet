@@ -226,12 +226,11 @@ class _AssetPageState extends State<AssetPage>
 
   /// 把派生结果写回账户 JSON（公开地址数据，与助记词同条目）。fire-and-forget：
   /// 写失败不影响本次使用（下次开 app 再算一遍而已），不打扰用户。
+  /// 走 WalletStore.updateAccount 原子更新（老板 2026-12-12 审查 P3）：
+  /// 读-改-写串行化，并发保存不再基于旧快照互相覆盖。
   Future<void> _persistDerived(WalletAccount account, DerivedAddressSet set) async {
     try {
-      final accounts = await WalletStore.loadAccounts();
-      final fresh = accounts[account.id];
-      if (fresh == null) return; // 账户期间被删
-      await WalletStore.saveAccount(fresh.copyWith(
+      await WalletStore.updateAccount(account.id, (fresh) => fresh.copyWith(
         derivedAddresses: set,
         // 指纹必须来自产出 set 的那份 mnemonic（即 account），不能用 fresh：
         // 否则派生期间若助记词被换，会出现「旧地址 + 新指纹」骗过校验。
@@ -1937,6 +1936,10 @@ class _WalletGridState extends State<_WalletGrid> {
   int? _draggingFrom;
   int? _dragTargetIndex;
 
+  /// 拖拽起点时刻（老板 2026-12-12 审查 P3）：onDragEnd 用时长门槛区分
+  /// 「被抢走的点按」（<400ms 补做切换）与长按查看/取消拖拽（no-op）。
+  DateTime? _dragStartedAt;
+
   /// 卡 i 在拖拽中的**视觉槽位**：被拖卡显示在目标槽位，其间的卡依次让位。
   int _displayedSlot(int cardIndex) {
     final o = _draggingFrom;
@@ -2025,6 +2028,9 @@ class _WalletGridState extends State<_WalletGrid> {
                           _dragActive = true;
                           _draggingFrom = i;
                           _dragTargetIndex = i;
+                          // 记录起拖时刻：真·拖拽通常远超 400ms，被抢走的
+                          // 点按则很快松手（<400ms），据此区分两种手势
+                          _dragStartedAt = DateTime.now();
                         }),
                         onDragEnd: (_) {
                           if (mounted) setState(() => _dragActive = false);
@@ -2039,13 +2045,18 @@ class _WalletGridState extends State<_WalletGrid> {
                             _list.insert(to, moved);
                             _persist();
                           } else if (from != null && from < _list.length) {
-                            // 没有实际位移 —— 这是一次被 LongPressDraggable
-                            // 抢走的点按（刷新/派生长帧时高发）：TapGestureRecognizer
-                            // 在手势竞技场里输给长按，_WalletCard.onTap 不会触发，
-                            // 于是「点新钱包」变成「旧钱包刷新钮转圈 + 弹层不动」。
-                            // 在这里补做用户真正想要的切钱包；关键是**不要**走
-                            // _persist（它 → onChanged → _load → 旧钱包重刷）。
-                            widget.onSelect(_list[from]);
+                            // 没有实际位移 —— 可能是一次被 LongPressDraggable
+                            // 抢走的点按（TapGestureRecognizer 在手势竞技场里
+                            // 输给长按，_WalletCard.onTap 不触发），也可能是
+                            // 长按不动 / 拖起又放回的取消操作。用时长门槛区分
+                            //（老板 2026-12-12 审查 P3）：只有短按（<400ms）
+                            // 才补做切换，长按查看/取消拖拽保持原 no-op。
+                            final started = _dragStartedAt;
+                            final quick =
+                                started != null &&
+                                    DateTime.now().difference(started) <
+                                        const Duration(milliseconds: 400);
+                            if (quick) widget.onSelect(_list[from]);
                           }
                         },
                         onDraggableCanceled: (_, _) {

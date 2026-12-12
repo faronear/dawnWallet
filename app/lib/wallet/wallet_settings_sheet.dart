@@ -134,12 +134,11 @@ class _SettingsSheetBody extends StatelessWidget {
                     horizontal: 12,
                     vertical: 10,
                   ),
+                  // 默认底色（老板 2026-12-12）：淡灰填充，不再用边框线——
+                  // 边框给人「这是输入框」的暗示
                   decoration: BoxDecoration(
+                    color: Colors.black.withValues(alpha: 0.04),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                      color: Theme.of(context).colorScheme.outlineVariant
-                          .withValues(alpha: 0.6),
-                    ),
                   ),
                   child: Row(
                     children: [
@@ -158,16 +157,6 @@ class _SettingsSheetBody extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              l10n.walletBackupMnemonicSub,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
                               ),
                             ),
                           ],

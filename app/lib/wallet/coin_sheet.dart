@@ -512,13 +512,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                                     // （同样 1→0.35 的不透明度比，老板 2026-12-12）：
                                     // 若直接用整数呼吸色 ×0.4，色差被压扁后整段
                                     // 都很淡，呼吸只在整数上看得见。
+                                    // 小数部分围绕自己的淡蓝基准（0.4）呼吸，
+                                    // 但幅度收窄：只下探到 0.25，最低点仍清晰
+                                    // 可读（老板 2026-12-12：呼吸时小数看不清——
+                                    // 原先同比例下探到 0.14，白底上几乎隐形）。
                                     final fractionBase = base.withValues(
                                       alpha: 0.4,
                                     );
                                     final fractionColor = _loading
                                         ? Color.lerp(
                                             fractionBase,
-                                            fractionBase.withValues(alpha: 0.35),
+                                            fractionBase.withValues(alpha: 0.25),
                                             breath,
                                           )!
                                         : fractionBase;

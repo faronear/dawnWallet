@@ -78,7 +78,7 @@ class _DawnAppState extends State<DawnApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'DAWN Wallets',
+      title: 'DAWN Wallet',
       // 根部锁屏执法器用它抓根 Navigator push 锁屏覆盖页
       navigatorKey: AppLockEnforcer.navigatorKey,
       // 根部交互信号（2026-12-07 方案 A）：点/滑由根 Listener 抓（含二级页、

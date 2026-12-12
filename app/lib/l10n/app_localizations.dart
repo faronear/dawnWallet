@@ -311,13 +311,13 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageExitTitle.
   ///
   /// In en, this message translates to:
-  /// **'Exit DAWN Wallets?'**
+  /// **'Exit DAWN Wallet?'**
   String get chatPageExitTitle;
 
   /// No description provided for @chatPageExitMessage.
   ///
   /// In en, this message translates to:
-  /// **'Exits DAWN Wallets on this device.'**
+  /// **'Exits DAWN Wallet on this device.'**
   String get chatPageExitMessage;
 
   /// No description provided for @chatPagePassphraseRevealTip.
@@ -401,7 +401,7 @@ abstract class AppLocalizations {
   /// No description provided for @appPageTitle.
   ///
   /// In en, this message translates to:
-  /// **'DAWN Wallets'**
+  /// **'DAWN Wallet'**
   String get appPageTitle;
 
   /// No description provided for @lockPagePinPrompt.
@@ -461,7 +461,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutPageTitle.
   ///
   /// In en, this message translates to:
-  /// **'About DAWN Wallets'**
+  /// **'About DAWN Wallet'**
   String get aboutPageTitle;
 
   /// No description provided for @resetEntrancePinLabel.

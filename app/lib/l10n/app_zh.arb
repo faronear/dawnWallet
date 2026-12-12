@@ -120,7 +120,7 @@
     }
   },
   "burnAxisOffLabel": "关闭",
-  "appPageTitle": "DAWN Wallets",
+  "appPageTitle": "DAWN Wallet",
   "lockPagePinPrompt": "输入锁屏码",
   "lockPageLockedSeconds": "已锁定 {seconds} 秒",
   "@lockPageLockedSeconds": {
@@ -154,7 +154,7 @@
     "description": "锁屏页连续输错冻结期间的提示：忘记 PIN 时的恢复路径（卸载重装 + 邀请码 + 共享口令重新加入）。只在冻结时出现——平时挂着会暗示忘 PIN 有捷径、削弱 PIN 威慑"
   },
   "assetPageMenuAbout": "关于",
-  "aboutPageTitle": "关于 DAWN Wallets",
+  "aboutPageTitle": "关于 DAWN Wallet",
   "resetEntrancePinLabel": "锁屏码",
   "promptLockCodeTitle": "验证锁屏码",
   "promptLockCodeHint": "请先验证当前锁屏码",

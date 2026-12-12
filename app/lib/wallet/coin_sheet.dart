@@ -467,6 +467,33 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                       // 44px / 小数 28px 区分），整体可点击强制刷新（悬浮
                       // 文字变色 + 手型，无背景块）。品牌深蓝高亮，与收款
                       // 橙黄/转账青绿三色分工。
+                      // TON 合约版本开关（老板 2026-12-12：挪到余额上面）——
+                      // 它控制从余额到地址、收款、转账的一切，放最显眼处。
+                      if (_isTon) ...[
+                        Center(
+                          child: SegmentedButton<int>(
+                            style: SegmentedButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            segments: const [
+                              ButtonSegment(value: 0, label: Text('V5')),
+                              ButtonSegment(value: 1, label: Text('V4')),
+                            ],
+                            selected: {_tonContractVersion},
+                            onSelectionChanged: (s) {
+                              setState(() {
+                                _tonContractVersion = s.first;
+                                // 切版本立即重查余额（老板 2026-12-12）：不同
+                                // 版本是不同账户，先回三点占位，避免停留显示
+                                // 前一个版本的余额到下轮自动刷新。
+                                _balance = '...';
+                              });
+                              _refreshBalance();
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       Center(
                         child: MouseRegion(
                           // 手型常驻（老板 2026-12-11：自动刷新 31s 一次，来回
@@ -614,31 +641,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                           chain: widget.coin.chain,
                         ),
                       ] else if (_isTon) ...[
-                        // 标签只分合约版本（V5R1 / V4R2）；标签下把该版本的三种
-                        // 地址写法全列出来，一行一个、可省略、末尾拷贝。
-                        Center(
-                          child: SegmentedButton<int>(
-                            style: SegmentedButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            segments: const [
-                              ButtonSegment(value: 0, label: Text('V5')),
-                              ButtonSegment(value: 1, label: Text('V4')),
-                            ],
-                            selected: {_tonContractVersion},
-                            onSelectionChanged: (s) {
-                              setState(() {
-                                _tonContractVersion = s.first;
-                                // 切版本立即重查余额（老板 2026-12-12）：不同
-                                // 版本是不同账户，先回三点占位，避免停留显示
-                                // 前一个版本的余额到下轮自动刷新。
-                                _balance = '...';
-                              });
-                              _refreshBalance();
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 8),
+                        // 版本开关已上移到余额上方（老板 2026-12-12）；此处把
+                        // 该版本的三种地址写法全列出来，一行一个、可省略、
+                        // 末尾拷贝。
                         for (final address in _tonAddressList)
                           _AddressRow(
                             address,

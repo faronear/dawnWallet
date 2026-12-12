@@ -126,10 +126,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageEdit => 'Edit';
 
   @override
-  String get chatPageExitTitle => 'Exit DAWN Wallets?';
+  String get chatPageExitTitle => 'Exit DAWN Wallet?';
 
   @override
-  String get chatPageExitMessage => 'Exits DAWN Wallets on this device.';
+  String get chatPageExitMessage => 'Exits DAWN Wallet on this device.';
 
   @override
   String get chatPagePassphraseRevealTip =>
@@ -183,7 +183,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get burnAxisOffLabel => 'Off';
 
   @override
-  String get appPageTitle => 'DAWN Wallets';
+  String get appPageTitle => 'DAWN Wallet';
 
   @override
   String get lockPagePinPrompt => 'Enter PIN to unlock';
@@ -221,7 +221,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageMenuAbout => 'About';
 
   @override
-  String get aboutPageTitle => 'About DAWN Wallets';
+  String get aboutPageTitle => 'About DAWN Wallet';
 
   @override
   String get resetEntrancePinLabel => 'PIN';
@@ -407,7 +407,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assetPageMenuAddWallet => 'Add wallet';
 
-   @override
+  @override
   String get addCoinChainLabel => 'Chain';
 
   @override

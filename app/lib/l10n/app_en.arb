@@ -70,8 +70,8 @@
   "chatPageLockClearConfirm": "Clear",
   "chatPageMenuExit": "Exit",
   "chatPageEdit": "Edit",
-  "chatPageExitTitle": "Exit DAWN Wallets?",
-  "chatPageExitMessage": "Exits DAWN Wallets on this device.",
+  "chatPageExitTitle": "Exit DAWN Wallet?",
+  "chatPageExitMessage": "Exits DAWN Wallet on this device.",
   "chatPagePassphraseRevealTip": "Show plain text (auto-hides after 3s)",
   "chatPageMenuLocaleLabel": "Language",
   "chatPagePinLabel": "Lock PIN",
@@ -120,7 +120,7 @@
     }
   },
   "burnAxisOffLabel": "Off",
-  "appPageTitle": "DAWN Wallets",
+  "appPageTitle": "DAWN Wallet",
   "lockPagePinPrompt": "Enter PIN to unlock",
   "lockPageLockedSeconds": "Locked for {seconds}s",
   "@lockPageLockedSeconds": {
@@ -154,7 +154,7 @@
     "description": "Hint shown on the lock screen only while frozen after repeated wrong attempts"
   },
   "assetPageMenuAbout": "About",
-  "aboutPageTitle": "About DAWN Wallets",
+  "aboutPageTitle": "About DAWN Wallet",
   "resetEntrancePinLabel": "PIN",
   "promptLockCodeTitle": "Verify PIN",
   "promptLockCodeHint": "Enter PIN to proceed",

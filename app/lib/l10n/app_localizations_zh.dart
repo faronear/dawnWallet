@@ -178,7 +178,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get burnAxisOffLabel => '关闭';
 
   @override
-  String get appPageTitle => 'DAWN Wallets';
+  String get appPageTitle => 'DAWN Wallet';
 
   @override
   String get lockPagePinPrompt => '输入锁屏码';
@@ -214,7 +214,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageMenuAbout => '关于';
 
   @override
-  String get aboutPageTitle => '关于 DAWN Wallets';
+  String get aboutPageTitle => '关于 DAWN Wallet';
 
   @override
   String get resetEntrancePinLabel => '锁屏码';
@@ -389,7 +389,7 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get assetPageMenuAddWallet => '添加钱包';
 
-   @override
+  @override
   String get addCoinChainLabel => '宿主链';
 
   @override

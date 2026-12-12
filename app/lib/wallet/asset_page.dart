@@ -1104,17 +1104,30 @@ class _AssetPageState extends State<AssetPage>
                   // 反馈统一由 Settings 旁的刷新钮承担。
                   child: NotificationListener<ScrollNotification>(
                     onNotification: (n) {
+                      if (_refreshing) return false;
+                      // 两种滚动物理都要覆盖（老板 2026-12-12：此前只认
+                      // OverscrollNotification，clamping 物理下顶部拖拽
+                      // 不产生该通知，下拉整段静默、刷新钮不转）。
+                      // dragDetails 只在用户拖拽时非 null（滚轮/惯性为 null）
+                      double? delta;
                       if (n is OverscrollNotification &&
                           n.overscroll < 0 &&
-                          !_refreshing &&
                           n.dragDetails != null) {
-                        // 累计下拉距离，≥64px 才触发（老板 2026-12-12：
-                        // 修注释与代码不符——原先轻微回弹即刷整轮 7+ 端点）
-                        _pullRefreshAccum += n.overscroll.abs();
-                        if (_pullRefreshAccum >= 64) {
-                          _pullRefreshAccum = 0;
-                          _refreshBalance();
-                        }
+                        delta = n.overscroll.abs();
+                      } else if (n is ScrollUpdateNotification &&
+                          n.scrollDelta != null &&
+                          n.scrollDelta! < 0 &&
+                          n.metrics.pixels <= 0 &&
+                          n.dragDetails != null) {
+                        delta = n.scrollDelta!.abs();
+                      }
+                      if (delta == null) return false;
+                      // 累计下拉距离，≥64px 才触发（老板 2026-12-12：
+                      // 修注释与代码不符——原先轻微回弹即刷整轮 7+ 端点）
+                      _pullRefreshAccum += delta;
+                      if (_pullRefreshAccum >= 64) {
+                        _pullRefreshAccum = 0;
+                        _refreshBalance();
                       }
                       return false;
                     },

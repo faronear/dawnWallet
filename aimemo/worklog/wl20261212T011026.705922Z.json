@@ -1,0 +1,4 @@
+{ "utc": "20261212T011026.705922Z", "time": "2026-12-12 09:10+0800", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "审查 codebuddy 新 commits + 修下拉刷新不触发", "detail": ["code_review（deep，e6130dc..87257c8）9 条发现：P2×3——转账弹层 isDismissible:false 无取消按钮（macOS 上困死用户）；parseTonAmountToNanoton 小数部分含负号被 BigInt.parse 静默接受（1.-2 → 999999998）；呼吸动画 tween 0→1/0→2 交替导致呼吸节奏 900/450ms 交替（注释称恒速是错的）。P3：拖拽取消也触发 onSelect；DerivedAddressSet.fromJson 硬转型坏缓存令 loadAccounts 抛异常（纯优化数据不该有硬失败路径）；_persistDerived 读改写竞态可能回滚改名/排序；小于 1e-9 TON 静默变 0 值转账——均待处理", "下拉不刷新根因：检测只认 OverscrollNotification，桌面/clamping 滚动物理下顶部拖拽不产生该通知，下拉整段静默。修：ScrollUpdateNotification（scrollDelta<0 且 pixels<=0）同计入 64px 累计，dragDetails 过滤滚轮/惯性", "flutter analyze 通过"] }
+  ] }

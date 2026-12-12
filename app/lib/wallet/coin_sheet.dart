@@ -157,6 +157,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 只分 V5/V4 两个标签，标签下列出该版本的全部三种地址写法）。
   int _tonContractVersion = 0;
 
+  /// 各合约版本最近一次查询到的余额（老板 2026-12-12）：V5/V4 切换时先显示
+  /// 上次结果再后台重查，不再每次都从 '...' 重新起步。弹层关闭即销毁。
+  final Map<int, String> _tonVersionBalances = {};
+
   bool get _isBtc => widget.coin.chain == 'bitcoin';
 
   bool get _isTon =>
@@ -260,6 +264,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         display = wei.getInWei.toEtherString();
       }
       if (!mounted) return;
+      if (_isTon) {
+        // 按版本记录最近一次结果，V5/V4 切换时先回显再后台重查
+        _tonVersionBalances[_tonContractVersion] = display;
+      }
       setState(() => _balance = display);
       // 成功即回传列表页（老板 2026-12-11）：卡片显示与 session 缓存同步，
       // 关掉弹层后列表金额不会短暂停留在旧值
@@ -484,9 +492,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                               setState(() {
                                 _tonContractVersion = s.first;
                                 // 切版本立即重查余额（老板 2026-12-12）：不同
-                                // 版本是不同账户，先回三点占位，避免停留显示
-                                // 前一个版本的余额到下轮自动刷新。
-                                _balance = '...';
+                                // 版本是不同账户，先回该版本上次的查询结果，
+                                // 没有缓存才落三点占位（2026-12-12 二次改）。
+                                _balance = _tonVersionBalances[s.first] ?? '...';
                               });
                               _refreshBalance();
                             },

@@ -1,0 +1,14 @@
+{
+  "utc": "20261212T134653.782144Z",
+  "time": "2026-12-12 21:46:49 +0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "TON 弹层切版本回显上次余额",
+      "detail": "coin_sheet.dart 新增 _tonVersionBalances 缓存：按 _tonContractVersion 记录最近一次查询到的余额，切换 V5/V4 时先回显该版本上次结果（无缓存才落 '...' 占位），后台重查；成功查询时同步写入缓存，弹层关闭即销毁。"
+    }
+  ]
+}

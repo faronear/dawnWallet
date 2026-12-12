@@ -1,0 +1,70 @@
+{
+  "utc": "20261212T065254.458593Z",
+  "time": "2026-12-12 14:52+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "钱包状态条左/右分组重排（老板 2026-12-12）",
+      "detail": [
+        "左＝钱包相关：名称胶囊 → 设置钮；右＝币种相关：添加币种 → 刷新。左组包 Expanded、名称用 Flexible，右侧图标保持定宽 34×34",
+        "原先名称 ConstrainedBox maxWidth 180 已去掉：长名向右占到可用宽度为止，短名仍只贴合文字（不撑满整行）",
+        "去掉了中间的 Spacer，改由左组 Expanded 吸收剩余空间"
+      ]
+    },
+    {
+      "brief": "名称胶囊可读下限",
+      "detail": "新增 _AccountNameText：TextPainter 量名字自然宽度（样式与绘制同源，含 DefaultTextStyle 的 letterSpacing），minWidth 取 min(自然宽, 34)，34 ≈ 1 汉字/2 字母 + 省略号位置；名字本来就短时不被撑宽"
+    },
+    {
+      "brief": "顶栏产品名可收",
+      "detail": "AppBar 标题 Text 包 Flexible + ellipsis：窗口很窄时先省产品名，保住 + 图标完整（原来 260px 宽会 RenderFlex overflow）"
+    },
+    {
+      "brief": "新增回归测试",
+      "detail": "app/test/asset_page_status_bar_test.dart：短名不拉伸 / 长名宽窗口完整（>180）/ 中窗占满后截断 / 窄窗图标完整且名称 ≥34；flutter test 全绿 95 条"
+    },
+    {
+      "brief": "未提交",
+      "detail": "老板要求先验收，本次改动不 commit；工作区里 asset_page 的余额字色 0xFF2271F7 是老板自己的并行改动，未触碰"
+    },
+    {
+      "brief": "修正：胶囊被撑满（老板实测）",
+      "detail": [
+        "根因：胶囊的 Container 带 alignment: Alignment.center——Container 一旦有 alignment 就铺满父约束，Flexible 给多少它吃多少，短名也占满",
+        "去掉 alignment（高度 34 仍由 height 定，Row 的 crossAxisAlignment.center 负责竖直居中）",
+        "测试补 _expectCapsuleHugsName：胶囊宽必须 = 文字宽 + 24 + 6 + 20；临时把 alignment 加回去验证该断言会报 766 vs 82.5（有牙齿）"
+      ]
+    },
+    {
+      "brief": "补：左右两区间距 + 胶囊最小宽度",
+      "detail": [
+        "左区与右区之间加 8px（Expanded 后加 SizedBox(width: 8)）：左区顶满时设置钮↔添加币种也是 8px，与同区图标间距一致",
+        "名称文字下限改为 52 = 胶囊最小 102（3×图标钮 34）− 胶囊固定占位 50（内边距 24 + 间距 6 + 箭头 20），即胶囊不窄于 3 个图标钮",
+        "短名仍取 min(自然宽, 52)，不会因下限被撑宽（沿用老板「不要超出名字所需长度」）",
+        "测试：窄窗（300）断言胶囊 ≥102、左右区间距 8、同区 8；全量 95 条通过",
+        "边界：图标(76)+设置(34)+间距+胶囊 102 ≈ 需 244px 窗宽；更窄时按「图标优先」继续压胶囊——如需彻底不塌，可给窗口设最小宽度"
+      ]
+    },
+    {
+      "brief": "macOS 窗口最小宽度 360",
+      "detail": [
+        "老板重启实测仍看到名称被压到 0：探针测得 W=200 时名称文字 8、W=150 时 0——低于约 244 的物理底线后只能压名称（图标优先）",
+        "在 MainFlutterWindow.swift 设 self.contentMinSize 宽度 360（高度沿用系统默认），桌面端拖不到 360 以下；手机无窗口概念、该设置不生效",
+        "Windows/Linux 的最小尺寸尚未加（wm 的 WM_GETMINMAXINFO / gtk geometry hints），需要时再补"
+      ]
+    },
+    {
+      "brief": "补 Windows/Linux 最小窗口宽；删掉无效的胶囊下限代码",
+      "detail": [
+        "Windows: windows/runner/win32_window.cpp 处理 WM_GETMINMAXINFO——先让 DefWindowProc 填默认值，再只抬 ptMinTrackSize.x = Scale(360, dpi/96)（高度不动）",
+        "Linux: linux/runner/my_application.cc 加 gtk_widget_set_size_request(window, 360, -1)（高度 -1 = 不设）",
+        "老板指出：有了窗口最小宽度，胶囊的文字下限就是废代码——确认无误（名称是唯一可伸缩项，布局本来就给 min(自然宽, 可用宽)，下限取 min(自然宽,52) 永不生效），已删除 _AccountNameText 与 TextPainter 测量，恢复普通 Text + Flexible + ellipsis",
+        "副作用：去掉每次 build 的 TextPainter 量宽；代码少约 50 行",
+        "Windows/Linux 的改动在本机（macOS）无法编译验证，需要老板在对应平台过一眼"
+      ]
+    }
+  ]
+}

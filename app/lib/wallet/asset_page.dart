@@ -1041,13 +1041,19 @@ class _AssetPageState extends State<AssetPage>
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     // 顶栏产品名保持不变（老板 2026-12-11），仅图标换成加号、
-                                    // 点击直达添加钱包向导
-                                    Text(
-                                      AppLocalizations.of(context)!
-                                          .appPageTitle,
-                                      style: const TextStyle(
-                                        fontSize: 17,
-                                        fontWeight: FontWeight.w700,
+                                    // 点击直达添加钱包向导。
+                                    // 名字可收：窗口很窄时先省略产品名，保住加号图标
+                                    // 完整可见（老板 2026-12-12「所有图标必须保留可见」）
+                                    Flexible(
+                                      child: Text(
+                                        AppLocalizations.of(context)!
+                                            .appPageTitle,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 17,
+                                          fontWeight: FontWeight.w700,
+                                        ),
                                       ),
                                     ),
                                     const SizedBox(width: 6),
@@ -1089,79 +1095,106 @@ class _AssetPageState extends State<AssetPage>
                                 padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
                                 child: Row(
                                   children: [
-                                    // 左侧：当前账户名 + 下拉箭头 → 账户切换/添加弹层
-                                    //（与顶栏 DAWN Wallet 标题同款交互，老板 2026-12-08）
-                                    Clickable(
-                                      onTap: _showAccountSwitcher,
-                                      behavior: HitTestBehavior.opaque,
-                                      borderRadius: BorderRadius.circular(20),
-                                      child: Container(
-                                        height: 34,
-                                        alignment: Alignment.center,
-                                        decoration: BoxDecoration(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.55,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            20,
-                                          ),
-                                        ),
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            ConstrainedBox(
-                                              constraints: const BoxConstraints(
-                                                maxWidth: 180,
-                                              ),
-                                              child: Text(
-                                                account.name,
-                                                style: const TextStyle(
-                                                  fontSize: 16,
-                                                  fontWeight: FontWeight.w600,
-                                                  color: Color(0xFF1E2A44),
+                                    // 左侧（钱包相关）：账户名胶囊 + 设置钮；右侧（币种相关）：
+                                    // 添加币种、刷新余额（老板 2026-12-12）。
+                                    // 左组用 Expanded 占满剩余空间、名称用 Flexible 在组内
+                                    // 伸缩，于是四件事同时成立：
+                                    // 1) 右侧图标与设置钮都是定宽，永不压缩/裁掉；
+                                    // 2) 短名胶囊只贴合文字，不撑满整行；
+                                    // 3) 长名胶囊向右占用到可用空间（不再有 180 上限）；
+                                    // 4) 窗口压窄时名称先收（省略号），图标不被挤；
+                                    //    胶囊不会被压没靠窗口最小宽度 360 兜底。
+                                    Expanded(
+                                      child: Row(
+                                        children: [
+                                          Flexible(
+                                            child: Clickable(
+                                              onTap: _showAccountSwitcher,
+                                              behavior: HitTestBehavior.opaque,
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                              // 注意别加 alignment：Container 一旦带
+                                              // alignment 就会撑满可用宽度，胶囊便
+                                              // 不再贴合名字（老板 2026-12-12 实测）
+                                              child: Container(
+                                                height: 34,
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.55),
+                                                  borderRadius:
+                                                      BorderRadius.circular(20),
                                                 ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 12,
+                                                    ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    // 名称文字可伸缩：宽窗口下按名字自身
+                                                    // 宽度铺开，窗口收窄时先省名字（省略号），
+                                                    // 不挤图标。胶囊最窄时的宽度由窗口最小宽度
+                                                    // 360 兜底（老板 2026-12-12）
+                                                    Flexible(
+                                                      child: Text(
+                                                        account.name,
+                                                        style: const TextStyle(
+                                                          fontSize: 16,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          color: Color(
+                                                            0xFF1E2A44,
+                                                          ),
+                                                        ),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 6),
+                                                    const Icon(
+                                                      Icons.expand_more,
+                                                      size: 20,
+                                                      color: Color(0xFF1E2A44),
+                                                    ),
+                                                  ],
+                                                ),
                                               ),
                                             ),
-                                            const SizedBox(width: 6),
-                                            const Icon(
-                                              Icons.expand_more,
-                                              size: 20,
-                                              color: Color(0xFF1E2A44),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          // 设置（标准齿轮图标，老板 2026-12-12：放到
+                                          // 钱包名称后边跟在一起）
+                                          SizedBox(
+                                            width: 34,
+                                            height: 34,
+                                            child: IconButton(
+                                              onPressed: () =>
+                                                  showWalletSettingsSheet(
+                                                    context,
+                                                    account: account,
+                                                    onRename: () async {
+                                                      // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
+                                                      Navigator.pop(context);
+                                                      await _renameAccount(
+                                                        account,
+                                                      );
+                                                    },
+                                                  ),
+                                              padding: EdgeInsets.zero,
+                                              icon: const Icon(
+                                                Icons.settings,
+                                                size: 18,
+                                              ),
                                             ),
-                                          ],
-                                        ),
+                                          ),
+                                        ],
                                       ),
                                     ),
+                                    // 左区（钱包）与右区（币种）之间也留同样的 8px：左区被名称
+                                    // 顶满时，设置钮与添加币种钮不会贴在一起（老板 2026-12-12）
                                     const SizedBox(width: 8),
-                                    // 设置（标准齿轮图标，老板 2026-12-12：放到
-                                    // 钱包名称后边跟在一起）
-                                    SizedBox(
-                                      width: 34,
-                                      height: 34,
-                                      child: IconButton(
-                                        onPressed: () =>
-                                            showWalletSettingsSheet(
-                                              context,
-                                              account: account,
-                                              onRename: () async {
-                                                // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
-                                                Navigator.pop(context);
-                                                await _renameAccount(account);
-                                              },
-                                            ),
-                                        padding: EdgeInsets.zero,
-                                        icon: const Icon(
-                                          Icons.settings,
-                                          size: 18,
-                                        ),
-                                      ),
-                                    ),
-                                    const Spacer(),
                                     // 添加币种（老板 2026-12-12：放刷新左边；图标与
                                     // 币种列表的「添加币种」入口同款 add_circle_outline）
                                     SizedBox(

@@ -10,6 +10,15 @@ class MainFlutterWindow: NSWindow {
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
 
+    // 最小宽度 360（老板 2026-12-12）：下面是状态条能同时容下「名称胶囊
+    // 最小 102（3 个图标钮）+ 设置钮 + 左右图标组 + 间距」的底线（≈244），
+    // 360 留出余量——再窄就只能压名称，名称会被压到 0。
+    // 手机没有「可拖拽的窗口」，这条只在桌面生效；360 也是 Android 常见
+    // 基准宽度（iPhone SE 375）。
+    // 高度不设限（沿用系统默认），免得影响习惯的纵向尺寸。
+    self.contentMinSize = NSSize(
+      width: 360, height: self.contentMinSize.height)
+
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     // 启动参数桥：让 Dart 侧能读到 `open -a <App> --args --server …` 传入的参数。

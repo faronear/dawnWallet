@@ -18,6 +18,12 @@ namespace {
 
 constexpr const wchar_t kWindowClassName[] = L"FLUTTER_RUNNER_WIN32_WINDOW";
 
+/// 最小窗口宽度（逻辑像素，与 macOS 的 contentMinSize、Linux 的 size request
+/// 同口径 = 360）。状态条要同时容下「名称胶囊最小 102 + 设置钮 + 左右图标组
+/// + 间距」约 244，360 留余量；再窄名称就会被压没（老板 2026-12-12）。
+/// 注意：Win32 的 ptMinTrackSize 含窗口边框，所以客户区会比 360 略窄。
+constexpr int kMinWindowWidth = 360;
+
 /// Registry key for app theme preference.
 ///
 /// A value of 0 indicates apps should use dark mode. A non-zero or missing
@@ -212,6 +218,18 @@ Win32Window::MessageHandler(HWND hwnd,
         SetFocus(child_content_);
       }
       return 0;
+
+    case WM_GETMINMAXINFO: {
+      // 拖动/双击标题栏时系统会问「最小能拖多小」：先让 DefWindowProc 填好
+      // 默认值（最大化尺寸、位置等），再只抬最小宽度——高度等其余字段保持
+      // 系统默认（老板 2026-12-12）。
+      LRESULT result = DefWindowProc(hwnd, message, wparam, lparam);
+      auto* info = reinterpret_cast<MINMAXINFO*>(lparam);
+      HMONITOR monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTOPRIMARY);
+      const UINT dpi = FlutterDesktopGetDpiForMonitor(monitor);
+      info->ptMinTrackSize.x = Scale(kMinWindowWidth, dpi / 96.0);
+      return result;
+    }
 
     case WM_DWMCOLORIZATIONCOLORCHANGED:
       UpdateTheme(hwnd);

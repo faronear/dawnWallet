@@ -54,6 +54,12 @@ static void my_application_activate(GApplication* application) {
 
   gtk_window_set_default_size(window, 1280, 720);
 
+  // 最小窗口宽度 360 逻辑像素（与 macOS contentMinSize / Windows
+  // ptMinTrackSize 同口径，老板 2026-12-12）：状态条要同时容下「名称胶囊最小
+  // 102 + 设置钮 + 左右图标组 + 间距」约 244，360 留余量；再窄名称会被压没。
+  // 高度不设限（-1 = 只设宽度）。
+  gtk_widget_set_size_request(GTK_WIDGET(window), 360, -1);
+
   g_autoptr(FlDartProject) project = fl_dart_project_new();
   fl_dart_project_set_dart_entrypoint_arguments(
       project, self->dart_entrypoint_arguments);

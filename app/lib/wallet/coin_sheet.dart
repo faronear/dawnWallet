@@ -133,9 +133,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 余额行悬浮态（老板 2026-12-11）：悬浮时余额+币名变色，点击强制刷新。
   bool _hoverBalance = false;
 
-  /// 弹层内的显示状态（老板 2026-12-08）：初值取传入的 hidden；开关切换
-  /// 当场改它——隐藏→可见原地展开完整 UI，可见→隐藏原地收缩成开关卡。
-  late bool _visible = !widget.hidden;
+  /// 弹层内的显示状态（老板 2026-12-08）：初值取传入的 hidden。眼睛钮切换
+  /// 后直接关弹层（老板 2026-12-12），本 State 生命周期内不再变化。
+  bool get _visible => !widget.hidden;
 
   /// BTC 收款地址类型：0 = Native SegWit（bc1...，默认，费率低），
   /// 1 = Legacy（1...，老服务兼容）。
@@ -382,8 +382,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                       _visibilityEyeButton(
                         visible: _visible,
                         onChanged: (v) {
-                          setState(() => _visible = v);
+                          // 可见性切换后直接关闭弹层（老板 2026-12-12）：
+                          // 状态已持久化，留在弹层里没有下一步操作
                           widget.onVisibilityChanged?.call(v);
+                          Navigator.pop(context);
                         },
                       ),
                       const SizedBox(width: 4),
@@ -831,20 +833,23 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                       setSendBusy(true);
                       try {
                         if (_isTon) {
-                          // TON：V5R1 签名 → sendBoc 广播（老板 2026-12-11）。
-                          // 金额按 9 位小数解析；seqno 未部署地址返回 0（首笔带
-                          // StateInit 部署）。测试网/主网按币种 chain 选端点。
+                          // TON：按主弹层选择的合约版本（V5/V4）签名 → sendBoc
+                          // 广播（老板 2026-12-12：复用收款侧的 V5/V4 开关，
+                          // receive/transfer 统一走同一版本）。金额按 9 位小数
+                          // 解析；seqno 未部署地址返回 0（首笔带 StateInit 部
+                          // 署）。测试网/主网按币种 chain 选端点。
                           final testnet = widget.coin.chain == 'ton-testnet';
+                          final isV5 = _tonContractVersion == 0;
                           final wallet = deriveTonAddress(
                             widget.account.mnemonic,
                           );
-                          // seqno 必须查与签名同一网络的钱包地址：V5 主/测试网因
-                          // networkGlobalId 进 StateInit 而地址不同。此前硬编码
-                          // testnetRawAddress，主网转账会拿测试网地址的 seqno 签名
-                          // → 主网广播失败（老板 2026-12-12 审查发现）。
+                          // seqno 必须查与签名同一版本、同一网络的钱包地址：
+                          // V5 主/测试网因 networkGlobalId 进 StateInit 而地址
+                          // 不同；V4 两链同哈希但与 V5 不同账户。
+                          final addressSet = isV5 ? wallet.v5 : wallet.v4;
                           final seqnoAddress = testnet
-                              ? wallet.v5.testnetRawAddress
-                              : wallet.v5.rawAddress;
+                              ? addressSet.testnetRawAddress
+                              : addressSet.rawAddress;
                           final seqno = await fetchTonSeqno(
                             seqnoAddress,
                             testnet: testnet,
@@ -889,7 +894,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                           }
                           final boc = await buildExternalMessageBoc(
                             input: TonSignerInput(
-                              version: TonWalletVersion.v5r1,
+                              // 与主弹层 V5/V4 开关联动（老板 2026-12-12）：
+                              // receive/transfer 统一走同一合约版本
+                              version: isV5
+                                  ? TonWalletVersion.v5r1
+                                  : TonWalletVersion.v4r2,
                               privateKeyBytes: deriveTonPrivateKeyBytes(
                                 widget.account.mnemonic,
                               ),

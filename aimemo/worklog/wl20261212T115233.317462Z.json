@@ -1,0 +1,5 @@
+{ "utc": "20261212T115233.317462Z", "time": "2026-12-12 19:52+0800", "host": "DoomBase", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "修复 CI flutter analyze 失败", "detail": ["test/ton_wallet_signer_test.dart 与 tool/ton_probe.dart 的文件头注释被 analyzer 判为 dangling library doc comment，各补 library; 指令", "test/ton_wallet_signer_test.dart 的相对导入 ../lib/vendor/bip39 改为 package:dawn_wallet/vendor/bip39", "本地 flutter analyze 0 issues；此前 CI 92 个测试全过，仅 analyze 挂"]
+    }
+  ] }

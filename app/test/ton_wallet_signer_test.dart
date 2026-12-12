@@ -3,6 +3,8 @@
 /// 策略：Ed25519 签名是确定性的（RFC 8032），同一输入必得同一 BOC——
 /// 用固定助记词离线签两次，断言输出一致且非空。真伪以测试网实发验证
 /// （tool/ton_probe.dart 探测 + Step 2 联调）。
+library;
+
 import 'package:dawn_wallet/wallet/ton_wallet_signer.dart';
 import 'package:dawn_wallet/wallet/wallet_core.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,7 +12,7 @@ import 'package:blockchain_utils/blockchain_utils.dart' as bu;
 import 'package:ton_dart/ton_dart.dart';
 
 // bip39 在项目 vendor 内（wallet_core 同款导入路径）
-import '../lib/vendor/bip39/bip39.dart' as bip39;
+import 'package:dawn_wallet/vendor/bip39/bip39.dart' as bip39;
 
 const mnemonic =
     'audit magnet zone proud olive crash solar number small classic broom spend';

@@ -1,6 +1,7 @@
 /// 探测脚本（dart 直接跑，非 flutter test）：取测试助记词，查同一公钥的
 /// V4R2 / V5R1 地址在 TON 测试网的链上状态（code 是否部署、余额），
 /// 为签名版本策略提供事实依据。
+library;
 ///
 /// 运行：dart run tool/ton_probe.dart
 import 'dart:convert';

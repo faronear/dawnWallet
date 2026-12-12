@@ -389,13 +389,7 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get assetPageMenuAddWallet => '添加钱包';
 
-  @override
-  String get assetPageSettings => '设置';
-
-  @override
-  String get assetPageCoinsSettingsHint => '当前钱包设置';
-
-  @override
+   @override
   String get addCoinChainLabel => '宿主链';
 
   @override

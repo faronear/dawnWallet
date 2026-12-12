@@ -407,13 +407,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get assetPageMenuAddWallet => 'Add wallet';
 
-  @override
-  String get assetPageSettings => 'Settings';
-
-  @override
-  String get assetPageCoinsSettingsHint => 'Wallet settings';
-
-  @override
+   @override
   String get addCoinChainLabel => 'Chain';
 
   @override

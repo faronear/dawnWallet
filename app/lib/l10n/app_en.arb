@@ -224,8 +224,6 @@
   "assetPageAddCoinNote": "Set the contract address and host chain of the new token",
   "assetPageMenuSettings": "Wallet settings",
   "assetPageMenuAddWallet": "Add wallet",
-  "assetPageSettings": "Settings",
-  "assetPageCoinsSettingsHint": "Wallet settings",
   "addCoinChainLabel": "Chain",
   "addCoinContractLabel": "Contract address (0x...)",
   "addCoinJettonAddressLabel": "Jetton master address",

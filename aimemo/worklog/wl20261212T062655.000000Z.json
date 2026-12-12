@@ -1,0 +1,18 @@
+{
+  "utc": "20261212T062655.000000Z",
+  "time": "2026-12-12 14:26+0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "删除无用 l10n key",
+      "detail": "assetPageSettings / assetPageCoinsSettingsHint 已无任何 UI 引用，从两个 .arb 与三个 app_localizations*.dart 删除"
+    },
+    {
+      "brief": "主菜单设置行图标统一",
+      "detail": "main_menu.dart 设置钱包行 Icons.tune → Icons.settings，与钱包状态条设置按钮一致"
+    }
+  ]
+}

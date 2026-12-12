@@ -794,18 +794,6 @@ abstract class AppLocalizations {
   /// **'Add wallet'**
   String get assetPageMenuAddWallet;
 
-  /// No description provided for @assetPageSettings.
-  ///
-  /// In en, this message translates to:
-  /// **'Settings'**
-  String get assetPageSettings;
-
-  /// No description provided for @assetPageCoinsSettingsHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Wallet settings'**
-  String get assetPageCoinsSettingsHint;
-
   /// No description provided for @addCoinChainLabel.
   ///
   /// In en, this message translates to:

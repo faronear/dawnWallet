@@ -239,9 +239,9 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                       style: menuLabelStyle(context),
                     ),
                     const Spacer(),
-                    // 与资产页设置按钮同图标（老板 2026-12-09）
+                    // 与钱包状态条设置按钮同图标（Icons.settings，老板 2026-12-12）
                     Icon(
-                      Icons.tune,
+                      Icons.settings,
                       size: 18,
                       color: menuLabelStyle(context).color,
                     ),

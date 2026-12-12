@@ -1,0 +1,18 @@
+{
+  "utc": "20261212T234425.599063Z",
+  "time": "2026-12-13 07:44:25 +0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "收款二维码常驻集成进币种弹层",
+      "detail": [
+        "coin_sheet.dart 删除独立收款 AlertDialog 与收款按钮，二维码常驻在地址行下方：白底描边卡内含小字「我的收款地址」（l10n assetPageReceiveAddress，英文改 My receiving address）+ 200×200 二维码 + 可点跳浏览器的地址行（_AddressRow，带拷贝钮）。",
+        "原地址区移除：BTC 只留格式标签，TON 三种地址写法全列在二维码下方（行距 4），其他链单行显示当前选中地址；地址随 BTC 标签/TON V5-V4 切换同步。",
+        "asset_page.dart 余额占位 ... *** 的改动老板已改回，不入本次提交。"
+      ]
+    }
+  ]
+}

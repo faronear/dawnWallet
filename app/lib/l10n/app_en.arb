@@ -199,7 +199,7 @@
   "assetPageTonCommentLabel": "Comment or hex payload (0x..., optional)",
   "assetPageReceive": "Receive",
   "assetPageTransfer": "Transfer",
-  "assetPageReceiveAddress": "Receive address",
+  "assetPageReceiveAddress": "My receiving address",
   "assetPageReceiveAddressLabel": "Address (0x...)",
   "assetPageAmountLabel": "Amount (ETH)",
   "assetPageSend": "Send",

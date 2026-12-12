@@ -370,7 +370,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageTransfer => 'Transfer';
 
   @override
-  String get assetPageReceiveAddress => 'Receive address';
+  String get assetPageReceiveAddress => 'My receiving address';
 
   @override
   String get assetPageReceiveAddressLabel => 'Address (0x...)';

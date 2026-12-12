@@ -731,7 +731,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageReceiveAddress.
   ///
   /// In en, this message translates to:
-  /// **'Receive address'**
+  /// **'My receiving address'**
   String get assetPageReceiveAddress;
 
   /// No description provided for @assetPageReceiveAddressLabel.

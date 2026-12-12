@@ -380,7 +380,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               // （einz 弹层同款）。老板 2026-12-11：显示开关从开关行改为标题行
               // 左上角眼睛图标（开/合表达可见状态），头部回归标题+备注+余额。
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                // 上 6 而非 14：标题行内嵌 32px 眼钮撑高行高，文本垂直居中会
+                // 再下移 8，6+8=14 与其他弹层标题的视觉上留白一致（老板 2026-12-12）
+                padding: const EdgeInsets.fromLTRB(16, 6, 16, 0),
                 child: Center(
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -620,8 +622,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                           ),
                         ),
                       const SizedBox(height: 24),
-                      // 收款地址（SelectableText 长按可复制）。BTC 有两种格式，
-                      // TON 按合约版本分 V5/V4 两个标签（老板 2026-12-07）。
+                      // BTC 格式标签（老板 2026-12-07 SegWit/Legacy 二选一）。
+                      // 地址行已全部移到二维码下方（老板 2026-12-12）。
                       if (_isBtc) ...[
                         Center(
                           child: SegmentedButton<int>(
@@ -643,44 +645,80 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                                 setState(() => _btcAddressType = s.first),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        _AddressRow(
-                          _btcAddress,
-                          chain: widget.coin.chain,
-                        ),
-                      ] else if (_isTon) ...[
-                        // 版本开关已上移到余额上方（老板 2026-12-12）；此处把
-                        // 该版本的三种地址写法全列出来，一行一个、可省略、
-                        // 末尾拷贝。
-                        for (final address in _tonAddressList)
-                          _AddressRow(
-                            address,
-                            chain: widget.coin.chain,
-                            // tonviewer 不认 raw `0:` 格式：三种写法同账户，
-                            // 跳转统一用 friendly 地址
-                            linkAddress: _tonSelectedAddress,
-                          ),
-                      ] else ...[
-                        // 老板 2026-12-11：不显示「收款地址」字样，地址行直接跟上
-                        _AddressRow(_address, chain: widget.coin.chain),
                       ],
+                      const SizedBox(height: 24),
+                      // 收款二维码常驻（老板 2026-12-12：原独立收款弹窗直接
+                      // 集成进弹层，不再要收款钮）：白底描边卡住 200×200 二维
+                      // 码；BTC/TON 随上方标签切换同步。
+                      Center(
+                        child: Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: colors.outlineVariant,
+                              width: 1,
+                            ),
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // 二维码上方小字标识（老板 2026-12-12）
+                              Text(
+                                l10n.assetPageReceiveAddress,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                width: 200,
+                                height: 200,
+                                child: CustomPaint(
+                                  painter: QrPainter.withQr(
+                                    qr: QrCode.fromData(
+                                      data: _selectedAddress,
+                                      errorCorrectLevel: QrErrorCorrectLevel.L,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      // 二维码下地址行（老板 2026-12-12）：可点跳区块链浏览器 +
+                      // 拷贝钮。TON 把该版本的三种地址写法全列出来，一行一个
+                      // （跳转统一用 friendly 地址）；BTC/其他链单行显示当前
+                      // 选中地址。
+                      if (_isTon)
+                        for (final address in _tonAddressList)
+                          Center(
+                            child: Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: _AddressRow(
+                                address,
+                                chain: widget.coin.chain,
+                                // tonviewer 不认 raw `0:` 格式：三种写法同账户，
+                                // 跳转统一用 friendly 地址
+                                linkAddress: _tonSelectedAddress,
+                              ),
+                            ),
+                          )
+                      else
+                        Center(
+                          child: _AddressRow(
+                            _selectedAddress,
+                            chain: widget.coin.chain,
+                          ),
+                        ),
                       const SizedBox(height: 24),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
-                          // 收款橙黄 / 转账青绿（老板 2026-12-11）：两钮同是
-                          // FilledButton，靠 backgroundColor 区分功能。
-                          FilledButton.icon(
-                            onPressed: _showReceive,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFFF5A623),
-                              foregroundColor: Colors.black87,
-                            ),
-                            icon: const Icon(Icons.qr_code),
-                            label: Text(
-                              AppLocalizations.of(context)!.assetPageReceive,
-                            ),
-                          ),
                           // BTC 转账未上线（需 PSBT 构造，分两步后续做）：占位
                           // 提示。TON 已上线（V4R2/V5R1 双版本签名，2026-12-11）。
                           FilledButton.icon(
@@ -716,45 +754,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     );
   }
 
-  /// 收款弹窗：收款地址二维码（chat_page._InviteQrCode 同款方案：
-  /// QrCode+QrPainter，避开 QrImageView 的 LayoutBuilder/固有尺寸坑）。
-  /// BTC/TON 用当前选中的地址格式。
-  void _showReceive() {
-    final address = _isBtc
-        ? _btcAddress
-        : (_isTon ? _tonSelectedAddress : _address);
-    showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppLocalizations.of(context)!.assetPageReceiveAddress),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 200,
-              height: 200,
-              child: CustomPaint(
-                painter: QrPainter.withQr(
-                  qr: QrCode.fromData(
-                    data: address,
-                    errorCorrectLevel: QrErrorCorrectLevel.L,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-            SelectableText(address, style: monospaceStyle(null)),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(AppLocalizations.of(context)!.close),
-          ),
-        ],
-      ),
-    );
-  }
+  /// 当前选中的收款地址：BTC 按格式标签，TON 按合约版本，其余用默认地址
+  String get _selectedAddress =>
+      _isBtc ? _btcAddress : (_isTon ? _tonSelectedAddress : _address);
 
   /// 转账弹窗：收款地址 + 金额，广播成功后刷新余额。
   /// 原生币与代币按 [_isToken] 分路径：代币走合约 transfer。
@@ -1051,7 +1053,8 @@ class _AddressRowState extends State<_AddressRow> {
     final explorerColor =
         explorerUrl == null ? null : const Color(0xFF2271F7);
     // mainAxisSize.min：复制按钮紧跟地址文字，不贴容器右缘（老板 2026-12-08）；
-    // Flexible 保证长地址仍有界、MiddleEllipsisText 照常中省略
+    // Flexible 保证长地址仍有界、MiddleEllipsisText 照常中省略。
+    // 居中由调用方用 Center 包裹实现（见收款二维码下）。
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

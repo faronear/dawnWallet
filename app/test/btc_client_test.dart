@@ -1,6 +1,13 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dawn_wallet/wallet/btc_client.dart';
 
+BtcUtxo _utxo(int value, {bool segwit = true}) => BtcUtxo(
+      txHash: 'aa' * 32,
+      vout: 0,
+      value: value,
+      address: segwit ? 'bc1qtest' : '1test',
+    );
+
 void main() {
   group('satoshiToBtcString', () {
     test('整数与小数换算（截断 8 位，不四舍五入）', () {
@@ -11,6 +18,176 @@ void main() {
       expect(satoshiToBtcString(123456789), '1.23456789');
       // 截断不四舍五入：0.999999999 satoshi 段仍是 0
       expect(satoshiToBtcString(99999999), '0.99999999');
+    });
+  });
+
+  group('estimateBtcVsize', () {
+    test('1 个 P2WPKH 输入 + 2 个 P2WPKH 输出 = 141 vB（标准值）', () {
+      // 旧实现按「180 vB/输入」估，同样的交易会被算成 211 vB → 多付 50%
+      expect(
+        estimateBtcVsize(
+          segwitInputs: 1,
+          legacyInputs: 0,
+          segwitOutputs: 2,
+          legacyOutputs: 0,
+        ),
+        141,
+      );
+    });
+
+    test('P2PKH 输入按 148 vB、P2PKH 输出按 34 vB 计', () {
+      expect(
+        estimateBtcVsize(
+          segwitInputs: 0,
+          legacyInputs: 1,
+          segwitOutputs: 0,
+          legacyOutputs: 1,
+        ),
+        11 + 148 + 34,
+      );
+    });
+  });
+
+  group('selectBtcUtxos', () {
+    test('大到小选币；手续费 = vsize × 费率；找零 = 总输入 − 金额 − 费', () {
+      final selection = selectBtcUtxos(
+        utxos: [_utxo(30000), _utxo(100000), _utxo(50000)],
+        amountSats: 120000,
+        feeRate: 2,
+        recipientIsSegwit: true,
+      );
+      expect(selection.inputs.map((u) => u.value), [100000, 50000]);
+      // 2 输入 2 输出 = 11 + 68*2 + 31*2 = 209 vB
+      expect(selection.fee, 209 * 2);
+      expect(
+        selection.totalSats - 120000 - selection.fee,
+        selection.change,
+      );
+      expect(selection.change, greaterThan(btcDustThresholdP2wpkh));
+    });
+
+    test('找零低于 dust：不产生找零输出，零头全部并入手续费', () {
+      final selection = selectBtcUtxos(
+        utxos: [_utxo(50300)],
+        amountSats: 50000,
+        feeRate: 1,
+        recipientIsSegwit: true,
+      );
+      expect(selection.change, 0);
+      // 141 vB 只付 141 sats，但 159 sats 的 dust 找零只能给矿工
+      expect(selection.fee, 300);
+      expect(selection.totalSats - 50000 - selection.fee, 0);
+    });
+
+    test('legacy 输入按 148 vB 计费', () {
+      final selection = selectBtcUtxos(
+        utxos: [_utxo(100000, segwit: false)],
+        amountSats: 50000,
+        feeRate: 1,
+        recipientIsSegwit: true,
+      );
+      expect(selection.fee, 11 + 148 + 31 + 31);
+    });
+
+    test('余额不够含手续费的金额：insufficientFunds', () {
+      expect(
+        () => selectBtcUtxos(
+          utxos: [_utxo(1000)],
+          amountSats: 10000,
+          feeRate: 2,
+          recipientIsSegwit: true,
+        ),
+        throwsA(isA<BtcTransferError>().having(
+          (e) => e.code,
+          'code',
+          BtcTransferErrorCode.insufficientFunds,
+        )),
+      );
+    });
+
+    test('金额为 0 或负数：invalidAmount', () {
+      for (final amount in [0, -1]) {
+        expect(
+          () => selectBtcUtxos(
+            utxos: [_utxo(100000)],
+            amountSats: amount,
+            feeRate: 2,
+            recipientIsSegwit: true,
+          ),
+          throwsA(isA<BtcTransferError>().having(
+            (e) => e.code,
+            'code',
+            BtcTransferErrorCode.invalidAmount,
+          )),
+          reason: 'amount=$amount',
+        );
+      }
+    });
+  });
+
+  group('btcTxIdFromHex', () {
+    test('与链上真实交易对齐（区块 170，字节序反转）', () {
+      // blockstream 上的原始交易 hex（275 字节）；txid 是该 tx 的 double-SHA256 反转
+      const txHex =
+          '0100000001c997a5e56e104102fa209c6a852dd90660a20b2d9c352423edce25857fcd3704'
+          '000000004847304402204e45e16932b8af514961a1d3a1a25fdf3f4f7732e9d624c6c6154'
+          '8ab5fb8cd410220181522ec8eca07de4860a4acdd12909d831cc56cbbac4622082221a876'
+          '8d1d0901ffffffff0200ca9a3b00000000434104ae1a62fe09c5f51b13905f07f06b99a2f7'
+          '159b2225f374cd378d71302fa28414e7aab37397f554a7df5f142c21c1b7303b8a0626f1ba'
+          'ded5c72a704f7e6cd84cac00286bee0000000043410411db93e1dcdb8a016b49840f8c53bc'
+          '1eb68a382e97b1482ecad7b148a6909a5cb2e0eaddfb84ccf9744464f82e160bfa9b8b64f9'
+          'd4c03f999b8643f656b412a3ac00000000';
+      expect(
+        btcTxIdFromHex(txHex),
+        'f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16',
+      );
+    });
+  });
+
+  group('收款地址校验（sendBtcTransfer 前置校验）', () {
+    const segwitMainnet = 'bc1qmxrw6qdh5g3ztfcwm0et5l8mvws4eva24kmp8m';
+    const segwitTestnet = 'tb1qmxrw6qdh5g3ztfcwm0et5l8mvws4eva2lsqjug';
+    const legacyTestnet = 'n1M8ZVQtL7QoFvGMg24D6b2ojWvFXCGpoS';
+
+    Future<String> send({
+      required String to,
+      required bool testnet,
+    }) =>
+        sendBtcTransfer(
+          utxos: const [],
+          toAddress: to,
+          amountSats: 1000,
+          fromLegacy: legacyTestnet,
+          fromSegwit: segwitTestnet,
+          privateKeyHex: '00' * 32,
+          testnet: testnet,
+        );
+
+    test('主网地址填进测试网币种：wrongNetwork（不是笼统的"地址无效"）', () async {
+      await expectLater(
+        send(to: segwitMainnet, testnet: true),
+        throwsA(isA<BtcTransferError>()
+            .having((e) => e.code, 'code', BtcTransferErrorCode.wrongNetwork)),
+      );
+      await expectLater(
+        send(to: legacyTestnet, testnet: false),
+        throwsA(isA<BtcTransferError>()
+            .having((e) => e.code, 'code', BtcTransferErrorCode.wrongNetwork)),
+      );
+    });
+
+    test('乱码/空地址：invalidRecipient', () async {
+      for (final bad in ['', '   ', 'not-an-address', 'bc1qinvalid']) {
+        await expectLater(
+          send(to: bad, testnet: true),
+          throwsA(isA<BtcTransferError>().having(
+            (e) => e.code,
+            'code',
+            BtcTransferErrorCode.invalidRecipient,
+          )),
+          reason: 'address="$bad"',
+        );
+      }
     });
   });
 }

@@ -722,6 +722,42 @@ abstract class AppLocalizations {
   /// **'Legacy'**
   String get assetPageBtcLegacyLabel;
 
+  /// No description provided for @btcSendInvalidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid BTC amount'**
+  String get btcSendInvalidAmount;
+
+  /// No description provided for @btcSendInvalidRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid Bitcoin address'**
+  String get btcSendInvalidRecipient;
+
+  /// No description provided for @btcSendWrongNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'This address belongs to a different network (mainnet/testnet)'**
+  String get btcSendWrongNetwork;
+
+  /// No description provided for @btcSendInsufficientFunds.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient balance (including fee)'**
+  String get btcSendInsufficientFunds;
+
+  /// No description provided for @btcSendRejected.
+  ///
+  /// In en, this message translates to:
+  /// **'The node rejected this transaction'**
+  String get btcSendRejected;
+
+  /// No description provided for @btcSendNetworkError.
+  ///
+  /// In en, this message translates to:
+  /// **'Network error while preparing the transfer, please retry'**
+  String get btcSendNetworkError;
+
   /// No description provided for @assetPageBtcTransferSoon.
   ///
   /// In en, this message translates to:

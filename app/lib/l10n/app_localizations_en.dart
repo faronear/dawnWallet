@@ -367,6 +367,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageBtcLegacyLabel => 'Legacy';
 
   @override
+  String get btcSendInvalidAmount => 'Enter a valid BTC amount';
+
+  @override
+  String get btcSendInvalidRecipient => 'Invalid Bitcoin address';
+
+  @override
+  String get btcSendWrongNetwork =>
+      'This address belongs to a different network (mainnet/testnet)';
+
+  @override
+  String get btcSendInsufficientFunds => 'Insufficient balance (including fee)';
+
+  @override
+  String get btcSendRejected => 'The node rejected this transaction';
+
+  @override
+  String get btcSendNetworkError =>
+      'Network error while preparing the transfer, please retry';
+
+  @override
   String get assetPageBtcTransferSoon => 'BTC transfer coming soon';
 
   @override

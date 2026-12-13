@@ -350,6 +350,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageBtcLegacyLabel => 'Legacy';
 
   @override
+  String get btcSendInvalidAmount => '请输入有效的 BTC 金额';
+
+  @override
+  String get btcSendInvalidRecipient => '比特币收款地址无效';
+
+  @override
+  String get btcSendWrongNetwork => '该地址属于另一条网络（主网/测试网）';
+
+  @override
+  String get btcSendInsufficientFunds => '余额不足（含手续费）';
+
+  @override
+  String get btcSendRejected => '节点拒绝了这笔交易';
+
+  @override
+  String get btcSendNetworkError => '准备转账时网络异常，请重试';
+
+  @override
   String get assetPageBtcTransferSoon => 'BTC 转账即将支持';
 
   @override

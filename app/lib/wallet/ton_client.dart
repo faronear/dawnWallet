@@ -22,6 +22,9 @@ const List<String> tonTestnetApis = [
   'https://testnet.toncenter.com/api/v2',
 ];
 
+/// 单次请求超时：节点无响应时不能让转账/余额查询无限转圈。
+const Duration _tonHttpTimeout = Duration(seconds: 15);
+
 /// 1 TON = 10^9 nanoton。
 const int tonNanotonPerUnit = 1000000000;
 
@@ -78,11 +81,13 @@ Future<bool> sendTonBoc(String bocBase64, {bool testnet = false}) async {
   Object? lastError;
   for (final base in bases) {
     try {
-      final res = await http.post(
-        Uri.parse('$base/sendBoc'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({'boc': bocBase64}),
-      );
+      final res = await http
+          .post(
+            Uri.parse('$base/sendBoc'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'boc': bocBase64}),
+          )
+          .timeout(_tonHttpTimeout);
       if (res.statusCode != 200) {
         throw Exception('HTTP ${res.statusCode}');
       }
@@ -107,15 +112,17 @@ Future<int> fetchTonSeqno(String address, {bool testnet = false}) async {
   Object? lastError;
   for (final base in bases) {
     try {
-      final res = await http.post(
-        Uri.parse('$base/runGetMethod'),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'address': address,
-          'method': 'seqno',
-          'stack': [],
-        }),
-      );
+      final res = await http
+          .post(
+            Uri.parse('$base/runGetMethod'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'address': address,
+              'method': 'seqno',
+              'stack': [],
+            }),
+          )
+          .timeout(_tonHttpTimeout);
       if (res.statusCode != 200) {
         throw Exception('HTTP ${res.statusCode}');
       }

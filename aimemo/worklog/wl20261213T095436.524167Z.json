@@ -1,0 +1,27 @@
+{
+  "utc": "20261213T095436.524167Z",
+  "time": "2026-12-13 17:54+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "评审 P1 全清：BTC 选币/费率/地址校验/广播/超时/l10n + TON/faucet 超时",
+      "detail": [
+        "选币与费率（原实现多付 2.6 倍手续费）：新增纯函数 estimateBtcVsize（11 + 68×segwit输入 + 148×legacy输入 + 31×segwit输出 + 34×legacy输出，1 输入 2 输出 = 标准 141 vB），删掉旧的『180 vB/输入』拍脑袋公式；新增 selectBtcUtxos 返回 BtcCoinSelection（fee 永远是真实差额），找零低于 dust(294) 时取消找零、零头并入手续费，builder 不会再出现 fee 对不上的数",
+        "两种地址格式的 UTXO 一并扫：coin_sheet 用 Future.wait 同时查 legacy + segwit，合并后交给选币（之前只查当前展示那一种，钱在另一半上就会误报余额不足）",
+        "收款地址校验：_parseBtcRecipient 先按目标网络解析（bech32 走 witness 版本，taproot bc1p 也能收；再试 P2PKH/P2SH），失败再按另一条网络试一次——能解析就是 wrongNetwork，否则 invalidRecipient。duust/空/乱码都有单测",
+        "广播：保留节点返回正文（原来只抛 'HTTP 400'，min relay fee 这类原因全被吞）；响应含 already（重复广播/首包响应丢失）按成功返回本地算出的 txid；新增 btcTxIdFromHex 并用区块 170 的真实交易钉死向量",
+        "fetchBtcConfirmations → fetchBtcIncludedHeight（返回区块高度或 null，名字与语义对齐）；费率查测试网端点（测试网兜底 2 sat/vB，主网 10）",
+        "超时：btc_client 全部请求 12s、ton_client 15s、faucet 15s（原来无限等，UI 会一直转圈）",
+        "l10n：client 层不再拼中文——BtcTransferError 带 code（invalidAmount/invalidRecipient/wrongNetwork/insufficientFunds/broadcastRejected/networkError），coin_sheet 映射成 btcSend* 六键（en/zh）",
+        "验证：flutter analyze 0 issues；flutter test 110 例全过（btc_client_test 从 1 例扩到 12 例）"
+      ]
+    },
+    {
+      "brief": "协作注意：另一个 agent 同时在改 asset_page/l10n",
+      "detail": "期间 asset_page.dart 出现 _balanceFailedKeys/errorText 半截状态导致测试编译失败，随后自行修好；其新增的 assetPageBalanceFailed 键与我的 l10n 改动同文件，本次提交用临时 index + 过滤副本，只提交我的键与代码，未提交对方工作（其改动仍在工作区/暂存区）"
+    }
+  ]
+}

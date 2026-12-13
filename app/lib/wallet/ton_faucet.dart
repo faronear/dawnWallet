@@ -52,11 +52,13 @@ Future<String> requestTonTestnetFaucet(String address) async {
   final client = http.Client();
   try {
     // 1. 取 challenge
-    final challengeRes = await client.post(
-      Uri.parse('$tonFaucetBase/challenge'),
-      headers: headers,
-      body: jsonEncode({'address': address, 'type': 1}),
-    );
+    final challengeRes = await client
+        .post(
+          Uri.parse('$tonFaucetBase/challenge'),
+          headers: headers,
+          body: jsonEncode({'address': address, 'type': 1}),
+        )
+        .timeout(const Duration(seconds: 15));
     final challengeJson = _decode(challengeRes, '获取挑战');
     final version = challengeJson['version'] as int;
     final challenge = challengeJson['challenge'] as String;
@@ -66,17 +68,19 @@ Future<String> requestTonTestnetFaucet(String address) async {
     final nonce = await Isolate.run(() => _solvePow(challenge, difficulty));
 
     // 3. 提交 claim
-    final claimRes = await client.post(
-      Uri.parse('$tonFaucetBase/claim'),
-      headers: headers,
-      body: jsonEncode({
-        'address': address,
-        'version': version,
-        'challenge': challenge,
-        'nonce': nonce,
-        'type': 1,
-      }),
-    );
+    final claimRes = await client
+        .post(
+          Uri.parse('$tonFaucetBase/claim'),
+          headers: headers,
+          body: jsonEncode({
+            'address': address,
+            'version': version,
+            'challenge': challenge,
+            'nonce': nonce,
+            'type': 1,
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
     final claimJson = _decode(claimRes, '提交申请');
     return claimJson['message'] as String? ?? 'queued';
   } finally {

@@ -296,9 +296,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     // 刷新中再点余额/定时器到期一律忽略（老板 2026-12-11）：并发查询没有
     // 任何好处，纯浪费；转圈 = 忙，忙就禁点。
     if (_loading) return;
+    // _error 不在开始时清空（2026-12-13 拍板）：失败态（余额染红）保留
+    // 到下次获取成功，刷新过程中红色持续可见。
     setState(() {
       _loading = true;
-      _error = null;
     });
     try {
       String display;
@@ -355,7 +356,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         // BTC 同款（老板 2026-12-13）：按格式记录，切标签先回显再重查
         _btcTypeBalances[_btcAddressType] = display;
       }
-      setState(() => _balance = display);
+      setState(() {
+        _balance = display;
+        _error = null; // 成功即清除失败态（余额恢复品牌蓝）
+      });
       // 成功即回传列表页（老板 2026-12-11）：卡片显示与 session 缓存同步，
       // 关掉弹层后列表金额不会短暂停留在旧值
       widget.onBalanceChanged?.call(display);
@@ -668,9 +672,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                                 builder: (context, t, _) {
                                   final breath =
                                       0.5 - 0.5 * math.cos(t * 2 * math.pi);
-                                  final base = _hoverBalance && !_loading
-                                      ? const Color(0xFF1A5BD6) // 悬浮加深一档
-                                      : const Color(0xFF2271F7);
+                                  // 余额获取失败（2026-12-13 拍板）：数字/占位符
+                                  // 染红（悬浮不再加深），直到下次获取成功
+                                  final base = _error != null
+                                      ? Colors.red
+                                      : _hoverBalance && !_loading
+                                          ? const Color(0xFF1A5BD6) // 悬浮加深一档
+                                          : const Color(0xFF2271F7);
                                   final color = _loading
                                       ? Color.lerp(
                                           base,
@@ -745,13 +753,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                     ),
                     // 手动刷新钮已移除（老板 2026-12-11：余额行太挤），改
                     // 31s 自动刷新 + 点击余额强制刷新；刷新反馈 = 呼吸变色。
-                    if (_error != null)
-                      Center(
-                        child: Text(
-                          _error!,
-                          style: const TextStyle(color: Colors.red),
-                        ),
-                      ),
+                    // 失败反馈（2026-12-13 拍板）：余额文字染红，不再单独
+                    // 显示红字行。
                     // TON 测试网领水入口（2026-12-13）：余额下方文字按钮，
                     // 一键走 Acton faucet PoW 申请（详见 ton_faucet.dart）。
                     if (_isFaucetAvailable) ...[
@@ -977,18 +980,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     setState(() => _toController.text = value.trim());
   }
 
-  /// 广播后跟踪 BTC 确认（老板 2026-12-13）：每 30s 轮询 txid 的确认数
-  ///（blockstream/mempool 双 base），≥1 确认即标完成；上限 30 分钟
-  ///（BTC 出块 ~10 分钟，留 3 个块的余量）。
+  /// 广播后跟踪 BTC 入链（老板 2026-12-13）：每 30s 轮询一次，查到所在区块
+  /// 高度即标完成；上限 30 分钟（BTC 出块 ~10 分钟，留 3 个块的余量）。
+  /// 注意 fetchBtcIncludedHeight 返回的是区块高度不是确认数——确认数还得再
+  /// 查 tip 高度，为一个进度行多花一次往返不值。
   Future<void> _trackBtcConfirmation(String txid, {required bool testnet}) async {
     final l10n = AppLocalizations.of(context)!;
     for (var i = 0; i < 60; i++) {
       await Future<void>.delayed(const Duration(seconds: 30));
       if (!mounted) return;
       try {
-        final confirmations =
-            await fetchBtcConfirmations(txid, testnet: testnet);
-        if (confirmations > 0 && mounted) {
+        final currentHeight =
+            await fetchBtcIncludedHeight(txid, testnet: testnet);
+        if (currentHeight != null && mounted) {
           setState(() => _sendProgress = l10n.assetPageProgressConfirmed);
           showTopNotice(context, l10n.assetPageProgressConfirmed);
           _refreshBalance();
@@ -1161,10 +1165,27 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         // BTC：UTXO 选币 → bitcoin_base 构造签名 → Esplora 广播（老板
         // 2026-12-13）。金额按 satoshi 解析（8 位小数）。
         final testnet = _isBtcTestnet;
-        final sats = parseBtcAmountToSats(_amountController.text);
+        final int sats;
+        try {
+          sats = parseBtcAmountToSats(_amountController.text);
+        } on FormatException {
+          throw const BtcTransferError(BtcTransferErrorCode.invalidAmount);
+        }
         setState(() => _sendProgress = l10n.assetPageProgressSigning);
+        // 两种地址格式的 UTXO 都要扫：钱可能只落在 legacy 或只落在 segwit 上，
+        // 只查当前展示那一种会出现「余额看着够、却说余额不足」（评审 P1）。
+        final List<List<BtcUtxo>> utxosByAddress;
+        try {
+          utxosByAddress = await Future.wait([
+            fetchBtcUtxos(_btcLegacyAddress, testnet: testnet),
+            fetchBtcUtxos(_btcSegwitAddress, testnet: testnet),
+          ]);
+        } catch (e) {
+          // 公共 API 查不到 UTXO：归为网络问题，别把底层中文异常丢给用户
+          throw BtcTransferError(BtcTransferErrorCode.networkError, '$e');
+        }
         final txid = await sendBtcTransfer(
-          utxos: await fetchBtcUtxos(_btcAddress, testnet: testnet),
+          utxos: [...utxosByAddress[0], ...utxosByAddress[1]],
           toAddress: _toController.text.trim(),
           amountSats: sats,
           fromLegacy: _btcLegacyAddress,
@@ -1304,8 +1325,28 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       setState(() {
         _sendBusy = false;
         _sendFailed = true;
-        _sendProgress = l10n.assetPageTransferFailed('$e');
+        _sendProgress = e is BtcTransferError
+            ? _btcErrorText(l10n, e)
+            : l10n.assetPageTransferFailed('$e');
       });
+    }
+  }
+
+  /// BTC 转账错误 → 本地化文案（btc_client 只给错误码，中文文案不进 client 层）。
+  String _btcErrorText(AppLocalizations l10n, BtcTransferError error) {
+    switch (error.code) {
+      case BtcTransferErrorCode.invalidAmount:
+        return l10n.btcSendInvalidAmount;
+      case BtcTransferErrorCode.invalidRecipient:
+        return l10n.btcSendInvalidRecipient;
+      case BtcTransferErrorCode.wrongNetwork:
+        return l10n.btcSendWrongNetwork;
+      case BtcTransferErrorCode.insufficientFunds:
+        return l10n.btcSendInsufficientFunds;
+      case BtcTransferErrorCode.broadcastRejected:
+        return l10n.btcSendRejected;
+      case BtcTransferErrorCode.networkError:
+        return l10n.btcSendNetworkError;
     }
   }
 }

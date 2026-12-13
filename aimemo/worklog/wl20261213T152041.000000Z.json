@@ -1,0 +1,23 @@
+{
+  "utc": "20261213T152041.000000Z",
+  "time": "2026-12-13 23:20+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "转账进度行移到发送按钮下方",
+      "detail": "原在发送按钮上方（coin_sheet 转账 tab），纯 widget 移动，样式不变（蓝进行/红失败），analyze 0 issues，LEVEL=1 热重载"
+    },
+    {
+      "brief": "修 TON 转账广播 HTTP 500（vic 钱包 GRAM testnet 转出报错）",
+      "detail": [
+        "根因：_sendTransfer 的 TON 分支里 seqno 地址恒走 deriveTonAddress（SLIP-0010），而签名私钥按账户格式分流（tonNative 走原生算法）——两条路径派生地址完全不同",
+        "tonNative 账户从 SLIP-0010 派生的地址查 seqno（多为未部署=0），签名却用真实账户私钥，seqno/StateInit 与链上状态不符 → 钱包合约拒绝 → toncenter sendBoc 回 500",
+        "修复：改用 deriveTonAddressMemo(mnemonic, tonNative: 按格式分流)，与 1402 行私钥派生同源；同时命中进程缓存 0ms",
+        "analyze 0 issues；LEVEL=2 热重启送老板验收（需重发一次转账验证）"
+      ]
+    }
+  ]
+}

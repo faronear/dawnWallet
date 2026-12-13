@@ -1256,17 +1256,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             ),
           ],
           const SizedBox(height: 16),
-          // 实时进度行（老板 2026-12-13）：广播各阶段在此即时反馈——
-          // 进行中蓝色 / 失败红色；同时弹顶部通知条双通道。
-          if (_sendProgress != null)
-            Text(
-              _sendProgress!,
-              style: TextStyle(
-                fontSize: 12,
-                color: _sendFailed ? Colors.red : const Color(0xFF2271F7),
-              ),
-            ),
-          if (_sendProgress != null) const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
@@ -1278,6 +1267,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               ),
             ],
           ),
+          // 实时进度行（老板 2026-12-13）：广播各阶段在此即时反馈——
+          // 进行中蓝色 / 失败红色；同时弹顶部通知条双通道。
+          // 显示在发送按钮下方（老板 2026-12-13，原在按钮上方）。
+          if (_sendProgress != null) const SizedBox(height: 12),
+          if (_sendProgress != null)
+            Text(
+              _sendProgress!,
+              style: TextStyle(
+                fontSize: 12,
+                color: _sendFailed ? Colors.red : const Color(0xFF2271F7),
+              ),
+            ),
         ],
       ),
     );
@@ -1350,7 +1351,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         // StateInit 部署）。测试网/主网按币种 chain 选端点。
         final testnet = widget.coin.chain == 'ton-testnet';
         final isV5 = _tonContractVersion == 0;
-        final wallet = deriveTonAddress(widget.account.mnemonic);
+        // 派生必须与签名私钥同源（老板 2026-12-13 报 HTTP 500）：TON 原生
+        // 账户走原生助记词算法，BIP39 账户走 SLIP-0010——两条路径的地址完全
+        // 不同。此前此处恒走 SLIP-0010，tonNative 账户从别的账户查 seqno
+        // （多为未部署 0），而签名却用真实账户的私钥，seqno/StateInit 与链上
+        // 状态不符 → 钱包合约拒绝 → toncenter sendBoc 回 500。
+        final wallet = deriveTonAddressMemo(
+          widget.account.mnemonic,
+          tonNative: widget.account.mnemonicFormat == mnemonicFormatTonNative,
+        );
         // seqno 必须查与签名同一版本、同一网络的钱包地址：V5 主/测试网因
         // networkGlobalId 进 StateInit 而地址不同；V4 两链同哈希但与 V5
         // 不同账户。

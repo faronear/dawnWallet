@@ -1,0 +1,20 @@
+{
+  "utc": "20261213T163515.000000Z",
+  "time": "2026-12-14 00:35:15 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "进度行配色/交易链接/终态通知（方案2）完成",
+      "detail": [
+        "转账进度行正常态青色 00C2D1（与领水一致），失败红色",
+        "确认成功显示蓝色可点击 txid，打开对应网络区块浏览器（TON 用 tonviewer 地址页兜底）",
+        "方案2：发送开始捕获根 Overlay，确认轮询不再因弹层销毁退出，终态通知照发；修复主流程 mounted 早退挡住轮询启动的 bug；广播/领水通知统一走根 Overlay，关闭前后通知序列一致",
+        "新增 l10n 键 assetPageProgressTrackTimeout",
+        "analyze 0 issues，全量 146/146 过；老板已验收"
+      ]
+    }
+  ]
+}

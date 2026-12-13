@@ -914,6 +914,12 @@ abstract class AppLocalizations {
   /// **'Confirmed on-chain'**
   String get assetPageProgressConfirmed;
 
+  /// No description provided for @assetPageProgressTrackTimeout.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmation tracking timed out — check the block explorer later'**
+  String get assetPageProgressTrackTimeout;
+
   /// No description provided for @assetPageTxReverted.
   ///
   /// In en, this message translates to:

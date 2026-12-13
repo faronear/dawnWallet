@@ -230,6 +230,7 @@
   "assetPageProgressBroadcasting": "Broadcasting…",
   "assetPageProgressConfirming": "Broadcast ok. Waiting for on-chain confirmation…",
   "assetPageProgressConfirmed": "Confirmed on-chain",
+  "assetPageProgressTrackTimeout": "Confirmation tracking timed out — check the block explorer later",
   "assetPageTxReverted": "Mined, but the transaction failed (reverted)",
   "assetPageReceiveAddress": "My receiving address",
   "assetPageReceiveAddressLabel": "To address",

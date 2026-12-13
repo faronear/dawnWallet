@@ -230,6 +230,7 @@
   "assetPageProgressBroadcasting": "正在广播…",
   "assetPageProgressConfirming": "广播成功，等待链上确认…",
   "assetPageProgressConfirmed": "已在链上确认",
+  "assetPageProgressTrackTimeout": "确认追踪超时——结果请稍后到区块浏览器查看",
   "assetPageTxReverted": "交易已上链，但执行失败（revert）",
   "assetPageReceiveAddress": "我的收款地址",
   "assetPageReceiveAddressLabel": "对方收款地址",

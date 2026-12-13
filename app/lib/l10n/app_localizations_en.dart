@@ -469,6 +469,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageProgressConfirmed => 'Confirmed on-chain';
 
   @override
+  String get assetPageProgressTrackTimeout =>
+      'Confirmation tracking timed out — check the block explorer later';
+
+  @override
   String get assetPageTxReverted =>
       'Mined, but the transaction failed (reverted)';
 

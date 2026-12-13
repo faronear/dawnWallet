@@ -447,6 +447,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageProgressConfirmed => '已在链上确认';
 
   @override
+  String get assetPageProgressTrackTimeout => '确认追踪超时——结果请稍后到区块浏览器查看';
+
+  @override
   String get assetPageTxReverted => '交易已上链，但执行失败（revert）';
 
   @override

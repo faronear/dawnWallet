@@ -344,10 +344,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardMnemonicMismatch => '与生成的助记词不一致，请重新核对';
 
   @override
-  String get assetPageBtcSegwitLabel => 'SegWit (bc1)';
+  String get assetPageBtcSegwitLabel => 'Native SegWit';
 
   @override
-  String get assetPageBtcLegacyLabel => 'Legacy (1...)';
+  String get assetPageBtcLegacyLabel => 'Legacy';
 
   @override
   String get assetPageBtcTransferSoon => 'BTC 转账即将支持';
@@ -393,6 +393,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get assetPageProgressConfirmed => '已在链上确认';
+
+  @override
+  String get assetPageTxReverted => '交易已上链，但执行失败（revert）';
 
   @override
   String get assetPageReceiveAddress => '我的收款地址';

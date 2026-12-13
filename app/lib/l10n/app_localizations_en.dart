@@ -361,10 +361,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Doesn\'t match the generated mnemonic. Please re-check.';
 
   @override
-  String get assetPageBtcSegwitLabel => 'SegWit (bc1)';
+  String get assetPageBtcSegwitLabel => 'Native SegWit';
 
   @override
-  String get assetPageBtcLegacyLabel => 'Legacy (1...)';
+  String get assetPageBtcLegacyLabel => 'Legacy';
 
   @override
   String get assetPageBtcTransferSoon => 'BTC transfer coming soon';
@@ -413,6 +413,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assetPageProgressConfirmed => 'Confirmed on-chain';
+
+  @override
+  String get assetPageTxReverted =>
+      'Mined, but the transaction failed (reverted)';
 
   @override
   String get assetPageReceiveAddress => 'My receiving address';

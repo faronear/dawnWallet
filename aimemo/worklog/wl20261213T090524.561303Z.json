@@ -1,0 +1,22 @@
+{
+  "utc": "20261213T090524.561303Z",
+  "time": "2026-12-13 17:05+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "评审 P0 续修：EVM 端点回落、确认跟踪误报、BTC 格式标签去前缀",
+      "detail": [
+        "EthRpcClient 重写为「一组端点 + 自动回落」：首位是 Alchemy（配 key 时），其余是该链公共端点；单次请求 20s 超时，失败换下一个，成功后把该端点提为后续首选（避免每次都先撞死端点）。写交易也走回落：nonce/gasPrice 在重试前定死，web3dart 签名确定性（RFC6979），重试广播的是同一笔交易，幂等",
+        "rpcClientForChain 四条链都改为 rpcUrl(首选) + urls(公共端点列表)；注释里那句『没有回落待做』已删除，改为实际行为",
+        "新增 test/rpc_fallback_test.dart 三例：首选 503 自动回落且能拿到余额、回落端点被记住、全挂时抛错不静默、首选与列表重复只请求一次（用 MockClient 注入 http）",
+        "_trackEvmConfirmation 修正：waitForReceipt 只是单次 eth_getTransactionReceipt（未挖出返回 null），原实现把 null 当成功 → 广播后 1 秒误报『已在链上确认』。改为 3s×40 轮自轮询，receipt.status==false 报『已上链但执行失败（revert）』（新增 l10n 键 assetPageTxReverted）",
+        "_trackTonConfirmation 修正：原来查『地址最新一笔交易』，老钱包首轮必命中旧交易 → 100% 误报。改为比对广播前后的 seqno（复用发送时已有的 seqno 与 seqnoAddress）；随之 fetchTonLastTxHash 变成死代码，已从 ton_client 删除",
+        "BTC 格式标签去掉网络前缀：SegWit (bc1)/Legacy (1...) → Native SegWit / Legacy（测试网下地址是 tb1.../n1M8...，带主网前缀会自相矛盾）；flutter gen-l10n 已重跑",
+        "验证：flutter analyze 0 issues；flutter test 100 例全过（新增 3 例回落测试）。注意本仓未用当前 dart format 风格（tall style 会全文件重排），未格式化以免制造无关 diff"
+      ]
+    }
+  ]
+}

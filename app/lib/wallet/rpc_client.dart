@@ -85,29 +85,33 @@ const int polygonAmoyChainId = 80002;
 /// 按链名构造 [EthRpcClient]：选对 RPC 端点与 chainId
 /// （主网/sepolia/polygon/polygon-amoy）。
 ///
-/// 配了 Alchemy key 时直接用它（免费档 30M CU/月，见 [alchemyRpcUrl]）。
-/// 注意：目前**没有**公共端点回落——端点挂了调用方就失败，回落待做。
+/// 配了 Alchemy key 时它是首选端点（免费档 30M CU/月，见 [alchemyRpcUrl]），
+/// 挂了/报错自动回落该链的公共端点列表（见 [EthRpcClient]）。
 /// 未知链回退主网（调用方应先拦掉未上线链）。转账签名必须带对的 chainId，
 /// 否则主网签名广播到测试网（或反之）会被节点拒绝。
 EthRpcClient rpcClientForChain(String chain) {
   switch (chain) {
     case 'sepolia':
       return EthRpcClient(
-        rpcUrl: alchemyRpcUrl('sepolia') ?? sepoliaRpcs.first,
+        rpcUrl: alchemyRpcUrl('sepolia'),
+        urls: sepoliaRpcs,
         chainId: sepoliaChainId,
       );
     case 'polygon':
       return EthRpcClient(
-        rpcUrl: alchemyRpcUrl('polygon') ?? polygonRpcs.first,
+        rpcUrl: alchemyRpcUrl('polygon'),
+        urls: polygonRpcs,
         chainId: polygonChainId,
       );
     case 'polygon-amoy':
       return EthRpcClient(
-        rpcUrl: alchemyRpcUrl('polygon-amoy') ?? polygonAmoyRpcs.first,
+        rpcUrl: alchemyRpcUrl('polygon-amoy'),
+        urls: polygonAmoyRpcs,
         chainId: polygonAmoyChainId,
       );
     default:
-      return EthRpcClient(rpcUrl: alchemyRpcUrl('mainnet')); // 主网默认
+      // 主网默认
+      return EthRpcClient(rpcUrl: alchemyRpcUrl('mainnet'));
   }
 }
 
@@ -125,31 +129,81 @@ const String erc20AbiJson =
     '"name":"transfer","outputs":[{"name":"","type":"bool"}],"payable":false,'
     '"stateMutability":"nonpayable","type":"function"}]';
 
-class EthRpcClient {
-  EthRpcClient({String? rpcUrl, this.chainId = ethereumMainnetChainId})
-      : _client = eth.Web3Client(
-          rpcUrl ?? defaultEthereumRpcs.first,
-          Client(),
-        );
+/// 单个请求的超时：端点半死不活时 20s 内必须换下一个。
+const Duration _rpcRequestTimeout = Duration(seconds: 20);
 
-  final eth.Web3Client _client;
+/// EVM JSON-RPC 客户端：**一组端点 + 自动回落**（2026-12-13 评审后补）。
+///
+/// 端点顺序：首选（配了 Alchemy key 时是 Alchemy）→ 公共端点列表。某端点
+/// 连不上/超时/报错就换下一个，能用的那个提为后续首选——避免每次请求都先
+/// 撞一遍死端点。合约 revert 这类「节点已作答」的失败也会多试一次，代价只是
+/// 失败路径多一次往返，换来的是端点故障时钱包不至于整页查询失败。
+///
+/// 写交易同样走回落：nonce/gasPrice 在重试前就已定死，web3dart 对同一 payload
+/// 的签名是确定性的（RFC6979），重试广播的是同一笔交易，幂等。
+class EthRpcClient {
+  EthRpcClient({
+    String? rpcUrl,
+    List<String> urls = defaultEthereumRpcs,
+    this.chainId = ethereumMainnetChainId,
+    Client? httpClient,
+  })  : _urls = _dedupe([?rpcUrl, ...urls]),
+        _http = httpClient ?? Client() {
+    if (_urls.isEmpty) {
+      throw ArgumentError('至少需要一个 RPC 端点');
+    }
+  }
+
+  /// 端点顺序（首位 = 当前首选；失败回落会就地调整）。
+  final List<String> _urls;
+  final Client _http;
+  final Map<String, eth.Web3Client> _clients = {};
   final int chainId;
 
-  /// 余额。
-  Future<EtherAmount> getBalance(String addressHex) {
-    return _client.getBalance(EthereumAddress.fromHex(addressHex));
+  /// 去重并保持顺序；必须是可增长列表（回落时要把能用的端点挪到首位）。
+  static List<String> _dedupe(List<String> urls) => urls.toSet().toList();
+
+  /// 按 URL 懒建 Web3Client（共用同一个 http.Client）。
+  eth.Web3Client _clientFor(String url) =>
+      _clients.putIfAbsent(url, () => eth.Web3Client(url, _http));
+
+  /// 依次尝试各端点，成功后把该端点提为后续首选。
+  Future<T> _run<T>(Future<T> Function(eth.Web3Client client) action) async {
+    Object? lastError;
+    StackTrace? lastStack;
+    for (var attempt = 0; attempt < _urls.length; attempt++) {
+      final url = _urls[attempt];
+      try {
+        final result = await action(_clientFor(url)).timeout(_rpcRequestTimeout);
+        if (attempt > 0) {
+          _urls
+            ..remove(url)
+            ..insert(0, url); // 认下这个能用的端点，下次直接命中
+        }
+        return result;
+      } catch (error, stack) {
+        lastError = error;
+        lastStack = stack;
+      }
+    }
+    Error.throwWithStackTrace(lastError!, lastStack!);
   }
+
+  /// 余额。
+  Future<EtherAmount> getBalance(String addressHex) => _run(
+        (client) => client.getBalance(EthereumAddress.fromHex(addressHex)),
+      );
 
   /// 交易计数（nonce = 该地址已发出的交易数，取 pending 含未上链交易）。
-  Future<int> getTransactionCount(String addressHex) {
-    return _client.getTransactionCount(
-      EthereumAddress.fromHex(addressHex),
-      atBlock: eth.BlockNum.pending(),
-    );
-  }
+  Future<int> getTransactionCount(String addressHex) => _run(
+        (client) => client.getTransactionCount(
+          EthereumAddress.fromHex(addressHex),
+          atBlock: eth.BlockNum.pending(),
+        ),
+      );
 
   /// 当前 gas 价格。
-  Future<EtherAmount> getGasPrice() => _client.getGasPrice();
+  Future<EtherAmount> getGasPrice() => _run((client) => client.getGasPrice());
 
   /// 签名并发送 ETH 转账。返回 tx hash。
   ///
@@ -171,13 +225,19 @@ class EthRpcClient {
       maxGas: gasLimit?.toInt() ?? 21000,
       nonce: nonce,
     );
-    return _client.sendTransaction(wallet.privateKey, tx, chainId: chainId);
+    return _run(
+      (client) => client.sendTransaction(
+        wallet.privateKey,
+        tx,
+        chainId: chainId,
+      ),
+    );
   }
 
-  /// 等待交易回执；null = 节点尚未见该交易（轮询由调用方控制节奏）。
-  Future<dynamic> waitForReceipt(String hash) {
-    return _client.getTransactionReceipt(hash);
-  }
+  /// 交易回执；null = 该交易还没进块（**轮询由调用方控制节奏**，本方法
+  /// 只是单次 eth_getTransactionReceipt）。
+  Future<eth.TransactionReceipt?> waitForReceipt(String hash) =>
+      _run((client) => client.getTransactionReceipt(hash));
 
   /// ERC-20 合约句柄（[contractHex] 合约地址，with0x 形式）。
   eth.DeployedContract _erc20Contract(String contractHex) {
@@ -189,8 +249,10 @@ class EthRpcClient {
   /// 代币 symbol（合约读取）。
   Future<String> getTokenSymbol(String contractHex) async {
     final contract = _erc20Contract(contractHex);
-    final result = await _client.call(
-        contract: contract, function: contract.function('symbol'), params: []);
+    final result = await _run(
+      (client) => client.call(
+          contract: contract, function: contract.function('symbol'), params: []),
+    );
     return result.first as String;
   }
 
@@ -198,8 +260,10 @@ class EthRpcClient {
   Future<String?> getTokenName(String contractHex) async {
     try {
       final contract = _erc20Contract(contractHex);
-      final result = await _client.call(
-          contract: contract, function: contract.function('name'), params: []);
+      final result = await _run(
+        (client) => client.call(
+            contract: contract, function: contract.function('name'), params: []),
+      );
       final name = result.first as String;
       return name.isEmpty ? null : name;
     } catch (_) {
@@ -210,20 +274,26 @@ class EthRpcClient {
   /// 代币 decimals（合约读取）。
   Future<int> getTokenDecimals(String contractHex) async {
     final contract = _erc20Contract(contractHex);
-    final result = await _client.call(
+    final result = await _run(
+      (client) => client.call(
         contract: contract,
         function: contract.function('decimals'),
-        params: []);
+        params: [],
+      ),
+    );
     return (result.first as BigInt).toInt();
   }
 
   /// 代币余额（最小单位，BigInt；展示时按 decimals 换算）。
   Future<BigInt> getTokenBalance(String contractHex, String addressHex) async {
     final contract = _erc20Contract(contractHex);
-    final result = await _client.call(
+    final result = await _run(
+      (client) => client.call(
         contract: contract,
         function: contract.function('balanceOf'),
-        params: [EthereumAddress.fromHex(addressHex)]);
+        params: [EthereumAddress.fromHex(addressHex)],
+      ),
+    );
     return result.first as BigInt;
   }
 
@@ -246,10 +316,22 @@ class EthRpcClient {
       gasPrice: gasPrice,
       nonce: nonce,
     );
-    return _client.sendTransaction(wallet.privateKey, tx, chainId: chainId);
+    return _run(
+      (client) => client.sendTransaction(
+        wallet.privateKey,
+        tx,
+        chainId: chainId,
+      ),
+    );
   }
 
-  void dispose() => _client.dispose();
+  /// 释放各端点的 Web3Client 与共用的 http.Client。
+  void dispose() {
+    for (final client in _clients.values) {
+      client.dispose(); // 只关事件过滤器/ws，不碰共用 http.Client
+    }
+    _http.close();
+  }
 }
 
 /// wei ↔ ether 换算（1 ether = 10^18 wei）。

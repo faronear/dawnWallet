@@ -713,13 +713,13 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageBtcSegwitLabel.
   ///
   /// In en, this message translates to:
-  /// **'SegWit (bc1)'**
+  /// **'Native SegWit'**
   String get assetPageBtcSegwitLabel;
 
   /// No description provided for @assetPageBtcLegacyLabel.
   ///
   /// In en, this message translates to:
-  /// **'Legacy (1...)'**
+  /// **'Legacy'**
   String get assetPageBtcLegacyLabel;
 
   /// No description provided for @assetPageBtcTransferSoon.
@@ -811,6 +811,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Confirmed on-chain'**
   String get assetPageProgressConfirmed;
+
+  /// No description provided for @assetPageTxReverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Mined, but the transaction failed (reverted)'**
+  String get assetPageTxReverted;
 
   /// No description provided for @assetPageReceiveAddress.
   ///

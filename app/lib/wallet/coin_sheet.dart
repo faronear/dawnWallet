@@ -1000,39 +1000,58 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     }
   }
 
-  /// 广播后跟踪 EVM 入链确认（老板 2026-12-13）：web3dart 的
-  /// waitForReceipt 内部轮询 receipt；超时（约 2 分钟）静默放弃，
-  /// 停在广播摘要，不打扰用户。
+  /// 广播后跟踪 EVM 入链确认（老板 2026-12-13，2026-12-13 评审后修正）：
+  /// waitForReceipt 只是单次 eth_getTransactionReceipt，**没进块就返回 null**，
+  /// 所以轮询必须自己写（原来拿 null 当成功，广播后 1 秒就误报已确认）。
+  /// 3s × 40 轮 = 2 分钟上限，超时静默停在「等待确认」；receipt.status ==
+  /// false 表示已上链但执行失败（revert），单独报失败不报确认。
   Future<void> _trackEvmConfirmation(String hash) async {
     final l10n = AppLocalizations.of(context)!;
-    try {
-      setState(() => _sendProgress = l10n.assetPageProgressConfirming);
-      await _client.waitForReceipt(hash).timeout(const Duration(minutes: 2));
-      if (!mounted) return;
-      setState(() => _sendProgress = l10n.assetPageProgressConfirmed);
-      showTopNotice(context, l10n.assetPageProgressConfirmed);
-      _refreshBalance();
-    } catch (_) {
-      // 超时/查询失败：停在广播摘要即可，不打扰
-    }
-  }
-
-  /// 广播后跟踪 TON 入链确认（老板 2026-12-13）：每 3s 轮询发起地址的
-  /// 最新交易，查到即标已确认。上限 2 分钟（toncenter 免费档 1 rps，轮询
-  /// 很省）；超时停在「等待确认」，不打扰用户。
-  Future<void> _trackTonConfirmation({required bool testnet}) async {
-    final l10n = AppLocalizations.of(context)!;
-    final wallet = deriveTonAddress(widget.account.mnemonic);
-    final addressSet = _tonContractVersion == 0 ? wallet.v5 : wallet.v4;
-    final seqnoAddress = testnet
-        ? addressSet.testnetRawAddress
-        : addressSet.rawAddress;
+    setState(() => _sendProgress = l10n.assetPageProgressConfirming);
     for (var i = 0; i < 40; i++) {
       await Future<void>.delayed(const Duration(seconds: 3));
       if (!mounted) return;
       try {
-        final hash = await fetchTonLastTxHash(seqnoAddress, testnet: testnet);
-        if (hash != null && mounted) {
+        final receipt = await _client.waitForReceipt(hash);
+        if (receipt == null) continue; // 还没进块，下一轮再试
+        if (!mounted) return;
+        if (receipt.status == false) {
+          setState(() {
+            _sendFailed = true;
+            _sendProgress = l10n.assetPageTxReverted;
+          });
+          showTopNotice(context, l10n.assetPageTxReverted);
+        } else {
+          setState(() => _sendProgress = l10n.assetPageProgressConfirmed);
+          showTopNotice(context, l10n.assetPageProgressConfirmed);
+        }
+        _refreshBalance();
+        return;
+      } catch (_) {
+        // 单次查询失败忽略，下一轮再试
+      }
+    }
+  }
+
+  /// 广播后跟踪 TON 入链确认（老板 2026-12-13，评审后修正）：轮询**发出交易的
+  /// 那个钱包地址**的 seqno，比广播前大才算真的上链。
+  ///
+  /// 原来查「该地址最新一笔交易」，钱包只要有任何历史交易，广播后第一轮就
+  /// 命中 → 旧交易被当成本次转账的确认（对常用钱包 100% 误报）。
+  /// 3s × 40 轮 = 2 分钟（toncenter 免费档 1 rps，轮询很省）；超时停在
+  /// 「等待确认」，不打扰用户。
+  Future<void> _trackTonConfirmation({
+    required bool testnet,
+    required String address,
+    required int seqnoBefore,
+  }) async {
+    final l10n = AppLocalizations.of(context)!;
+    for (var i = 0; i < 40; i++) {
+      await Future<void>.delayed(const Duration(seconds: 3));
+      if (!mounted) return;
+      try {
+        final seqno = await fetchTonSeqno(address, testnet: testnet);
+        if (seqno > seqnoBefore && mounted) {
           setState(() => _sendProgress = l10n.assetPageProgressConfirmed);
           showTopNotice(context, l10n.assetPageProgressConfirmed);
           _refreshBalance();
@@ -1244,7 +1263,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         });
         showTopNotice(context, l10n.assetPageTonBroadcastOk);
         _refreshBalance();
-        unawaited(_trackTonConfirmation(testnet: testnet));
+        unawaited(_trackTonConfirmation(
+          testnet: testnet,
+          address: seqnoAddress,
+          seqnoBefore: seqno,
+        ));
         return;
       }
       setState(() => _sendProgress = l10n.assetPageProgressSigning);

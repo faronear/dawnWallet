@@ -1,0 +1,22 @@
+{
+  "utc": "20261213T084608.828663Z",
+  "time": "2026-12-13 16:46+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "评审 33d7085 后修 P0 两项：Alchemy 端点 + BTC 测试网地址",
+      "detail": [
+        "Alchemy：原实现 $network.g.alchemy.com 直拼，实测 mainnet/sepolia/polygon 三个子域 TLS 握手失败（无此 host），只有 eth-mainnet/eth-sepolia/polygon-mainnet/polygon-amoy 返回 401（真 host）。改为 _alchemySubdomains 映射表，未登记的链返回 null 走公共端点",
+        "顺带把两条不实注释改掉：原注释说『失败仍回落公共端点』，实际全仓没有任何回落逻辑 —— 现已改为明写『无回落，待做』",
+        "BTC 测试网地址：wallet 包 Bitcoin/BitcoinBech32 把 P2PKH 版本字节 0x00 与 bech32 hrp 'bc' 硬编码成主网，之前 bitcoin-testnet 直接复用 btcSegwit/btcLegacy，等于拿主网地址查 testnet（必 400）、签测试网交易必被 hrp 校验拒掉。新增 _btcTestnetAddresses()：bitcoin_base 从同一把压缩公钥重编码为 0x6f / 'tb'",
+        "BtcWallet 新增 testnetLegacyAddress/testnetSegwitAddress；DerivedAddressSet 新增 btcTestnetLegacy/btcTestnetSegwit（JSON 缺字段读成空串，_readyDerived 判空即重算，老缓存自愈）",
+        "coin_sheet：_isBtcTestnet + _btcLegacyAddress/_btcSegwitAddress 两个网络感知 getter，收款/余额/转账/UTXO 全走对应网络；顺手补上 fetchBtcUtxos 与 fetchBtcConfirmations 漏传的 testnet 参数",
+        "验证：flutter analyze 0 issues；flutter test 97 例全过；测试网向量 2026-12-13 用 blockstream testnet 端点实测：tb1qmxrw.../n1M8ZV... 均 200，主网 bc1qmxrw... 在同一端点 400",
+        "未做（仍属 P0/P1 未修）：Alchemy 无公共端点回落；_trackEvmConfirmation 单次 getTransactionReceipt 未挖出即误报『已在链上确认』；_trackTonConfirmation 查最新 tx 对老钱包必误报"
+      ]
+    }
+  ]
+}

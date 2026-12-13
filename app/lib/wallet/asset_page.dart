@@ -210,7 +210,11 @@ class _AssetPageState extends State<AssetPage>
             WalletStore.derivedFingerprint(
               account.mnemonic,
               account.passphrase,
-            )) {
+            ) &&
+        // 老缓存（2026-12-13 前）没有 BTC 测试网地址：当未命中重算，否则
+        // 测试网币种卡会拿空串去查余额
+        (account.mnemonicFormat == mnemonicFormatTonNative ||
+            persisted.btcTestnetSegwit.isNotEmpty)) {
       _derivedCache[account.id] = persisted; // 回填内存，后续免校验
       return persisted;
     }
@@ -733,7 +737,7 @@ class _AssetPageState extends State<AssetPage>
   ) async {
     bool valid() => mounted && _refreshEpoch == epoch;
     try {
-      final btcSegwit = (await _derivedFor(account)).btcSegwit;
+      final btcSegwit = (await _derivedFor(account)).btcTestnetSegwit;
       final sats = await fetchBtcBalanceSats(btcSegwit, testnet: true);
       if (!valid()) return;
       setState(() => _btcTestnetBalance = satoshiToBtcString(sats));
@@ -2118,7 +2122,9 @@ class _CoinCard extends StatelessWidget {
                   if (balance != null)
                     if (balance == balancePending)
                       const _PendingBalanceText()
-                    else if (refreshing)
+                    else if (refreshing && balance != balanceFailed)
+                      // 失败占位 '--' 不参与呼吸（老板 2026-12-13）：否则
+                      // '--' 与 '...' 同时呼吸反而分不清哪个是失败
                       _BreathingBalanceText(
                         text: balance!,
                         baseColor: const Color(0xFF2271F7),

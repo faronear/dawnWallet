@@ -23,6 +23,16 @@ void main() {
     expect(set.displayAddress('bitcoin'), startsWith('bc1'));
   });
 
+  test('BTC 测试网 → 显示 tb1...（主网地址不可拿去查测试网）', () {
+    final btc = deriveBtcAddress(mnemonic, index: 0);
+    expect(set.displayAddress('bitcoin-testnet'), btc.testnetSegwitAddress);
+    expect(set.displayAddress('bitcoin-testnet'), startsWith('tb1'));
+    expect(
+      set.displayAddress('bitcoin-testnet'),
+      isNot(set.displayAddress('bitcoin')),
+    );
+  });
+
   test('TON → V5R1 raw 0:<64 hex>（主网/测试网各自哈希）', () {
     final ton = deriveTonAddress(mnemonic, index: 0);
     final mainnet = set.displayAddress('ton');

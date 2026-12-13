@@ -13,6 +13,7 @@ library;
 import 'dart:typed_data';
 
 import 'package:bip32_plus/bip32_plus.dart' as bip32;
+import 'package:bitcoin_base/bitcoin_base.dart' as btc;
 import 'package:blockchain_utils/blockchain_utils.dart';
 import 'package:ton_dart/ton_dart.dart';
 // EthereumAddress 类型在 web3dart 的依赖 wallet 包里（web3dart 3.x 拆分后的结构）
@@ -93,6 +94,8 @@ class BtcWallet {
   const BtcWallet({
     required this.legacyAddress,
     required this.segwitAddress,
+    required this.testnetLegacyAddress,
+    required this.testnetSegwitAddress,
     required this.index,
   });
 
@@ -102,14 +105,22 @@ class BtcWallet {
   /// Native SegWit 地址（`bc1...` 开头，Bech32；当前主流，费率低）。
   final String segwitAddress;
 
+  /// 测试网 Legacy 地址（`m...`/`n...`，Base58Check 版本字节 0x6f）。
+  /// 同一把公钥按网络参数重新编码，不能靠拼字符串从主网地址改出来。
+  final String testnetLegacyAddress;
+
+  /// 测试网 Native SegWit 地址（`tb1...`，bech32 hrp `tb`）。
+  final String testnetSegwitAddress;
+
   final int index;
 }
 
 /// 由助记词派生 BTC 地址（BIP44 `m/44'/0'/0'/0/[index]`，外部链主路径）。
 /// [index] 是卡号序号；两种地址格式一次返回。
 ///
-/// 实现：bip32_plus 派生节点（与 ETH 同一套种子/派生代码），wallet 包
-/// 内置的 Bitcoin/BitcoinBech32 coin 做地址编码（零新依赖）。
+/// 实现：bip32_plus 派生节点（与 ETH 同一套种子/派生代码）；主网地址用
+/// wallet 包内置的 Bitcoin/BitcoinBech32 coin 编码，测试网地址用 bitcoin_base
+///（见 [_btcTestnetAddresses]）。
 BtcWallet deriveBtcAddress(String mnemonic, {int index = 0}) {
   final seed = bip39.mnemonicToSeed(mnemonic.trim().toLowerCase());
   final root = bip32.BIP32.fromSeed(seed);
@@ -117,9 +128,12 @@ BtcWallet deriveBtcAddress(String mnemonic, {int index = 0}) {
   final pkBytes = Uint8List.fromList(node.privateKey!);
   final legacy = _coinAddress(const wallet.Bitcoin(), pkBytes);
   final segwit = _coinAddress(const wallet.BitcoinBech32(), pkBytes);
+  final testnet = _btcTestnetAddresses(pkBytes);
   return BtcWallet(
     legacyAddress: legacy,
     segwitAddress: segwit,
+    testnetLegacyAddress: testnet.legacy,
+    testnetSegwitAddress: testnet.segwit,
     index: index,
   );
 }
@@ -128,6 +142,24 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
   final privateKey = coin.createPrivateKey(privateKeyBytes);
   final publicKey = coin.createPublicKey(privateKey);
   return coin.createAddress(publicKey);
+}
+
+/// 同一把压缩公钥的测试网两种地址（2026-12-13 评审 P0 修）。
+///
+/// wallet 包的 Bitcoin/BitcoinBech32 把 P2PKH 版本字节（0x00）与 bech32 hrp
+///（`bc`）硬编码成主网，表达不了测试网（0x6f / `tb`）：拿主网地址去查 testnet
+/// 端点必然 400，签测试网交易也会被 bitcoin_base 的 hrp 校验拒掉。故测试网由
+/// bitcoin_base 从同一把公钥重编码，不做任何字符串替换。
+({String legacy, String segwit}) _btcTestnetAddresses(
+  Uint8List privateKeyBytes,
+) {
+  const coin = wallet.Bitcoin();
+  final publicKey = coin.createPublicKey(coin.createPrivateKey(privateKeyBytes));
+  final ecPublic = btc.ECPublic.fromBytes(publicKey.value);
+  return (
+    legacy: ecPublic.toAddress().toAddress(btc.BitcoinNetwork.testnet),
+    segwit: ecPublic.toSegwitAddress().toAddress(btc.BitcoinNetwork.testnet),
+  );
 }
 
 /// 由助记词取该卡号的 BTC 私钥（32 字节 hex）——与 [deriveBtcAddress] 同一
@@ -296,6 +328,8 @@ class DerivedAddressSet {
     required this.evm,
     required this.btcLegacy,
     required this.btcSegwit,
+    required this.btcTestnetLegacy,
+    required this.btcTestnetSegwit,
     required this.tonRaw,
     required this.tonTestnetRaw,
     required this.tonMainnetFriendly,
@@ -311,6 +345,12 @@ class DerivedAddressSet {
 
   /// BTC native segwit（`bc1...`，余额查询用）。
   final String btcSegwit;
+
+  /// BTC 测试网 legacy（`m...`/`n...`）。
+  final String btcTestnetLegacy;
+
+  /// BTC 测试网 native segwit（`tb1...`，测试网余额查询用）。
+  final String btcTestnetSegwit;
 
   /// TON V5R1 主网 raw（`0:<hex>`）。
   final String tonRaw;
@@ -344,10 +384,12 @@ class DerivedAddressSet {
       case 'polygon-amoy':
         return evm;
       case 'bitcoin':
-      case 'bitcoin-testnet':
         // 默认显示 SegWit（老板 2026-12-13：segwit 更重要/更通用，列表卡片
         // 默认用它；legacy 仍在币种弹层里以标签形式可查）
         return btcSegwit;
+      case 'bitcoin-testnet':
+        // 测试网有自己的编码（tb1...），与主网 bc1... 不可互换
+        return btcTestnetSegwit;
       case 'ton':
         return tonRaw;
       case 'ton-testnet':
@@ -381,6 +423,8 @@ class DerivedAddressSet {
         'evm': evm,
         'btcLegacy': btcLegacy,
         'btcSegwit': btcSegwit,
+        'btcTestnetLegacy': btcTestnetLegacy,
+        'btcTestnetSegwit': btcTestnetSegwit,
         'tonRaw': tonRaw,
         'tonTestnetRaw': tonTestnetRaw,
         'tonMainnetFriendly': tonMainnetFriendly,
@@ -393,6 +437,9 @@ class DerivedAddressSet {
         evm: json['evm'] as String,
         btcLegacy: json['btcLegacy'] as String,
         btcSegwit: json['btcSegwit'] as String,
+        // 2026-12-13 新增字段：老缓存没有，留空串由 _readyDerived 判定重算
+        btcTestnetLegacy: json['btcTestnetLegacy'] as String? ?? '',
+        btcTestnetSegwit: json['btcTestnetSegwit'] as String? ?? '',
         tonRaw: json['tonRaw'] as String,
         tonTestnetRaw: json['tonTestnetRaw'] as String,
         tonMainnetFriendly: json['tonMainnetFriendly'] as String,
@@ -416,6 +463,8 @@ DerivedAddressSet deriveAllAddresses(String mnemonic,
       evm: '',
       btcLegacy: '',
       btcSegwit: '',
+      btcTestnetLegacy: '',
+      btcTestnetSegwit: '',
       tonRaw: ton.v4.rawAddress,
       tonTestnetRaw: ton.v4.testnetRawAddress,
       tonMainnetFriendly: ton.v4.mainnetAddress,
@@ -430,6 +479,8 @@ DerivedAddressSet deriveAllAddresses(String mnemonic,
     evm: eth,
     btcLegacy: btc.legacyAddress,
     btcSegwit: btc.segwitAddress,
+    btcTestnetLegacy: btc.testnetLegacyAddress,
+    btcTestnetSegwit: btc.testnetSegwitAddress,
     tonRaw: ton.v5.rawAddress,
     tonTestnetRaw: ton.v5.testnetRawAddress,
     tonMainnetFriendly: ton.v5.mainnetAddress,

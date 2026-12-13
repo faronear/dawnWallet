@@ -34,6 +34,8 @@ void main() {
       evm: '0xevm',
       btcLegacy: '1legacy',
       btcSegwit: 'bc1segwit',
+    btcTestnetLegacy: 'mtestnetlegacy',
+    btcTestnetSegwit: 'tb1testnetsegwit',
       tonRaw: '0:tonraw',
       tonTestnetRaw: '0:tonrawtest',
       tonMainnetFriendly: 'UQmain',

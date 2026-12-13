@@ -22,15 +22,29 @@ const List<String> defaultEthereumRpcs = [
 ];
 
 /// Alchemy API key（编译期烘入，来自 --dart-define-from-file=localConfig.*.json
-/// 的 APIKEY_ALCHEMY，老板 2026-12-13）。非空时插到各链端点列表首位——
-/// 免费档 30M CU/月 + 300 CU/s，远高于匿名公共端点；失败仍回落公共端点。
+/// 的 APIKEY_ALCHEMY，老板 2026-12-13）。非空时该链直接走 Alchemy——
+/// 免费档 30M CU/月 + 300 CU/s，远高于匿名公共端点。
 /// key 属机密，不硬编码、不入 git（localConfig.*.json 已 gitignore）。
 const String kAlchemyApiKey = String.fromEnvironment('APIKEY_ALCHEMY');
 
-/// Alchemy 按 chain 注入端点：key 未配置返回 null（调用方原样用公共端点）。
-/// 网络名按 Alchemy URL 惯例（mainnet/sepolia/polygon/polygon-amoy）。
-String? alchemyRpcUrl(String network) =>
-    kAlchemyApiKey.isEmpty ? null : 'https://$network.g.alchemy.com/v2/$kAlchemyApiKey';
+/// Alchemy 端点的子域与我们的 chain 名不是一一对应（2026-12-13 评审 P0：
+/// 用 `$network.g.alchemy.com` 直拼时 mainnet/sepolia/polygon 三个子域
+/// 根本不存在，实测 TLS 握手失败 → 配了 key 反而三条链全挂）。
+/// 这张表就是唯一真相，新增链只在此登记。
+const Map<String, String> _alchemySubdomains = {
+  'mainnet': 'eth-mainnet',
+  'sepolia': 'eth-sepolia',
+  'polygon': 'polygon-mainnet',
+  'polygon-amoy': 'polygon-amoy',
+};
+
+/// Alchemy 按 chain 注入端点：key 未配置或该链未登记返回 null（调用方原样
+/// 用公共端点）。
+String? alchemyRpcUrl(String network) {
+  final subdomain = _alchemySubdomains[network];
+  if (kAlchemyApiKey.isEmpty || subdomain == null) return null;
+  return 'https://$subdomain.g.alchemy.com/v2/$kAlchemyApiKey';
+}
 
 /// Sepolia 测试网公共 RPC（匿名、免 key；顺序即优先级）。
 const List<String> sepoliaRpcs = [
@@ -71,10 +85,10 @@ const int polygonAmoyChainId = 80002;
 /// 按链名构造 [EthRpcClient]：选对 RPC 端点与 chainId
 /// （主网/sepolia/polygon/polygon-amoy）。
 ///
-/// 配了 Alchemy key 时其端点打头（免费档 30M CU/月，见 [alchemyRpcUrl]），
-/// 失败调用方回落到公共端点列表。未知链回退主网（调用方应先拦掉未上线
-/// 链）。转账签名必须带对的 chainId，否则主网签名广播到测试网（或反之）
-/// 会被节点拒绝。
+/// 配了 Alchemy key 时直接用它（免费档 30M CU/月，见 [alchemyRpcUrl]）。
+/// 注意：目前**没有**公共端点回落——端点挂了调用方就失败，回落待做。
+/// 未知链回退主网（调用方应先拦掉未上线链）。转账签名必须带对的 chainId，
+/// 否则主网签名广播到测试网（或反之）会被节点拒绝。
 EthRpcClient rpcClientForChain(String chain) {
   switch (chain) {
     case 'sepolia':

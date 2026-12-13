@@ -146,12 +146,22 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   String get _address =>
       deriveEthereumAddress(widget.account.mnemonic, index: 0);
 
-  /// BTC 地址对（legacy + segwit，index 0）。
+  /// BTC 地址对（legacy + segwit，主网/测试网各一套，index 0）。
   BtcWallet get _btc => deriveBtcAddress(widget.account.mnemonic, index: 0);
+
+  bool get _isBtcTestnet => widget.coin.chain == 'bitcoin-testnet';
+
+  /// 当前链的 BTC legacy 地址（主网 `1...` / 测试网 `m,n...`）。
+  String get _btcLegacyAddress =>
+      _isBtcTestnet ? _btc.testnetLegacyAddress : _btc.legacyAddress;
+
+  /// 当前链的 BTC segwit 地址（主网 `bc1...` / 测试网 `tb1...`）。
+  String get _btcSegwitAddress =>
+      _isBtcTestnet ? _btc.testnetSegwitAddress : _btc.segwitAddress;
 
   /// 当前展示的 BTC 收款地址（按 [_btcAddressType] 选格式）。
   String get _btcAddress =>
-      _btcAddressType == 0 ? _btc.segwitAddress : _btc.legacyAddress;
+      _btcAddressType == 0 ? _btcSegwitAddress : _btcLegacyAddress;
 
   /// TON 合约版本标签：0 = V5R1（默认，Tonkeeper 同款），1 = V4R2（老合约，
   /// 部分交易所/老服务仍只认）。两者是不同账户哈希，均有效（老板 2026-12-07：
@@ -297,7 +307,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         // 两种脚本锁法，但链上余额分开记（UTXO 各自独立），按标签各查各的。
         final sats = await fetchBtcBalanceSats(
           _btcAddress,
-          testnet: widget.coin.chain == 'bitcoin-testnet',
+          testnet: _isBtcTestnet,
         );
         display = satoshiToBtcString(sats);
       } else if (_isTon) {
@@ -976,7 +986,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       await Future<void>.delayed(const Duration(seconds: 30));
       if (!mounted) return;
       try {
-        final confirmations = await fetchBtcConfirmations(txid);
+        final confirmations =
+            await fetchBtcConfirmations(txid, testnet: testnet);
         if (confirmations > 0 && mounted) {
           setState(() => _sendProgress = l10n.assetPageProgressConfirmed);
           showTopNotice(context, l10n.assetPageProgressConfirmed);
@@ -1130,16 +1141,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       if (_isBtc) {
         // BTC：UTXO 选币 → bitcoin_base 构造签名 → Esplora 广播（老板
         // 2026-12-13）。金额按 satoshi 解析（8 位小数）。
-        final testnet = widget.coin.chain == 'bitcoin-testnet';
-        final btc = _btc;
+        final testnet = _isBtcTestnet;
         final sats = parseBtcAmountToSats(_amountController.text);
         setState(() => _sendProgress = l10n.assetPageProgressSigning);
         final txid = await sendBtcTransfer(
-          utxos: await fetchBtcUtxos(_btcAddress),
+          utxos: await fetchBtcUtxos(_btcAddress, testnet: testnet),
           toAddress: _toController.text.trim(),
           amountSats: sats,
-          fromLegacy: btc.legacyAddress,
-          fromSegwit: btc.segwitAddress,
+          fromLegacy: _btcLegacyAddress,
+          fromSegwit: _btcSegwitAddress,
           privateKeyHex: deriveBtcPrivateKeyHex(widget.account.mnemonic),
           testnet: testnet,
         );

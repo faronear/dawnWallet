@@ -59,6 +59,7 @@ class _BalanceSnapshot {
     required this.eth,
     required this.sepolia,
     required this.btc,
+    required this.btcTestnet,
     required this.polygon,
     required this.polygonAmoy,
     required this.ton,
@@ -69,6 +70,7 @@ class _BalanceSnapshot {
   final String eth;
   final String sepolia;
   final String btc;
+  final String btcTestnet;
   final String polygon;
   final String polygonAmoy;
   final String ton;
@@ -96,6 +98,8 @@ class _AssetPageState extends State<AssetPage>
   // BTC 余额（独立状态；legacy/bech32 地址余额相同，取 segwit 地址查；
   // 失败显示 balanceFailed）
   String _btcBalance = balancePending;
+  // BTC 测试网原生币余额（独立状态；失败显示 balanceFailed）
+  String _btcTestnetBalance = balancePending;
   // Polygon 原生币余额（独立状态；失败显示 balanceFailed）
   String _polygonBalance = balancePending;
   // Polygon Amoy 测试网余额（独立状态；失败显示 balanceFailed）
@@ -135,6 +139,7 @@ class _AssetPageState extends State<AssetPage>
       eth: _balance,
       sepolia: _sepoliaBalance,
       btc: _btcBalance,
+      btcTestnet: _btcTestnetBalance,
       polygon: _polygonBalance,
       polygonAmoy: _polygonAmoyBalance,
       ton: _tonBalance,
@@ -153,7 +158,7 @@ class _AssetPageState extends State<AssetPage>
     final snap = newId == null ? null : _balanceCache[newId];
     if (snap == null) {
       _balancesForId = null;
-      _balance = _sepoliaBalance = _btcBalance = _polygonBalance =
+      _balance = _sepoliaBalance = _btcBalance = _btcTestnetBalance = _polygonBalance =
           _polygonAmoyBalance = _tonBalance = _tonTestnetBalance =
               balancePending;
       _tokenBalances.clear();
@@ -163,6 +168,7 @@ class _AssetPageState extends State<AssetPage>
     _balance = snap.eth;
     _sepoliaBalance = snap.sepolia;
     _btcBalance = snap.btc;
+    _btcTestnetBalance = snap.btcTestnet;
     _polygonBalance = snap.polygon;
     _polygonAmoyBalance = snap.polygonAmoy;
     _tonBalance = snap.ton;
@@ -426,6 +432,7 @@ class _AssetPageState extends State<AssetPage>
     }
     if (coin.chain == 'sepolia') return _sepoliaBalance;
     if (coin.chain == 'bitcoin') return _btcBalance;
+    if (coin.chain == 'bitcoin-testnet') return _btcTestnetBalance;
     if (coin.chain == 'polygon') return _polygonBalance;
     if (coin.chain == 'polygon-amoy') return _polygonAmoyBalance;
     if (coin.chain == 'ton') return _tonBalance;
@@ -454,6 +461,8 @@ class _AssetPageState extends State<AssetPage>
         _sepoliaBalance = value;
       case 'bitcoin':
         _btcBalance = value;
+      case 'bitcoin-testnet':
+        _btcTestnetBalance = value;
       case 'polygon':
         _polygonBalance = value;
       case 'polygon-amoy':
@@ -590,6 +599,9 @@ class _AssetPageState extends State<AssetPage>
     // BTC 余额独立拉取（blockstream/mempool 公共 API；失败不阻断主流程）
     await _refreshBtcBalance(account, epoch);
     if (!valid()) return;
+    // BTC 测试网余额独立拉取（失败不阻断主流程）
+    await _refreshBtcTestnetBalance(account, epoch);
+    if (!valid()) return;
     // Polygon 余额独立拉取（失败不阻断主流程）
     await _refreshPolygonBalance(account, epoch);
     if (!valid()) return;
@@ -690,6 +702,24 @@ class _AssetPageState extends State<AssetPage>
     } catch (_) {
       if (valid()) {
         setState(() => _btcBalance = balanceFailed);
+      }
+    }
+  }
+
+  /// BTC 测试网余额（Testnet3 端点；与主网相互独立）。
+  Future<void> _refreshBtcTestnetBalance(
+    WalletAccount account,
+    int epoch,
+  ) async {
+    bool valid() => mounted && _refreshEpoch == epoch;
+    try {
+      final btcSegwit = (await _derivedFor(account)).btcSegwit;
+      final sats = await fetchBtcBalanceSats(btcSegwit, testnet: true);
+      if (!valid()) return;
+      setState(() => _btcTestnetBalance = satoshiToBtcString(sats));
+    } catch (_) {
+      if (valid()) {
+        setState(() => _btcTestnetBalance = balanceFailed);
       }
     }
   }

@@ -65,6 +65,7 @@ dependencies:
   wallet: ^0.0.18
   ton_dart: ^3.0.0  # TON 链支持（2026-12-06 老板要求接入 TON 及测试网）
   blockchain_utils: ^8.0.1  # SLIP-0010 Ed25519 HD 派生（TON 标准路径 m/44'/607'）；ton_dart 的传递依赖，提为直接依赖
+  bitcoin_base: ^8.0.0  # BTC 交易构建/签名（P2WPKH/P2PKH，UTXO 选币+找零，老板 2026-12-13 转账上线）；复用 blockchain_utils 引擎
 
 dev_dependencies:
   flutter_test:

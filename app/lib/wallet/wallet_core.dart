@@ -128,6 +128,17 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
   return coin.createAddress(publicKey);
 }
 
+/// 由助记词取该卡号的 BTC 私钥（32 字节 hex）——与 [deriveBtcAddress] 同一
+/// 派生路径（BIP44 m/44'/0'/0'/0/[index]），供 bitcoin_base 签名交易用
+/// （老板 2026-12-13 BTC 转账上线）。
+String deriveBtcPrivateKeyHex(String mnemonic, {int index = 0}) {
+  final seed = bip39.mnemonicToSeed(mnemonic.trim().toLowerCase());
+  final root = bip32.BIP32.fromSeed(seed);
+  final node = root.derivePath("m/44'/$bitcoinCoinType'/0'/0/$index");
+  final pk = node.privateKey!;
+  return BytesUtils.toHexString(Uint8List.fromList(pk));
+}
+
 /// 一个 TON 卡号在同一钱包合约版本下的一组地址（2026-12-06 老板定：主网 +
 /// 测试网都要）。同一公钥 + 合约版本 → 同一 StateInit；V4 的主网/测试网
 /// 共享同一账户哈希（chain 只影响编码旗），V5 的 networkGlobalId 进入
@@ -304,6 +315,7 @@ class DerivedAddressSet {
       case 'polygon-amoy':
         return evm;
       case 'bitcoin':
+      case 'bitcoin-testnet':
         // 默认显示 SegWit（老板 2026-12-13：segwit 更重要/更通用，列表卡片
         // 默认用它；legacy 仍在币种弹层里以标签形式可查）
         return btcSegwit;
@@ -325,6 +337,7 @@ class DerivedAddressSet {
       case 'polygon':
       case 'polygon-amoy':
       case 'bitcoin':
+      case 'bitcoin-testnet':
       case 'ton':
       case 'ton-testnet':
         return true;

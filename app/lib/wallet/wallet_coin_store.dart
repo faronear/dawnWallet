@@ -29,7 +29,10 @@ class WalletCoin {
 
   /// 是否测试链（UI 用「测试」徽标 + 琥珀色区分，防测试币与真钱混淆）。
   bool get isTestnet =>
-      chain == 'sepolia' || chain == 'polygon-amoy' || chain == 'ton-testnet';
+      chain == 'sepolia' ||
+      chain == 'polygon-amoy' ||
+      chain == 'ton-testnet' ||
+      chain == 'bitcoin-testnet';
 
   /// 币种符号（ETH/BTC/USDT…）。
   final String symbol;
@@ -167,6 +170,13 @@ class WalletCoinStore {
       iconAsset: 'assets/coins/btc.png',
     ),
     WalletCoin(
+      chain: 'bitcoin-testnet',
+      symbol: 'BTC',
+      name: 'Bitcoin Testnet',
+      custom: false,
+      iconAsset: 'assets/coins/btc.png',
+    ),
+    WalletCoin(
       chain: 'sepolia',
       symbol: 'ETH',
       name: 'Ethereum Sepolia',
@@ -298,6 +308,8 @@ String chainDisplayName(String chain) {
       return 'Ethereum';
     case 'bitcoin':
       return 'Bitcoin';
+    case 'bitcoin-testnet':
+      return 'Bitcoin Testnet';
     case 'sepolia':
       return 'Ethereum Sepolia';
     case 'polygon':

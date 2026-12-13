@@ -244,6 +244,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageTestnetBadge => '测试';
 
   @override
+  String get coinSheetFaucetRequest => '申请测试币';
+
+  @override
+  String get coinSheetFaucetRequesting => '正在申请…';
+
+  @override
+  String get coinSheetFaucetQueued => '已提交申请，测试币即将到账';
+
+  @override
   String get assetPageContractBadge => '合约';
 
   @override
@@ -375,6 +384,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get assetPageProgressBroadcasting => '正在广播…';
+
+  @override
+  String get assetPageProgressConfirming => '广播成功，等待链上确认…';
+
+  @override
+  String get assetPageProgressConfirmed => '已在链上确认';
 
   @override
   String get assetPageReceiveAddress => '我的收款地址';

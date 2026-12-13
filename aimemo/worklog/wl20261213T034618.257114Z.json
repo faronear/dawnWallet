@@ -1,0 +1,21 @@
+{
+  "utc": "20261213T034618.257114Z",
+  "time": "2026-12-13 11:46+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "TON testnet 弹层加'申请测试币'一键领水",
+      "detail": [
+        "渠道定为 Acton faucet（https://faucet.ton.org/），协议全逆向并实测通过：POST /challenge 取 PoW（SHA256(challenge||nonce_be_u64) 前导零 >= difficulty，实测 24bits 14~41s），POST /claim 提交；UA 必须纯 semver acton/x.y.z，x-device-uid 须 32/36 位 hex，否则空 400",
+        "实测领水到账：测试网地址 kQBhj6... 余额 4.08 tTON；限流约每 IP 24h 2 次",
+        "新增 app/lib/wallet/ton_faucet.dart：requestTonTestnetFaucet()，PoW 解算放 Isolate.run 不卡 UI；device uid 每次安装随机 32hex 进程内复用",
+        "coin_sheet.dart：余额下方（仅 ton-testnet 原生币）加文字按钮，busy 态转圈+进度文案，claim 入队后 5s/20s 两轮自动刷新余额，结果走 TopNotice",
+        "l10n 新键 coinSheetFaucetRequest/Requesting/Queued（en+zh），flutter gen-l10n 已跑，flutter analyze 0 issues",
+        "已 LEVEL=2 热重启；待老板验收后再 commit"
+      ]
+    }
+  ]
+}

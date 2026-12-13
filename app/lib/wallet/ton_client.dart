@@ -139,3 +139,42 @@ Future<int> fetchTonSeqno(String address, {bool testnet = false}) async {
   }
   throw Exception('TON seqno 查询失败: $lastError');
 }
+
+/// 查地址最近一笔入账交易的哈希（toncenter v2 getTransactions，limit=1）。
+/// 广播后轮询本方法：external message 不回 tx hash，入链后才能在这里查到
+/// （老板 2026-12-13 转账后跟踪）。地址无任何交易（未部署首笔还在路上）
+/// 返回 null。
+Future<String?> fetchTonLastTxHash(String address, {bool testnet = false}) async {
+  final bases = testnet ? tonTestnetApis : tonMainnetApis;
+  Object? lastError;
+  for (final base in bases) {
+    try {
+      final res = await http.post(
+        Uri.parse('$base/getTransactions'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'address': address,
+          'limit': 1,
+          'archival': false,
+        }),
+      );
+      if (res.statusCode != 200) {
+        throw Exception('HTTP ${res.statusCode}');
+      }
+      final json = jsonDecode(res.body) as Map<String, dynamic>;
+      if (json['ok'] != true) {
+        throw Exception('toncenter: ${json['error']}');
+      }
+      final txs = json['result'] as List? ?? const [];
+      if (txs.isEmpty) return null;
+      final tx = txs.first as Map<String, dynamic>;
+      // hash 是 base64（tx 的 root cell hash），转 hex 便于对 UI 展示
+      final hashB64 = tx['hash'] as String? ?? '';
+      if (hashB64.isEmpty) return null;
+      return hashB64;
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw Exception('TON 交易查询失败: $lastError');
+}

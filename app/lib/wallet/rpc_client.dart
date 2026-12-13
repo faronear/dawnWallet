@@ -21,6 +21,17 @@ const List<String> defaultEthereumRpcs = [
   'https://cloudflare-eth.com',
 ];
 
+/// Alchemy API key（编译期烘入，来自 --dart-define-from-file=localConfig.*.json
+/// 的 APIKEY_ALCHEMY，老板 2026-12-13）。非空时插到各链端点列表首位——
+/// 免费档 30M CU/月 + 300 CU/s，远高于匿名公共端点；失败仍回落公共端点。
+/// key 属机密，不硬编码、不入 git（localConfig.*.json 已 gitignore）。
+const String kAlchemyApiKey = String.fromEnvironment('APIKEY_ALCHEMY');
+
+/// Alchemy 按 chain 注入端点：key 未配置返回 null（调用方原样用公共端点）。
+/// 网络名按 Alchemy URL 惯例（mainnet/sepolia/polygon/polygon-amoy）。
+String? alchemyRpcUrl(String network) =>
+    kAlchemyApiKey.isEmpty ? null : 'https://$network.g.alchemy.com/v2/$kAlchemyApiKey';
+
 /// Sepolia 测试网公共 RPC（匿名、免 key；顺序即优先级）。
 const List<String> sepoliaRpcs = [
   'https://ethereum-sepolia-rpc.publicnode.com',
@@ -60,19 +71,29 @@ const int polygonAmoyChainId = 80002;
 /// 按链名构造 [EthRpcClient]：选对 RPC 端点与 chainId
 /// （主网/sepolia/polygon/polygon-amoy）。
 ///
-/// 未知链回退主网（调用方应先拦掉未上线链）。转账签名必须带对的 chainId，
-/// 否则主网签名广播到测试网（或反之）会被节点拒绝。
+/// 配了 Alchemy key 时其端点打头（免费档 30M CU/月，见 [alchemyRpcUrl]），
+/// 失败调用方回落到公共端点列表。未知链回退主网（调用方应先拦掉未上线
+/// 链）。转账签名必须带对的 chainId，否则主网签名广播到测试网（或反之）
+/// 会被节点拒绝。
 EthRpcClient rpcClientForChain(String chain) {
   switch (chain) {
     case 'sepolia':
-      return EthRpcClient(rpcUrl: sepoliaRpcs.first, chainId: sepoliaChainId);
+      return EthRpcClient(
+        rpcUrl: alchemyRpcUrl('sepolia') ?? sepoliaRpcs.first,
+        chainId: sepoliaChainId,
+      );
     case 'polygon':
-      return EthRpcClient(rpcUrl: polygonRpcs.first, chainId: polygonChainId);
+      return EthRpcClient(
+        rpcUrl: alchemyRpcUrl('polygon') ?? polygonRpcs.first,
+        chainId: polygonChainId,
+      );
     case 'polygon-amoy':
       return EthRpcClient(
-          rpcUrl: polygonAmoyRpcs.first, chainId: polygonAmoyChainId);
+        rpcUrl: alchemyRpcUrl('polygon-amoy') ?? polygonAmoyRpcs.first,
+        chainId: polygonAmoyChainId,
+      );
     default:
-      return EthRpcClient(); // 主网默认
+      return EthRpcClient(rpcUrl: alchemyRpcUrl('mainnet')); // 主网默认
   }
 }
 

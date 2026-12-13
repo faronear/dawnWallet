@@ -518,6 +518,24 @@ abstract class AppLocalizations {
   /// **'Test'**
   String get assetPageTestnetBadge;
 
+  /// No description provided for @coinSheetFaucetRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request test coins'**
+  String get coinSheetFaucetRequest;
+
+  /// No description provided for @coinSheetFaucetRequesting.
+  ///
+  /// In en, this message translates to:
+  /// **'Requesting…'**
+  String get coinSheetFaucetRequesting;
+
+  /// No description provided for @coinSheetFaucetQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Request submitted, funds will arrive shortly'**
+  String get coinSheetFaucetQueued;
+
   /// No description provided for @assetPageContractBadge.
   ///
   /// In en, this message translates to:
@@ -775,6 +793,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Broadcasting…'**
   String get assetPageProgressBroadcasting;
+
+  /// No description provided for @assetPageProgressConfirming.
+  ///
+  /// In en, this message translates to:
+  /// **'Broadcast ok. Waiting for on-chain confirmation…'**
+  String get assetPageProgressConfirming;
+
+  /// No description provided for @assetPageProgressConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed on-chain'**
+  String get assetPageProgressConfirmed;
 
   /// No description provided for @assetPageReceiveAddress.
   ///

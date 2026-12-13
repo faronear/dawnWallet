@@ -252,6 +252,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageTestnetBadge => 'Test';
 
   @override
+  String get coinSheetFaucetRequest => 'Request test coins';
+
+  @override
+  String get coinSheetFaucetRequesting => 'Requesting…';
+
+  @override
+  String get coinSheetFaucetQueued =>
+      'Request submitted, funds will arrive shortly';
+
+  @override
   String get assetPageContractBadge => 'Contract';
 
   @override
@@ -392,6 +402,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assetPageProgressBroadcasting => 'Broadcasting…';
+
+  @override
+  String get assetPageProgressConfirming =>
+      'Broadcast ok. Waiting for on-chain confirmation…';
+
+  @override
+  String get assetPageProgressConfirmed => 'Confirmed on-chain';
 
   @override
   String get assetPageReceiveAddress => 'My receiving address';

@@ -1,0 +1,20 @@
+{
+  "utc": "20261213T024803.888358Z",
+  "time": "2026-12-13 10:48:03 +0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "转账后确认跟踪 + Alchemy 接入 + BTC 测试网币种",
+      "detail": [
+        "转账后跟踪：TON 广播后 3s 轮询 getTransactions 查入链（fetchTonLastTxHash）；EVM waitForReceipt 等 receipt；BTC 30s 轮询 confirmations（_trackBtcConfirmation）。确认后进度行 + 顶部通知条，超时静默（TON/EVM 2min，BTC 30min）。",
+        "l10n 新增 assetPageProgressConfirming/Confirmed（en+zh）。",
+        "Alchemy 接入：rpc_client.dart 读编译期 APIKEY_ALCHEMY（localConfig.*.json，不入 git），配了 key 四条 EVM 链端点打头，未配置行为不变；example.json 加空键说明。key 随客户端分发无法保密（编译进二进制），风险=蹭用量，可控制台轮换；正式包建议独立 app 隔离。",
+        "BTC 测试网币种：预置 bitcoin-testnet（isTestnet/显示名/图标），btc_client 四个查询函数加 testnet 参数走 Testnet3 端点（blockstream/mempool testnet 部署），coin_sheet 余额/转账/跟踪接线，asset_page 独立 _btcTestnetBalance 状态 + 快照 + 刷新循环。",
+        "验证：flutter analyze 全部无问题，display_address_test 4 例全过，LEVEL=2 热重启验收。"
+      ]
+    }
+  ]
+}

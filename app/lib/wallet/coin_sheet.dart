@@ -25,6 +25,7 @@ import '../widgets/top_notice.dart';
 import 'btc_client.dart';
 import 'jetton_client.dart';
 import 'ton_client.dart';
+import 'ton_faucet.dart';
 import 'ton_wallet_signer.dart';
 import 'wallet_core.dart';
 import 'rpc_client.dart';
@@ -184,10 +185,44 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 转账上次失败：进度行红色显示错误信息（成功/进行中为蓝色）。
   bool _sendFailed = false;
 
-  bool get _isBtc => widget.coin.chain == 'bitcoin';
+  bool get _isBtc =>
+      widget.coin.chain == 'bitcoin' || widget.coin.chain == 'bitcoin-testnet';
 
   bool get _isTon =>
       widget.coin.chain == 'ton' || widget.coin.chain == 'ton-testnet';
+
+  /// 领水按钮可见条件（2026-12-13）：仅 TON 测试网原生币（ton-testnet）。
+  /// Acton faucet 只发测试网 tGRAM；主网/合约代币（jetton）不适用。
+  bool get _isFaucetAvailable =>
+      widget.coin.chain == 'ton-testnet' && !_isToken;
+
+  /// 领水进行中：按钮替换为转圈 + 进度文案，防重复提交。
+  bool _faucetBusy = false;
+
+  /// 一键领水（2026-12-13）：取 PoW challenge → isolate 解算 → 提交 claim，
+  /// 入队后延时两轮刷新余额（faucet 转账通常数秒到账）。
+  Future<void> _requestFaucet() async {
+    if (_faucetBusy) return;
+    final l10n = AppLocalizations.of(context)!;
+    setState(() => _faucetBusy = true);
+    try {
+      await requestTonTestnetFaucet(_tonSelectedAddress);
+      if (!mounted) return;
+      showTopNotice(context, l10n.coinSheetFaucetQueued);
+      // 到账跟踪：5s / 20s 各刷新一次余额（不阻塞弹层交互）
+      unawaited(Future<void>(() async {
+        await Future<void>.delayed(const Duration(seconds: 5));
+        if (mounted) _refreshBalance();
+        await Future<void>.delayed(const Duration(seconds: 15));
+        if (mounted) _refreshBalance();
+      }));
+    } catch (e) {
+      if (!mounted) return;
+      showTopNotice(context, '$e');
+    } finally {
+      if (mounted) setState(() => _faucetBusy = false);
+    }
+  }
 
   /// TON 派生结果缓存：SLIP-0010 派生 + StateInit 计算不便宜，派生一次供
   /// 格式列表/展示/二维码复用，避免每次 build/切档重复执行（评审 P3）。
@@ -253,7 +288,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       if (_isBtc) {
         // BTC：blockstream/mempool 公共 API。segwit/legacy 是同一把私钥的
         // 两种脚本锁法，但链上余额分开记（UTXO 各自独立），按标签各查各的。
-        final sats = await fetchBtcBalanceSats(_btcAddress);
+        final sats = await fetchBtcBalanceSats(
+          _btcAddress,
+          testnet: widget.coin.chain == 'bitcoin-testnet',
+        );
         display = satoshiToBtcString(sats);
       } else if (_isTon) {
         final testnet = widget.coin.chain == 'ton-testnet';
@@ -697,6 +735,38 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                           style: const TextStyle(color: Colors.red),
                         ),
                       ),
+                    // TON 测试网领水入口（2026-12-13）：余额下方文字按钮，
+                    // 一键走 Acton faucet PoW 申请（详见 ton_faucet.dart）。
+                    if (_isFaucetAvailable) ...[
+                      const SizedBox(height: 8),
+                      Center(
+                        child: _faucetBusy
+                            ? Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    l10n.coinSheetFaucetRequesting,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : TextButton(
+                                onPressed: _requestFaucet,
+                                child: Text(l10n.coinSheetFaucetRequest),
+                              ),
+                      ),
+                    ],
                     // 余额下方留白已收紧（老板 2026-12-13）：原先此处 24px +
                     // ScrollView 底部 24px = 48px，使居中内容段整体下偏 24px；
                     // 现底部留 12px 呼吸，居中基本不偏。
@@ -890,21 +960,78 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     setState(() => _toController.text = value.trim());
   }
 
+  /// 广播后跟踪 BTC 确认（老板 2026-12-13）：每 30s 轮询 txid 的确认数
+  ///（blockstream/mempool 双 base），≥1 确认即标完成；上限 30 分钟
+  ///（BTC 出块 ~10 分钟，留 3 个块的余量）。
+  Future<void> _trackBtcConfirmation(String txid, {required bool testnet}) async {
+    final l10n = AppLocalizations.of(context)!;
+    for (var i = 0; i < 60; i++) {
+      await Future<void>.delayed(const Duration(seconds: 30));
+      if (!mounted) return;
+      try {
+        final confirmations = await fetchBtcConfirmations(txid);
+        if (confirmations > 0 && mounted) {
+          setState(() => _sendProgress = l10n.assetPageProgressConfirmed);
+          showTopNotice(context, l10n.assetPageProgressConfirmed);
+          _refreshBalance();
+          return;
+        }
+      } catch (_) {
+        // 单次查询失败忽略，下一轮再试
+      }
+    }
+  }
+
+  /// 广播后跟踪 EVM 入链确认（老板 2026-12-13）：web3dart 的
+  /// waitForReceipt 内部轮询 receipt；超时（约 2 分钟）静默放弃，
+  /// 停在广播摘要，不打扰用户。
+  Future<void> _trackEvmConfirmation(String hash) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      setState(() => _sendProgress = l10n.assetPageProgressConfirming);
+      await _client.waitForReceipt(hash).timeout(const Duration(minutes: 2));
+      if (!mounted) return;
+      setState(() => _sendProgress = l10n.assetPageProgressConfirmed);
+      showTopNotice(context, l10n.assetPageProgressConfirmed);
+      _refreshBalance();
+    } catch (_) {
+      // 超时/查询失败：停在广播摘要即可，不打扰
+    }
+  }
+
+  /// 广播后跟踪 TON 入链确认（老板 2026-12-13）：每 3s 轮询发起地址的
+  /// 最新交易，查到即标已确认。上限 2 分钟（toncenter 免费档 1 rps，轮询
+  /// 很省）；超时停在「等待确认」，不打扰用户。
+  Future<void> _trackTonConfirmation({required bool testnet}) async {
+    final l10n = AppLocalizations.of(context)!;
+    final wallet = deriveTonAddress(widget.account.mnemonic);
+    final addressSet = _tonContractVersion == 0 ? wallet.v5 : wallet.v4;
+    final seqnoAddress = testnet
+        ? addressSet.testnetRawAddress
+        : addressSet.rawAddress;
+    for (var i = 0; i < 40; i++) {
+      await Future<void>.delayed(const Duration(seconds: 3));
+      if (!mounted) return;
+      try {
+        final hash = await fetchTonLastTxHash(seqnoAddress, testnet: testnet);
+        if (hash != null && mounted) {
+          setState(() => _sendProgress = l10n.assetPageProgressConfirmed);
+          showTopNotice(context, l10n.assetPageProgressConfirmed);
+          _refreshBalance();
+          return;
+        }
+      } catch (_) {
+        // 单次查询失败忽略，下一轮再试
+      }
+    }
+  }
+
   /// 转账 tab（老板 2026-12-13）：原 _showSendDialog 的 AlertDialog 表单迁入
   /// 弹层内。广播进度实时显示在 tab 内（签名→广播→已广播），不再一弹了之。
   Widget _buildSendTab() {
     final l10n = AppLocalizations.of(context)!;
-    // BTC 转账未上线（需 PSBT 构造，分步后续做）：占位提示（老板 2026-12-13）
-    if (_isBtc) {
-      return Center(
-        child: Text(
-          l10n.assetPageBtcTransferSoon,
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-      );
-    }
+    // BTC 转账已上线（老板 2026-12-13）：与 EVM/TON 共用同一表单，走
+    // _sendTransfer 的 BTC 分支
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       child: Column(
@@ -993,6 +1120,35 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     });
     final l10n = AppLocalizations.of(context)!;
     try {
+      if (_isBtc) {
+        // BTC：UTXO 选币 → bitcoin_base 构造签名 → Esplora 广播（老板
+        // 2026-12-13）。金额按 satoshi 解析（8 位小数）。
+        final testnet = widget.coin.chain == 'bitcoin-testnet';
+        final btc = _btc;
+        final sats = parseBtcAmountToSats(_amountController.text);
+        setState(() => _sendProgress = l10n.assetPageProgressSigning);
+        final txid = await sendBtcTransfer(
+          utxos: await fetchBtcUtxos(_btcAddress),
+          toAddress: _toController.text.trim(),
+          amountSats: sats,
+          fromLegacy: btc.legacyAddress,
+          fromSegwit: btc.segwitAddress,
+          privateKeyHex: deriveBtcPrivateKeyHex(widget.account.mnemonic),
+          testnet: testnet,
+        );
+        if (!mounted) return;
+        setState(() {
+          _sendBusy = false;
+          _sendProgress = l10n.assetPageBroadcast(txid.substring(0, 20));
+        });
+        showTopNotice(
+          context,
+          l10n.assetPageBroadcast(txid.substring(0, 20)),
+        );
+        _refreshBalance();
+        unawaited(_trackBtcConfirmation(txid, testnet: testnet));
+        return;
+      }
       if (_isTon) {
         // TON：按主弹层选择的合约版本（V5/V4）签名 → sendBoc 广播（老板
         // 2026-12-12：复用收款侧的 V5/V4 开关，receive/transfer 统一走同一
@@ -1059,12 +1215,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         setState(() => _sendProgress = l10n.assetPageProgressBroadcasting);
         await sendTonBoc(boc, testnet: testnet);
         if (!mounted) return;
+        // 广播成功即回 UI + 起后台轮询等入链确认（老板 2026-12-13）：
+        // sendBoc 只代表节点收下，入链（查到交易）才算确认。
         setState(() {
           _sendBusy = false;
-          _sendProgress = l10n.assetPageTonBroadcastOk;
+          _sendProgress = l10n.assetPageProgressConfirming;
         });
         showTopNotice(context, l10n.assetPageTonBroadcastOk);
         _refreshBalance();
+        unawaited(_trackTonConfirmation(testnet: testnet));
         return;
       }
       setState(() => _sendProgress = l10n.assetPageProgressSigning);
@@ -1094,6 +1253,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         l10n.assetPageBroadcast('${hash.substring(0, 20)}…'),
       );
       _refreshBalance();
+      // EVM 有 tx hash，直接等 receipt（web3dart 轮询），入链即标确认
+      unawaited(_trackEvmConfirmation(hash));
     } catch (e) {
       if (!mounted) return;
       setState(() {

@@ -32,6 +32,10 @@
 	     NSMicrophoneUsageDescription 缺一不可。 -->
 	<key>com.apple.security.device.audio-input</key>
 	<true/>
+	<!-- 摄像头（转账扫码识别收款地址，老板 2026-12-13）。沙盒下必须显式
+	     声明，与 Info.plist 的 NSCameraUsageDescription 缺一不可。 -->
+	<key>com.apple.security.device.camera</key>
+	<true/>
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)faronear.dawn.wallet.dev</string>

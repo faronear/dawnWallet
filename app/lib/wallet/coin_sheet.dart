@@ -11,6 +11,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:ton_dart/ton_dart.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -869,6 +870,24 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     );
   }
 
+  /// 扫码识别地址（老板 2026-12-13）：弹全屏扫码层，识别成功回填地址框。
+  /// EVM 二维码可能带 `ethereum:` 前缀/参数，TON 可能是 raw/friendly——
+  /// 统一剥掉 scheme 后原样回填，交由转账流程的既有校验兜底。
+  Future<void> _scanAddress() async {
+    final l10n = AppLocalizations.of(context)!;
+    final code = await showDialog<String>(
+      context: context,
+      builder: (context) => _AddressScanDialog(title: l10n.assetPageScanTitle),
+    );
+    if (code == null || code.isEmpty || !mounted) return;
+    // 剥 scheme：`ethereum:0x...` → `0x...`；其余（TON raw/friendly、
+    // 纯地址）原样取值
+    final value = code.contains(':') && !code.startsWith('0:')
+        ? code.substring(code.indexOf(':') + 1)
+        : code;
+    setState(() => _toController.text = value.trim());
+  }
+
   /// 转账 tab（老板 2026-12-13）：原 _showSendDialog 的 AlertDialog 表单迁入
   /// 弹层内。广播进度实时显示在 tab 内（签名→广播→已广播），不再一弹了之。
   Widget _buildSendTab() {
@@ -903,8 +922,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           const SizedBox(height: 16),
           TextField(
             controller: _toController,
+            // 右侧扫码钮（老板 2026-12-13）：弹扫码层识别地址二维码回填
             decoration: InputDecoration(
               labelText: l10n.assetPageReceiveAddressLabel,
+              suffixIcon: IconButton(
+                icon: const Icon(Icons.qr_code_scanner),
+                tooltip: l10n.assetPageScanTitle,
+                onPressed: _scanAddress,
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -1169,6 +1194,80 @@ class _AddressRowState extends State<_AddressRow> {
           visualDensity: VisualDensity.compact,
         ),
       ],
+    );
+  }
+}
+
+/// 扫码识别地址弹层（老板 2026-12-13）：全屏摄像头取景，识别到二维码
+/// 即 pop 回传内容。摄像头不可用（权限拒绝/无摄像头）显示占位提示。
+/// mobile_scanner 处理放大/对焦；识别一次即停防重复回调。
+class _AddressScanDialog extends StatefulWidget {
+  const _AddressScanDialog({required this.title});
+
+  final String title;
+
+  @override
+  State<_AddressScanDialog> createState() => _AddressScanDialogState();
+}
+
+class _AddressScanDialogState extends State<_AddressScanDialog> {
+  final _controller = MobileScannerController();
+  bool _handled = false;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        foregroundColor: Colors.white,
+        title: Text(widget.title),
+      ),
+      body: Stack(
+        children: [
+          MobileScanner(
+            controller: _controller,
+            onDetect: (capture) {
+              if (_handled) return;
+              for (final barcode in capture.barcodes) {
+                final value = barcode.rawValue;
+                if (value != null && value.isNotEmpty) {
+                  _handled = true;
+                  Navigator.pop(context, value);
+                  return;
+                }
+              }
+            },
+          ),
+          // 摄像头不可用（权限拒绝/无设备）占位提示
+          Positioned(
+            left: 24,
+            right: 24,
+            bottom: 48,
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 12,
+              ),
+              decoration: BoxDecoration(
+                color: Colors.black54,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                AppLocalizations.of(context)!.assetPageScanCameraOff,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

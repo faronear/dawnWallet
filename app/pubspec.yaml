@@ -56,6 +56,8 @@ dependencies:
   # SenseVoice-Small 模型（不进 git，build 脚本/首次使用时拉取）
   path_provider: ^2.1.6
   qr_flutter: ^4.1.0
+  # 扫码识别收款地址（老板 2026-12-13：转账 tab 地址框扫码图标）
+  mobile_scanner: ^7.0.1
   device_info_plus: ^13.2.0 # 13.x iOS 源码用了 @available(iOS 26.1, *) 的 isiOSAppOnVision → 需 iOS 26.1+ SDK（Xcode 26+，本机 26.3 直接编过）。早期在 Xcode 16.1 下靠删 pub cache 该段绕过，已复原（见 docs/IOS.md §0.1）
   package_info_plus: ^10.2.1
   web3dart: ^3.0.3

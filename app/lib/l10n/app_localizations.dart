@@ -746,6 +746,18 @@ abstract class AppLocalizations {
   /// **'Transfer from my wallet to'**
   String get assetPageSendTabTitle;
 
+  /// No description provided for @assetPageScanTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan address QR code'**
+  String get assetPageScanTitle;
+
+  /// No description provided for @assetPageScanCameraOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable'**
+  String get assetPageScanCameraOff;
+
   /// No description provided for @assetPageProgressSeqno.
   ///
   /// In en, this message translates to:

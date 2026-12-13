@@ -202,6 +202,8 @@
   "assetPageHistory": "交易历史",
   "assetPageHistorySoon": "交易历史即将支持",
   "assetPageSendTabTitle": "从我的钱包转出至",
+  "assetPageScanTitle": "扫描地址二维码",
+  "assetPageScanCameraOff": "摄像头不可用",
   "assetPageProgressSeqno": "正在读取钱包 seqno…",
   "assetPageProgressSigning": "正在签名交易…",
   "assetPageProgressBroadcasting": "正在广播…",

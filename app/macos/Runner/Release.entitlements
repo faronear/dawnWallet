@@ -16,6 +16,10 @@
 	     与 Info.plist 的 NSMicrophoneUsageDescription 缺一不可。 -->
 	<key>com.apple.security.device.audio-input</key>
 	<true/>
+	<!-- 摄像头（转账扫码识别收款地址，老板 2026-12-13）。hardened runtime 下
+	     TCC 同样要求声明此 entitlement 才有弹授权框的资格（同麦克风）。 -->
+	<key>com.apple.security.device.camera</key>
+	<true/>
 	<!-- 出站网络（探测/WS/附件传输）。沙盒默认理论允许出站，但实测
 	     networkd settings 读取被拒时 HttpClient 会间歇失败，显式声明 -->
 	<key>com.apple.security.network.client</key>

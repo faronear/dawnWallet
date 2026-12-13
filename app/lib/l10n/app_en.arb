@@ -202,6 +202,8 @@
   "assetPageHistory": "History",
   "assetPageHistorySoon": "Transaction history coming soon",
   "assetPageSendTabTitle": "Transfer from my wallet to",
+  "assetPageScanTitle": "Scan address QR code",
+  "assetPageScanCameraOff": "Camera unavailable",
   "assetPageProgressSeqno": "Reading wallet seqno…",
   "assetPageProgressSigning": "Signing transaction…",
   "assetPageProgressBroadcasting": "Broadcasting…",

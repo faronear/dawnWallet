@@ -362,6 +362,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageSendTabTitle => '从我的钱包转出至';
 
   @override
+  String get assetPageScanTitle => '扫描地址二维码';
+
+  @override
+  String get assetPageScanCameraOff => '摄像头不可用';
+
+  @override
   String get assetPageProgressSeqno => '正在读取钱包 seqno…';
 
   @override

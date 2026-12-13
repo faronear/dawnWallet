@@ -1,0 +1,19 @@
+{
+  "utc": "20261213T005932.367366Z",
+  "time": "2026-12-13 08:59:32 +0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "转账地址框扫码功能",
+      "detail": [
+        "新增 mobile_scanner ^7.0.1 依赖（pubspec + lock + macOS Podfile.lock 联动）。",
+        "转账 tab 地址输入框右侧加扫码图标；扫码弹层全屏取景，识别一次即回传防重复回调，摄像头不可用显示占位提示。",
+        "地址回填智能剥 scheme：ethereum:0x... 取地址部分，TON raw 0: 保留原样。",
+        "macOS Debug/Release entitlements 均补 com.apple.security.device.camera（iOS NSCameraUsageDescription 已有）；原生层改动需完整重建才生效。"
+      ]
+    }
+  ]
+}

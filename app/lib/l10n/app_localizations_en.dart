@@ -379,6 +379,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageSendTabTitle => 'Transfer from my wallet to';
 
   @override
+  String get assetPageScanTitle => 'Scan address QR code';
+
+  @override
+  String get assetPageScanCameraOff => 'Camera unavailable';
+
+  @override
   String get assetPageProgressSeqno => 'Reading wallet seqno…';
 
   @override

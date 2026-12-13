@@ -45,6 +45,11 @@ List<int> deriveTonNativeSeed(String mnemonic) {
 }
 
 /// 助记词 → 64 字节 entropy：HMAC-SHA512，**助记词短语是 key**，
-/// password 是 message（无密码 = 空串）。
-List<int> _tonEntropy(String mnemonic) =>
-    QuickCrypto.hmacSha512Hash(utf8.encode(mnemonic.trim()), utf8.encode(''));
+/// password 是 message（无密码 = 空串）。输入先归一化所有空白
+/// （粘贴常带换行/多空格：换行/制表/连续空格 → 单空格）。
+List<int> _tonEntropy(String mnemonic) {
+  final normalized =
+      mnemonic.split(RegExp(r'\s+')).join(' ').trim().toLowerCase();
+  return QuickCrypto.hmacSha512Hash(
+      utf8.encode(normalized), utf8.encode(''));
+}

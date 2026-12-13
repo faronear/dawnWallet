@@ -99,7 +99,12 @@ class _WalletWizardState extends State<WalletWizard> {
 
   Future<void> _finish() async {
     final flow = _flow!;
-    if (!validateMnemonic(flow.generated)) {
+    // 兜底校验按格式分流：BIP39 走 validateMnemonic，TON 原生走
+    // isTonNativeMnemonic（两套词表/校验和互斥，2026-12-13 并列账户方案）。
+    final valid = _importedTonNative
+        ? isTonNativeMnemonic(flow.generated)
+        : validateMnemonic(flow.generated);
+    if (!valid) {
       setState(() => _error = l10n.wizardInvalidMnemonic);
       return;
     }
@@ -157,8 +162,14 @@ class _WalletWizardState extends State<WalletWizard> {
     // 导入输入页：校验通过进命名页（输入写入 flow.generated，_finish 统一从这里取）。
     // 先按 BIP39 校验（dawn 多链主格式），失败再按 TON 原生助记词识别
     // （2026-12-13 并列账户方案：tonNative 账户仅 TON 链）。
+    // 粘贴的助记词常见多行（wallet.ton.org 按行导出）：先归一化所有空白
+    // （换行/制表/连续空格 → 单空格），否则校验和必失败。
     if (!flow.isCreate && _page == 1) {
-      final text = _importController.text.trim().toLowerCase();
+      final text = _importController.text
+          .split(RegExp(r'\s+'))
+          .join(' ')
+          .trim()
+          .toLowerCase();
       if (validateMnemonic(text)) {
         setState(() {
           flow.generated = text;

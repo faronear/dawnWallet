@@ -49,8 +49,9 @@ import 'wallet_wizard.dart';
 /// 余额「尚未首次获取」占位（呼吸三点，老板 2026-12-11：不显示 0 或旧值）。
 const String balancePending = '...';
 
-/// 余额「查询过但失败」占位（老板 2026-12-12：三横更醒目）。
-const String balanceFailed = '...';
+/// 余额「查询过但失败」占位（2026-12-13：'--' 与加载中三点一眼区分；
+/// 渲染按 == balancePending 分支，'--' 落普通文本不再呼吸）。
+const String balanceFailed = '--';
 
 /// 一个钱包在本 session 内最近一次获取的余额快照（切走时留存、再入场
 /// 恢复显示用，老板 2026-12-11）。原始币串直接存展示值。
@@ -264,8 +265,6 @@ class _AssetPageState extends State<AssetPage>
     }
   }
 
-  String? _error;
-
   /// 当前显示的币种（剔除隐藏）——ReorderableListView 的 children 顺序
   /// 与拖拽 index 都按这个列表走。TON 原生账户（2026-12-13 并列账户方案）
   /// 只派生 TON 地址，非 TON 币种在枚举层直接不出现。
@@ -387,6 +386,11 @@ class _AssetPageState extends State<AssetPage>
     final evmAddress = derived.evm;
     final tonRaw = derived.tonRaw;
     for (final coin in _coins.where((c) => c.contractAddress != null)) {
+      // TON 原生账户：只刷 ton 家族代币（jetton），EVM 代币地址未派生
+      if (derived.tonNative &&
+          !(coin.chain == 'ton' || coin.chain == 'ton-testnet')) {
+        continue;
+      }
       try {
         late final BigInt raw;
         if (coin.chain == 'ton' || coin.chain == 'ton-testnet') {
@@ -583,49 +587,53 @@ class _AssetPageState extends State<AssetPage>
     _runningEpoch = epoch;
     _balancesForId = account.id; // 本轮查询结果归属（回填与重置两头维护）
     setState(() {
-      _error = null;
       _refreshing = true; // 刷新钮进转圈禁点态
     });
     // 任意回填前的统一守卫：页面还在、代数没变（中途没切走钱包）。
     // 代数核对同时覆盖了账户核对——切钱包必经 _resetBalances 提升代数。
     bool valid() => mounted && _refreshEpoch == epoch;
-    try {
-      _rpc ??= EthRpcClient();
-      final address = (await _derivedFor(account)).evm;
-      final wei = await _rpc!.getBalance(address);
-      if (!valid()) return;
-      setState(() => _balance = wei.getInWei.toEtherString());
-    } catch (e) {
-      if (!valid()) return;
-      setState(() {
-        _error = '余额获取失败';
-        _balance = balanceFailed;
-      });
+    // TON 原生账户不派生 EVM/BTC 地址（并列账户方案），跳过这些请求——
+    // 否则空地址查询必失败，红字/通知条会误导。
+    if (!_isTonNative) {
+      try {
+        _rpc ??= EthRpcClient();
+        final address = (await _derivedFor(account)).evm;
+        final wei = await _rpc!.getBalance(address);
+        if (!valid()) return;
+        setState(() => _balance = wei.getInWei.toEtherString());
+      } catch (e) {
+        if (!valid()) return;
+        // 失败提示改顶部通知条（自动消失，老板 2026-12-13）；
+        // 卡片占位仍写 balanceFailed 终结呼吸三点
+        setState(() => _balance = balanceFailed);
+        if (!mounted) return;
+        showTopNotice(context, '余额获取失败');
+      }
     }
     // Sepolia 余额独立拉取（公共 RPC 限流严，失败不阻断主流程）
-    await _refreshSepoliaBalance(account, epoch);
+    if (!_isTonNative) await _refreshSepoliaBalance(account, epoch);
     // 每步之间核对代数（老板 2026-12-11）：切走钱包后不再发剩余请求——
     // 旧轮的后续 HTTP 与新轮并发会让 setState 风暴翻倍，是切换偶发
     // 停滞的残留来源；早退后新轮独占网络与重建
     if (!valid()) return;
     // BTC 余额独立拉取（blockstream/mempool 公共 API；失败不阻断主流程）
-    await _refreshBtcBalance(account, epoch);
+    if (!_isTonNative) await _refreshBtcBalance(account, epoch);
     if (!valid()) return;
     // BTC 测试网余额独立拉取（失败不阻断主流程）
-    await _refreshBtcTestnetBalance(account, epoch);
+    if (!_isTonNative) await _refreshBtcTestnetBalance(account, epoch);
     if (!valid()) return;
     // Polygon 余额独立拉取（失败不阻断主流程）
-    await _refreshPolygonBalance(account, epoch);
+    if (!_isTonNative) await _refreshPolygonBalance(account, epoch);
     if (!valid()) return;
     // Polygon Amoy 测试网余额独立拉取（失败不阻断主流程）
-    await _refreshPolygonAmoyBalance(account, epoch);
+    if (!_isTonNative) await _refreshPolygonAmoyBalance(account, epoch);
     if (!valid()) return;
     // TON 主网/测试网余额独立拉取（toncenter 免 key；失败不阻断主流程）
     await _refreshTonBalances(account, epoch);
     if (!valid()) return;
     // 合约代币（USDT 等）余额独立拉取（老板 2026-12-11：原先只在
     // _loadCoins 里查，与 _load 竞跑清缓存会丢结果 → 卡片无限呼吸；
-    // 并入主循环后每轮全量刷新都覆盖）
+    // 并入主循环后每轮全量刷新都覆盖）；tonNative 账户内部跳过 EVM 代币
     await _refreshTokenBalances(account, epoch);
     if (!valid()) return;
     if (mounted && _refreshEpoch == epoch) {
@@ -1475,22 +1483,8 @@ class _AssetPageState extends State<AssetPage>
                                               },
                                             ),
                                           ),
-                                        if (_error != null)
-                                          Padding(
-                                            // ReorderableListView 断言每个 child 必须有 key
-                                            key: const ValueKey('__error__'),
-                                            padding: const EdgeInsets.only(
-                                              top: 12,
-                                            ),
-                                            child: Center(
-                                              child: Text(
-                                                _error!,
-                                                style: const TextStyle(
-                                                  color: Colors.red,
-                                                ),
-                                              ),
-                                            ),
-                                          ),
+                                        // 余额获取失败已改走顶部通知条
+                                        // （自动消失，2026-12-13）
                                         // 「添加新币种」卡（老板 2026-12-09）：蓝底主操作按钮，
                                         // 直接复用收款/转账同款 FilledButton.icon——配色（主题
                                         // activeColor）与悬停/点按反馈天然一致；外层撑满整宽，

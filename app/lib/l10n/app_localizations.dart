@@ -710,6 +710,30 @@ abstract class AppLocalizations {
   /// **'Doesn\'t match the generated mnemonic. Please re-check.'**
   String get wizardMnemonicMismatch;
 
+  /// No description provided for @wizardMnemonicFormatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This phrase fits both formats'**
+  String get wizardMnemonicFormatTitle;
+
+  /// No description provided for @wizardMnemonicFormatHint.
+  ///
+  /// In en, this message translates to:
+  /// **'TON uses the same word list as BIP39, so a 24-word phrase can validate as both. Pick the format this wallet came from — addresses differ completely.'**
+  String get wizardMnemonicFormatHint;
+
+  /// No description provided for @wizardMnemonicFormatBip39.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard BIP39 (multi-chain)'**
+  String get wizardMnemonicFormatBip39;
+
+  /// No description provided for @wizardMnemonicFormatTon.
+  ///
+  /// In en, this message translates to:
+  /// **'TON native (TON only)'**
+  String get wizardMnemonicFormatTon;
+
   /// No description provided for @assetPageBtcSegwitLabel.
   ///
   /// In en, this message translates to:

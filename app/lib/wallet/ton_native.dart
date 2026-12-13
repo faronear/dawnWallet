@@ -20,6 +20,10 @@ import 'package:blockchain_utils/blockchain_utils.dart';
 /// 校验是否合法的 TON 原生 basic-seed 助记词（24 词，无密码）。
 /// BIP39 助记词在此校验下返回 false（两套格式互斥）。
 bool isTonNativeMnemonic(String mnemonic) {
+  // TON 原生 basic seed 固定 24 词（tonweb 同款校验，2026-12-13 评审 P1）：
+  // 少了这条，12/15/18/21 词的串也有 1/256 概率通过 basic seed 检查，
+  // 会被建成本地能用的 TON 账户，但在 wallet.ton.org 无法恢复。
+  if (_words(mnemonic).length != 24) return false;
   final entropy = _tonEntropy(mnemonic);
   final version = QuickCrypto.pbkdf2Sha512DeriveKey(
     password: entropy,
@@ -44,12 +48,17 @@ List<int> deriveTonNativeSeed(String mnemonic) {
   );
 }
 
+/// 归一化：换行/制表/连续空格 → 单空格，并转小写（粘贴常带这些空白）。
+String _normalize(String mnemonic) =>
+    mnemonic.split(RegExp(r'\s+')).join(' ').trim().toLowerCase();
+
+/// 归一化后按空格切词（空串得到空列表，方便数词数）。
+List<String> _words(String mnemonic) =>
+    _normalize(mnemonic).split(' ').where((word) => word.isNotEmpty).toList();
+
 /// 助记词 → 64 字节 entropy：HMAC-SHA512，**助记词短语是 key**，
-/// password 是 message（无密码 = 空串）。输入先归一化所有空白
-/// （粘贴常带换行/多空格：换行/制表/连续空格 → 单空格）。
-List<int> _tonEntropy(String mnemonic) {
-  final normalized =
-      mnemonic.split(RegExp(r'\s+')).join(' ').trim().toLowerCase();
-  return QuickCrypto.hmacSha512Hash(
-      utf8.encode(normalized), utf8.encode(''));
-}
+/// password 是 message（无密码 = 空串）。
+List<int> _tonEntropy(String mnemonic) => QuickCrypto.hmacSha512Hash(
+      utf8.encode(_normalize(mnemonic)),
+      utf8.encode(''),
+    );

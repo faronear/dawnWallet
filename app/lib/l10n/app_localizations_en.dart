@@ -361,6 +361,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Doesn\'t match the generated mnemonic. Please re-check.';
 
   @override
+  String get wizardMnemonicFormatTitle => 'This phrase fits both formats';
+
+  @override
+  String get wizardMnemonicFormatHint =>
+      'TON uses the same word list as BIP39, so a 24-word phrase can validate as both. Pick the format this wallet came from — addresses differ completely.';
+
+  @override
+  String get wizardMnemonicFormatBip39 => 'Standard BIP39 (multi-chain)';
+
+  @override
+  String get wizardMnemonicFormatTon => 'TON native (TON only)';
+
+  @override
   String get assetPageBtcSegwitLabel => 'Native SegWit';
 
   @override

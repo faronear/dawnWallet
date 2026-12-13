@@ -1,0 +1,21 @@
+{
+  "utc": "20261213T104312.522030Z",
+  "time": "2026-12-13 18:43+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修评审 atomcode TON 原生四个 P1",
+      "detail": [
+        "P1-1 wizard 卡死：_startFlow 未重置 _importedTonNative → 导入 TON 词后返回再『创建新钱包』，生成的 BIP39 词被 TON 校验判无效，永远停在命名页。_startFlow 归零 + _finish 用 !flow.isCreate && _importedTonNative 双重防御",
+        "P1-2 双格式歧义：TON 与 BIP39 共用词表，24 词短语约 1/256 概率两边都过校验，原逻辑先 BIP39 → 会被静默导成多链账户（地址与 wallet.ton.org 完全不同）。新增 _askImportFormat()：两种都通过时弹二选一（标准 BIP39 / TON 原生 / 取消），l10n 四键",
+        "P1-3 spike 打印私钥：tool/ton_native_spike.dart 原 print('seed: ...') 会把 Ed25519 私钥留在终端/日志，已删除（只留 pub 与地址比对）",
+        "P1-4 零测试：新增 test/ton_native_test.dart 7 例——用 package:crypto 手写 PBKDF2-HMAC-SHA512 参考实现（与生产的 QuickCrypto 是两套独立实现）对固定向量比对 seed，钉住 V4R2 地址，覆盖 24 词硬性要求/非法词抛错/多行大写归一化/tonNative 派生字段。顺带给 isTonNativeMnemonic 加 24 词校验（tonweb 同款；否则 12/15/18/21 词也有 1/256 概率通过，建出的账户在 wallet.ton.org 无法恢复）",
+        "向量：23×abandon + clean（BIP39 词表内、过 TON basic seed），非任何真实钱包；seed=479fcd81…，V4R2 raw=0:ff5dd59e…、kQ=kQD_XdWevORtYcZBMshj2ZThQXiUhfVXf5xDAfMZAh0MO2W9",
+        "验证：flutter analyze 0 issues；flutter test 127 例全过（新增 7 例）"
+      ]
+    }
+  ]
+}

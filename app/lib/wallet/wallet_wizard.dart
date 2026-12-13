@@ -80,6 +80,10 @@ class _WalletWizardState extends State<WalletWizard> {
       _page = 1;
       _error = null;
       _ackedBackup = false;
+      // 上一轮导入识别出的格式必须归零：导入 TON 原生词 → 返回 → 改点
+      // 「创建新钱包」时，生成的 BIP39 词会被 TON 校验判为无效而卡在
+      // 命名页（2026-12-13 评审 P1）。
+      _importedTonNative = false;
       if (flow.isCreate) flow.generated = generateMnemonic();
     });
   }
@@ -101,7 +105,9 @@ class _WalletWizardState extends State<WalletWizard> {
     final flow = _flow!;
     // 兜底校验按格式分流：BIP39 走 validateMnemonic，TON 原生走
     // isTonNativeMnemonic（两套词表/校验和互斥，2026-12-13 并列账户方案）。
-    final valid = _importedTonNative
+    // 创建流新生成的词一定是 BIP39：即使 flag 因任何路径残留也不认（防御）。
+    final tonNative = !flow.isCreate && _importedTonNative;
+    final valid = tonNative
         ? isTonNativeMnemonic(flow.generated)
         : validateMnemonic(flow.generated);
     if (!valid) {
@@ -127,9 +133,8 @@ class _WalletWizardState extends State<WalletWizard> {
           : _nameController.text.trim(),
       mnemonic: flow.generated,
       nextIndex: 1, // index 0 立即派生为默认卡号
-      mnemonicFormat: _importedTonNative
-          ? mnemonicFormatTonNative
-          : mnemonicFormatBip39,
+      mnemonicFormat:
+          tonNative ? mnemonicFormatTonNative : mnemonicFormatBip39,
       // 新账户排到末尾（老板 2026-12-12）：order 默认 0 会和第一个账户撞号，
       // 拖过一次之后（order 0..n-1）新钱包会被 _sortedAccounts 插到第 2 位。
       // 取现有账户数 = 最后一名 + 1，与币种「最新加的排最下方」同口径。
@@ -155,7 +160,33 @@ class _WalletWizardState extends State<WalletWizard> {
     );
   }
 
-  void _next() {
+  /// 助记词同时符合 BIP39 与 TON 原生格式时，让用户选语义（2026-12-13 P1）。
+  /// 返回 true = TON 原生，false = BIP39，null = 取消（留在导入页）。
+  Future<bool?> _askImportFormat() {
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.wizardMnemonicFormatTitle),
+        content: Text(l10n.wizardMnemonicFormatHint),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.wizardMnemonicFormatBip39),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.wizardMnemonicFormatTon),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _next() async {
     final flow = _flow!;
     // 每轮「下一步」先清红字，再按当前页校验（einz 同款：校验失败红字停留本页）
     setState(() => _error = null);
@@ -170,16 +201,25 @@ class _WalletWizardState extends State<WalletWizard> {
           .join(' ')
           .trim()
           .toLowerCase();
-      if (validateMnemonic(text)) {
+      final bip39Valid = validateMnemonic(text);
+      final tonValid = isTonNativeMnemonic(text);
+      // 两种格式都能解读（TON 用 BIP39 词表，24 词短语约有 1/256 概率也
+      // 过 BIP39 校验和）：此时静默挑一个就是导错钱包——TON 词当成 BIP39
+      // 会派生出一整套空地址。让用户选语义（2026-12-13 评审 P1）。
+      if (bip39Valid && tonValid) {
+        final tonNative = await _askImportFormat();
+        if (!mounted || tonNative == null) return; // 取消：留在本页
         setState(() {
           flow.generated = text;
-          _importedTonNative = false;
+          _importedTonNative = tonNative;
           _page = 2;
         });
-      } else if (isTonNativeMnemonic(text)) {
+        return;
+      }
+      if (bip39Valid || tonValid) {
         setState(() {
           flow.generated = text;
-          _importedTonNative = true;
+          _importedTonNative = tonValid;
           _page = 2;
         });
       } else {

@@ -42,7 +42,7 @@ void main(List<String> args) {
 
   // 3. Ed25519 → V4R2 地址（V4 账户哈希主网/测试网相同，编码旗不同）
   final pub = ED25519PrivateKey.fromBytes(seed).publicKey.toBytes();
-  print('seed: ${BytesUtils.toHexString(seed)}');
+  // 不打印 seed：它就是 Ed25519 私钥，跑一次就会留在终端 scrollback / 日志里
   print('pub:  ${BytesUtils.toHexString(pub)}');
   final aTest = WalletV4.create(
     publicKey: pub,

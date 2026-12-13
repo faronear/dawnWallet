@@ -344,6 +344,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardMnemonicMismatch => '与生成的助记词不一致，请重新核对';
 
   @override
+  String get wizardMnemonicFormatTitle => '这份助记词两种格式都成立';
+
+  @override
+  String get wizardMnemonicFormatHint =>
+      'TON 原生与 BIP39 共用同一份词表，24 词短语可能两边都能校验通过。请选择这份钱包原本的格式——两种格式派生出的地址完全不同。';
+
+  @override
+  String get wizardMnemonicFormatBip39 => '标准 BIP39（多链）';
+
+  @override
+  String get wizardMnemonicFormatTon => 'TON 原生（仅 TON 链）';
+
+  @override
   String get assetPageBtcSegwitLabel => 'Native SegWit';
 
   @override

@@ -222,9 +222,12 @@ class _AssetPageState extends State<AssetPage>
   Future<DerivedAddressSet> _derivedFor(WalletAccount account) {
     final ready = _readyDerived(account);
     if (ready != null) return Future.value(ready);
-    // isolate 派生（_deriving 去重并发调用）
+    // isolate 派生（_deriving 去重并发调用）；TON 原生账户只派生 TON 地址组
     return _deriving.putIfAbsent(account.id, () {
-      final future = compute(deriveAllAddresses, account.mnemonic);
+      final future = compute(
+        deriveAllAddressesFor,
+        (account.mnemonic, account.mnemonicFormat == mnemonicFormatTonNative),
+      );
       return future.then((set) {
         _derivedCache[account.id] = set;
         _deriving.remove(account.id);
@@ -264,13 +267,22 @@ class _AssetPageState extends State<AssetPage>
   String? _error;
 
   /// 当前显示的币种（剔除隐藏）——ReorderableListView 的 children 顺序
-  /// 与拖拽 index 都按这个列表走。
-  List<WalletCoin> get _visibleCoins =>
-      _coins.where((c) => !_hidden.contains(c.key)).toList();
+  /// 与拖拽 index 都按这个列表走。TON 原生账户（2026-12-13 并列账户方案）
+  /// 只派生 TON 地址，非 TON 币种在枚举层直接不出现。
+  List<WalletCoin> get _visibleCoins => _coins
+      .where((c) => !_hidden.contains(c.key))
+      .where((c) => !_isTonNative || c.chain.startsWith('ton'))
+      .toList();
 
-  /// 隐藏的币种（隐藏币托盘圆卡用）。
-  List<WalletCoin> get _hiddenCoins =>
-      _coins.where((c) => _hidden.contains(c.key)).toList();
+  /// 当前账户是否 TON 原生助记词（仅 TON 链）。
+  bool get _isTonNative =>
+      _current?.mnemonicFormat == mnemonicFormatTonNative;
+
+  /// 隐藏的币种（隐藏币托盘圆卡用）。TON 原生账户下同样只留 TON 系。
+  List<WalletCoin> get _hiddenCoins => _coins
+      .where((c) => _hidden.contains(c.key))
+      .where((c) => !_isTonNative || c.chain.startsWith('ton'))
+      .toList();
 
   /// 弹层显示开关回调（老板 2026-12-08）：改内存集合 → 持久化 → 顶部通知
   /// → 立即重载账户与币种（不等关弹层）。两个弹层入口共用。

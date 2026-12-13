@@ -167,6 +167,7 @@
   "coinSheetFaucetRequest": "Request test coins",
   "coinSheetFaucetRequesting": "Requesting…",
   "coinSheetFaucetQueued": "Request submitted, check balance to confirm arrival",
+  "backupTonNativeNote": "This mnemonic restores TON chain assets only.",
   "assetPageContractBadge": "Contract",
   "assetPageHiddenCoinHint": "This asset type is hidden.",
   "assetPageCoinShown": "{coin} is shown",

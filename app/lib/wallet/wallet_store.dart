@@ -105,6 +105,12 @@ class WalletStore {
 }
 
 /// 一个助记词账户的持久化元数据。助记词本体也在 JSON 里（整包进 Keychain）。
+
+/// 账户助记词格式（2026-12-13 并列账户方案）：bip39 = 标准多链账户；
+/// tonNative = TON 原生助记词（wallet.ton.org/Tonkeeper 同源），仅 TON 链。
+const String mnemonicFormatBip39 = 'bip39';
+const String mnemonicFormatTonNative = 'tonNative';
+
 class WalletAccount {
   const WalletAccount({
     required this.id,
@@ -116,6 +122,7 @@ class WalletAccount {
     this.createdAt,
     this.derivedAddresses,
     this.derivedFingerprint,
+    this.mnemonicFormat = mnemonicFormatBip39,
   });
 
   /// 从 JSON 构建。[createdAt] 缺省（老条目）时回退 Unix epoch（无法确知）。
@@ -131,6 +138,8 @@ class WalletAccount {
       createdAt: ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms),
       derivedAddresses: _parseDerivedCache(json['derivedAddresses']),
       derivedFingerprint: json['derivedFingerprint'] as String?,
+      mnemonicFormat:
+          (json['mnemonicFormat'] as String?) ?? mnemonicFormatBip39,
     );
   }
 
@@ -163,6 +172,10 @@ class WalletAccount {
   /// 写入地址缓存时的助记词指纹（见 WalletStore.derivedFingerprint）。
   final String? derivedFingerprint;
 
+  /// 助记词格式：[mnemonicFormatBip39]（默认，存量账户全归此）或
+  /// [mnemonicFormatTonNative]（仅 TON 链，币种列表随此过滤）。
+  final String mnemonicFormat;
+
   /// 复制账户并覆盖指定字段。只改 name 等单字段时用 copyWith，
   /// 避免手写整包漏字段（曾漏 order 把账户排序重置成 0，老板 2026-12-08）。
   WalletAccount copyWith({
@@ -175,6 +188,7 @@ class WalletAccount {
     DateTime? createdAt,
     DerivedAddressSet? derivedAddresses,
     String? derivedFingerprint,
+    String? mnemonicFormat,
   }) =>
       WalletAccount(
         id: id ?? this.id,
@@ -186,6 +200,7 @@ class WalletAccount {
         createdAt: createdAt ?? this.createdAt,
         derivedAddresses: derivedAddresses ?? this.derivedAddresses,
         derivedFingerprint: derivedFingerprint ?? this.derivedFingerprint,
+        mnemonicFormat: mnemonicFormat ?? this.mnemonicFormat,
       );
 
   Map<String, dynamic> toJson() => {
@@ -198,6 +213,7 @@ class WalletAccount {
         'createdAt': createdAt?.millisecondsSinceEpoch,
         if (derivedAddresses != null) 'derivedAddresses': derivedAddresses!.toJson(),
         if (derivedFingerprint != null) 'derivedFingerprint': derivedFingerprint,
+        if (mnemonicFormat != mnemonicFormatBip39) 'mnemonicFormat': mnemonicFormat,
       };
 }
 

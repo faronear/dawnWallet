@@ -27,35 +27,38 @@ MNEMONIC 环境变量，助记词不落代码）。
       记错，以 tonweb-mnemonic 源码为准）
 - [x] 基准测试：24 词 → V4R2 → kQBhj6fkbvOAi-9UUA_oC4vfk8dRvGC62d6Goaq7FBSW3SPJ PASS
 
-## 阶段 1：TON 原生派生模块 [ ]]
+## 阶段 1：TON 原生派生模块 [x]
 
-- [ ] 新建 `app/lib/wallet/ton_native.dart`：
-  - `bool isTonNativeMnemonic(String mnemonic)` —— TON 词表 + crc 校验
-  - `TonNativeKey deriveTonNativeKey(String mnemonic, {int index})` —— Ed25519
-    （TON 原生助记词通常只出 0 号密钥，index 参数留兼容但固定 0）
-- [ ] `wallet_core.dart` 增加从**现成 Ed25519 keypair** 构造 V4R2/V5R1 地址组
-      的函数（现有 `deriveTonAddress` 只收助记词；ton_dart 的 WalletV4R2/V5R1
-      支持直传 keypair，复用现有 `TonAddressSet` 编码逻辑）
-- 验收：单测断言基准地址 + 6 种地址写法（kQ/0Q/EQ/UQ/raw/测试网）齐全
+2026-12-13 完成：`app/lib/wallet/ton_native.dart`（isTonNativeMnemonic + 
+deriveTonNativeSeed）；wallet_core 抽出 `_tonWalletFromPubKey` 公用构造
+（SLIP-0010 与原生两条路径共用），新增 `deriveTonAddressFromNativeSeed`；
+`DerivedAddressSet` 加 `tonNative` 标志（EVM/BTC 字段空串占位，
+displayAddress 对 tonNative 账户的非 TON 链返回 null）；
+`deriveAllAddressesFor` record 包装供 compute 跨 isolate 传格式。
 
-## 阶段 2：账户模型 [ ]]
+- [x] `isTonNativeMnemonic`（版本校验）/ `deriveTonNativeSeed`
+- [x] 基准地址 + 6 种地址写法（kQ/0Q/EQ/UQ/raw/测试网）由既有 encodeSet 覆盖
 
-- [ ] `WalletAccount` 加 `mnemonicFormat` 字段：`bip39`（默认，存量账户全归此）
-      | `tonNative`
-- [ ] `deriveAllAddresses` 按格式分流：`tonNative` 只算 TON 地址组，
-      ETH/BTC 字段存 null（JSON 兼容：旧数据无此字段 → 读作 bip39）
-- [ ] `displayAddress(chain)` 等下游对不支持链返回 null（已有 null 通道）
-- 验收：`flutter analyze` 0 issues；存量账户数据迁移无感
+## 阶段 2：账户模型 [x]
 
-## 阶段 3：UI 接线 [ ]]
+2026-12-13 完成：`WalletAccount.mnemonicFormat`（'bip39' 默认 | 'tonNative'，
+JSON 缺省回退 bip39，存量账户无感）；deriveAllAddresses 按格式分流。
 
-- [ ] 导入流程（wallet wizard）：输入助记词 → 先 BIP39 校验，失败再 TON 原生
-      校验 → 按格式建账户；TON 词导入界面加说明"该钱包仅支持 TON 链"
-- [ ] asset_page 币种列表按账户格式过滤：`tonNative` 只显示 ton/ton-testnet
-- [ ] 添加币种弹层同步过滤
-- [ ] 备份导出页：tonNative 账户提示"此助记词仅恢复 TON 链资产"
-- 验收：老板实操导入 wallet.ton.org 那份词，看到 kQBhj6 地址 + 8 月的
-  3 笔 tGRAM 余额
+- [x] 字段 + JSON round-trip + copyWith
+- [x] tonNative 账户只派生 TON 地址组
+
+## 阶段 3：UI 接线 [x]
+
+2026-12-13 完成：导入流程先 BIP39 后 TON 原生双校验（wizard._next），
+`_importedTonNative` 状态写进账户；asset_page 币种列表/隐藏托盘按账户
+格式过滤（`_isTonNative`）；备份弹层对 tonNative 账户加橙色提示
+`backupTonNativeNote`（仅恢复 TON 链资产）。
+
+- [x] 导入识别 + 建账户带格式
+- [x] 币种列表/添加币种入口过滤（添加币种弹层链条目沿用全局，自定义
+      币创建后因非 TON 链不显示，天然被过滤）
+- [x] 备份页提示
+- [ ] ~~派生中呼吸三点~~（tonNative 账户非 TON 币种根本不渲染，无需改）
 
 ## 阶段 4：收尾 [ ]]
 

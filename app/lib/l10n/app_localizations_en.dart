@@ -262,6 +262,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Request submitted, check balance to confirm arrival';
 
   @override
+  String get backupTonNativeNote =>
+      'This mnemonic restores TON chain assets only.';
+
+  @override
   String get assetPageContractBadge => 'Contract';
 
   @override

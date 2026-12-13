@@ -23,16 +23,23 @@ Future<void> showMnemonicBackupSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,
-    builder: (context) =>
-        SafeArea(child: _BackupSheetBody(mnemonic: account.mnemonic)),
+    builder: (context) => SafeArea(
+      child: _BackupSheetBody(
+        mnemonic: account.mnemonic,
+        tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+      ),
+    ),
   );
 }
 
 /// 流程状态机：0 = 风险提示页，1 = 按住显示页。
 class _BackupSheetBody extends StatefulWidget {
-  const _BackupSheetBody({required this.mnemonic});
+  const _BackupSheetBody({required this.mnemonic, this.tonNative = false});
 
   final String mnemonic;
+
+  /// TON 原生助记词账户（2026-12-13 并列账户方案）：该词只恢复 TON 链资产。
+  final bool tonNative;
 
   @override
   State<_BackupSheetBody> createState() => _BackupSheetBodyState();
@@ -77,6 +84,20 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
                 color: Colors.grey,
               ),
             ),
+            // TON 原生助记词账户：明确该词只恢复 TON 链资产（并列账户方案）
+            if (widget.tonNative) ...[
+              const SizedBox(height: 6),
+              Text(
+                l10n.backupTonNativeNote,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12,
+                  height: 1.4,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.orange,
+                ),
+              ),
+            ],
             const SizedBox(height: 8),
             // 网格上方操作提示：常驻「长按显示助记词」，长按中换红字警示
             Text(

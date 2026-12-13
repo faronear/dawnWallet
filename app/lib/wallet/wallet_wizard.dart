@@ -25,6 +25,7 @@ import '../widgets/main_menu.dart';
 import '../widgets/set_lock_dialog.dart';
 import '../widgets/menu_scrim.dart';
 import 'wallet_core.dart';
+import 'ton_native.dart';
 import 'wallet_backup_sheet.dart' show MnemonicWordsGrid;
 import 'wallet_store.dart';
 
@@ -53,6 +54,10 @@ class _WalletWizardState extends State<WalletWizard> {
   _Flow? _flow;
 
   final _importController = TextEditingController();
+
+  /// 导入的助记词是否 TON 原生格式（2026-12-13 并列账户方案）：
+  /// 导入页校验时识别，_finish 建账户时写进 mnemonicFormat。
+  bool _importedTonNative = false;
   final _nameController = TextEditingController();
   bool _ackedBackup = false;
   String? _error;
@@ -117,6 +122,9 @@ class _WalletWizardState extends State<WalletWizard> {
           : _nameController.text.trim(),
       mnemonic: flow.generated,
       nextIndex: 1, // index 0 立即派生为默认卡号
+      mnemonicFormat: _importedTonNative
+          ? mnemonicFormatTonNative
+          : mnemonicFormatBip39,
       // 新账户排到末尾（老板 2026-12-12）：order 默认 0 会和第一个账户撞号，
       // 拖过一次之后（order 0..n-1）新钱包会被 _sortedAccounts 插到第 2 位。
       // 取现有账户数 = 最后一名 + 1，与币种「最新加的排最下方」同口径。
@@ -146,11 +154,21 @@ class _WalletWizardState extends State<WalletWizard> {
     final flow = _flow!;
     // 每轮「下一步」先清红字，再按当前页校验（einz 同款：校验失败红字停留本页）
     setState(() => _error = null);
-    // 导入输入页：校验通过进命名页（输入写入 flow.generated，_finish 统一从这里取）
+    // 导入输入页：校验通过进命名页（输入写入 flow.generated，_finish 统一从这里取）。
+    // 先按 BIP39 校验（dawn 多链主格式），失败再按 TON 原生助记词识别
+    // （2026-12-13 并列账户方案：tonNative 账户仅 TON 链）。
     if (!flow.isCreate && _page == 1) {
-      if (validateMnemonic(_importController.text)) {
+      final text = _importController.text.trim().toLowerCase();
+      if (validateMnemonic(text)) {
         setState(() {
-          flow.generated = _importController.text.trim().toLowerCase();
+          flow.generated = text;
+          _importedTonNative = false;
+          _page = 2;
+        });
+      } else if (isTonNativeMnemonic(text)) {
+        setState(() {
+          flow.generated = text;
+          _importedTonNative = true;
           _page = 2;
         });
       } else {

@@ -1,0 +1,22 @@
+{
+  "utc": "20261213T071813.955894Z",
+  "time": "2026-12-13 13:35+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "TON 原生导入 阶段1-3 完成（并列账户方案）",
+      "detail": [
+        "ton_native.dart：isTonNativeMnemonic（TON seed version 390轮校验）+ deriveTonNativeSeed（HMAC-SHA512→PBKDF2 'TON default seed' 100000）",
+        "wallet_core：抽出 _tonWalletFromPubKey 公用构造；deriveTonAddressFromNativeSeed；DerivedAddressSet 加 tonNative 标志（EVM/BTC 空串占位，displayAddress 非 TON 链返 null）；deriveAllAddressesFor record 包装供 compute",
+        "wallet_store：WalletAccount.mnemonicFormat（bip39 默认/tonNative，JSON 缺省回退 bip39，存量无感）",
+        "asset_page：compute 传格式；_visibleCoins/_hiddenCoins 按账户格式过滤（tonNative 只显示 ton 系）",
+        "wizard：导入先 BIP39 后 TON 原生双校验，_importedTonNative 写进账户格式",
+        "backup_sheet：tonNative 账户加橙色提示 backupTonNativeNote（仅恢复 TON 链资产）",
+        "flutter analyze 0 issues；flutter test 95/95 全过；LEVEL=2 热重启已发；待老板实操验收导入 wallet.ton.org 助记词"
+      ]
+    }
+  ]
+}

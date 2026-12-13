@@ -22,6 +22,8 @@ import 'package:web3dart/web3dart.dart' as eth;
 
 import '../vendor/bip39/bip39.dart' as bip39;
 
+import 'ton_native.dart';
+
 /// 以太坊的 BIP44 coin type（SLIP-44）。
 const int ethereumCoinType = 60;
 
@@ -213,13 +215,32 @@ TonWallet deriveTonAddress(String mnemonic, {int index = 0}) {
   final master = Bip32Slip10Ed25519.fromSeed(seed);
   // TON 标准路径 m/44'/607'/{index}'（全 hardened，TEP-0003 §11）
   final tonKey = master.derivePath("m/44'/$tonCoinType'/$index'");
-  final pubBytes = List<int>.from(tonKey.publicKey.toPublicKeyBytes());
+  return _tonWalletFromPubKey(
+    List<int>.from(tonKey.publicKey.toPublicKeyBytes()),
+    subwalletNumber: index,
+  );
+}
 
+/// TON 原生助记词路径（2026-12-13 并列账户方案）：公钥来自 TON 原生
+/// 助记词算法（ton_native.dart），其余地址构造与 SLIP-0010 路径共用。
+TonWallet deriveTonAddressFromNativeSeed(List<int> nativeSeed,
+    {int index = 0}) {
+  final pub =
+      ED25519PrivateKey.fromBytes(nativeSeed).publicKey.toBytes();
+  return _tonWalletFromPubKey(List<int>.from(pub), subwalletNumber: index);
+}
+
+/// 同一公钥 + V5R1/V4R2 → 全套地址组（原 deriveTonAddress 的构造主体，
+/// SLIP-0010 与 TON 原生两条派生路径共用）。
+TonWallet _tonWalletFromPubKey(
+  List<int> pubBytes, {
+  required int subwalletNumber,
+}) {
   // WalletV5R1（basechain，non-bounceable，Tonkeeper 风格）：networkGlobalId
   // 进入 StateInit，故主网/测试网是不同的账户哈希。
   TonAddress walletV5(TonChainId chainId) => WalletV5R1.create(
         context: V5R1ClientContext(
-          subwalletNumber: index,
+          subwalletNumber: subwalletNumber,
           chainId: chainId,
           workchain: TonWorkChain.basechain,
         ),
@@ -264,7 +285,7 @@ TonWallet deriveTonAddress(String mnemonic, {int index = 0}) {
       main: () => walletV4(TonChainId.mainnet),
       test: () => walletV4(TonChainId.testnet),
     ),
-    index: index,
+    index: subwalletNumber,
   );
 }
 
@@ -279,6 +300,7 @@ class DerivedAddressSet {
     required this.tonTestnetRaw,
     required this.tonMainnetFriendly,
     required this.tonTestnetFriendly,
+    this.tonNative = false,
   });
 
   /// EVM 地址（ethereum/sepolia/polygon/polygon-amoy 及合约代币共用）。
@@ -302,12 +324,19 @@ class DerivedAddressSet {
   /// TON 测试网 friendly non-bounceable。
   final String tonTestnetFriendly;
 
+  /// TON 原生助记词账户（2026-12-13 并列账户方案）：只支持 TON 链。
+  /// EVM/BTC 字段为空串占位（该类账户的币种列表在 UI 层已过滤，这些
+  /// 字段不会被消费）；false = 标准 BIP39 多链账户。
+  final bool tonNative;
+
   /// 卡片地址行/币种弹层展示用：每链取一种最通用写法（唯一真相，取代旧
   /// deriveDisplayAddress）。未上线的链返回 null。
   /// - EVM（含合约代币宿主链）：EIP-55 `0x`（各 EVM 链共用）
   /// - bitcoin：legacy `1...`（最通用）
   /// - ton / ton-testnet：V5R1 raw `0:<hex>`（无 bounceable/网络旗歧义）
   String? displayAddress(String chain) {
+    // TON 原生账户只支持 TON 系链（并列账户方案，2026-12-13）
+    if (tonNative && !chain.startsWith('ton')) return null;
     switch (chain) {
       case 'ethereum':
       case 'sepolia':
@@ -356,6 +385,7 @@ class DerivedAddressSet {
         'tonTestnetRaw': tonTestnetRaw,
         'tonMainnetFriendly': tonMainnetFriendly,
         'tonTestnetFriendly': tonTestnetFriendly,
+        if (tonNative) 'tonNative': true,
       };
 
   factory DerivedAddressSet.fromJson(Map<String, dynamic> json) =>
@@ -367,12 +397,30 @@ class DerivedAddressSet {
         tonTestnetRaw: json['tonTestnetRaw'] as String,
         tonMainnetFriendly: json['tonMainnetFriendly'] as String,
         tonTestnetFriendly: json['tonTestnetFriendly'] as String,
+        tonNative: json['tonNative'] as bool? ?? false,
       );
 }
 
 /// 一次算齐一个账户的全部派生地址（在 isolate 里跑，见 compute 调用方）。
 /// 三条派生链共享一次 BIP39 种子展开的代价远小于分别算三遍。
-DerivedAddressSet deriveAllAddresses(String mnemonic, {int index = 0}) {
+/// [tonNative] = TON 原生助记词账户：只派生 TON 地址组，EVM/BTC 留空串
+/// （币种列表已在 UI 层过滤，这些字段不会被消费）。
+DerivedAddressSet deriveAllAddresses(String mnemonic,
+    {bool tonNative = false, int index = 0}) {
+  if (tonNative) {
+    final ton =
+        deriveTonAddressFromNativeSeed(deriveTonNativeSeed(mnemonic), index: index);
+    return DerivedAddressSet(
+      evm: '',
+      btcLegacy: '',
+      btcSegwit: '',
+      tonRaw: ton.v5.rawAddress,
+      tonTestnetRaw: ton.v5.testnetRawAddress,
+      tonMainnetFriendly: ton.v5.mainnetAddress,
+      tonTestnetFriendly: ton.v5.testnetAddress,
+      tonNative: true,
+    );
+  }
   final eth = deriveEthereumAddress(mnemonic, index: index);
   final btc = deriveBtcAddress(mnemonic, index: index);
   final ton = deriveTonAddress(mnemonic, index: index);
@@ -386,3 +434,8 @@ DerivedAddressSet deriveAllAddresses(String mnemonic, {int index = 0}) {
     tonTestnetFriendly: ton.v5.testnetAddress,
   );
 }
+
+/// [compute] 跨 isolate 的消息包装：record 可直接跨 isolate 发送，
+/// 回调要求顶层函数（asset_page 按账户格式传参用）。
+DerivedAddressSet deriveAllAddressesFor((String, bool) args) =>
+    deriveAllAddresses(args.$1, tonNative: args.$2);

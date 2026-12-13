@@ -536,6 +536,12 @@ abstract class AppLocalizations {
   /// **'Request submitted, check balance to confirm arrival'**
   String get coinSheetFaucetQueued;
 
+  /// No description provided for @backupTonNativeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This mnemonic restores TON chain assets only.'**
+  String get backupTonNativeNote;
+
   /// No description provided for @assetPageContractBadge.
   ///
   /// In en, this message translates to:

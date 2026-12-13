@@ -253,6 +253,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coinSheetFaucetQueued => '已提交申请，到账以余额刷新为准';
 
   @override
+  String get backupTonNativeNote => '此助记词仅恢复 TON 链资产。';
+
+  @override
   String get assetPageContractBadge => '合约';
 
   @override

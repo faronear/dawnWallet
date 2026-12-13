@@ -1,3 +1,4 @@
+// ignore_for_file: avoid_print
 /// TON 原生助记词派生 spike（2026-12-13，阶段 0 技术验证）。
 ///
 /// 权威算法（toncenter/tonweb-mnemonic，Tonkeeper/wallet.ton.org 同源）：
@@ -43,11 +44,6 @@ void main(List<String> args) {
   final pub = ED25519PrivateKey.fromBytes(seed).publicKey.toBytes();
   print('seed: ${BytesUtils.toHexString(seed)}');
   print('pub:  ${BytesUtils.toHexString(pub)}');
-  final aMain = WalletV4.create(
-    publicKey: pub,
-    workchain: TonWorkChain.basechain,
-    chainId: TonChainId.mainnet,
-  ).address;
   final aTest = WalletV4.create(
     publicKey: pub,
     workchain: TonWorkChain.basechain,

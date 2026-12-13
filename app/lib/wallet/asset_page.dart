@@ -49,9 +49,11 @@ import 'wallet_wizard.dart';
 /// 余额「尚未首次获取」占位（呼吸三点，老板 2026-12-11：不显示 0 或旧值）。
 const String balancePending = '...';
 
-/// 余额「查询过但失败」占位（2026-12-13：'--' 与加载中三点一眼区分；
-/// 渲染按 == balancePending 分支，'--' 落普通文本不再呼吸）。
-const String balanceFailed = '--';
+/// 余额「查询过但失败」占位（老板 2026-12-13 拍板：统一用 '...'，
+/// 靠**是否呼吸**区分状态——失败=呼吸、稳定=不呼吸，不引入 '--' 第三态）。
+/// 曾试过 '--' 区分失败，但失败后的 '--' 在下一轮刷新中也会呼吸变色，
+/// 与 '...' 的呼吸并存反而分不清哪个是失败，已回退。此口径勿再改回。
+const String balanceFailed = '...';
 
 /// 一个钱包在本 session 内最近一次获取的余额快照（切走时留存、再入场
 /// 恢复显示用，老板 2026-12-11）。原始币串直接存展示值。
@@ -2122,9 +2124,9 @@ class _CoinCard extends StatelessWidget {
                   if (balance != null)
                     if (balance == balancePending)
                       const _PendingBalanceText()
-                    else if (refreshing && balance != balanceFailed)
-                      // 失败占位 '--' 不参与呼吸（老板 2026-12-13）：否则
-                      // '--' 与 '...' 同时呼吸反而分不清哪个是失败
+                    else if (refreshing)
+                      // 失败占位也是 '...' 同样参与呼吸（老板 2026-12-13
+                      // 拍板）：状态判断只看呼吸与否，见 balanceFailed 注释
                       _BreathingBalanceText(
                         text: balance!,
                         baseColor: const Color(0xFF2271F7),

@@ -18,11 +18,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
 import '../widgets/busy_button.dart';
-import '../widgets/cancel_button.dart';
-import '../widgets/dialog_keyboard.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/sheet_close_button.dart';
-import '../widgets/sheet_metrics.dart';
+import '../widgets/top_notice.dart';
 import 'btc_client.dart';
 import 'jetton_client.dart';
 import 'ton_client.dart';
@@ -165,6 +163,26 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 两种格式链上余额独立（UTXO 各自记），切标签先回显上次结果再后台重查。
   final Map<int, String> _btcTypeBalances = {};
 
+  /// 底部切换标签（老板 2026-12-13）：0=收款 1=转账 2=交易历史（暂留白）。
+  /// IndexedStack 各 tab 独立保状态——转账表单填一半切走再切回不丢。
+  int _sheetTab = 0;
+
+  /// 转账 tab 表单控制器（老板 2026-12-13）：提为实例字段，随 IndexedStack
+  /// 保状态——切走再切回表单内容不丢；弹层关闭统一 dispose。
+  final _toController = TextEditingController();
+  final _amountController = TextEditingController();
+  final _commentController = TextEditingController();
+
+  /// 转账广播进行中：发送钮转圈禁用、进度行显示实时状态。
+  bool _sendBusy = false;
+
+  /// 转账进度文案（老板 2026-12-13：实时跟踪进度显示在转账 tab 里）：
+  /// null = 无进行中任务；值如「正在签名…」「已广播，等待确认…」。
+  String? _sendProgress;
+
+  /// 转账上次失败：进度行红色显示错误信息（成功/进行中为蓝色）。
+  bool _sendFailed = false;
+
   bool get _isBtc => widget.coin.chain == 'bitcoin';
 
   bool get _isTon =>
@@ -214,6 +232,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   @override
   void dispose() {
     _autoRefresh?.cancel();
+    // 转账 tab 表单控制器（老板 2026-12-13）：随弹层销毁统一释放
+    _toController.dispose();
+    _amountController.dispose();
+    _commentController.dispose();
     super.dispose();
   }
 
@@ -370,6 +392,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         ? Colors.white
         : const Color(0xFF8A7E78).withValues(alpha: 0.18);
     return Container(
+      // 撑满遮住整个列表（老板 2026-12-13）：留出状态栏 + 顶栏标题条 +
+      // 钱包名称条（Logo/账户名所在行），用户随时能看到在哪个钱包操作，
+      // 弹层内部三标签自滚动。
+      height: MediaQuery.sizeOf(context).height -
+          MediaQuery.paddingOf(context).top -
+          2 * kToolbarHeight -
+          8,
       // 圆角与 Material 3 bottom sheet 默认值一致
       decoration: ShapeDecoration(
         color: bg,
@@ -382,7 +411,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         topRight: _moreMenuButton(),
         child: SafeArea(
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            // 撑满（老板 2026-12-13）：SheetFrame 的 Stack 传的是松约束，
+            // min 会让 Expanded 拿不到多余空间、底部标签条贴不到弹层底。
+            mainAxisSize: MainAxisSize.max,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // 标题行：币种名 + 测试/合约徽标居中 + 左上显示眼钮/右上关闭钮
@@ -476,220 +507,239 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                     ),
                   ),
                 ),
-              Flexible(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // 余额：仅大字数字（老板 2026-12-12：删掉币名，整数
-                      // 44px / 小数 28px 区分），整体可点击强制刷新（悬浮
-                      // 文字变色 + 手型，无背景块）。品牌深蓝高亮，与收款
-                      // 橙黄/转账青绿三色分工。
-                      // TON 合约版本开关（老板 2026-12-12：挪到余额上面）——
-                      // 它控制从余额到地址、收款、转账的一切，放最显眼处。
-                      if (_isTon) ...[
-                        Center(
-                          child: SegmentedButton<int>(
-                            style: SegmentedButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            segments: const [
-                              ButtonSegment(value: 0, label: Text('V5')),
-                              ButtonSegment(value: 1, label: Text('V4')),
-                            ],
-                            selected: {_tonContractVersion},
-                            onSelectionChanged: (s) {
-                              setState(() {
-                                _tonContractVersion = s.first;
-                                // 切版本立即重查余额（老板 2026-12-12）：不同
-                                // 版本是不同账户，先回该版本上次的查询结果，
-                                // 没有缓存才落三点占位（2026-12-12 二次改）。
-                                _balance = _tonVersionBalances[s.first] ?? '...';
-                              });
-                              _refreshBalance();
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      // BTC 格式开关挪到余额上方（老板 2026-12-13）：与 TON
-                      // 同款——segwit/legacy 链上余额独立（UTXO 各自记），切换
-                      // 先回显该格式上次结果，没有缓存才落三点占位。
-                      if (_isBtc) ...[
-                        Center(
-                          child: SegmentedButton<int>(
-                            style: SegmentedButton.styleFrom(
-                              visualDensity: VisualDensity.compact,
-                            ),
-                            segments: [
-                              ButtonSegment(
-                                value: 0,
-                                label: Text(l10n.assetPageBtcSegwitLabel),
-                              ),
-                              ButtonSegment(
-                                value: 1,
-                                label: Text(l10n.assetPageBtcLegacyLabel),
-                              ),
-                            ],
-                            selected: {_btcAddressType},
-                            onSelectionChanged: (s) {
-                              setState(() {
-                                _btcAddressType = s.first;
-                                _balance =
-                                    _btcTypeBalances[s.first] ?? '...';
-                              });
-                              _refreshBalance();
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
+              // 余额区取自然高度（不占 flex）：原 Flexible(loose) 在内容小于
+              // 份额时把剩余空间留在末尾，会把底部三标签条顶离弹层底（老板
+              // 2026-12-13 验收反馈）；余额本就小，超高时由 SingleChildScrollView
+              // 自行滚动即可。
+              SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // 余额：仅大字数字（老板 2026-12-12：删掉币名，整数
+                    // 44px / 小数 28px 区分），整体可点击强制刷新（悬浮
+                    // 文字变色 + 手型，无背景块）。品牌深蓝高亮，与收款
+                    // 橙黄/转账青绿三色分工。
+                    // TON 合约版本开关（老板 2026-12-12：挪到余额上面）——
+                    // 它控制从余额到地址、收款、转账的一切，放最显眼处。
+                    if (_isTon) ...[
                       Center(
-                        child: MouseRegion(
-                          // 手型常驻（老板 2026-12-11：自动刷新 31s 一次，来回
-                          // 变箭头不舒服）；刷新中只是点击无效、不变色。
-                          cursor: SystemMouseCursors.click,
-                          onEnter: (_) => setState(() => _hoverBalance = true),
-                          onExit: (_) => setState(() => _hoverBalance = false),
-                          child: GestureDetector(
-                            onTap: _loading ? null : () => _refreshBalance(),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              // 币名与余额数字**基线对齐**（老板 2026-12-11：字符下
-                              // 边沿对齐，默认 Row 的居中会让小字悬在半空）
-                              crossAxisAlignment: CrossAxisAlignment.baseline,
-                              textBaseline: TextBaseline.alphabetic,
-                              children: [
-                                // 刷新中的动态反馈（老板 2026-12-11）：余额做深蓝↔浅蓝
-                                // 的呼吸变色。用 TweenAnimationBuilder 驱动 sin 呼吸；
-                                // 不改文字内容/字号/行高，布局零位移。
-                                TweenAnimationBuilder<double>(
-                                  // begin/end 同步平移（偶数轮 0→1、奇数轮 1→2）：
-                                  // 每轮跨度恒为 1，cos(value*2π) 恰好一周期，
-                                  // 节奏匀速 900ms/轮；end 变化仍能让动画重启
-                                  tween: Tween(
-                                    begin: _breathCycle.isEven ? 0 : 1,
-                                    end: _breathCycle.isEven ? 1 : 2,
-                                  ),
-                                  // 换 key 让每次进入/退出刷新态都从头起播
-                                  key: ValueKey(_loading),
-                                  duration: const Duration(milliseconds: 900),
-                                  builder: (context, t, _) {
-                                    final breath =
-                                        0.5 - 0.5 * math.cos(t * 2 * math.pi);
-                                    final base = _hoverBalance && !_loading
-                                        ? const Color(0xFF1A5BD6) // 悬浮加深一档
-                                        : const Color(0xFF2271F7);
-                                    final color = _loading
-                                        ? Color.lerp(
-                                            base,
-                                            base.withValues(alpha: 0.35),
-                                            breath,
-                                          )!
-                                        : base;
-                                    // 小数部分围绕自己的淡蓝基准做**同比例**呼吸
-                                    // （同样 1→0.35 的不透明度比，老板 2026-12-12）：
-                                    // 若直接用整数呼吸色 ×0.4，色差被压扁后整段
-                                    // 都很淡，呼吸只在整数上看得见。
-                                    // 小数部分围绕自己的淡蓝基准（0.4）呼吸，
-                                    // 但幅度收窄：只下探到 0.25，最低点仍清晰
-                                    // 可读（老板 2026-12-12：呼吸时小数看不清——
-                                    // 原先同比例下探到 0.14，白底上几乎隐形）。
-                                    final fractionBase = base.withValues(
-                                      alpha: 0.4,
-                                    );
-                                    final fractionColor = _loading
-                                        ? Color.lerp(
-                                            fractionBase,
-                                            fractionBase.withValues(alpha: 0.25),
-                                            breath,
-                                          )!
-                                        : fractionBase;
-                                    // 小数点前部分放大（老板 2026-12-12）：整数部分
-                                    // 保持 44px，小数部分（含小数点）缩到 28px，
-                                    // 一眼区分；无小数点（三个点占位等）整串 44px。
-                                    // 大小字同一 Text.rich 根样式，自然基线对齐。
-                                    final dot = _balance.indexOf('.');
-                                    return Text.rich(
-                                      TextSpan(
-                                        children: [
-                                          TextSpan(
-                                            text: dot < 0
-                                                ? _balance
-                                                : _balance.substring(0, dot),
-                                          ),
-                                          if (dot >= 0)
-                                            TextSpan(
-                                              text: _balance.substring(dot),
-                                              style: TextStyle(
-                                                fontSize: 28,
-                                                fontWeight: FontWeight.w600,
-                                                color: fractionColor,
-                                              ),
-                                            ),
-                                        ],
-                                      ),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .displayLarge
-                                          ?.copyWith(
-                                            color: color,
-                                            fontWeight: FontWeight.w600,
-                                            fontSize: 44,
-                                          ),
-                                    );
-                                  },
-                                  onEnd: () {
-                                    // 呼吸一轮结束若仍在刷新，递增 end 触发下一轮
-                                    // （仅 setState 不重启 tween.end=1 的动画）
-                                    if (_loading && mounted) {
-                                      setState(() => _breathCycle++);
-                                    }
-                                  },
-                                ),
-                              ],
+                        child: SegmentedButton<int>(
+                          style: SegmentedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          segments: const [
+                            ButtonSegment(value: 0, label: Text('V5')),
+                            ButtonSegment(value: 1, label: Text('V4')),
+                          ],
+                          selected: {_tonContractVersion},
+                          onSelectionChanged: (s) {
+                            setState(() {
+                              _tonContractVersion = s.first;
+                              // 切版本立即重查余额（老板 2026-12-12）：不同
+                              // 版本是不同账户，先回该版本上次的查询结果，
+                              // 没有缓存才落三点占位（2026-12-12 二次改）。
+                              _balance = _tonVersionBalances[s.first] ?? '...';
+                            });
+                            _refreshBalance();
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    // BTC 格式开关挪到余额上方（老板 2026-12-13）：与 TON
+                    // 同款——segwit/legacy 链上余额独立（UTXO 各自记），切换
+                    // 先回显该格式上次结果，没有缓存才落三点占位。
+                    if (_isBtc) ...[
+                      Center(
+                        child: SegmentedButton<int>(
+                          style: SegmentedButton.styleFrom(
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          segments: [
+                            ButtonSegment(
+                              value: 0,
+                              label: Text(l10n.assetPageBtcSegwitLabel),
                             ),
+                            ButtonSegment(
+                              value: 1,
+                              label: Text(l10n.assetPageBtcLegacyLabel),
+                            ),
+                          ],
+                          selected: {_btcAddressType},
+                          onSelectionChanged: (s) {
+                            setState(() {
+                              _btcAddressType = s.first;
+                              _balance =
+                                  _btcTypeBalances[s.first] ?? '...';
+                            });
+                            _refreshBalance();
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    Center(
+                      child: MouseRegion(
+                        // 手型常驻（老板 2026-12-11：自动刷新 31s 一次，来回
+                        // 变箭头不舒服）；刷新中只是点击无效、不变色。
+                        cursor: SystemMouseCursors.click,
+                        onEnter: (_) => setState(() => _hoverBalance = true),
+                        onExit: (_) => setState(() => _hoverBalance = false),
+                        child: GestureDetector(
+                          onTap: _loading ? null : () => _refreshBalance(),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            // 币名与余额数字**基线对齐**（老板 2026-12-11：字符下
+                            // 边沿对齐，默认 Row 的居中会让小字悬在半空）
+                            crossAxisAlignment: CrossAxisAlignment.baseline,
+                            textBaseline: TextBaseline.alphabetic,
+                            children: [
+                              // 刷新中的动态反馈（老板 2026-12-11）：余额做深蓝↔浅蓝
+                              // 的呼吸变色。用 TweenAnimationBuilder 驱动 sin 呼吸；
+                              // 不改文字内容/字号/行高，布局零位移。
+                              TweenAnimationBuilder<double>(
+                                // begin/end 同步平移（偶数轮 0→1、奇数轮 1→2）：
+                                // 每轮跨度恒为 1，cos(value*2π) 恰好一周期，
+                                // 节奏匀速 900ms/轮；end 变化仍能让动画重启
+                                tween: Tween(
+                                  begin: _breathCycle.isEven ? 0 : 1,
+                                  end: _breathCycle.isEven ? 1 : 2,
+                                ),
+                                // 换 key 让每次进入/退出刷新态都从头起播
+                                key: ValueKey(_loading),
+                                duration: const Duration(milliseconds: 900),
+                                builder: (context, t, _) {
+                                  final breath =
+                                      0.5 - 0.5 * math.cos(t * 2 * math.pi);
+                                  final base = _hoverBalance && !_loading
+                                      ? const Color(0xFF1A5BD6) // 悬浮加深一档
+                                      : const Color(0xFF2271F7);
+                                  final color = _loading
+                                      ? Color.lerp(
+                                          base,
+                                          base.withValues(alpha: 0.35),
+                                          breath,
+                                        )!
+                                      : base;
+                                  // 小数部分围绕自己的淡蓝基准做**同比例**呼吸
+                                  // （同样 1→0.35 的不透明度比，老板 2026-12-12）：
+                                  // 若直接用整数呼吸色 ×0.4，色差被压扁后整段
+                                  // 都很淡，呼吸只在整数上看得见。
+                                  // 小数部分围绕自己的淡蓝基准（0.4）呼吸，
+                                  // 但幅度收窄：只下探到 0.25，最低点仍清晰
+                                  // 可读（老板 2026-12-12：呼吸时小数看不清——
+                                  // 原先同比例下探到 0.14，白底上几乎隐形）。
+                                  final fractionBase = base.withValues(
+                                    alpha: 0.4,
+                                  );
+                                  final fractionColor = _loading
+                                      ? Color.lerp(
+                                          fractionBase,
+                                          fractionBase.withValues(alpha: 0.25),
+                                          breath,
+                                        )!
+                                      : fractionBase;
+                                  // 小数点前部分放大（老板 2026-12-12）：整数部分
+                                  // 保持 44px，小数部分（含小数点）缩到 28px，
+                                  // 一眼区分；无小数点（三个点占位等）整串 44px。
+                                  // 大小字同一 Text.rich 根样式，自然基线对齐。
+                                  final dot = _balance.indexOf('.');
+                                  return Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: dot < 0
+                                              ? _balance
+                                              : _balance.substring(0, dot),
+                                        ),
+                                        if (dot >= 0)
+                                          TextSpan(
+                                            text: _balance.substring(dot),
+                                            style: TextStyle(
+                                              fontSize: 28,
+                                              fontWeight: FontWeight.w600,
+                                              color: fractionColor,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .displayLarge
+                                        ?.copyWith(
+                                          color: color,
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 44,
+                                        ),
+                                  );
+                                },
+                                onEnd: () {
+                                  // 呼吸一轮结束若仍在刷新，递增 end 触发下一轮
+                                  // （仅 setState 不重启 tween.end=1 的动画）
+                                  if (_loading && mounted) {
+                                    setState(() => _breathCycle++);
+                                  }
+                                },
+                              ),
+                            ],
                           ),
                         ),
                       ),
-                      // 手动刷新钮已移除（老板 2026-12-11：余额行太挤），改
-                      // 31s 自动刷新 + 点击余额强制刷新；刷新反馈 = 呼吸变色。
-                      if (_error != null)
-                        Center(
-                          child: Text(
-                            _error!,
-                            style: const TextStyle(color: Colors.red),
-                          ),
-                        ),
-                      const SizedBox(height: 24),
-                      // 收款二维码常驻（老板 2026-12-12：原独立收款弹窗直接
-                      // 集成进弹层，不再要收款钮）：白底描边卡住 200×200 二维
-                      // 码；BTC/TON 随上方标签切换同步。
+                    ),
+                    // 手动刷新钮已移除（老板 2026-12-11：余额行太挤），改
+                    // 31s 自动刷新 + 点击余额强制刷新；刷新反馈 = 呼吸变色。
+                    if (_error != null)
                       Center(
-                        child: Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: colors.outlineVariant,
-                              width: 1,
+                        child: Text(
+                          _error!,
+                          style: const TextStyle(color: Colors.red),
+                        ),
+                      ),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+              // 下半区：三标签页（老板 2026-12-13）。IndexedStack 各 tab 独立
+              // 保状态——转账表单填一半切走再切回不丢。
+              Expanded(
+                child: IndexedStack(
+                  index: _sheetTab,
+                  children: [
+                    // ── 收款 tab：二维码 + 地址行（原常驻块整体迁入）──
+                    // CenterMinScroll（老板 2026-12-13）：标签与余额之间空间
+                    // 富余时内容纵向居中，超出时可滚动。
+                    _centerMinScroll(
+                      SingleChildScrollView(
+                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                        child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // 收款 tab 内容标题（老板 2026-12-13 二次设计）：
+                          // 22px 加粗品牌深蓝——介于余额主数字（44px）与正文
+                          // 之间，作为中间段区块标题足够醒目
+                          Text(
+                            l10n.assetPageReceiveAddress,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF2271F7),
                             ),
                           ),
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              // 二维码上方小字标识（老板 2026-12-12）
-                              Text(
-                                l10n.assetPageReceiveAddress,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: colors.onSurfaceVariant,
+                          const SizedBox(height: 16),
+                          Center(
+                            child: Container(
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(
+                                  color: colors.outlineVariant,
+                                  width: 1,
                                 ),
                               ),
-                              const SizedBox(height: 8),
-                              SizedBox(
+                              child: SizedBox(
                                 width: 200,
                                 height: 200,
                                 child: CustomPaint(
@@ -701,66 +751,97 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                                   ),
                                 ),
                               ),
-                            ],
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      // 二维码下地址行（老板 2026-12-12）：可点跳区块链浏览器 +
-                      // 拷贝钮。TON 把该版本的三种地址写法全列出来，一行一个
-                      // （跳转统一用 friendly 地址）；BTC/其他链单行显示当前
-                      // 选中地址。
-                      if (_isTon)
-                        for (final address in _tonAddressList)
-                          Center(
-                            child: Padding(
-                              padding: const EdgeInsets.only(top: 4),
+                          const SizedBox(height: 12),
+                          // 二维码下地址行（老板 2026-12-12）：可点跳区块链浏览器 +
+                          // 拷贝钮。TON 把该版本的三种地址写法全列出来，一行一个
+                          // （跳转统一用 friendly 地址）；BTC/其他链单行显示当前
+                          // 选中地址。
+                          if (_isTon)
+                            for (final address in _tonAddressList)
+                              Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.only(top: 4),
+                                  child: _AddressRow(
+                                    address,
+                                    chain: widget.coin.chain,
+                                    // tonviewer 不认 raw `0:` 格式：三种写法同
+                                    // 账户，跳转统一用 friendly 地址
+                                    linkAddress: _tonSelectedAddress,
+                                  ),
+                                ),
+                              )
+                          else
+                            Center(
                               child: _AddressRow(
-                                address,
+                                _selectedAddress,
                                 chain: widget.coin.chain,
-                                // tonviewer 不认 raw `0:` 格式：三种写法同账户，
-                                // 跳转统一用 friendly 地址
-                                linkAddress: _tonSelectedAddress,
                               ),
                             ),
-                          )
-                      else
-                        Center(
-                          child: _AddressRow(
-                            _selectedAddress,
-                            chain: widget.coin.chain,
-                          ),
-                        ),
-                      const SizedBox(height: 24),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                        ],
+                      ),
+                    ),
+                    ),
+                    // ── 转账 tab：表单迁入（原 _showSendDialog AlertDialog）──
+                    _centerMinScroll(_buildSendTab()),
+                    // ── 交易历史 tab：占位（老板 2026-12-13：内容标题 +
+                    // 即将支持提示，与收款/转账标题同款层级）──
+                    _centerMinScroll(
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          // BTC 转账未上线（需 PSBT 构造，分两步后续做）：占位
-                          // 提示。TON 已上线（V4R2/V5R1 双版本签名，2026-12-11）。
-                          FilledButton.icon(
-                            onPressed: _isBtc
-                                ? () => ScaffoldMessenger.of(context)
-                                      .showSnackBar(
-                                        SnackBar(
-                                          content: Text(
-                                            l10n.assetPageBtcTransferSoon,
-                                          ),
-                                        ),
-                                      )
-                                : _showSendDialog,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: const Color(0xFF18A999),
-                              foregroundColor: Colors.white,
+                          Text(
+                            l10n.assetPageHistory,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 22,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF2271F7),
                             ),
-                            icon: const Icon(Icons.send),
-                            label: Text(
-                              AppLocalizations.of(context)!.assetPageTransfer,
-                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Text(
+                            l10n.assetPageHistorySoon,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(color: colors.onSurfaceVariant),
                           ),
                         ],
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+              ),
+              // 底部三标签（老板 2026-12-13）：收款/转账/交易历史。余额及以上
+              // 不动，切换只换下半区。BTC 转账未上线，转账 tab 内显示占位提示。
+              // 底部间距 24 与余额下间距对称，内容不偏下。
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                child: SegmentedButton<int>(
+                  style: SegmentedButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
                   ),
+                  segments: [
+                    ButtonSegment(
+                      value: 0,
+                      icon: const Icon(Icons.qr_code, size: 18),
+                      label: Text(l10n.assetPageReceive),
+                    ),
+                    ButtonSegment(
+                      value: 1,
+                      icon: const Icon(Icons.send, size: 18),
+                      label: Text(l10n.assetPageTransfer),
+                    ),
+                    ButtonSegment(
+                      value: 2,
+                      icon: const Icon(Icons.receipt_long, size: 18),
+                      label: Text(l10n.assetPageHistory),
+                    ),
+                  ],
+                  selected: {_sheetTab},
+                  onSelectionChanged: (s) =>
+                      setState(() => _sheetTab = s.first),
                 ),
               ),
             ],
@@ -774,247 +855,226 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   String get _selectedAddress =>
       _isBtc ? _btcAddress : (_isTon ? _tonSelectedAddress : _address);
 
-  /// 转账弹窗：收款地址 + 金额，广播成功后刷新余额。
-  /// 原生币与代币按 [_isToken] 分路径：代币走合约 transfer。
-  void _showSendDialog() {
+  /// 标签页内容布局（老板 2026-12-13）：空间富余时内容纵向居中，超出时
+  /// 可滚动。实现：LayoutBuilder 取标签区高度，内容用 ConstrainedBox 限
+  /// 最小高度（撑满→Center 生效）+ SingleChildScrollView 兜滚动。
+  Widget _centerMinScroll(Widget child) {
+    return LayoutBuilder(
+      builder: (context, constraints) => SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(child: child),
+        ),
+      ),
+    );
+  }
+
+  /// 转账 tab（老板 2026-12-13）：原 _showSendDialog 的 AlertDialog 表单迁入
+  /// 弹层内。广播进度实时显示在 tab 内（签名→广播→已广播），不再一弹了之。
+  Widget _buildSendTab() {
     final l10n = AppLocalizations.of(context)!;
-    final toController = TextEditingController();
-    final amountController = TextEditingController();
-    final commentController = TextEditingController();
-    // 广播等待态：声明在 StatefulBuilder 之外，重建不重置（详见下方 builder）
-    bool sendBusy = false;
-    // 弹层关闭时释放 3 个 controller（老板 2026-12-12 审查发现原先从未
-    // dispose、每次转账泄漏）；pop 在 onPressed 里调用，future 完成即释放。
-    showDialog<void>(
-      context: context,
-      // 含文字输入（地址+金额）：禁点外关闭，必须点按钮（老板 2026-12-09
-      // 与 AddCoinDialog/pin_prompt 同一体验口径）
-      barrierDismissible: false,
-      // 广播期间按钮进等待态（StatefulBuilder 局部状态，见下）
-      builder: (context) => StatefulBuilder(
-        builder: (context, setSheetState) {
-          // sendBusy 变量在 builder 之外（_showSendDialog 顶部），重建不重置；
-          // setter 在用 setSheetState 触发重建的同时改外层变量，等待态与
-          // 防重入才真正生效（老板 2026-12-12 审查发现原实现在 builder 内
-          // 声明变量、每次重建归零）。
-          void setSendBusy(bool value) => setSheetState(() => sendBusy = value);
-          // 全局统一标准（老板 2026-12-12）：Esc = 关闭。套 EscDialog 注册
-          // Esc → maybePop；广播 busy 期间用 PopScope 拦下（EscDialog 的
-          // maybePop 尊重 canPop:false，见 dialog_keyboard.dart 注释）。
-          return EscDialog<void>(
-            child: PopScope(
-              canPop: !sendBusy,
-              child: AlertDialog(
-                // 宽度与 AddCoinDialog 同口径：insetPadding 水平 kSheetInsetH，
-                // minWidth 连续跟随可用宽（360~480 封顶，与最大弹层同宽）
-                insetPadding: const EdgeInsets.symmetric(
-                  horizontal: kSheetInsetH,
-                  vertical: 24,
-                ),
-                constraints: BoxConstraints(
-                  minWidth:
-                      (MediaQuery.sizeOf(context).width - 2 * kSheetInsetH)
-                          .clamp(kSheetMinWidth, kSheetMaxWidth),
-                ),
-                // 标题居中（与其他弹窗/弹层标题居中统一）；titlePadding 下 4、
-                // contentPadding 顶 0 贴紧标题组（AddCoinDialog 同款）
-                title: Center(child: Text(l10n.assetPageTransfer)),
-                titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 4),
-                contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                content: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    TextField(
-                      controller: toController,
-                      decoration: InputDecoration(
-                        labelText: l10n.assetPageReceiveAddressLabel,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: amountController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: l10n.assetPageAmountLabel,
-                      ),
-                    ),
-                    if (_isTon) ...[
-                      const SizedBox(height: 12),
-                      TextField(
-                        controller: commentController,
-                        // TON 附言（老板 2026-12-11）：纯文本走 0x00000000 comment
-                        // op；oddsgame 合约调用填 0x 开头的 hex body（如 0x56360006
-                        // 回收 op）。
-                        decoration: InputDecoration(
-                          labelText: l10n.assetPageTonCommentLabel,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                // 与 AddCoinDialog 同款 actions 口径：灰底取消 + 发送主钮；
-                // 广播 busy 期间取消钮禁用防误触（等价原 SheetCloseButton 的
-                // IgnorePointer 禁用态）
-                actions: [
-                  CancelButton(
-                    onPressed: sendBusy ? null : () => Navigator.pop(context),
-                    style: dialogKeyboardFocusStyle(TextButton.styleFrom()),
-                  ),
-                  BusyFilledButton(
-                    // 广播交易是网络耗时操作（老板 2026-12-11）：发送期间文字换旋转
-                    // 图标并禁用按钮，成功 pop 关闭、失败恢复文字允许重试。
-                    busy: sendBusy,
-                    label: l10n.assetPageSend,
-                    onPressed: () async {
-                      setSendBusy(true);
-                      try {
-                        if (_isTon) {
-                          // TON：按主弹层选择的合约版本（V5/V4）签名 → sendBoc
-                          // 广播（老板 2026-12-12：复用收款侧的 V5/V4 开关，
-                          // receive/transfer 统一走同一版本）。金额按 9 位小数
-                          // 解析；seqno 未部署地址返回 0（首笔带 StateInit 部
-                          // 署）。测试网/主网按币种 chain 选端点。
-                          final testnet = widget.coin.chain == 'ton-testnet';
-                          final isV5 = _tonContractVersion == 0;
-                          final wallet = deriveTonAddress(
-                            widget.account.mnemonic,
-                          );
-                          // seqno 必须查与签名同一版本、同一网络的钱包地址：
-                          // V5 主/测试网因 networkGlobalId 进 StateInit 而地址
-                          // 不同；V4 两链同哈希但与 V5 不同账户。
-                          final addressSet = isV5 ? wallet.v5 : wallet.v4;
-                          final seqnoAddress = testnet
-                              ? addressSet.testnetRawAddress
-                              : addressSet.rawAddress;
-                          final seqno = await fetchTonSeqno(
-                            seqnoAddress,
-                            testnet: testnet,
-                          );
-                          // 附言/载荷（老板 2026-12-11）：0x 开头 = 原始 hex body
-                          //（合约 op 调用，如 oddsgame 回收 0x56360006）；否则按
-                          // 纯文本附言（comment op 0x00000000）。留空 = 无 body。
-                          final commentText = commentController.text.trim();
-                          // 金额纯 BigInt 解析（老板 2026-12-11 评审：double 精度
-                          // 不够），解析失败直接抛给外层 catch 显示。
-                          final amountNanoton = parseTonAmountToNanoton(
-                            amountController.text,
-                          );
-                          final TonTransfer transfer;
-                          if (commentText.startsWith('0x')) {
-                            final hex = commentText.substring(2);
-                            final bytes = <int>[];
-                            for (var i = 0; i + 1 < hex.length; i += 2) {
-                              bytes.add(
-                                int.parse(hex.substring(i, i + 2), radix: 16),
-                              );
-                            }
-                            transfer = TonTransfer(
-                              destAddress: toController.text.trim(),
-                              amountNanoton: amountNanoton,
-                              body: beginCell()
-                                  .storeBuffer(bytes)
-                                  .endCell()
-                                  .toBase64(),
-                            );
-                          } else if (commentText.isNotEmpty) {
-                            transfer = TonTransfer.comment(
-                              toController.text.trim(),
-                              amountNanoton,
-                              commentText,
-                            );
-                          } else {
-                            transfer = TonTransfer(
-                              destAddress: toController.text.trim(),
-                              amountNanoton: amountNanoton,
-                            );
-                          }
-                          final boc = await buildExternalMessageBoc(
-                            input: TonSignerInput(
-                              // 与主弹层 V5/V4 开关联动（老板 2026-12-12）：
-                              // receive/transfer 统一走同一合约版本
-                              version: isV5
-                                  ? TonWalletVersion.v5r1
-                                  : TonWalletVersion.v4r2,
-                              privateKeyBytes: deriveTonPrivateKeyBytes(
-                                widget.account.mnemonic,
-                              ),
-                              testnet: testnet,
-                              subwalletNumber: 0,
-                            ),
-                            transfer: transfer,
-                            seqno: seqno,
-                          );
-                          await sendTonBoc(boc, testnet: testnet);
-                          if (!context.mounted) return;
-                          Navigator.pop(context);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(l10n.assetPageTonBroadcastOk),
-                            ),
-                          );
-                          _refreshBalance();
-                          return;
-                        }
-                        final toHex = toController.text.trim();
-                        final hash = _isToken
-                            ? await _client.sendTokenTransfer(
-                                wallet: deriveEthereumCredentials(
-                                  widget.account.mnemonic,
-                                ),
-                                contractHex: widget.coin.contractAddress!,
-                                toHex: toHex,
-                                amount: _parseAmount(
-                                  amountController.text,
-                                  widget.coin.decimals,
-                                ),
-                              )
-                            : await _client.sendTransfer(
-                                wallet: deriveEthereumCredentials(
-                                  widget.account.mnemonic,
-                                ),
-                                toHex: toHex,
-                                amountWei: WeiFormatting.fromEtherString(
-                                  amountController.text,
-                                ),
-                              );
-                        if (!context.mounted) return;
-                        Navigator.pop(context);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              l10n.assetPageBroadcast(
-                                '${hash.substring(0, 20)}…',
-                              ),
-                            ),
-                          ),
-                        );
-                        _refreshBalance();
-                      } catch (e) {
-                        setSendBusy(false);
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(l10n.assetPageTransferFailed('$e')),
-                          ),
-                        );
-                      }
-                    },
-                  ),
-                ],
+    // BTC 转账未上线（需 PSBT 构造，分步后续做）：占位提示（老板 2026-12-13）
+    if (_isBtc) {
+      return Center(
+        child: Text(
+          l10n.assetPageBtcTransferSoon,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      );
+    }
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 转账 tab 内容标题（老板 2026-12-13）：与收款 tab 标题同款
+          // 22px 加粗品牌深蓝居中
+          Text(
+            l10n.assetPageSendTabTitle,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF2271F7),
+            ),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _toController,
+            decoration: InputDecoration(
+              labelText: l10n.assetPageReceiveAddressLabel,
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _amountController,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            decoration: InputDecoration(
+              labelText: l10n.assetPageAmountLabel,
+            ),
+          ),
+          if (_isTon) ...[
+            const SizedBox(height: 12),
+            TextField(
+              controller: _commentController,
+              // TON 附言（老板 2026-12-11）：纯文本走 0x00000000 comment
+              // op；oddsgame 合约调用填 0x 开头的 hex body（如 0x56360006
+              // 回收 op）。
+              decoration: InputDecoration(
+                labelText: l10n.assetPageTonCommentLabel,
               ),
             ),
-          );
-        },
+          ],
+          const SizedBox(height: 16),
+          // 实时进度行（老板 2026-12-13）：广播各阶段在此即时反馈——
+          // 进行中蓝色 / 失败红色；同时弹顶部通知条双通道。
+          if (_sendProgress != null)
+            Text(
+              _sendProgress!,
+              style: TextStyle(
+                fontSize: 12,
+                color: _sendFailed ? Colors.red : const Color(0xFF2271F7),
+              ),
+            ),
+          if (_sendProgress != null) const SizedBox(height: 12),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              // 发送主钮（与原转账钮同色青绿）；广播 busy 期间转圈禁用。
+              BusyFilledButton(
+                busy: _sendBusy,
+                label: l10n.assetPageSend,
+                onPressed: _sendTransfer,
+              ),
+            ],
+          ),
+        ],
       ),
-    ).whenComplete(() {
-      // 弹层关闭即释放 controller（原先从未 dispose、每次转账泄漏）
-      toController.dispose();
-      amountController.dispose();
-      commentController.dispose();
+    );
+  }
+
+  /// 广播转账（原 _showSendDialog onPressed 主体平移）：进度实时写入
+  /// [_sendProgress]，成功后 tab 内显示结果并刷新余额，同时弹顶部通知条。
+  Future<void> _sendTransfer() async {
+    if (_sendBusy) return;
+    setState(() {
+      _sendBusy = true;
+      _sendFailed = false;
+      _sendProgress = null;
     });
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      if (_isTon) {
+        // TON：按主弹层选择的合约版本（V5/V4）签名 → sendBoc 广播（老板
+        // 2026-12-12：复用收款侧的 V5/V4 开关，receive/transfer 统一走同一
+        // 版本）。金额按 9 位小数解析；seqno 未部署地址返回 0（首笔带
+        // StateInit 部署）。测试网/主网按币种 chain 选端点。
+        final testnet = widget.coin.chain == 'ton-testnet';
+        final isV5 = _tonContractVersion == 0;
+        final wallet = deriveTonAddress(widget.account.mnemonic);
+        // seqno 必须查与签名同一版本、同一网络的钱包地址：V5 主/测试网因
+        // networkGlobalId 进 StateInit 而地址不同；V4 两链同哈希但与 V5
+        // 不同账户。
+        final addressSet = isV5 ? wallet.v5 : wallet.v4;
+        final seqnoAddress = testnet
+            ? addressSet.testnetRawAddress
+            : addressSet.rawAddress;
+        setState(() => _sendProgress = l10n.assetPageProgressSeqno);
+        final seqno = await fetchTonSeqno(seqnoAddress, testnet: testnet);
+        if (!mounted) return;
+        setState(() => _sendProgress = l10n.assetPageProgressSigning);
+        // 附言/载荷（老板 2026-12-11）：0x 开头 = 原始 hex body（合约 op
+        // 调用，如 oddsgame 回收 0x56360006）；否则按纯文本附言（comment
+        // op 0x00000000）。留空 = 无 body。
+        final commentText = _commentController.text.trim();
+        // 金额纯 BigInt 解析（老板 2026-12-11 评审：double 精度不够），
+        // 解析失败直接抛给外层 catch 显示。
+        final amountNanoton = parseTonAmountToNanoton(_amountController.text);
+        final TonTransfer transfer;
+        if (commentText.startsWith('0x')) {
+          final hex = commentText.substring(2);
+          final bytes = <int>[];
+          for (var i = 0; i + 1 < hex.length; i += 2) {
+            bytes.add(int.parse(hex.substring(i, i + 2), radix: 16));
+          }
+          transfer = TonTransfer(
+            destAddress: _toController.text.trim(),
+            amountNanoton: amountNanoton,
+            body: beginCell().storeBuffer(bytes).endCell().toBase64(),
+          );
+        } else if (commentText.isNotEmpty) {
+          transfer = TonTransfer.comment(
+            _toController.text.trim(),
+            amountNanoton,
+            commentText,
+          );
+        } else {
+          transfer = TonTransfer(
+            destAddress: _toController.text.trim(),
+            amountNanoton: amountNanoton,
+          );
+        }
+        final boc = await buildExternalMessageBoc(
+          input: TonSignerInput(
+            // 与主弹层 V5/V4 开关联动（老板 2026-12-12）：receive/transfer
+            // 统一走同一合约版本
+            version: isV5 ? TonWalletVersion.v5r1 : TonWalletVersion.v4r2,
+            privateKeyBytes: deriveTonPrivateKeyBytes(widget.account.mnemonic),
+            testnet: testnet,
+            subwalletNumber: 0,
+          ),
+          transfer: transfer,
+          seqno: seqno,
+        );
+        if (!mounted) return;
+        setState(() => _sendProgress = l10n.assetPageProgressBroadcasting);
+        await sendTonBoc(boc, testnet: testnet);
+        if (!mounted) return;
+        setState(() {
+          _sendBusy = false;
+          _sendProgress = l10n.assetPageTonBroadcastOk;
+        });
+        showTopNotice(context, l10n.assetPageTonBroadcastOk);
+        _refreshBalance();
+        return;
+      }
+      setState(() => _sendProgress = l10n.assetPageProgressSigning);
+      final toHex = _toController.text.trim();
+      final hash = _isToken
+          ? await _client.sendTokenTransfer(
+              wallet: deriveEthereumCredentials(widget.account.mnemonic),
+              contractHex: widget.coin.contractAddress!,
+              toHex: toHex,
+              amount: _parseAmount(
+                _amountController.text,
+                widget.coin.decimals,
+              ),
+            )
+          : await _client.sendTransfer(
+              wallet: deriveEthereumCredentials(widget.account.mnemonic),
+              toHex: toHex,
+              amountWei: WeiFormatting.fromEtherString(_amountController.text),
+            );
+      if (!mounted) return;
+      setState(() {
+        _sendBusy = false;
+        _sendProgress = l10n.assetPageBroadcast('${hash.substring(0, 20)}…');
+      });
+      showTopNotice(
+        context,
+        l10n.assetPageBroadcast('${hash.substring(0, 20)}…'),
+      );
+      _refreshBalance();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _sendBusy = false;
+        _sendFailed = true;
+        _sendProgress = l10n.assetPageTransferFailed('$e');
+      });
+    }
   }
 }
 

@@ -1,0 +1,19 @@
+{
+  "utc": "20261213T002941.818914Z",
+  "time": "2026-12-13 08:29+0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "币种弹层三标签贴底修复",
+      "detail": [
+        "另一 agent 已把 SheetFrame 内 Column 改 mainAxisSize.max、三标签条移到末尾，但余额块仍是 Flexible(loose)：Flutter RenderFlex 把 loose flex 子项小于份额的剩余空间按 mainAxisAlignment.start 留在末尾，导致标签条被顶离弹层底约 226px。",
+        "修复：去掉余额块外的 Flexible，令其为自然高度的非 flex 子项；中间 IndexedStack 仍是唯一 Expanded，独占全部剩余空间；三标签条作为末尾非 flex 子项钉在弹层底。中部内容继续用 _centerMinScroll（空间富余居中、超出滚动）。",
+        "验证：flutter analyze 通过；临时 widget 测试复刻该布局，确认标签底=弹层底、小内容纵向居中、大内容可滚动；对照旧 Flexible 布局同样测试失败（差 226px），证明修复有效。测试文件用后已删除。",
+        "已执行 LEVEL=1 npm run app-mac-reload 热重载；未提交，留待老板验收。"
+      ]
+    }
+  ]
+}

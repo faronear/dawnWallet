@@ -728,6 +728,42 @@ abstract class AppLocalizations {
   /// **'Transfer'**
   String get assetPageTransfer;
 
+  /// No description provided for @assetPageHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get assetPageHistory;
+
+  /// No description provided for @assetPageHistorySoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction history coming soon'**
+  String get assetPageHistorySoon;
+
+  /// No description provided for @assetPageSendTabTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer from my wallet to'**
+  String get assetPageSendTabTitle;
+
+  /// No description provided for @assetPageProgressSeqno.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading wallet seqno…'**
+  String get assetPageProgressSeqno;
+
+  /// No description provided for @assetPageProgressSigning.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing transaction…'**
+  String get assetPageProgressSigning;
+
+  /// No description provided for @assetPageProgressBroadcasting.
+  ///
+  /// In en, this message translates to:
+  /// **'Broadcasting…'**
+  String get assetPageProgressBroadcasting;
+
   /// No description provided for @assetPageReceiveAddress.
   ///
   /// In en, this message translates to:

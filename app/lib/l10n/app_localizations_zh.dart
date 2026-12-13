@@ -353,6 +353,24 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageTransfer => '转账';
 
   @override
+  String get assetPageHistory => '交易历史';
+
+  @override
+  String get assetPageHistorySoon => '交易历史即将支持';
+
+  @override
+  String get assetPageSendTabTitle => '从我的钱包转出至';
+
+  @override
+  String get assetPageProgressSeqno => '正在读取钱包 seqno…';
+
+  @override
+  String get assetPageProgressSigning => '正在签名交易…';
+
+  @override
+  String get assetPageProgressBroadcasting => '正在广播…';
+
+  @override
   String get assetPageReceiveAddress => '我的收款地址';
 
   @override

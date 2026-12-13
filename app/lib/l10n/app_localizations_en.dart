@@ -370,6 +370,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageTransfer => 'Transfer';
 
   @override
+  String get assetPageHistory => 'History';
+
+  @override
+  String get assetPageHistorySoon => 'Transaction history coming soon';
+
+  @override
+  String get assetPageSendTabTitle => 'Transfer from my wallet to';
+
+  @override
+  String get assetPageProgressSeqno => 'Reading wallet seqno…';
+
+  @override
+  String get assetPageProgressSigning => 'Signing transaction…';
+
+  @override
+  String get assetPageProgressBroadcasting => 'Broadcasting…';
+
+  @override
   String get assetPageReceiveAddress => 'My receiving address';
 
   @override

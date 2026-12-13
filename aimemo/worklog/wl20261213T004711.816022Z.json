@@ -1,0 +1,23 @@
+{
+  "utc": "20261213T004711.816022Z",
+  "time": "2026-12-13 08:47:11 +0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "币种弹层底部三标签（收款/转账/历史）重构",
+      "detail": [
+        "弹层撑满遮住列表：高度留出状态栏 + 顶栏标题条 + 钱包名称条（老板要求随时看到在哪个钱包操作）。",
+        "下半区 Expanded(IndexedStack) 三标签页 + 底部 SegmentedButton（收款/转账/交易历史），各 tab 独立保状态（IndexedStack）；BTC 转账未上线，转账 tab 显示占位提示。",
+        "三 tab 统一 _centerMinScroll 布局：空间富余内容纵向居中，超出可滚动（历史将来列表长也直接适配）。",
+        "转账表单从 AlertDialog 迁入 tab：控制器提为实例字段（切 tab 不丢、关闭统一 dispose），广播进度实时显示（读 seqno→签名→广播，蓝进行/红失败），结果走 tab 内进度行 + 顶部通知条双通道。",
+        "内容标题：收款「我的收款地址」/转账「从我的钱包转出至」/历史「交易历史」，22px w700 品牌深蓝 #2271F7 居中；新增 l10n assetPageHistory/HistorySoon/SendTabTitle/Progress* 键（en+zh）。",
+        "余额上下间距对称修正：标签条底部 padding 12→24，收款/转账滚动区底部 padding 16→24，消除内容偏下。",
+        "codebuddy 协作修复三标签贴底：SheetFrame 松约束下 Column 改 mainAxisSize.max、余额块去 Flexible，标签条钉到弹层底（详见 wl20261213T002941.818914Z.json）。",
+        "验证：flutter analyze 通过，display_address_test 4 例全过，LEVEL=2 热重启老板验收。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "utc": "20261213T233939.554529Z",
+  "time": "2026-12-14 07:39+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "币种弹层支持左右滑动换币",
+      "detail": [
+        "结构：showCoinSheet 改为传整列 coins + initialIndex（可见币传 _visibleCoins/i，隐藏币传 _hiddenCoins/indexOf），弹层内 PageView.builder 横向翻页。新增 _CoinSheetPager 承接原外框（高度/底色/圆角/SheetFrame 关闭钮/更多菜单），这些翻页时固定不动；_CoinSheetBody 只留本币内容列",
+        "每页保活（AutomaticKeepAliveClientMixin）：翻走再翻回，转账表单填一半的内容、TON 版本选择、余额都不重置；31s 自动刷新改成「只在当前页跑」——新页 active 时立刻查一次并起表，翻走停表（避免多页同时轮询白耗 RPC 额度，TON 还受 toncenter 限流约束）",
+        "回调全部改成按枚：initialBalanceFor / initialFailedFor / onBalanceResult(coin, value, failed) / onVisibilityChanged(coin, visible)，列表同步逻辑不变（弹层刷新成功清红、失败染红）",
+        "新增 test/coin_sheet_pager_test.dart 1 例：点第 1 枚打开标题是 ETH @ Ethereum，向左拖后变 POL @ Polygon，再拖回变回 ETH（验 PageView 真的换页）",
+        "验证：flutter analyze 0 issues；flutter test 147 例全过"
+      ]
+    }
+  ]
+}

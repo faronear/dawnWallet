@@ -55,35 +55,45 @@ String? explorerAddressUrl(String chain, String address) {
 }
 
 /// 弹出币种弹层。
+///
+/// 2026-12-14 起支持左右滑动换币：传入整个 [coins] 列表，弹层内 PageView
+/// 横向翻页（外框/关闭钮固定不动，只有内容跟着换）。隐藏币与可见币各自
+/// 一套列表，不混在一起翻。
 Future<void> showCoinSheet(
   BuildContext context, {
   required WalletAccount account,
-  required WalletCoin coin,
+
+  /// 可翻页的币种列表（通常就是资产页当前那一列：可见币列表或隐藏币托盘）。
+  required List<WalletCoin> coins,
+
+  /// 打开时停在第几页（点哪枚就从哪枚开始）。
+  int initialIndex = 0,
   bool hidden = false,
-  ValueChanged<bool>? onVisibilityChanged,
 
-  /// 列表页已知的余额（老板 2026-12-11）：弹层初值直接采用，不再先显示
-  /// 三个点等首轮网络查询；null = 列表也还没抓到，保持三个点 + 呼吸。
-  String? initialBalance,
+  /// 显示开关切换（按枚回调）。
+  void Function(WalletCoin coin, bool visible)? onVisibilityChanged,
 
-  /// 列表页该币当前是否处于「获取失败」态（2026-12-13）：弹层初值同样
-  /// 染红——同一个币在列表和弹层里的颜色状态必须一致。
-  bool initialFailed = false,
+  /// 每枚币的初值（列表页已知的余额/失败态，老板 2026-12-11 / 2026-12-13）：
+  /// 打开弹层那一下就和列表一致，不用先看三个点。按枚回调，翻页时各取各的。
+  String? Function(WalletCoin coin)? initialBalanceFor,
+  bool Function(WalletCoin coin)? initialFailedFor,
 
-  /// 弹层内一次刷新的结果（老板 2026-12-11 起为「金额回传」，2026-12-13
-  /// 扩成「金额 + 失败态」）：列表页据此同步数字与颜色，两处状态不再打架。
-  void Function(String value, {required bool failed})? onBalanceResult,
+  /// 弹层内一次刷新的结果（按枚回调，老板 2026-12-11 起为「金额回传」，
+  /// 2026-12-13 扩成「金额 + 失败态」）：列表页据此同步数字与颜色。
+  void Function(WalletCoin coin, String value, {required bool failed})?
+      onBalanceResult,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     builder: (context) => SafeArea(
-      child: _CoinSheetBody(
+      child: _CoinSheetPager(
         account: account,
-        coin: coin,
+        coins: coins,
+        initialIndex: initialIndex,
         hidden: hidden,
-        initialBalance: initialBalance,
-        initialFailed: initialFailed,
+        initialBalanceFor: initialBalanceFor,
+        initialFailedFor: initialFailedFor,
         onVisibilityChanged: onVisibilityChanged,
         onBalanceResult: onBalanceResult,
       ),
@@ -91,11 +101,124 @@ Future<void> showCoinSheet(
   );
 }
 
+/// 弹层外框 + 横向翻页（2026-12-14）：外框（高度/底色/圆角/关闭钮/更多
+/// 菜单）固定不动，PageView 里每页是一枚币的 [_CoinSheetBody]。
+///
+/// 每页保活（页面自己 wantsKeepAlive）：翻走再翻回来，转账表单填到一半的
+/// 内容、TON 版本选择、余额都还在；31s 自动刷新只跑在当前页（active）。
+class _CoinSheetPager extends StatefulWidget {
+  const _CoinSheetPager({
+    required this.account,
+    required this.coins,
+    this.initialIndex = 0,
+    this.hidden = false,
+    this.initialBalanceFor,
+    this.initialFailedFor,
+    this.onVisibilityChanged,
+    this.onBalanceResult,
+  });
+
+  final WalletAccount account;
+  final List<WalletCoin> coins;
+  final int initialIndex;
+  final bool hidden;
+  final String? Function(WalletCoin coin)? initialBalanceFor;
+  final bool Function(WalletCoin coin)? initialFailedFor;
+  final void Function(WalletCoin coin, bool visible)? onVisibilityChanged;
+  final void Function(WalletCoin coin, String value, {required bool failed})?
+      onBalanceResult;
+
+  @override
+  State<_CoinSheetPager> createState() => _CoinSheetPagerState();
+}
+
+class _CoinSheetPagerState extends State<_CoinSheetPager> {
+  late final PageController _controller =
+      PageController(initialPage: widget.initialIndex);
+
+  /// 当前停在第几页：只有这一页算「活跃」（呼吸/自动刷新/定时器按它开关）。
+  late int _index = widget.initialIndex;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  /// 右上角更多菜单钮（老板 2026-12-11）：目前是占位，将来放「编辑/删除
+  /// 币种」等菜单项。样式与关闭钮同款圆形淡灰底。
+  Widget _moreMenuButton() {
+    return IconButton(
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.black.withValues(alpha: 0.05),
+        shape: const CircleBorder(),
+      ),
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      padding: EdgeInsets.zero,
+      iconSize: 18,
+      color: Theme.of(context).colorScheme.outline,
+      icon: const Icon(Icons.more_horiz),
+      onPressed: () {
+        // 占位：尚未接菜单
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // 老板 2026-12-11：非隐藏币弹层底色改白色；隐藏币加暖灰蒙版区分（内容
+    // 仍可点）。蒙版选暖灰棕（与浅粉白底同暖色系）而非纯黑，遮罩感更明显。
+    final bg = widget.hidden
+        ? const Color(0xFF8A7E78).withValues(alpha: 0.18)
+        : Colors.white;
+    return Container(
+      // 撑满遮住整个列表（老板 2026-12-13）：留出状态栏 + 顶栏标题条 +
+      // 钱包名称条（Logo/账户名所在行），用户随时能看到在哪个钱包操作，
+      // 弹层内部三标签自滚动。翻页时外框不动，只有内容跟着换。
+      height: MediaQuery.sizeOf(context).height -
+          MediaQuery.paddingOf(context).top -
+          2 * kToolbarHeight -
+          8,
+      // 圆角与 Material 3 bottom sheet 默认值一致
+      decoration: ShapeDecoration(
+        color: bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      child: SheetFrame(
+        topRight: _moreMenuButton(),
+        child: PageView.builder(
+          controller: _controller,
+          itemCount: widget.coins.length,
+          onPageChanged: (index) => setState(() => _index = index),
+          itemBuilder: (context, index) {
+            final coin = widget.coins[index];
+            return _CoinSheetBody(
+              account: widget.account,
+              coin: coin,
+              hidden: widget.hidden,
+              active: index == _index,
+              initialBalance: widget.initialBalanceFor?.call(coin),
+              initialFailed: widget.initialFailedFor?.call(coin) ?? false,
+              onVisibilityChanged: (visible) =>
+                  widget.onVisibilityChanged?.call(coin, visible),
+              onBalanceResult: (value, {required failed}) =>
+                  widget.onBalanceResult?.call(coin, value, failed: failed),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
 class _CoinSheetBody extends StatefulWidget {
   const _CoinSheetBody({
     required this.account,
     required this.coin,
     this.hidden = false,
+    this.active = true,
     this.initialBalance,
     this.initialFailed = false,
     this.onVisibilityChanged,
@@ -104,6 +227,10 @@ class _CoinSheetBody extends StatefulWidget {
 
   final WalletAccount account;
   final WalletCoin coin;
+
+  /// 是否是当前正在看的那一页（2026-12-14 翻页）：只有活跃页跑 31s 自动
+  /// 刷新；翻走时停表，翻回来立刻查一次。
+  final bool active;
 
   /// 币种当前处于隐藏态（老板 2026-12-08）：隐藏弹层只显示信息 + 显示开关，
   /// 无地址/收款/转账。
@@ -126,7 +253,12 @@ class _CoinSheetBody extends StatefulWidget {
   State<_CoinSheetBody> createState() => _CoinSheetBodyState();
 }
 
-class _CoinSheetBodyState extends State<_CoinSheetBody> {
+class _CoinSheetBodyState extends State<_CoinSheetBody>
+    with AutomaticKeepAliveClientMixin {
+  /// 翻页保活（2026-12-14）：翻走再翻回来，转账表单、TON 版本、余额都在。
+  @override
+  bool get wantKeepAlive => true;
+
   EthRpcClient? _rpc;
 
   /// 初值取列表页已知余额（老板 2026-12-11），没有才落三个点占位。
@@ -363,8 +495,28 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     // 多链 BIP39 账户维持 V5R1 默认（Tonkeeper 风格）。
     _tonContractVersion =
         widget.account.mnemonicFormat == mnemonicFormatTonNative ? 1 : 0;
-    _refreshBalance();
+    // 只有当前页才立刻查余额（2026-12-14 翻页）：PageView 在拖动时会预建
+    // 相邻页，那些页先显示列表带过来的初值，等真正翻到再查。
+    if (widget.active) _refreshBalance();
     if (_isBtc) unawaited(_loadBtcFeeRates());
+    _startAutoRefresh();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CoinSheetBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.active == oldWidget.active) return;
+    // 翻到这一页：立刻查一次（离屏期间余额可能已变）并重新计时；
+    // 翻走：停表（多页同时 31s 轮询会把 RPC 额度浪费在没有人在看的币上）
+    _startAutoRefresh();
+    if (widget.active) _refreshBalance();
+  }
+
+  /// 31s 自动刷新（老板 2026-12-11：质数秒数）：只在当前页跑。
+  void _startAutoRefresh() {
+    _autoRefresh?.cancel();
+    _autoRefresh = null;
+    if (!widget.active) return;
     _autoRefresh = Timer.periodic(
       const Duration(seconds: 31),
       (_) => _refreshBalance(),
@@ -513,56 +665,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     );
   }
 
-  /// 左上角更多菜单钮（老板 2026-12-11）：目前是占位，将来放「编辑/删除
-  /// 币种」等菜单项。样式与关闭钮同款圆形淡灰底。
-  Widget _moreMenuButton() {
-    return IconButton(
-      style: IconButton.styleFrom(
-        backgroundColor: Colors.black.withValues(alpha: 0.05),
-        shape: const CircleBorder(),
-      ),
-      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-      padding: EdgeInsets.zero,
-      iconSize: 18,
-      color: Theme.of(context).colorScheme.outline,
-      icon: const Icon(Icons.more_horiz),
-      onPressed: () {
-        // 占位：尚未接菜单
-      },
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
+    super.build(context); // 保活：翻页离屏时保留本页 State
     final colors = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
-    // 弹层统一完整 UI（老板 2026-12-08）：隐藏信息已提前获取，不因隐藏态
-    // 收起任何区块；显示开关只改状态回调，不收展内容。
-    // 老板 2026-12-11：非隐藏币弹层底色改白色；隐藏币加暖灰蒙版区分（内容
-    // 仍可点）。蒙版选暖灰棕（与浅粉白底同暖色系）而非纯黑，遮罩感更明显。
-    final bg = _visible
-        ? Colors.white
-        : const Color(0xFF8A7E78).withValues(alpha: 0.18);
-    return Container(
-      // 撑满遮住整个列表（老板 2026-12-13）：留出状态栏 + 顶栏标题条 +
-      // 钱包名称条（Logo/账户名所在行），用户随时能看到在哪个钱包操作，
-      // 弹层内部三标签自滚动。
-      height: MediaQuery.sizeOf(context).height -
-          MediaQuery.paddingOf(context).top -
-          2 * kToolbarHeight -
-          8,
-      // 圆角与 Material 3 bottom sheet 默认值一致
-      decoration: ShapeDecoration(
-        color: bg,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-        ),
-      ),
-      child: SheetFrame(
-        // 右上角更多菜单钮：与关闭钮同款钉在弹层角上，命中盒完整落在弹层内
-        topRight: _moreMenuButton(),
-        child: SafeArea(
-          child: Column(
+    // 外框（高度/底色/圆角/关闭钮/更多菜单）在 _CoinSheetPager 里，翻页时
+    // 固定不动；这里只是这一枚币的内容列（2026-12-14 左右滑动换币）。
+    // 隐藏币的暖灰蒙版也在外框上（整张弹层统一）。
+    return SafeArea(
+      child: Column(
             // 撑满（老板 2026-12-13）：SheetFrame 的 Stack 传的是松约束，
             // min 会让 Expanded 拿不到多余空间、底部标签条贴不到弹层底。
             mainAxisSize: MainAxisSize.max,
@@ -1050,9 +1163,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               ),
             ],
           ),
-        ),
-      ),
-    );
+        );
   }
 
   /// 当前选中的收款地址：BTC 按格式标签，TON 按合约版本，其余用默认地址

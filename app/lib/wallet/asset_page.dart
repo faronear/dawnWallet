@@ -1557,36 +1557,31 @@ class _AssetPageState extends State<AssetPage>
                                                 await showCoinSheet(
                                                   context,
                                                   account: account,
-                                                  coin: coin,
-                                                  // 列表已抓到的余额直接传给弹层做初值
-                                                  //（老板 2026-12-11：打开即显示，不先看
-                                                  // 三个点）
-                                                  initialBalance:
-                                                      _coinBalanceText(
-                                                        _visibleCoins[i],
-                                                      ),
-                                                  // 列表已判定失败的币，弹层初值同样染红
-                                                  // （2026-12-13：两处状态一致）
-                                                  initialFailed:
-                                                      _balanceFailedKeys.contains(
-                                                    _visibleCoins[i].key,
-                                                  ),
+                                                  // 左右滑动换币（2026-12-14）：把可见币整列交进去，
+                                                  // 从点中的这枚开始翻
+                                                  coins: _visibleCoins,
+                                                  initialIndex: i,
+                                                  // 列表已抓到的余额/失败色按枚传给弹层做初值
+                                                  //（老板 2026-12-11 / 2026-12-13：打开即显示，
+                                                  // 且两处颜色一致）
+                                                  initialBalanceFor:
+                                                      _coinBalanceText,
+                                                  initialFailedFor: (coin) =>
+                                                      _balanceFailedKeys
+                                                          .contains(coin.key),
                                                   // 弹层刷新结果回传：数字与失败色一起同步
                                                   // （老板 2026-12-11 / 2026-12-13）
-                                                  onBalanceResult:
-                                                      (value, {required failed}) =>
-                                                          _onSheetBalanceChanged(
-                                                            coin,
-                                                            value,
-                                                            failed: failed,
-                                                          ),
+                                                  onBalanceResult: (coin, value,
+                                                          {required failed}) =>
+                                                      _onSheetBalanceChanged(
+                                                        coin,
+                                                        value,
+                                                        failed: failed,
+                                                      ),
                                                   // 弹层内切显示开关：立即持久化 + 重载列表
                                                   // + 顶部通知（回调内部已做，无需在此重复重载）
-                                                  onVisibilityChanged: (visible) =>
-                                                      _onCoinVisibilityChanged(
-                                                        coin,
-                                                        visible,
-                                                      ),
+                                                  onVisibilityChanged:
+                                                      _onCoinVisibilityChanged,
                                                 );
                                               },
                                             ),
@@ -1646,32 +1641,32 @@ class _AssetPageState extends State<AssetPage>
                                             onTapCoin: (coin) => showCoinSheet(
                                               context,
                                               account: account,
-                                              coin: coin,
+                                              // 隐藏币也在弹层内左右滑动换币
+                                              //（2026-12-14），列表就是托盘这一排
+                                              coins: _hiddenCoins,
+                                              initialIndex:
+                                                  _hiddenCoins.indexOf(coin),
                                               hidden: true,
                                               // 与可见币同口径：初值带金额与失败色，
                                               // 弹层打开那一下就和列表一致（2026-12-13）
-                                              initialBalance:
-                                                  _coinBalanceText(coin),
-                                              initialFailed:
-                                                  _balanceFailedKeys.contains(
-                                                coin.key,
-                                              ),
+                                              initialBalanceFor:
+                                                  _coinBalanceText,
+                                              initialFailedFor: (coin) =>
+                                                  _balanceFailedKeys
+                                                      .contains(coin.key),
                                               // 弹层刷新结果回传：数字与失败色一起同步
-                                              onBalanceResult:
-                                                  (value, {required failed}) =>
-                                                      _onSheetBalanceChanged(
-                                                        coin,
-                                                        value,
-                                                        failed: failed,
-                                                      ),
+                                              onBalanceResult: (coin, value,
+                                                      {required failed}) =>
+                                                  _onSheetBalanceChanged(
+                                                    coin,
+                                                    value,
+                                                    failed: failed,
+                                                  ),
                                               // 开关打开：从隐藏集合移除，该币按其在全局
                                               // _coins 里的固有位置回到可见列表（不一定是末尾）。
                                               // 与可见币入口共用统一回调（通知+重载）
-                                              onVisibilityChanged: (visible) =>
-                                                  _onCoinVisibilityChanged(
-                                                    coin,
-                                                    visible,
-                                                  ),
+                                              onVisibilityChanged:
+                                                  _onCoinVisibilityChanged,
                                             ),
                                             onReorder: _onHiddenReorder,
                                           ),

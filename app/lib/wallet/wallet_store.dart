@@ -37,8 +37,15 @@ class WalletStore {
   /// 当前 [deriveAllAddresses] 只用 mnemonic（index 固定 0），但把 passphrase
   /// 一并纳入，将来若接入第 25 词也能自动让旧缓存失效、不会读到错地址。
   /// 不落助记词原文——Keychain 里本就有，这里只存不可逆短哈希做自校验。
+  /// 地址缓存结构版本：结构变了（字段增删/语义变）就 +1，让老缓存自动作废
+  /// 重算一次，不用给每个调用方加「字段缺失」判断（2026-12-13 加 TON 两版
+  /// 地址写法时碰到过：加字段后老缓存缺值，弹层会一直走现算）。
+  static const String derivedSchemaVersion = 'v2';
+
   static String derivedFingerprint(String mnemonic, String passphrase) =>
-      sha256.convert(utf8.encode('$mnemonic\u0000$passphrase')).toString();
+      sha256
+          .convert(utf8.encode('$derivedSchemaVersion\u0000$mnemonic\u0000$passphrase'))
+          .toString();
 
   /// 读取全部账户（id → 账户）。无账户返回空 map。
   static Future<Map<String, WalletAccount>> loadAccounts() async {

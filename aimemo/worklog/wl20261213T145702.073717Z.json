@@ -1,0 +1,20 @@
+{
+  "utc": "20261213T145702.073717Z",
+  "time": "2026-12-13 22:57+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "TON 弹层首开 700ms 也消掉了：派生结果里带上 V5/V4 全套地址写法",
+      "detail": [
+        "DerivedAddressSet 新增 8 个字段（tonV5Mainnet/MainnetBounce/Testnet/TestnetBounce 与 V4 同款），deriveAllAddresses 在 isolate 里一次填好；JSON 持久化（缺省空串）",
+        "tonAddressSetFromFriendly / tonWalletFromDerived：用这 8 个 friendly 串重建两套 TonAddressSet（raw 由 friendly 反解），不碰任何密钥派生；实测重建 0ms、warm 1ms、warm 后 TON memo 0ms",
+        "warmAddressCache 增加 tonNative 参数：按账户格式选缓存 key（ton-native / ton-slip10），与 deriveTonAddressMemo 对齐",
+        "缓存失效机制改造：不再在 _readyDerived 里逐字段查空（那个守卫会让 widget 测试里的假缓存被迫重算、4 个用例挂掉），改为 WalletStore.derivedSchemaVersion='v2' 进指纹——结构变化时老缓存自动作废重算一次，之后自愈",
+        "验证：flutter analyze 0 issues；flutter test 140 例全过；deriveAllAddresses 在 isolate 里 2026ms（off-UI，可接受）"
+      ]
+    }
+  ]
+}

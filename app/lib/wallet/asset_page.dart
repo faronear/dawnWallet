@@ -205,19 +205,21 @@ class _AssetPageState extends State<AssetPage>
     final done = _derivedCache[account.id];
     if (done != null) return done;
     final persisted = account.derivedAddresses;
+    // 指纹里带了缓存结构版本号（WalletStore.derivedSchemaVersion）：结构
+    // 变化时老缓存自动作废重算一次，不用在这里逐个字段查空。
     if (persisted != null &&
         account.derivedFingerprint ==
             WalletStore.derivedFingerprint(
               account.mnemonic,
               account.passphrase,
-            ) &&
-        // 老缓存（2026-12-13 前）没有 BTC 测试网地址：当未命中重算，否则
-        // 测试网币种卡会拿空串去查余额
-        (account.mnemonicFormat == mnemonicFormatTonNative ||
-            persisted.btcTestnetSegwit.isNotEmpty)) {
+            )) {
       _derivedCache[account.id] = persisted; // 回填内存，后续免校验
       // 持久化命中同样预热（首帧点卡片不该再等 PBKDF2）
-      warmAddressCache(persisted, account.mnemonic);
+      warmAddressCache(
+        persisted,
+        account.mnemonic,
+        tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+      );
       return persisted;
     }
     return null;
@@ -239,7 +241,11 @@ class _AssetPageState extends State<AssetPage>
         _derivedCache[account.id] = set;
         _deriving.remove(account.id);
         // 预热地址缓存：弹层首次打开也不用再跑一遍 PBKDF2（2026-12-13）
-        warmAddressCache(set, account.mnemonic);
+        warmAddressCache(
+          set,
+          account.mnemonic,
+          tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+        );
         if (mounted) setState(() {}); // 地址行/查询路径取缓存
         _persistDerived(account, set); // 异步回写，不挡本次返回
         return set;

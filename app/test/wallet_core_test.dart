@@ -117,9 +117,13 @@ void main() {
       expect(btc.legacyAddress, set.btcLegacy);
       expect(btc.segwitAddress, set.btcSegwit);
       expect(btc.testnetSegwitAddress, set.btcTestnetSegwit);
-      // TON 不在预热范围：现算一次，之后命中缓存
+      // TON 也预热：两套地址由 8 个 friendly 串重建（不派生），且与现算一致
       final ton = deriveTonAddressMemo(m);
-      expect(ton.v5.rawAddress, set.tonRaw);
+      final fresh = deriveTonAddress(m);
+      expect(ton.v5.rawAddress, fresh.v5.rawAddress);
+      expect(ton.v4.rawAddress, fresh.v4.rawAddress);
+      expect(ton.v5.mainnetBounceableAddress, fresh.v5.mainnetBounceableAddress);
+      expect(ton.v4.testnetAddress, fresh.v4.testnetAddress);
       expect(deriveTonAddressMemo(m), same(ton));
     });
 

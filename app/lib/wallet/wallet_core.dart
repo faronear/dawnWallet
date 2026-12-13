@@ -213,6 +213,7 @@ void warmAddressCache(
   DerivedAddressSet set,
   String mnemonic, {
   int index = 0,
+  bool tonNative = false,
 }) {
   if (set.evm.isNotEmpty) {
     _ethAddressCache.putIfAbsent(
@@ -230,6 +231,14 @@ void warmAddressCache(
         testnetSegwitAddress: set.btcTestnetSegwit,
         index: index,
       ),
+    );
+  }
+  // TON：用 8 个 friendly 字段重建两套地址（不派生）；老缓存字段为空则跳过
+  final ton = tonWalletFromDerived(set, index: index);
+  if (ton != null) {
+    _tonWalletCache.putIfAbsent(
+      _derivationKey(mnemonic, index, tonNative ? 'ton-native' : 'ton-slip10'),
+      () => ton,
     );
   }
 }
@@ -414,6 +423,14 @@ class DerivedAddressSet {
     required this.tonTestnetRaw,
     required this.tonMainnetFriendly,
     required this.tonTestnetFriendly,
+    this.tonV5Mainnet = '',
+    this.tonV5MainnetBounce = '',
+    this.tonV5Testnet = '',
+    this.tonV5TestnetBounce = '',
+    this.tonV4Mainnet = '',
+    this.tonV4MainnetBounce = '',
+    this.tonV4Testnet = '',
+    this.tonV4TestnetBounce = '',
     this.tonNative = false,
   });
 
@@ -443,6 +460,19 @@ class DerivedAddressSet {
 
   /// TON 测试网 friendly non-bounceable。
   final String tonTestnetFriendly;
+
+  /// TON 两个合约版本的全套 friendly 写法（2026-12-13）：弹层要展示 V5/V4 的
+  /// 5 种写法，现算一次 TonWallet 是 700ms 级开销；这里把结果随派生一起
+  /// 传出来，弹层直接用字符串拼 [TonAddressSet]（raw 由 friendly 反解，微秒级）。
+  /// 老缓存没有这些字段 → 空串，由 `_readyDerived` 判定重算。
+  final String tonV5Mainnet;
+  final String tonV5MainnetBounce;
+  final String tonV5Testnet;
+  final String tonV5TestnetBounce;
+  final String tonV4Mainnet;
+  final String tonV4MainnetBounce;
+  final String tonV4Testnet;
+  final String tonV4TestnetBounce;
 
   /// TON 原生助记词账户（2026-12-13 并列账户方案）：只支持 TON 链。
   /// EVM/BTC 字段为空串占位（该类账户的币种列表在 UI 层已过滤，这些
@@ -509,6 +539,14 @@ class DerivedAddressSet {
         'tonTestnetRaw': tonTestnetRaw,
         'tonMainnetFriendly': tonMainnetFriendly,
         'tonTestnetFriendly': tonTestnetFriendly,
+        if (tonV5Mainnet.isNotEmpty) 'tonV5Mainnet': tonV5Mainnet,
+        if (tonV5MainnetBounce.isNotEmpty) 'tonV5MainnetBounce': tonV5MainnetBounce,
+        if (tonV5Testnet.isNotEmpty) 'tonV5Testnet': tonV5Testnet,
+        if (tonV5TestnetBounce.isNotEmpty) 'tonV5TestnetBounce': tonV5TestnetBounce,
+        if (tonV4Mainnet.isNotEmpty) 'tonV4Mainnet': tonV4Mainnet,
+        if (tonV4MainnetBounce.isNotEmpty) 'tonV4MainnetBounce': tonV4MainnetBounce,
+        if (tonV4Testnet.isNotEmpty) 'tonV4Testnet': tonV4Testnet,
+        if (tonV4TestnetBounce.isNotEmpty) 'tonV4TestnetBounce': tonV4TestnetBounce,
         if (tonNative) 'tonNative': true,
       };
 
@@ -524,8 +562,55 @@ class DerivedAddressSet {
         tonTestnetRaw: json['tonTestnetRaw'] as String,
         tonMainnetFriendly: json['tonMainnetFriendly'] as String,
         tonTestnetFriendly: json['tonTestnetFriendly'] as String,
+        // 2026-12-13 新增：老缓存没有 → 空串，_readyDerived 据此重算一次
+        tonV5Mainnet: json['tonV5Mainnet'] as String? ?? '',
+        tonV5MainnetBounce: json['tonV5MainnetBounce'] as String? ?? '',
+        tonV5Testnet: json['tonV5Testnet'] as String? ?? '',
+        tonV5TestnetBounce: json['tonV5TestnetBounce'] as String? ?? '',
+        tonV4Mainnet: json['tonV4Mainnet'] as String? ?? '',
+        tonV4MainnetBounce: json['tonV4MainnetBounce'] as String? ?? '',
+        tonV4Testnet: json['tonV4Testnet'] as String? ?? '',
+        tonV4TestnetBounce: json['tonV4TestnetBounce'] as String? ?? '',
         tonNative: json['tonNative'] as bool? ?? false,
       );
+}
+
+/// 用存好的 friendly 写法重建一套 [TonAddressSet]（raw 由 friendly 反解，
+/// 只是 base64 解码 + 拼串，微秒级——不碰任何密钥派生）。
+TonAddressSet tonAddressSetFromFriendly({
+  required String mainnet,
+  required String mainnetBounce,
+  required String testnet,
+  required String testnetBounce,
+}) =>
+    TonAddressSet(
+      rawAddress: TonAddress(mainnet).toRawAddress(),
+      testnetRawAddress: TonAddress(testnet).toRawAddress(),
+      mainnetAddress: mainnet,
+      mainnetBounceableAddress: mainnetBounce,
+      testnetAddress: testnet,
+      testnetBounceableAddress: testnetBounce,
+    );
+
+/// 从 [DerivedAddressSet] 的 8 个字段重建完整 [TonWallet]；字段不全（老缓存）
+/// 返回 null，调用方回退到现算。
+TonWallet? tonWalletFromDerived(DerivedAddressSet set, {int index = 0}) {
+  if (set.tonV5Mainnet.isEmpty || set.tonV4Mainnet.isEmpty) return null;
+  return TonWallet(
+    v5: tonAddressSetFromFriendly(
+      mainnet: set.tonV5Mainnet,
+      mainnetBounce: set.tonV5MainnetBounce,
+      testnet: set.tonV5Testnet,
+      testnetBounce: set.tonV5TestnetBounce,
+    ),
+    v4: tonAddressSetFromFriendly(
+      mainnet: set.tonV4Mainnet,
+      mainnetBounce: set.tonV4MainnetBounce,
+      testnet: set.tonV4Testnet,
+      testnetBounce: set.tonV4TestnetBounce,
+    ),
+    index: index,
+  );
 }
 
 /// 一次算齐一个账户的全部派生地址（在 isolate 里跑，见 compute 调用方）。
@@ -549,6 +634,14 @@ DerivedAddressSet deriveAllAddresses(String mnemonic,
       tonTestnetRaw: ton.v4.testnetRawAddress,
       tonMainnetFriendly: ton.v4.mainnetAddress,
       tonTestnetFriendly: ton.v4.testnetAddress,
+      tonV5Mainnet: ton.v5.mainnetAddress,
+      tonV5MainnetBounce: ton.v5.mainnetBounceableAddress,
+      tonV5Testnet: ton.v5.testnetAddress,
+      tonV5TestnetBounce: ton.v5.testnetBounceableAddress,
+      tonV4Mainnet: ton.v4.mainnetAddress,
+      tonV4MainnetBounce: ton.v4.mainnetBounceableAddress,
+      tonV4Testnet: ton.v4.testnetAddress,
+      tonV4TestnetBounce: ton.v4.testnetBounceableAddress,
       tonNative: true,
     );
   }
@@ -565,6 +658,14 @@ DerivedAddressSet deriveAllAddresses(String mnemonic,
     tonTestnetRaw: ton.v5.testnetRawAddress,
     tonMainnetFriendly: ton.v5.mainnetAddress,
     tonTestnetFriendly: ton.v5.testnetAddress,
+    tonV5Mainnet: ton.v5.mainnetAddress,
+    tonV5MainnetBounce: ton.v5.mainnetBounceableAddress,
+    tonV5Testnet: ton.v5.testnetAddress,
+    tonV5TestnetBounce: ton.v5.testnetBounceableAddress,
+    tonV4Mainnet: ton.v4.mainnetAddress,
+    tonV4MainnetBounce: ton.v4.mainnetBounceableAddress,
+    tonV4Testnet: ton.v4.testnetAddress,
+    tonV4TestnetBounce: ton.v4.testnetBounceableAddress,
   );
 }
 

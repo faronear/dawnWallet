@@ -1,4 +1,6 @@
 {
   "_about": "debug 本地配置文件：flutter run/build -d <ios/android/macos> --dart-define-from-file=localConfig.<ios/android/macos>.json 这份文件是 gitignore 的本地文件（模板见 localConfig.example.json）。正式版打包绝不带 --dart-define-from-file，见 docs/SERVER_SETTINGS.md §6。",
-  "APIKEY_ALCHEMY": ""
+  "APIKEY_ALCHEMY": "",
+  "_about_toncenter": "toncenter 免费 API key（Telegram @toncenter 机器人 → Manage API Keys → 建 key）：无 key 1 req/s，有 key 10 req/s。填在这里会自动带上 X-API-Key 并放宽节流间隔。",
+  "APIKEY_TONCENTER": ""
 }

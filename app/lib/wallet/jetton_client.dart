@@ -193,13 +193,16 @@ class _TonCenterService with TonServiceProvider {
     final limit = timeout ?? const Duration(seconds: 20);
     // 与 ton_client 共用节流闸：jetton 查询和 TON 余额打的是同一个 toncenter
     // 额度，免费档连发必 429（2026-12-13：列表里 TON 代币经常失败的原因）
+    // 有 API key 时带上 X-API-Key：免费档从 1 req/s 提到 10 req/s
+    final headers = <String, String>{
+      ...params.headers,
+      ...TonApiGate.headers,
+    };
     final response = await TonApiGate.instance.run(
       uri.host,
       () => params.requestMethod.isPost
-          ? client
-              .post(uri, headers: params.headers, body: params.encodeBody())
-              .timeout(limit)
-          : client.get(uri, headers: params.headers).timeout(limit),
+          ? client.post(uri, headers: headers, body: params.encodeBody()).timeout(limit)
+          : client.get(uri, headers: headers).timeout(limit),
       rateLimited: (response) => response.statusCode == 429,
     );
     return params.toResponse(response.bodyBytes, statusCode: response.statusCode);

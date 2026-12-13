@@ -91,7 +91,10 @@ Future<bool> sendTonBoc(String bocBase64, {bool testnet = false}) async {
         () => http
             .post(
               uri,
-              headers: {'Content-Type': 'application/json'},
+              headers: {
+                'Content-Type': 'application/json',
+                ...TonApiGate.headers,
+              },
               body: jsonEncode({'boc': bocBase64}),
             )
             .timeout(_tonHttpTimeout),
@@ -127,7 +130,10 @@ Future<int> fetchTonSeqno(String address, {bool testnet = false}) async {
         () => http
             .post(
               uri,
-              headers: {'Content-Type': 'application/json'},
+              headers: {
+                'Content-Type': 'application/json',
+                ...TonApiGate.headers,
+              },
               body: jsonEncode({
                 'address': address,
                 'method': 'seqno',

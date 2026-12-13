@@ -6,6 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dawn_wallet/wallet/ton_api_gate.dart';
 
 void main() {
+  test('未配置 API key：节流间隔按 1 req/s 档位，且不带鉴权头', () {
+    // 免费档无 key 1 req/s；配了 APIKEY_TONCENTER 会变成 120ms + X-API-Key
+    expect(kToncenterApiKey, isEmpty, reason: '测试环境不该有真实 key');
+    expect(TonApiGate.minGap, const Duration(milliseconds: 1200));
+    expect(TonApiGate.headers, isEmpty);
+  });
+
   test('同一 host 串行执行，且相邻请求留出最小间隔', () async {
     final order = <String>[];
     var running = 0;

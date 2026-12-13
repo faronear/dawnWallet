@@ -1,0 +1,20 @@
+{
+  "utc": "20261213T113244.436205Z",
+  "time": "2026-12-13 19:32+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "toncenter API key 支持：无 key 1 req/s → 免费 key 10 req/s",
+      "detail": [
+        "查官方额度（docs.ton.org/api/rate-limit）：无 key 1 req/s；Free key 10 req/s（1 token/网络）；Plus 25；Advanced 100。鉴权用 X-API-Key 头或 api_key 参数",
+        "领 key 步骤（docs.ton.org/api/get-api-key）：Telegram 找 @toncenter 机器人 → Start → Manage API Keys → Manage（默认 Free 档）→ Create API Key，免费",
+        "实现：ton_api_gate 增 kToncenterApiKey（dart-define APIKEY_TONCENTER）+ TonApiGate.headers；minGap 改成 getter——无 key 1200ms（1 req/s 留余量），有 key 120ms（10 req/s 留余量）；ton_client 两个接口与 jetton_client 的 _TonCenterService 都带上该头",
+        "localConfig.example.json 增加 APIKEY_TONCENTER 与说明；key 不入 git（该文件模板才入库）",
+        "验证：flutter analyze 0 issues；flutter test 132 例全过（gate 测试加 1 例断言无 key 时 1200ms + 无鉴权头）"
+      ]
+    }
+  ]
+}

@@ -1,9 +1,10 @@
-/// toncenter 免费档的请求节流闸（2026-12-13）。
+/// toncenter 的请求节流闸（2026-12-13）。
 ///
-/// 实测（同一 IP、无 API key）：连发三个请求，第 3 个立刻 429
-/// "Ratelimit exceed"。资产页一轮刷新要打 2 个 TON 原生余额 + N 个 jetton，
-/// 全部命中同一个额度 → TON 及其代币「列表里老是失败、点进弹层却能成功」
-/// （弹层只发一个请求，不撞限流）。
+/// 限额（docs.ton.org/api/rate-limit）：**无 key 1 req/s**；免费 key 10 req/s
+/// （@toncenter 机器人领，1 token/网络）；Plus 25、Advanced 100。没有 key 时
+/// 实测连发第 3 个请求立刻 429 "Ratelimit exceed"——而资产页一轮刷新要打
+/// 1 个 TON 余额 + N 个 jetton，全部命中同一额度 → TON 及其代币「列表里
+/// 老是失败、点进弹层却能成功」（弹层只发一个请求）。
 ///
 /// 这里做两件事：
 /// 1. 同一 host 串行 + 相邻请求间隔 [minGap]（免费档约 1 req/s；
@@ -13,6 +14,11 @@ library;
 
 import 'dart:async';
 
+/// toncenter API key（编译期注：--dart-define-from-file=localConfig.*.json
+/// 的 APIKEY_TONCENTER）。空 = 匿名 1 req/s；填了免费 key = 10 req/s。
+/// key 属机密：不硬编码、不入 git（localConfig.*.json 已 gitignore）。
+const String kToncenterApiKey = String.fromEnvironment('APIKEY_TONCENTER');
+
 class TonApiGate {
   TonApiGate._();
 
@@ -20,7 +26,16 @@ class TonApiGate {
   static final TonApiGate instance = TonApiGate._();
 
   /// 同一 host 两次请求之间的最小间隔。
-  static const Duration minGap = Duration(milliseconds: 1200);
+  /// 无 key：1 req/s（留 200ms 余量）；有 key：10 req/s（留 20ms 余量）。
+  /// 串行仍然保留——额度按「所有请求之和」算，并发没好处，只会更容易撞限流。
+  static Duration get minGap => kToncenterApiKey.isEmpty
+      ? const Duration(milliseconds: 1200)
+      : const Duration(milliseconds: 120);
+
+  /// 公共请求头：有 key 就带 `X-API-Key`（toncenter 认这个头）。
+  static Map<String, String> get headers => {
+        if (kToncenterApiKey.isNotEmpty) 'X-API-Key': kToncenterApiKey,
+      };
 
   /// 撞上 429 后的退避时长。
   static const Duration retryBackoff = Duration(milliseconds: 1500);

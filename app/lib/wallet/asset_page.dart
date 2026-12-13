@@ -2192,7 +2192,9 @@ class _CoinCard extends StatelessWidget {
                       if (balance != null)
                         if (balance == balancePending && !failed)
                           const _PendingBalanceText()
-                        else if (refreshing && !failed)
+                        else if (refreshing)
+                          // 失败卡也一起呼吸，只是基色为红（2026-12-13
+                          // 老板拍板：颜色即失败状态，呼吸=刷新进行中）
                           _BreathingBalanceText(
                             text: balance!,
                             baseColor: balanceColor,

@@ -196,7 +196,7 @@ class _TonCenterService with TonServiceProvider {
     // 有 API key 时带上 X-API-Key：免费档从 1 req/s 提到 10 req/s
     final headers = <String, String>{
       ...params.headers,
-      ...TonApiGate.headers,
+      ...TonApiGate.headersFor(uri.host),
     };
     final response = await TonApiGate.instance.run(
       uri.host,

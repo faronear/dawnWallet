@@ -93,7 +93,7 @@ Future<bool> sendTonBoc(String bocBase64, {bool testnet = false}) async {
               uri,
               headers: {
                 'Content-Type': 'application/json',
-                ...TonApiGate.headers,
+                ...TonApiGate.headersFor(uri.host),
               },
               body: jsonEncode({'boc': bocBase64}),
             )
@@ -132,7 +132,7 @@ Future<int> fetchTonSeqno(String address, {bool testnet = false}) async {
               uri,
               headers: {
                 'Content-Type': 'application/json',
-                ...TonApiGate.headers,
+                ...TonApiGate.headersFor(uri.host),
               },
               body: jsonEncode({
                 'address': address,

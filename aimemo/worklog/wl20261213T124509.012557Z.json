@@ -1,0 +1,20 @@
+{
+  "utc": "20261213T124509.012557Z",
+  "time": "2026-12-13 20:45+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "纠正 toncenter key 语义：主网/测试网各一把，不是一个 key 通吃",
+      "detail": [
+        "上一轮我说『主网、测试网各有一个 token，同一串 key 两个网络都能用』——自相矛盾且错。官方原文（docs.ton.org/api/rate-limit）：Each token represents an individual API key；Free plan allows 1 key per network；Each network requires its own key（Troubleshooting 里也写了用错网络的 key 会掉回 1 RPS）",
+        "因此正确理解：注册后在机器人里按网络各建一把 key，共两把不同字符串；额度也按网络分别计算（Free：每网络 10 req/s）",
+        "代码相应改成 host 感知：kToncenterApiKey（主网）/ kToncenterTestnetApiKey（测试网）；TonApiGate.apiKeyFor(host)（testnet.* 走测试网 key）、minGapFor(host)（该网络有 key 120ms，否则 1200ms）、headersFor(host)；ton_client / jetton_client 都改成按 uri.host 取",
+        "localConfig.example.json 增加 APIKEY_TONCENTER_TESTNET",
+        "验证：flutter analyze 0 issues；flutter test 133 例全过（gate 测试加『主网/测试网 key 按 host 取，不串用』）"
+      ]
+    }
+  ]
+}

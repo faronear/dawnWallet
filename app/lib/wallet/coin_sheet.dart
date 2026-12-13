@@ -9,6 +9,7 @@ library;
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
@@ -188,11 +189,19 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
       ),
       child: SheetFrame(
         topRight: _moreMenuButton(),
-        child: PageView.builder(
-          controller: _controller,
-          itemCount: widget.coins.length,
-          onPageChanged: (index) => setState(() => _index = index),
-          itemBuilder: (context, index) {
+        // 桌面端默认不把鼠标计入滚动手势（MaterialScrollBehavior.dragDevices
+        // 只有 touch/stylus/trackpad），结果就是「鼠标按住左右拖没反应」；
+        // 触控板双指滑动是另一条路径（PointerPanZoomEvent），本来就能翻。
+        // 这一层单独放开所有指针类型，不影响其它滚动区（2026-12-14 老板实测）。
+        child: ScrollConfiguration(
+          behavior: ScrollConfiguration.of(context).copyWith(
+            dragDevices: PointerDeviceKind.values.toSet(),
+          ),
+          child: PageView.builder(
+            controller: _controller,
+            itemCount: widget.coins.length,
+            onPageChanged: (index) => setState(() => _index = index),
+            itemBuilder: (context, index) {
             final coin = widget.coins[index];
             return _CoinSheetBody(
               account: widget.account,
@@ -206,7 +215,8 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
               onBalanceResult: (value, {required failed}) =>
                   widget.onBalanceResult?.call(coin, value, failed: failed),
             );
-          },
+            },
+          ),
         ),
       ),
     );

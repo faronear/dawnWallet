@@ -3,6 +3,7 @@
 //
 // 这里只锁最核心的行为：点第 1 枚打开 → 标题是第 1 枚；向左拖 → 标题变第 2 枚。
 // 余额查询在测试环境走 flutter_test 的假 HttpClient（400），失败态被就地吃掉。
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -66,6 +67,26 @@ Future<void> _openSheet(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('鼠标按住左右拖也能翻页（桌面端）', (tester) async {
+    // 桌面端 MaterialScrollBehavior.dragDevices 默认不含鼠标，翻页层单独
+    // 放开了所有指针类型；这条用例守的就是「鼠标拖没反应」那个回归。
+    await _openSheet(tester);
+
+    await tester.drag(
+      find.byType(PageView),
+      const Offset(-600, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(find.text('POL @ Polygon', findRichText: true), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('从点中的那枚打开，向左拖翻到下一枚', (tester) async {
     await _openSheet(tester);
 

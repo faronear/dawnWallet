@@ -1,0 +1,19 @@
+{
+  "utc": "20261213T235050.864656Z",
+  "time": "2026-12-14 07:50+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修弹层左右滑动在桌面端不生效：鼠标拖动不在 dragDevices 里",
+      "detail": [
+        "老板实测「弹层里左右滑动没反应」。用 widget test 探针分别模拟输入类型：PointerDeviceKind.mouse 拖动 → 页面不翻；trackpadFling（PointerPanZoomEvent）→ 正常翻页。原因：MaterialScrollBehavior.dragDevices 只含 touch/stylus/invertedStylus/trackpad，鼠标被排除（桌面列表滚动本来就该用滚轮，但 PageView 没有滚轮可用的横向轴）",
+        "修：翻页层包一层 ScrollConfiguration(copyWith(dragDevices: PointerDeviceKind.values.toSet()))，只放开这一层的鼠标拖动，不动全局滚动行为",
+        "测试补 1 例：tester.drag(kind: PointerDeviceKind.mouse) 也能翻页（守这个回归）；原有 touch 拖动用例保留",
+        "验证：flutter analyze 0 issues；flutter test 148 例全过"
+      ]
+    }
+  ]
+}

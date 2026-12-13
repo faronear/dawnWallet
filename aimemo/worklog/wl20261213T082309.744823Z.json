@@ -1,0 +1,19 @@
+{
+  "utc": "20261213T082309.744823Z",
+  "time": "2026-12-13 14:05+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "TON 原生账户转账签名接线完成",
+      "detail": [
+        "coin_sheet 签名调用点按账户格式选私钥：tonNative 走 deriveTonNativeSeed（原生算法），BIP39 走 SLIP-0010",
+        "至此并列账户方案全链路打通：导入→地址展示（默认 V4R2）→余额→jetton→转账签名",
+        "地址展示修复同步完成：tonNative 默认 V4R2（wallet.ton.org 同源），coin_sheet 派生路径按格式分流，asset_page 缓存存 V4 地址",
+        "老板验收：导入成功、地址与 wallet.ton.org 一致；analyze 0 issues"
+      ]
+    }
+  ]
+}

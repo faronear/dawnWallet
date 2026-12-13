@@ -26,6 +26,7 @@ import 'btc_client.dart';
 import 'jetton_client.dart';
 import 'ton_client.dart';
 import 'ton_faucet.dart';
+import 'ton_native.dart';
 import 'ton_wallet_signer.dart';
 import 'wallet_core.dart';
 import 'rpc_client.dart';
@@ -224,12 +225,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     }
   }
 
-  /// TON 派生结果缓存：SLIP-0010 派生 + StateInit 计算不便宜，派生一次供
-  /// 格式列表/展示/二维码复用，避免每次 build/切档重复执行（评审 P3）。
-  late final TonWallet _ton = deriveTonAddress(
-    widget.account.mnemonic,
-    index: 0,
-  );
+  /// TON 派生结果缓存（SLIP-0010 派生 + StateInit 计算不便宜，派生一次供
+  /// 格式列表/展示/二维码复用，避免每次 build/切档重复执行（评审 P3））。
+  /// TON 原生助记词账户走原生算法派生（2026-12-13 并列账户方案）。
+  late final TonWallet _ton =
+      widget.account.mnemonicFormat == mnemonicFormatTonNative
+          ? deriveTonAddressFromNativeSeed(
+              deriveTonNativeSeed(widget.account.mnemonic))
+          : deriveTonAddress(widget.account.mnemonic, index: 0);
 
   /// 当前标签（合约版本）下的三种地址写法，一行一个：friendly
   /// non-bounceable（主网 UQ / 测试网 0Q）、friendly bounceable（EQ / kQ）、
@@ -258,6 +261,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   @override
   void initState() {
     super.initState();
+    // TON 原生助记词账户默认展示 V4R2（wallet.ton.org 同源口径），
+    // 多链 BIP39 账户维持 V5R1 默认（Tonkeeper 风格）。
+    _tonContractVersion =
+        widget.account.mnemonicFormat == mnemonicFormatTonNative ? 1 : 0;
     _refreshBalance();
     _autoRefresh = Timer.periodic(
       const Duration(seconds: 31),
@@ -1202,9 +1209,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         final boc = await buildExternalMessageBoc(
           input: TonSignerInput(
             // 与主弹层 V5/V4 开关联动（老板 2026-12-12）：receive/transfer
-            // 统一走同一合约版本
+            // 统一走同一合约版本。私钥按账户格式：TON 原生账户走原生
+            // 算法派生，BIP39 账户走 SLIP-0010（2026-12-13 并列账户方案）
             version: isV5 ? TonWalletVersion.v5r1 : TonWalletVersion.v4r2,
-            privateKeyBytes: deriveTonPrivateKeyBytes(widget.account.mnemonic),
+            privateKeyBytes: widget.account.mnemonicFormat ==
+                    mnemonicFormatTonNative
+                ? deriveTonNativeSeed(widget.account.mnemonic)
+                : deriveTonPrivateKeyBytes(widget.account.mnemonic),
             testnet: testnet,
             subwalletNumber: 0,
           ),

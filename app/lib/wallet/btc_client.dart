@@ -219,6 +219,8 @@ Future<String> sendBtcRawTx(
   final effective = bases ?? (testnet ? btcTestnetApiBases : btcApiBases);
   final http.Client c = client ?? http.Client();
   Object? lastError;
+  // 是否收到过任何 HTTP 应答：false = 纯网络故障（节点根本没应答）
+  var gotHttpResponse = false;
   for (final base in effective) {
     try {
       final res = await c
@@ -228,6 +230,7 @@ Future<String> sendBtcRawTx(
             body: txHex,
           )
           .timeout(_btcHttpTimeout);
+      gotHttpResponse = true;
       final body = res.body.trim();
       if (res.statusCode == 200) {
         if (body.isEmpty || body.length < 64) {
@@ -235,14 +238,27 @@ Future<String> sendBtcRawTx(
         }
         return body;
       }
-      final alreadyKnown = body.toLowerCase().contains('already');
+      // 只有节点明确表示「同一笔交易已收到」才算广播成功；双花
+      // （bad-txns-inputs-already-spent）、mempool 冲突等拒绝也含
+      // already 字样，必须当失败抛出，否则误报成功（2026-12-13 评审）
+      final lower = body.toLowerCase();
+      final alreadyKnown = lower.contains('txn-already-in-mempool') ||
+          lower.contains('txn-already-known') ||
+          lower.contains('already in block chain');
       if (alreadyKnown && expectedTxId != null) return expectedTxId;
       throw Exception('HTTP ${res.statusCode} $body');
     } catch (e) {
       lastError = e; // 换下一个端点
     }
   }
-  throw WalletError(WalletErrorCode.broadcastFailed, 'BTC tx: $lastError');
+  // 区分两种失败（2026-12-13 评审 #6）：节点有应答（HTTP 4xx/5xx）才是
+  // 真正的拒绝；全程无应答是纯网络故障，映射到 networkError 而非误导用户
+  throw WalletError(
+    gotHttpResponse
+        ? WalletErrorCode.broadcastFailed
+        : WalletErrorCode.network,
+    'BTC tx: $lastError',
+  );
 }
 
 /// 本地算 txid（txid = 序列化交易的 double-SHA256，字节序反转）。
@@ -322,6 +338,8 @@ const int btcDustThresholdP2wpkh = 294;
 /// 交易 vsize 估算（vB）。常量取 Bitcoin Core 的标准大小：
 /// 头部（版本 + locktime + 数量 varint + segwit 标记）≈ 11；
 /// P2WPKH 输入 68 / P2PKH 输入 148；P2WPKH 输出 31 / P2PKH 输出 34。
+/// [extraOutputVsize]：输出超出基础模型的差额（如 P2TR/P2WSH 输出 43 vB，
+/// 比模型里的 31 多 12）。
 ///
 /// 旧实现按「180 vB/输入 + 31 vB/输出」拍脑袋估，P2WPKH 实付手续费是真实
 /// 需要的 2.6 倍（2026-12-13 评审）。1 输入 2 输出的标准 P2WPKH 交易 = 141 vB。
@@ -330,12 +348,14 @@ int estimateBtcVsize({
   required int legacyInputs,
   required int segwitOutputs,
   required int legacyOutputs,
+  int extraOutputVsize = 0,
 }) =>
     11 +
     68 * segwitInputs +
     148 * legacyInputs +
     31 * segwitOutputs +
-    34 * legacyOutputs;
+    34 * legacyOutputs +
+    extraOutputVsize;
 
 /// 选币结果：`inputs 之和 - amountSats - fee == change`，不多不少。
 /// [fee] 是真实差额（含 dust 找零被并入的部分），可直接交给 builder。
@@ -362,6 +382,7 @@ BtcCoinSelection selectBtcUtxos({
   required int amountSats,
   required int feeRate,
   required bool recipientIsSegwit,
+  int? recipientOutputVsize,
 }) {
   if (amountSats <= 0) {
     throw const BtcTransferError(BtcTransferErrorCode.invalidAmount);
@@ -370,19 +391,28 @@ BtcCoinSelection selectBtcUtxos({
     throw ArgumentError.value(feeRate, 'feeRate');
   }
 
+  // 收款输出的真实脚本大小（vB）：P2WPKH 31 / P2TR、P2WSH 43 / P2PKH、
+  // P2SH 34。未传时按旧口径退化（P2WPKH 31 / 其他 34）。
+  final recipientVsize =
+      recipientOutputVsize ?? (recipientIsSegwit ? 31 : 34);
+
   final sorted = [...utxos]..sort((a, b) => b.value.compareTo(a.value));
   final picked = <BtcUtxo>[];
   var total = 0;
   var index = 0;
 
-  // 有找零时：收款输出（按格式计）+ 找零输出（P2WPKH）
-  int feeWithChange() => estimateBtcVsize(
-        segwitInputs: picked.where((u) => u.isSegwit).length,
-        legacyInputs: picked.where((u) => !u.isSegwit).length,
-        segwitOutputs: recipientIsSegwit ? 2 : 1,
-        legacyOutputs: recipientIsSegwit ? 0 : 1,
-      ) *
-      feeRate;
+  // 有找零时：收款输出（按真实脚本大小计）+ 找零输出（P2WPKH 31）
+  int feeWithChange() {
+    final base = estimateBtcVsize(
+      segwitInputs: picked.where((u) => u.isSegwit).length,
+      legacyInputs: picked.where((u) => !u.isSegwit).length,
+      segwitOutputs: recipientIsSegwit ? 2 : 1,
+      legacyOutputs: recipientIsSegwit ? 0 : 1,
+    );
+    // 收款输出与基础模型（31/34）的差额：P2TR/P2WSH 多 12，P2PKH/P2SH 相抵
+    final modelledRecipient = recipientIsSegwit ? 31 : 34;
+    return (base + recipientVsize - modelledRecipient) * feeRate;
+  }
 
   while (total < amountSats + feeWithChange()) {
     if (index >= sorted.length) {
@@ -442,6 +472,8 @@ Future<String> sendBtcTransfer({
     amountSats: amountSats,
     feeRate: feeRate,
     recipientIsSegwit: recipient.isSegwit,
+    // taproot/P2WSH 收款输出 43 vB（按 31 估会低于最低中继费被拒）
+    recipientOutputVsize: recipient.outputVsize,
   );
   final selected = selection.inputs;
   final fee = selection.fee;
@@ -520,6 +552,11 @@ Future<String> sendBtcTransfer({
       expectedTxId: txid, // 端点回「already in mempool」时用它，不误报失败
     );
   } catch (e) {
+    // 端点全挂（无任何节点应答）是网络故障，不应误报「被节点拒绝」
+    // （2026-12-13 评审 #6）
+    if (e is WalletError && e.code == WalletErrorCode.network) {
+      throw BtcTransferError(BtcTransferErrorCode.networkError, '$e');
+    }
     throw BtcTransferError(BtcTransferErrorCode.broadcastRejected, '$e');
   }
 }
@@ -529,7 +566,8 @@ Future<String> sendBtcTransfer({
 /// 先按目标网络解析；失败再按「另一条网络」试一次——能解析说明是网络不匹配
 /// （用户把主网地址填进测试网），否则就是非法地址。这条区分让 UI 能给出
 /// 准确提示，而不是笼统的「地址无效」。
-({BitcoinBaseAddress address, bool isSegwit}) _parseBtcRecipient(
+({BitcoinBaseAddress address, bool isSegwit, int outputVsize})
+    _parseBtcRecipient(
   String rawAddress,
   BitcoinNetwork network, {
   required bool testnet,
@@ -555,16 +593,29 @@ Future<String> sendBtcTransfer({
 
 /// 按指定网络解析地址；不合法返回 null（bech32 走 witness 版本判断，
 /// 因此 taproot `bc1p...` 也能收——我们不签它，但付给它完全合法）。
-({BitcoinBaseAddress address, bool isSegwit})? _parseBtcAddressForNetwork(
+/// 返回的 [ParseBtcAddress.outputVsize]：该输出的真实序列化大小（vB），
+/// 供手续费估算用（P2WPKH 31 / P2TR、P2WSH 43 / P2PKH 34 / P2SH 32）。
+({BitcoinBaseAddress address, bool isSegwit, int outputVsize})?
+    _parseBtcAddressForNetwork(
   String address,
   BitcoinNetwork network,
 ) {
   final segwit = BitcoinAddressUtils.toSegwitAddress(address, network);
-  if (segwit != null) return (address: segwit, isSegwit: true);
+  if (segwit != null) {
+    // 程序 40 hex（20 字节）= P2WPKH（31 vB）；64 hex（32 字节）或
+    // version 1 = P2TR/P2WSH（43 vB）
+    final programLen = segwit.addressProgram.length;
+    return (
+      address: segwit,
+      isSegwit: true,
+      outputVsize: programLen > 40 ? 43 : 31,
+    );
+  }
   try {
     return (
       address: P2pkhAddress.fromAddress(address: address, network: network),
       isSegwit: false,
+      outputVsize: 34,
     );
   } catch (_) {
     // 不是 P2PKH：再试 P2SH（交易所充值地址常见 3.../2...）
@@ -573,6 +624,7 @@ Future<String> sendBtcTransfer({
     return (
       address: P2shAddress.fromAddress(address: address, network: network),
       isSegwit: false,
+      outputVsize: 32,
     );
   } catch (_) {
     return null;
@@ -595,5 +647,4 @@ int parseBtcAmountToSats(String input) {
           BigInt.parse(frac.isEmpty ? '0' : frac))
       .toInt();
 }
-
 

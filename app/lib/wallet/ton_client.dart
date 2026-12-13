@@ -44,8 +44,17 @@ Future<int> fetchTonBalanceNanoton(
   final bases = testnet ? tonTestnetApis : tonMainnetApis;
   Object? lastError;
   for (final base in bases) {
+    final uri = Uri.parse('$base/getAddressInformation?address=$address');
     try {
-      final res = await c.get(Uri.parse('$base/getAddressInformation?address=$address'));
+      // 走 toncenter 节流闸：与 sendBoc/runGetMethod 共用同一 host 串行
+      // 队列，余额查询不再插队击穿 1 req/s 限额（2026-12-13 评审）
+      final res = await TonApiGate.instance.run(
+        uri.host,
+        () => c
+            .get(uri, headers: TonApiGate.headersFor(uri.host))
+            .timeout(_tonHttpTimeout),
+        rateLimited: (response) => response.statusCode == 429,
+      );
       if (res.statusCode != 200) {
         throw Exception('HTTP ${res.statusCode}');
       }

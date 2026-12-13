@@ -18,6 +18,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:dawn_wallet/data/local_database.dart';
 import 'package:dawn_wallet/l10n/app_localizations.dart';
 import 'package:dawn_wallet/wallet/asset_page.dart';
+import 'package:dawn_wallet/wallet/ton_api_gate.dart';
 import 'package:dawn_wallet/wallet/wallet_core.dart';
 import 'package:dawn_wallet/wallet/wallet_store.dart';
 
@@ -159,6 +160,9 @@ void main() {
       buildSignature: 'test',
     );
     FlutterSecureStorage.setMockInitialValues({});
+    // 上一用例的 FakeAsync zone 销毁后，闸门队列里可能挂着永不完成的
+    // future；不重置会让本用例的 TON 查询永久挂起（刷新钮卡在转圈态）
+    TonApiGate.instance.resetForTest();
     WalletStore.clearInMemory();
   });
 

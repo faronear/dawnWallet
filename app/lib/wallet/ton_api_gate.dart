@@ -89,4 +89,13 @@ class TonApiGate {
       if (!slot.isCompleted) slot.complete();
     }
   }
+
+  /// 仅测试用：清空队列与时间戳（2026-12-13）。widget 测试的 FakeAsync
+  /// zone 在用例结束时销毁，队列里挂着的 Future.delayed 永远不会完成；
+  /// 下一个用例链到这个死 future 会永久挂起（TON 查询卡死 → 刷新钮停在
+  /// 转圈态）。每个用例开始前重置。
+  void resetForTest() {
+    _queues.clear();
+    _lastFinished.clear();
+  }
 }

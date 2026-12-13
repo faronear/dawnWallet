@@ -1,0 +1,35 @@
+{
+  "utc": "20261213T134822.fZ",
+  "time": "2026-12-13 21:48:22 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "反向评审 codebuddy 评审改进（d2bc5a8a~1..HEAD）",
+      "detail": [
+        "code_review 后台深度评审 53 文件出 6 个发现；我抽查 #1/#2 属实",
+        "P2#1 fetchTonBalanceNanoton 绕过 TonApiGate 且缺 X-API-Key → 已修：走闸门+带 key",
+        "P2#2 广播成功判定 contains('already') 过宽，双花拒绝误判成功 → 已收紧为 txn-already-in-mempool/txn-already-known/already in block chain 白名单",
+        "P2#3+P3#5 P2TR/P2WSH 收款输出按 31vB 低估 → estimateBtcVsize 加 extraOutputVsize，selectBtcUtxos 加 recipientOutputVsize（43vB），解析返回 outputVsize（P2PKH34/P2SH32）",
+        "P3#6 网络故障统一报 broadcastRejected → sendBtcRawTx 记录 gotHttpResponse，无应答抛 WalletError.network，调用方映射 networkError",
+        "P2#4 _readyDerived 空测试网字段自愈：核实 asset_page 已有 isNotEmpty 守卫，评审误报",
+        "评审发现4/5批次完成，第4批(rpc_client等13文件)超轮次未出结论"
+      ]
+    },
+    {
+      "brief": "评审修复引出测试回归，根因是闸门跨 FakeAsync zone 死锁",
+      "detail": [
+        "修#1后状态条3用例挂：失败树缺 refresh 图标(0xE514)、刷新钮 disabled",
+        "定位链：worktree@HEAD 全过→回归在我改动；旁路闸门全过→污染源是闸门；失败树disabled+无spinner→_refreshing卡死",
+        "机制：用例zone销毁时闸门队列里 Future.delayed 永不完成，下一用例链上死 future 永久挂起→_load 挂在 _refreshBalance",
+        "修法：TonApiGate 加 resetForTest()，测试 setUp 重置；analyze 0 issues，全量 133/133 过"
+      ]
+    },
+    {
+      "brief": "LEVEL=2 热重启已送达，评审修复与 coin_sheet 标题色分开提交",
+      "detail": "coin_sheet 标题深色是上轮待验收改动，老板本轮说不用看，顺带一起提交"
+    }
+  ]
+}

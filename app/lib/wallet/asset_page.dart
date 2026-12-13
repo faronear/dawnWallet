@@ -1638,6 +1638,14 @@ class _AssetPageState extends State<AssetPage>
                                               account: account,
                                               coin: coin,
                                               hidden: true,
+                                              // 与可见币同口径：初值带金额与失败色，
+                                              // 弹层打开那一下就和列表一致（2026-12-13）
+                                              initialBalance:
+                                                  _coinBalanceText(coin),
+                                              initialFailed:
+                                                  _balanceFailedKeys.contains(
+                                                coin.key,
+                                              ),
                                               // 弹层刷新结果回传：数字与失败色一起同步
                                               onBalanceResult:
                                                   (value, {required failed}) =>

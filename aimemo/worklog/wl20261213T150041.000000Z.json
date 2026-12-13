@@ -1,0 +1,27 @@
+{
+  "utc": "20261213T150041.000000Z",
+  "time": "2026-12-13 23:00+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "人工评审 codebuddy 派生缓存两 commits，结论：正确，可保留",
+      "detail": [
+        "code_review 工具连续两次因参数流截断失败（deep+长 instructions），改人工 diff 评审",
+        "3d61ceb（弹层走地址 memo 缓存 + warmAddressCache 预热）与 765c811（DerivedAddressSet 增 8 个 TON friendly 字段，tonWalletFromDerived 字符串重建 0ms；失效改 derivedSchemaVersion v2 进指纹）语义正确",
+        "缓存 key 带助记词+格式（ton-native/ton-slip10 分流），不串账户；老缓存经 v2 指纹整体作废重算一次，比逐字段查空干净（顺带解决了此前评审发现 #4）",
+        "小瑕疵 P3：memo key 未含 passphrase（现派生函数本就不用 passphrase，将来接 BIP39 25th word 时需补）；fromJson 处注释仍写「由 _readyDerived 判定重算」已过时（现为 schemaVersion 失效）"
+      ]
+    },
+    {
+      "brief": "统一币种列表红蓝三点尺寸",
+      "detail": [
+        "根因：蓝色等待三点走 _PendingBalanceText（16px w600 + letterSpacing 1.5），失败染红三点原走 balanceSizeSpan 无小数点分支（22px w700），故红点更大更宽",
+        "修复：失败态 '...' 改用与等待三点同款 16px 样式、只染红，静态不呼吸（呼吸=查询进行中语义不变）",
+        "flutter analyze 0 issues；已 LEVEL=1 热重载送老板验收"
+      ]
+    }
+  ]
+}

@@ -2237,8 +2237,23 @@ class _CoinCard extends StatelessWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       if (balance != null)
-                        if (balance == balancePending && !failed)
-                          const _PendingBalanceText()
+                        if (balance == balancePending)
+                          if (failed)
+                            // 失败态三点：与等待三点同款字号（16px），只染红——
+                            // 原先走 balanceSizeSpan 按 22px 整数位渲染，比蓝色
+                            // 三点大一圈（老板 2026-12-13 指出）。静态不呼吸：
+                            // 呼吸=查询进行中（老板 2026-12-13 拍板语义）
+                            const Text(
+                              balancePending,
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: 1.5,
+                                color: Colors.red,
+                              ),
+                            )
+                          else
+                            const _PendingBalanceText()
                         else if (refreshing)
                           // 失败卡也一起呼吸，只是基色为红（2026-12-13
                           // 老板拍板：颜色即失败状态，呼吸=刷新进行中）

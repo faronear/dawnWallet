@@ -1,0 +1,17 @@
+{
+  "utc": "20261213T011448.898496Z",
+  "time": "2026-12-13 09:14:48 +0800",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "余额下方留白收紧 48→12px",
+      "detail": [
+        "老板反馈余额下方空白太多（约 50px）：原 SingleChildScrollView 底部 padding 24 + 末尾 SizedBox(24) 叠加成 48px，居中内容段整体下偏。",
+        "codebuddy 修复：去掉末尾 SizedBox，滚动区底部 padding 24→12，只剩 12px 呼吸；analyze 通过并热重载，老板验收后要求提交（本条）。"
+      ]
+    }
+  ]
+}

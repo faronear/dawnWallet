@@ -513,7 +513,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               // 2026-12-13 验收反馈）；余额本就小，超高时由 SingleChildScrollView
               // 自行滚动即可。
               SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 12),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -697,7 +697,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                           style: const TextStyle(color: Colors.red),
                         ),
                       ),
-                    const SizedBox(height: 24),
+                    // 余额下方留白已收紧（老板 2026-12-13）：原先此处 24px +
+                    // ScrollView 底部 24px = 48px，使居中内容段整体下偏 24px；
+                    // 现底部留 12px 呼吸，居中基本不偏。
                   ],
                 ),
               ),

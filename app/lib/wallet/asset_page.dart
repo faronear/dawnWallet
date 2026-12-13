@@ -2238,25 +2238,15 @@ class _CoinCard extends StatelessWidget {
                     children: [
                       if (balance != null)
                         if (balance == balancePending)
-                          if (failed)
-                            // 失败态三点：与等待三点同款字号（16px），只染红——
-                            // 原先走 balanceSizeSpan 按 22px 整数位渲染，比蓝色
-                            // 三点大一圈（老板 2026-12-13 指出）。静态不呼吸：
-                            // 呼吸=查询进行中（老板 2026-12-13 拍板语义）
-                            const Text(
-                              balancePending,
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                letterSpacing: 1.5,
-                                color: Colors.red,
-                              ),
-                            )
-                          else
-                            const _PendingBalanceText()
+                          // 三点：样式固定 16px（与等待态同款）；颜色=失败红/品牌蓝；
+                          // 呼吸只表示「正在刷新」，与之前成功失败无关
+                          // （老板 2026-12-13 拍板口径）
+                          _PendingBalanceText(
+                            color: balanceColor,
+                            animate: refreshing,
+                          )
                         else if (refreshing)
-                          // 失败卡也一起呼吸，只是基色为红（2026-12-13
-                          // 老板拍板：颜色即失败状态，呼吸=刷新进行中）
+                          // 刷新中就呼吸（不论上次成败；失败时基色为红）
                           _BreathingBalanceText(
                             text: balance!,
                             baseColor: balanceColor,
@@ -2350,8 +2340,14 @@ class _PendingAddressTextState extends State<_PendingAddressText>
 
 /// 余额「尚未首次获取」的呼吸三点（老板 2026-12-11）：透明度 0.25↔1.0
 /// 往复，表示查询进行中；拿到真值后整个组件被普通 Text 替换、动画即释放。
+/// 余额占位三点。2026-12-13 统一口径：**呼吸只表示「正在刷新」**——
+/// [animate] 为假时静态渲染（例如上次失败后停在三点、本轮还没开始刷）。
+/// 颜色由调用方给（失败=红、正常=品牌蓝），字号固定 16px 与等待态一致。
 class _PendingBalanceText extends StatefulWidget {
-  const _PendingBalanceText();
+  const _PendingBalanceText({required this.color, required this.animate});
+
+  final Color color;
+  final bool animate;
 
   @override
   State<_PendingBalanceText> createState() => _PendingBalanceTextState();
@@ -2362,7 +2358,24 @@ class _PendingBalanceTextState extends State<_PendingBalanceText>
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
-  )..repeat(reverse: true);
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.animate) _controller.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant _PendingBalanceText oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.animate && !oldWidget.animate) {
+      _controller.repeat(reverse: true);
+    } else if (!widget.animate && oldWidget.animate) {
+      _controller.stop();
+      _controller.value = 1; // 停在最亮一档，别停在半透明
+    }
+  }
 
   @override
   void dispose() {
@@ -2370,21 +2383,25 @@ class _PendingBalanceTextState extends State<_PendingBalanceText>
     super.dispose();
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: Tween<double>(
-        begin: 0.25,
-        end: 1.0,
-      ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
-      child: const Text(
+  Text _text() => Text(
         balancePending,
         style: TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w600,
           letterSpacing: 1.5,
+          color: widget.color,
         ),
-      ),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.animate) return _text();
+    return FadeTransition(
+      opacity: Tween<double>(
+        begin: 0.25,
+        end: 1.0,
+      ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut)),
+      child: _text(),
     );
   }
 }

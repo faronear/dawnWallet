@@ -1,0 +1,22 @@
+{
+  "utc": "20261213T160802.829895Z",
+  "time": "2026-12-14 00:08+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "按老板口径统一失败态呼吸 + 补 V4/V5 布局验签测试 + 错误正文截断",
+      "detail": [
+        "老板定口径（2026-12-13）：「只要正在刷新就呼吸，不论之前成功与否，是三点还是数字」",
+        "asset_page._CoinCard 重写分支：三点一律 _PendingBalanceText（16px，颜色=失败红/品牌蓝，animate=refreshing）；数字在 refreshing 时 _BreathingBalanceText（红色基色=失败）；其余静态。删掉 e992b80 的「失败三点静态不呼吸」特例——它与 d263803 的「失败卡也呼吸」互相矛盾",
+        "_PendingBalanceText 增加 color/animate：animate=false 时不跑动画、didUpdateWidget 里按需启动/停止（停在最亮档，避免停半透明）",
+        "ton_client.sendBoc 非 200 的正文截断到 200 字符（正文会显示在转账进度行上，liteserver 的 HTML 不该整段塞进去）",
+        "ton_wallet_signer_test 补 2 例：V4「签名在前」用 TonPublicKey.verify 验证签名覆盖后续签名体；V5「签名体在前、签名在后」同样验签（重建 payload 时要把 refs 一起搬，只 storeBits 会因哈希不同导致验签失败——踩过一次）",
+        "V5 布局修复已由老板在测试网实发验证成功（此前只是库对照推断）",
+        "验证：flutter analyze 0 issues；flutter test 146 例全过"
+      ]
+    }
+  ]
+}

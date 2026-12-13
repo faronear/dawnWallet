@@ -111,8 +111,12 @@ Future<bool> sendTonBoc(String bocBase64, {bool testnet = false}) async {
       );
       if (res.statusCode != 200) {
         // 带上响应正文：toncenter 500 的正文里有 liteserver 真实拒绝原因
-        // （timeout / can't apply external message 等），只报状态码没法定位
-        throw Exception('HTTP ${res.statusCode} ${res.body}');
+        // （timeout / can't apply external message 等），只报状态码没法定位。
+        // 正文可能是 HTML/超长，截断到 200 字符——它最终会显示在转账进度行上。
+        final detail = res.body.length > 200
+            ? '${res.body.substring(0, 200)}…'
+            : res.body;
+        throw Exception('HTTP ${res.statusCode} $detail');
       }
       final json = jsonDecode(res.body) as Map<String, dynamic>;
       if (json['ok'] != true) {

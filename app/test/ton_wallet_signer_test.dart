@@ -148,6 +148,78 @@ void main() {
     );
   });
 
+
+  test('V4 外部消息仍是「签名在前」布局（签名可验）', () async {
+    // 守 V4 分支：有人「顺手把两版统一」时，V4 会以签名体开头、签名跑到
+    // 尾部 → 合约按 V4 规则读前 512 位当签名，必然验签失败。
+    final w = deriveTonAddress(mnemonic);
+    final boc = await buildExternalMessageBoc(
+      input: TonSignerInput(
+        version: TonWalletVersion.v4r2,
+        privateKeyBytes: derivePrivateKeyBytes(mnemonic),
+        testnet: true,
+        subwalletNumber: 0,
+      ),
+      transfer: TonTransfer(
+        destAddress: w.v4.testnetAddress,
+        amountNanoton: BigInt.from(10000000),
+      ),
+      seqno: 18,
+    );
+
+    final body =
+        Message.deserialize(Cell.fromBase64(boc).beginParse()).body.beginParse();
+    // V4 布局：前 512 位是 Ed25519 签名，其余是签名体
+    final signature = body.loadBuffer(64); // 512 位 = 64 字节
+    final payload = beginCell().storeSlice(body).endCell();
+    final publicKey = TonPrivateKey.fromBytes(
+      derivePrivateKeyBytes(mnemonic),
+    ).toPublicKey();
+    expect(
+      publicKey.verify(payload.hash(), signature),
+      isTrue,
+      reason: 'V4 body 必须是「签名在前」，且签名覆盖后面的签名体',
+    );
+  });
+
+
+  test('V5 外部消息是「签名体在前、签名在后」，且签名可验', () async {
+    final w = deriveTonAddress(mnemonic);
+    final boc = await buildExternalMessageBoc(
+      input: TonSignerInput(
+        version: TonWalletVersion.v5r1,
+        privateKeyBytes: derivePrivateKeyBytes(mnemonic),
+        testnet: true,
+        subwalletNumber: 0,
+      ),
+      transfer: TonTransfer(
+        destAddress: w.v5.testnetAddress,
+        amountNanoton: BigInt.from(10000000),
+      ),
+      seqno: 18,
+    );
+
+    final body =
+        Message.deserialize(Cell.fromBase64(boc).beginParse()).body.beginParse();
+    final payloadBits = body.remainingBits - 512;
+    // 重建签名体必须连 refs 一起搬（actions 里的 out message 是 ref），
+    // 只 storeBits 会得到不同的哈希、验签必然失败
+    final payloadBuilder = beginCell().storeBits(body.loadBits(payloadBits));
+    while (body.remainingRefs > 0) {
+      payloadBuilder.storeRef(body.loadRef());
+    }
+    final payload = payloadBuilder.endCell();
+    final signature = body.loadBuffer(64); // 尾部 512 位
+    final publicKey = TonPrivateKey.fromBytes(
+      derivePrivateKeyBytes(mnemonic),
+    ).toPublicKey();
+    expect(
+      publicKey.verify(payload.hash(), signature),
+      isTrue,
+      reason: 'V5 body 必须是「签名体在前、签名附加在后」',
+    );
+  });
+
   test('V5 外部消息 body 以 op 魔数 0x7369676E 开头（HTTP 500 回归）', () async {
     // 回归（老板 2026-12-13 报 HTTP 500）：V5 合约 recv_external 先取 body
     // 前 32 位校验 op 魔数 0x7369676E，布局必须是「签名体在前、签名在后」；

@@ -1,0 +1,25 @@
+{
+  "utc": "20261213T140116.600000Z",
+  "time": "2026-12-13 22:01+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "复核 codebuddy 评审的 6 个发现",
+      "detail": [
+        "code_review 对 d2bc5a8a..HEAD 的深度评审共 6 个发现（无 P0/P1），其中 #1-#5（TonApiGate 旁路、already 白名单、P2TR/P2WSH 43 vB、_readyDerived 空串校验、networkError 区分）经核实已在当前代码中修复，无需改动",
+        "老板要求全修，实际仅剩 rpc_client.dart 死代码 _unusedRandom（连同 dart:math import）清理"
+      ]
+    },
+    {
+      "brief": "修正 btcTxIdFromHex 测试 fixture",
+      "detail": "首轮 flutter test 133 过 1 挂：wtxid 测试的 SegWit 交易 hex 抄写时丢了一个 'c'（...258c7a61 应为 ...258c7ac6），与 blockstream 原始 hex 对照确认后修正 fixture，134 全过"
+    },
+    {
+      "brief": "背景：批次4截断与补查",
+      "detail": "code_review 第 4 批（rpc_client 等 13 文件）达 12 轮上限被截断，人工补查 rpc_client.dart 与 rpc_fallback_test.dart：Alchemy 别名表、回落语义、测试覆盖均真实可靠，无新发现"
+    }
+  ]
+}

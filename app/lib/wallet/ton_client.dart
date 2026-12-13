@@ -110,7 +110,9 @@ Future<bool> sendTonBoc(String bocBase64, {bool testnet = false}) async {
         rateLimited: (response) => response.statusCode == 429,
       );
       if (res.statusCode != 200) {
-        throw Exception('HTTP ${res.statusCode}');
+        // 带上响应正文：toncenter 500 的正文里有 liteserver 真实拒绝原因
+        // （timeout / can't apply external message 等），只报状态码没法定位
+        throw Exception('HTTP ${res.statusCode} ${res.body}');
       }
       final json = jsonDecode(res.body) as Map<String, dynamic>;
       if (json['ok'] != true) {

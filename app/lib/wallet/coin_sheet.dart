@@ -852,7 +852,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                               ),
                       ),
                       // 领水结果直接显示在按钮下方（老板 2026-12-13）：成功
-                      // 品牌蓝、失败染红，替代原顶部通知条
+                      // 青绿（app 主色系金-青-蓝）、失败染红，替代原顶部通知条
                       if (_faucetMessage != null) ...[
                         const SizedBox(height: 4),
                         Text(
@@ -862,7 +862,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                             fontSize: 13,
                             color: _faucetMessageFailed
                                 ? Colors.red
-                                : const Color(0xFF2271F7),
+                                : const Color(0xFF00C2D1),
                           ),
                         ),
                       ],

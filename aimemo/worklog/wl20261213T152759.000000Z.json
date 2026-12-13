@@ -1,0 +1,19 @@
+{
+  "utc": "20261213T152759.000000Z",
+  "time": "2026-12-13 23:27+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "推翻此前 TON 500 诊断：vic 是 BIP39 多链账户",
+      "detail": [
+        "老板纠正 vic 是多链钱包（非 tonNative），此前 998c75b 的 tonNative 分流修复对其是 no-op，500 根因未定",
+        "实测 testnet toncenter：地址 0QDCpe-F1fuGQmpTyLd4ANDp_o9r5nHQMnN9rrlOcudsbxxF 已部署、余额 ~2029 tGRAM、seqno=18（0x12）exit_code 0——链上状态正常",
+        "500 疑为 toncenter 瞬态错误；原代码丢弃响应正文无法定位 → sendTonBoc 的非 200 异常改为携带响应正文（liteserver 拒绝原因在正文里）",
+        "领水反馈信息确认持久（不清除，下次点击才刷新）；非失败色由品牌蓝改青绿 0xFF00C2D1（主色系金-青-蓝），失败仍红"
+      ]
+    }
+  ]
+}

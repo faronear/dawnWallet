@@ -1,0 +1,19 @@
+{
+  "utc": "20261213T140051.000000Z",
+  "time": "2026-12-13 22:00:51 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "补评第 4 批（rpc_client 等 15 文件）并修复 3 项",
+      "detail": [
+        "P1 btcTxIdFromHex 对 SegWit 完整序列化哈希得到 wtxid 而非 txid → �用 BtcTransaction.deserialize + toBytes(allowWitness:false) 剥 witness 再哈希；新增真实主网 SegWit 测试向量（e156f071...4656）",
+        "P3 rpc_client._run 快照遍历 _urls（并发调用中别的请求提位会改乱下标遍历）；提位条件改 _urls.first != url",
+        "P3 rpc_client._run 区分节点应答：RPCError→nodeError（查询默认 queryFailed，两处 sendTransfer/sendTokenTransfer 传 broadcastFailed），纯传输失败才是 network",
+        "flutter analyze 0 issues；全量 134/134 过（含新 SegWit 向量）；LEVEL=2 热重启已送"
+      ]
+    }
+  ]
+}

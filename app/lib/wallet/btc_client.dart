@@ -261,14 +261,20 @@ Future<String> sendBtcRawTx(
   );
 }
 
-/// 本地算 txid（txid = 序列化交易的 double-SHA256，字节序反转）。
+/// 本地算 txid（txid = 剥离 witness 后序列化字节的 double-SHA256，字节序反转）。
 /// 用途：广播器认不出「已在 mempool」时仍能给出正确的 txid；也用于核对
 /// 节点返回的 txid 与我们签的是同一笔。
+///
+/// SegWit 交易的完整序列化含 witness 数据，直接哈希得到的是 wtxid 而非
+/// txid——必须剥掉再哈希（2026-12-13 评审）。legacy 交易无 witness，
+/// 剥离前后字节相同。
 String btcTxIdFromHex(String txHex) {
-  final bytes = <int>[];
+  final raw = <int>[];
   for (var i = 0; i + 1 < txHex.length; i += 2) {
-    bytes.add(int.parse(txHex.substring(i, i + 2), radix: 16));
+    raw.add(int.parse(txHex.substring(i, i + 2), radix: 16));
   }
+  final tx = BtcTransaction.deserialize(raw);
+  final bytes = tx.toBytes(allowWitness: false);
   final digest = sha256.convert(sha256.convert(bytes).bytes).bytes;
   return digest.reversed
       .map((b) => b.toRadixString(16).padLeft(2, '0'))

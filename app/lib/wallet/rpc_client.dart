@@ -6,10 +6,9 @@
 /// RPC 端点来源：MVP 用免费匿名公共端点（顺序即优先级）；测试/自建传 [rpcUrl] 覆盖。
 library;
 
-import 'dart:math' show Random;
-
 import 'package:http/http.dart' show Client;
 import 'package:wallet/wallet.dart' show EthereumAddress, EtherAmount;
+import 'package:web3dart/json_rpc.dart' as eth_json;
 import 'package:web3dart/web3dart.dart' as eth;
 
 import 'wallet_core.dart';
@@ -169,14 +168,25 @@ class EthRpcClient {
       _clients.putIfAbsent(url, () => eth.Web3Client(url, _http));
 
   /// 依次尝试各端点，成功后把该端点提为后续首选。
-  Future<T> _run<T>(Future<T> Function(eth.Web3Client client) action) async {
+  ///
+  /// [nodeError]：节点已作答（RPCError，如合约 revert、insufficient funds）
+  /// 时抛的错误码——这不是网络故障，用 network 误导排查（2026-12-13 评审）。
+  /// 查询类调用用默认 queryFailed，广播类调用传 broadcastFailed。
+  Future<T> _run<T>(
+    Future<T> Function(eth.Web3Client client) action, {
+    WalletErrorCode nodeError = WalletErrorCode.queryFailed,
+  }) async {
     Object? lastError;
     StackTrace? lastStack;
-    for (var attempt = 0; attempt < _urls.length; attempt++) {
-      final url = _urls[attempt];
+    var sawNodeReply = false;
+    // 快照遍历：并发调用里别的请求成功会调整 _urls（提为首选），直接按下标
+    // 遍历会被改乱——漏试或重复端点（2026-12-13 评审）
+    final urls = List.of(_urls);
+    for (var attempt = 0; attempt < urls.length; attempt++) {
+      final url = urls[attempt];
       try {
         final result = await action(_clientFor(url)).timeout(_rpcRequestTimeout);
-        if (attempt > 0) {
+        if (_urls.first != url) {
           _urls
             ..remove(url)
             ..insert(0, url); // 认下这个能用的端点，下次直接命中
@@ -185,10 +195,14 @@ class EthRpcClient {
       } catch (error, stack) {
         lastError = error;
         lastStack = stack;
+        if (error is eth_json.RPCError) sawNodeReply = true;
       }
     }
     Error.throwWithStackTrace(
-      WalletError(WalletErrorCode.network, '$lastError'),
+      WalletError(
+        sawNodeReply ? nodeError : WalletErrorCode.network,
+        '$lastError',
+      ),
       lastStack!,
     );
   }
@@ -235,6 +249,8 @@ class EthRpcClient {
         tx,
         chainId: chainId,
       ),
+      // 节点已作答的拒绝（revert/不足额等）不是网络故障
+      nodeError: WalletErrorCode.broadcastFailed,
     );
   }
 
@@ -326,6 +342,8 @@ class EthRpcClient {
         tx,
         chainId: chainId,
       ),
+      // 节点已作答的拒绝（revert/不足额等）不是网络故障
+      nodeError: WalletErrorCode.broadcastFailed,
     );
   }
 
@@ -370,7 +388,3 @@ extension WeiFormatting on BigInt {
     return BigInt.parse('$whole$frac');
   }
 }
-
-// 保持 Random 引用（createRandom 场景将来用）
-// ignore: unused_element
-final Random _unusedRandom = Random.secure();

@@ -202,6 +202,24 @@ void main() {
         'f4184fc596403b9d638783cf57adfe4c75c605f6356fbc91338530e9831e9e16',
       );
     });
+
+    test('SegWit 交易剥离 witness 后哈希（wtxid ≠ txid）', () {
+      // blockstream 上的真实主网 P2WPKH 交易（witness 标记 0001）。
+      // 若直接对完整序列化哈希得到的是 wtxid，不是 txid。
+      const txHex =
+          '02000000000101cb61385ed076b3ed12b1957601ef689079c2e37727d6dfcdb76e775c22'
+          '08dcae0100000000fdffffff03b64d0600000000001976a9146daad3010df9bdf736cd22'
+          '401bd3a46a3fe3ed9188ac4c58060000000000160014cfa1125a55f699bc2b6b43946063'
+          '2e9c72742fdc66533c2100000000160014f60834ef165253c571b11ce9fa74e46692fc5e'
+          'c102483045022100d7ab53d0efc05a77ee030f4aa18c6225364ff6bfeb423f9b85b79bdf'
+          '715918da02207f48da1dfeec37abfcbc78e400f91b7c3285e6b08b8d785429e680258c7a'
+          'c6100121026e5628506ecd33242e5ceb5fdafe4d3066b5c0f159b3c05a621ef65f177ea2'
+          '8600000000';
+      expect(
+        btcTxIdFromHex(txHex),
+        'e156f071d01ec3829e46617731368a305767960a2224ed47065d75da62a44656',
+      );
+    });
   });
 
   group('收款地址校验（sendBtcTransfer 前置校验）', () {

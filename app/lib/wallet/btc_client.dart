@@ -203,12 +203,18 @@ Future<BtcFeeRates?> fetchBtcFeeRates({
 /// 广播裸交易 hex（Esplora `/tx`，成功返回 txid）。
 ///
 /// 两种「看起来失败、其实成功」的情况要认出来（2026-12-13 评审）：
-/// 1) 第一个端点已收到但响应丢了 → 换端点再发，第二个端点回
-///    `Transaction already in block chain / already in mempool`；
+/// 1) 第一个端点已收到但响应丢了 → 换端点再发，第二个端点回「已有这笔」；
 /// 2) 用户重复点发送。
 /// 这两种都返回 [expectedTxId]（本地按原始交易算出的 txid），不当失败报。
 /// 其它 4xx 把节点返回的正文带进异常——`min relay fee not met` 这类原因
 /// 以前被吞成一句 `HTTP 400`，等于让用户瞎猜。
+///
+/// 判定「已有这笔」**不看文案白名单**（2026-12-13 二次评审）：各节点措辞不同
+/// 且会变——实测 blockstream 对已确认交易回 `-27: Transaction outputs already
+/// in utxo set`，既不是 `txn-already-known` 也不是 `already in block chain`，
+/// 白名单会把真实成功判成失败。改为 4xx 里出现 already / -27 时，去
+/// `GET /tx/{expectedTxId}` 复核：查得到 = 这笔确实在（mempool 或链上）→ 成功；
+/// 查不到 = 真被拒（例如双花）→ 按失败抛。
 Future<String> sendBtcRawTx(
   String txHex, {
   http.Client? client,
@@ -238,14 +244,19 @@ Future<String> sendBtcRawTx(
         }
         return body;
       }
-      // 只有节点明确表示「同一笔交易已收到」才算广播成功；双花
-      // （bad-txns-inputs-already-spent）、mempool 冲突等拒绝也含
-      // already 字样，必须当失败抛出，否则误报成功（2026-12-13 评审）
+      // 4xx 里出现 already / -27：可能是「同一笔已收到」，也可能是双花拒绝。
+      // 文案不可靠（各节点写法不同），直接查这笔交易存不存在来定性。
       final lower = body.toLowerCase();
-      final alreadyKnown = lower.contains('txn-already-in-mempool') ||
-          lower.contains('txn-already-known') ||
-          lower.contains('already in block chain');
-      if (alreadyKnown && expectedTxId != null) return expectedTxId;
+      final maybeKnown = lower.contains('already') || lower.contains('-27');
+      if (maybeKnown && expectedTxId != null) {
+        if (await _btcTxExists(
+          expectedTxId,
+          client: c,
+          bases: effective,
+        )) {
+          return expectedTxId;
+        }
+      }
       throw Exception('HTTP ${res.statusCode} $body');
     } catch (e) {
       lastError = e; // 换下一个端点
@@ -259,6 +270,28 @@ Future<String> sendBtcRawTx(
         : WalletErrorCode.network,
     'BTC tx: $lastError',
   );
+}
+
+/// 这笔交易是否已经存在（mempool 里或已上块）。用于把「重复广播」和
+/// 「真被拒绝」区分开：Esplora 的 `GET /tx/{txid}` 对存在的交易回 200，
+/// 不存在回 404/400。任一端点查到即算存在；全部查不到返回 false。
+/// 查询本身失败（网络）也返回 false——那说明复核不了，按广播失败处理更安全。
+Future<bool> _btcTxExists(
+  String txid, {
+  required http.Client client,
+  required List<String> bases,
+}) async {
+  for (final base in bases) {
+    try {
+      final res = await client
+          .get(Uri.parse('$base/tx/$txid'))
+          .timeout(_btcHttpTimeout);
+      if (res.statusCode == 200) return true;
+    } catch (_) {
+      // 换下一个端点；全查不到按「没法确认」处理
+    }
+  }
+  return false;
 }
 
 /// 本地算 txid（txid = 剥离 witness 后序列化字节的 double-SHA256，字节序反转）。
@@ -344,8 +377,6 @@ const int btcDustThresholdP2wpkh = 294;
 /// 交易 vsize 估算（vB）。常量取 Bitcoin Core 的标准大小：
 /// 头部（版本 + locktime + 数量 varint + segwit 标记）≈ 11；
 /// P2WPKH 输入 68 / P2PKH 输入 148；P2WPKH 输出 31 / P2PKH 输出 34。
-/// [extraOutputVsize]：输出超出基础模型的差额（如 P2TR/P2WSH 输出 43 vB，
-/// 比模型里的 31 多 12）。
 ///
 /// 旧实现按「180 vB/输入 + 31 vB/输出」拍脑袋估，P2WPKH 实付手续费是真实
 /// 需要的 2.6 倍（2026-12-13 评审）。1 输入 2 输出的标准 P2WPKH 交易 = 141 vB。
@@ -354,14 +385,12 @@ int estimateBtcVsize({
   required int legacyInputs,
   required int segwitOutputs,
   required int legacyOutputs,
-  int extraOutputVsize = 0,
 }) =>
     11 +
     68 * segwitInputs +
     148 * legacyInputs +
     31 * segwitOutputs +
-    34 * legacyOutputs +
-    extraOutputVsize;
+    34 * legacyOutputs;
 
 /// 选币结果：`inputs 之和 - amountSats - fee == change`，不多不少。
 /// [fee] 是真实差额（含 dust 找零被并入的部分），可直接交给 builder。

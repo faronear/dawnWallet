@@ -4,6 +4,7 @@ import 'package:http/testing.dart';
 
 import 'package:dawn_wallet/wallet/btc_client.dart';
 import 'package:dawn_wallet/wallet/fee_tier.dart';
+import 'package:dawn_wallet/wallet/wallet_error.dart';
 
 BtcUtxo _utxo(int value, {bool segwit = true}) => BtcUtxo(
       txHash: 'aa' * 32,
@@ -149,6 +150,32 @@ void main() {
       expect(selection.fee, 11 + 148 + 31 + 31);
     });
 
+
+    test('taproot / P2WSH 收款输出按 43 vB 计费（按 31 会低于最低中继费）', () {
+      final selection = selectBtcUtxos(
+        utxos: [_utxo(100000)],
+        amountSats: 50000,
+        feeRate: 1,
+        recipientIsSegwit: true,
+        recipientOutputVsize: 43,
+      );
+      // 基础模型 1 输入 2 输出 = 141；收款输出实际 43（模型里按 31）→ +12
+      expect(selection.fee, 153);
+      expect(selection.totalSats - 50000 - selection.fee, selection.change);
+    });
+
+    test('P2SH 收款输出按 32 vB（比模型里的 34 少 2）', () {
+      final selection = selectBtcUtxos(
+        utxos: [_utxo(100000)],
+        amountSats: 50000,
+        feeRate: 1,
+        recipientIsSegwit: false,
+        recipientOutputVsize: 32,
+      );
+      // 11 + 68(输入) + 34(收款按模型) + 31(找零) = 144，再 -2 修正
+      expect(selection.fee, 142);
+    });
+
     test('余额不够含手续费的金额：insufficientFunds', () {
       expect(
         () => selectBtcUtxos(
@@ -219,6 +246,70 @@ void main() {
         btcTxIdFromHex(txHex),
         'e156f071d01ec3829e46617731368a305767960a2224ed47065d75da62a44656',
       );
+    });
+  });
+
+
+  group('sendBtcRawTx：重复广播按「交易是否真的存在」判定', () {
+    const base = 'https://fake.example/api';
+    final txid = 'ab' * 32;
+    const dupBody =
+        'sendrawtransaction RPC error -27: Transaction outputs already in utxo set';
+
+
+    test('blockstream 的 -27 already in utxo set + 交易查得到 → 成功', () async {
+      final calls = <String>[];
+      final mock = MockClient((request) async {
+        calls.add([request.method, request.url.path].join(' '));
+        if (request.method == 'POST') {
+          return http.Response(dupBody, 400);
+        }
+        return http.Response('{}', 200); // GET /tx/{txid} 存在
+      });
+
+      final result = await sendBtcRawTx(
+        '00',
+        client: mock,
+        bases: const [base],
+        expectedTxId: txid,
+      );
+      expect(result, txid);
+      expect(calls.length, 2);
+      expect(calls[0], 'POST /api/tx');
+      expect(calls[1].startsWith('GET /api/tx/'), isTrue);
+      expect(calls[1].endsWith(txid), isTrue);
+    });
+
+    test('already 字样但交易查不到（双花被拒）→ 失败，不误报成功', () async {
+      final mock = MockClient((request) async {
+        if (request.method == 'POST') {
+          return http.Response('txn-mempool-conflict: inputs already spent', 400);
+        }
+        return http.Response('Transaction not found', 404);
+      });
+
+      await expectLater(
+        sendBtcRawTx('00', client: mock, bases: const [base], expectedTxId: txid),
+        throwsA(isA<WalletError>().having(
+          (e) => e.code,
+          'code',
+          WalletErrorCode.broadcastFailed,
+        )),
+      );
+    });
+
+    test('与 already 无关的拒绝（最低中继费）不做存在性复核', () async {
+      final calls = <String>[];
+      final mock = MockClient((request) async {
+        calls.add(request.method);
+        return http.Response('min relay fee not met', 400);
+      });
+
+      await expectLater(
+        sendBtcRawTx('00', client: mock, bases: const [base], expectedTxId: txid),
+        throwsA(isA<WalletError>()),
+      );
+      expect(calls, ['POST'], reason: '纯拒绝不该再去查 tx');
     });
   });
 

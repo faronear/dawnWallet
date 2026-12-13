@@ -1,0 +1,22 @@
+{
+  "utc": "20261213T143935.685626Z",
+  "time": "2026-12-13 22:39+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "改掉 atomcode 的 already 文案白名单：改用「交易是否存在」复核",
+      "detail": [
+        "实测证据：把一笔已确认的测试网交易原样重播给 blockstream.info/testnet/api/tx，返回 400 `sendrawtransaction RPC error -27: Transaction outputs already in utxo set` —— 这句既不含 txn-already-in-mempool / txn-already-known，也不含 already in block chain，白名单会把它判成「被节点拒绝」，而事实是这笔交易早就上链了",
+        "新逻辑：4xx 且 body 含 already 或 -27 → GET /tx/{expectedTxId} 复核，200 = 交易确实存在（mempool 或链上）→ 当成功返回 expectedTxId；查不到 → 按失败抛。不再依赖各节点措辞",
+        "新增 3 个单测：blockstream 真实文案 + 查得到 → 成功；already 但查不到（双花）→ 失败；与 already 无关的拒绝（min relay fee）不做复核（断言只发过 POST）",
+        "补 taproot/P2WSH 43 vB 与 P2SH 32 vB 的选币费率单测（atomcode 的修复之前没有测试）",
+        "清理：estimateBtcVsize 的死参数 extraOutputVsize 删除",
+        "修 atomcode 的 worklog wl20261213T134839.000000Z.json：utc 写成 20261213T134822.fZ（格式非法、与文件名/时间对不上），按内容时间改为 20261213T134822.000000Z 并随文件名一起 rename；全仓 12-13 worklog 现在 utc 与文件名/ time 三者一致",
+        "验证：flutter analyze 0 issues；flutter test 139 例全过"
+      ]
+    }
+  ]
+}

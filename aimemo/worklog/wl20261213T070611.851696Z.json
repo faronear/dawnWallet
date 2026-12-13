@@ -1,0 +1,20 @@
+{
+  "utc": "20261213T070611.851696Z",
+  "time": "2026-12-13 13:20+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "TON 原生导入 阶段0 spike 通过",
+      "detail": [
+        "权威算法（toncenter/tonweb-mnemonic）：entropy=HMAC-SHA512(key=助记词短语,message='')；seed=PBKDF2-SHA512(key=entropy,salt='TON default seed',100000)[0:32]；Ed25519→V4R2(basechain,walletId 698983191)→测试网 bounceable 编码",
+        "首次两版失败：误记为 PBKDF2+盐 'TON Mnemonic Regex Version-1'（该盐实际不存在于此算法）；以 tonweb-mnemonic 源码为准后 PASS",
+        "基准精确命中 kQBhj6fkbvOAi-9UUA_oC4vfk8dRvGC62d6Goaq7FBSW3SPJ；实现零新依赖（blockchain_utils QuickCrypto+ED25519PrivateKey）",
+        "spike: app/tool/ton_native_spike.dart（助记词走 MNEMONIC 环境变量，不落代码）",
+        "计划文档 aimemo/20261213_tonNativeImportPlan.md 阶段0 已标完成，进入阶段1"
+      ]
+    }
+  ]
+}

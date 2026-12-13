@@ -1,0 +1,17 @@
+{
+  "utc": "20261213T154803.000000Z",
+  "time": "2026-12-13 23:48+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "补 V5 body 布局离线回归测试",
+      "detail": [
+        "ton_wallet_signer_test 新增用例：解析 V5 外部消息 BOC，断言 body 前 32 位 == op 魔数 0x7369676E（签名体在前、Ed25519 签名在后）——仅验「非空/确定性」抓不到布局错位，此测试能在离线状态锁死该 bug",
+        "ton_wallet_signer_test 7 例全过（含原 V4 目的地址回归锚，曾误删已恢复）"
+      ]
+    }
+  ]
+}

@@ -147,4 +147,28 @@ void main() {
       reason: '签名 BOC 必须在 wallet_core 给用户的 V4 地址上操作',
     );
   });
+
+  test('V5 外部消息 body 以 op 魔数 0x7369676E 开头（HTTP 500 回归）', () async {
+    // 回归（老板 2026-12-13 报 HTTP 500）：V5 合约 recv_external 先取 body
+    // 前 32 位校验 op 魔数 0x7369676E，布局必须是「签名体在前、签名在后」；
+    // 此前沿用 V4 的签名在前布局，合约把签名随机位当 op 校验 → 138 → 500。
+    final w = deriveTonAddress(mnemonic);
+    final boc = await buildExternalMessageBoc(
+      input: TonSignerInput(
+        version: TonWalletVersion.v5r1,
+        privateKeyBytes: derivePrivateKeyBytes(mnemonic),
+        testnet: true,
+        subwalletNumber: 0,
+      ),
+      transfer: TonTransfer(
+        destAddress: w.v5.testnetAddress,
+        amountNanoton: BigInt.from(10000000),
+      ),
+      seqno: 18, // 已部署账户的真实场景（seqno>0，无 StateInit）
+    );
+
+    final message = Message.deserialize(Cell.fromBase64(boc).beginParse());
+    expect(message.body.beginParse().loadUint(32), 0x7369676E,
+        reason: 'V5 body 必须以 op 魔数开头，签名附加在后');
+  });
 }

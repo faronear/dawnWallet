@@ -533,7 +533,7 @@ abstract class AppLocalizations {
   /// No description provided for @coinSheetFaucetQueued.
   ///
   /// In en, this message translates to:
-  /// **'Request submitted, funds will arrive shortly'**
+  /// **'Request submitted, check balance to confirm arrival'**
   String get coinSheetFaucetQueued;
 
   /// No description provided for @assetPageContractBadge.

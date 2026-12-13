@@ -166,7 +166,7 @@
   "assetPageTestnetBadge": "测试",
   "coinSheetFaucetRequest": "申请测试币",
   "coinSheetFaucetRequesting": "正在申请…",
-  "coinSheetFaucetQueued": "已提交申请，测试币即将到账",
+  "coinSheetFaucetQueued": "已提交申请，到账以余额刷新为准",
   "assetPageContractBadge": "合约",
   "assetPageHiddenCoinHint": "该币种已隐藏",
   "assetPageCoinShown": "{coin} 已显示",

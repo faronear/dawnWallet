@@ -250,7 +250,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coinSheetFaucetRequesting => '正在申请…';
 
   @override
-  String get coinSheetFaucetQueued => '已提交申请，测试币即将到账';
+  String get coinSheetFaucetQueued => '已提交申请，到账以余额刷新为准';
 
   @override
   String get assetPageContractBadge => '合约';

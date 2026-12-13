@@ -259,7 +259,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coinSheetFaucetQueued =>
-      'Request submitted, funds will arrive shortly';
+      'Request submitted, check balance to confirm arrival';
 
   @override
   String get assetPageContractBadge => 'Contract';

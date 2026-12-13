@@ -1,0 +1,21 @@
+{
+  "utc": "20261213T043524.235887Z",
+  "time": "2026-12-13 13:03+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "领水 UI 文案修正 + 24h 限额根因",
+      "detail": [
+        "coinSheetFaucetQueued 改为'已提交申请，到账以余额刷新为准'（en 同步）——claim 入队≠发放，通知条不再误导'即将到账'",
+        "老板 20 分钟前申请 0QBwXACP... 未到账：faucet 后台 worker 发放时 429（Successful claim limit exceeded），入队成功但发放静默失败",
+        "限额确认：成功领水窗口 86400s/2 次（address/IP/device 三维度）；uninit 地址余额 >4GRAM 拒绝、active >25GRAM 拒绝；PoW 挑战 300s 有效",
+        "kQBhj6... 是老板 airdrop_action.sh 的默认 TARGET_ADDR（oddsgame 钱包），我 turn 2 实测协议时领过水，占了一次配额",
+        "commit 7ffb228→amend 33d7085 已 push 远端（f1b7219..33d7085）；MacBook d5c39ad/main.sbak 悬空对象已清，两边历史一致",
+        "flutter analyze 0 issues，LEVEL=2 热重启已发"
+      ]
+    }
+  ]
+}

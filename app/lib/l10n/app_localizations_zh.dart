@@ -453,10 +453,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageReceiveAddress => '我的收款地址';
 
   @override
-  String get assetPageReceiveAddressLabel => '收款地址 (0x...)';
+  String get assetPageReceiveAddressLabel => '对方收款地址';
 
   @override
-  String get assetPageAmountLabel => '金额 (ETH)';
+  String get assetPageAmountLabel => '金额';
 
   @override
   String get assetPageSend => '发送';

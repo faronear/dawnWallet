@@ -929,13 +929,13 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageReceiveAddressLabel.
   ///
   /// In en, this message translates to:
-  /// **'Address (0x...)'**
+  /// **'To address'**
   String get assetPageReceiveAddressLabel;
 
   /// No description provided for @assetPageAmountLabel.
   ///
   /// In en, this message translates to:
-  /// **'Amount (ETH)'**
+  /// **'Amount'**
   String get assetPageAmountLabel;
 
   /// No description provided for @assetPageSend.

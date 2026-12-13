@@ -476,10 +476,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageReceiveAddress => 'My receiving address';
 
   @override
-  String get assetPageReceiveAddressLabel => 'Address (0x...)';
+  String get assetPageReceiveAddressLabel => 'To address';
 
   @override
-  String get assetPageAmountLabel => 'Amount (ETH)';
+  String get assetPageAmountLabel => 'Amount';
 
   @override
   String get assetPageSend => 'Send';

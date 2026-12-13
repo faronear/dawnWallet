@@ -1,0 +1,20 @@
+{
+  "utc": "20261213T154518.000000Z",
+  "time": "2026-12-13 23:45+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "修 TON 转账 HTTP 500 真正根因：V5 body 布局反了",
+      "detail": [
+        "上一轮带响应正文的错误信息定位到根因：合约 VM 在 body 前 32 位校验 op 魔数 0x7369676E（ASCII 'sign'），THROWIFNOT 138 拒签",
+        "ton_wallet_signer.buildExternalMessageBoc 沿用了 V4 布局（Ed25519 签名 512 位在最前），导致合约把签名的随机位当 op 校验",
+        "ton_dart 官方 sendTransfer 的 V5 布局是签名体在前、签名附加在后；本修复按版本分支：V5=签名体前/签名后，V4=签名前/签名体后",
+        "附带纠正：此前 998c75b 的 tonNative seqno 分流修复不是 500 的根因（vic 是 BIP39 账户），但对 tonNative 账户仍是有意义的同源性修复，保留",
+        "flutter analyze 0 issue（剩 1 条既有测试的 info 风格提示）；flutter test 143 例全过；LEVEL=2 热重启送老板验收"
+      ]
+    }
+  ]
+}

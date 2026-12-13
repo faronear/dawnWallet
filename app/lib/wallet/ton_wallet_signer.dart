@@ -180,14 +180,27 @@ Future<String> buildExternalMessageBoc({
   final StateInit? stateInit =
       seqno == 0 ? _stateInitFor(input, pubBytes, chainId) : null;
 
+  // body 布局分版本（老板 2026-12-13 报 HTTP 500 的根因）：
+  // V5 合约 recv_external 先取 body **前 32 位**校验 op 魔数
+  // 0x7369676E，所以签名体必须在前、Ed25519 签名附加在后（ton_dart
+  // 官方 sendTransfer 同款）；签名在前时合约把签名的随机位当 op 校验
+  // → THROWIFNOT 138 → toncenter 500。V4 布局才是签名在前。
+  final TonWalletVersion version = input.version;
+  final externalBody = version == TonWalletVersion.v5r1
+      ? beginCell()
+          .storeSlice(signing.beginParse())
+          .storeBuffer(signature)
+          .endCell()
+      : beginCell()
+          .storeBuffer(signature)
+          .storeSlice(signing.beginParse())
+          .endCell();
+
   final external = Message(
     info: CommonMessageInfoExternalIn(
         dest: _walletAddress(input, chainId), importFee: BigInt.zero),
     init: stateInit,
-    body: beginCell()
-        .storeBuffer(signature)
-        .storeSlice(signing.beginParse())
-        .endCell(),
+    body: externalBody,
   );
   return external.serialize().toBase64();
 }

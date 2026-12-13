@@ -1,0 +1,20 @@
+{
+  "utc": "20261213T154716.527574Z",
+  "time": "2026-12-13 23:47+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "链→网络判断收敛到 wallet_coin_store 一张表",
+      "detail": [
+        "新增 ChainNetwork 枚举 + _chainNetworks 表 + chainNetwork / chainNetworkOrNull / isTestnetChain；WalletCoin.isTestnet 改成 isTestnetChain(chain)",
+        "替换散落的字面量判断：coin_sheet（_isBtcTestnet / _isFaucetAvailable / _tonAddressList 的 testnet 分支 / 发送分支的 testnet）、asset_page（ton 家族判断与 testnet 变量）、add_coin_dialog（_isTon 与两处 TonJettonClient(testnet:)）；家族判断（bitcoin/ton）顺带改成 startsWith，少一处重复枚举",
+        "新增 test/chain_network_test.dart 3 例：内置币种的链都必须登记（新增链漏登记直接爆）、isTestnet 与表同源、未登记链按主网",
+        "并发情况：atomcode 在此期间又提交了 f7abcee/998c75b/6b05df2（领水反馈、TON seqno 按格式派生、sendBoc 错误正文），且工作区里有他未提交的 l10n + ton_wallet_signer 改动（当前 ton_wallet_signer 有语法错误 'body' 重复声明，树编译不过）",
+        "因此验证在临时 worktree 里做：checkout HEAD + 只覆盖我的 4 个文件与 1 个测试，flutter analyze 0 issues、flutter test 143 例全过；主仓提交只 add 我的路径，未触碰他的未完成改动"
+      ]
+    }
+  ]
+}

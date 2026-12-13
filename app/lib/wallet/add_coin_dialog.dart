@@ -46,7 +46,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
 
   static final _addressRegExp = RegExp(r'^0x[0-9a-fA-F]{40}$');
 
-  bool get _isTon => _chain == 'ton' || _chain == 'ton-testnet';
+  bool get _isTon => _chain.startsWith('ton');
 
   @override
   void dispose() {
@@ -110,7 +110,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
     String contractAddress = addr;
     if (_isTon) {
       try {
-        contractAddress = TonJettonClient(testnet: _chain == 'ton-testnet')
+        contractAddress = TonJettonClient(testnet: isTestnetChain(_chain))
             .normalizeMasterAddress(addr);
       } catch (_) {
         setState(() {
@@ -134,7 +134,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
       final int decimals;
       JettonMetadata? meta;
       if (_isTon) {
-        final jetton = TonJettonClient(testnet: _chain == 'ton-testnet');
+        final jetton = TonJettonClient(testnet: isTestnetChain(_chain));
         try {
           meta = await jetton.fetchMetadata(contractAddress);
         } finally {

@@ -407,13 +407,13 @@ class _AssetPageState extends State<AssetPage>
     for (final coin in _coins.where((c) => c.contractAddress != null)) {
       // TON 原生账户：只刷 ton 家族代币（jetton），EVM 代币地址未派生
       if (derived.tonNative &&
-          !(coin.chain == 'ton' || coin.chain == 'ton-testnet')) {
+          !coin.chain.startsWith('ton')) {
         continue;
       }
       try {
         late final BigInt raw;
-        if (coin.chain == 'ton' || coin.chain == 'ton-testnet') {
-          final testnet = coin.chain == 'ton-testnet';
+        if (coin.chain.startsWith('ton')) {
+          final testnet = isTestnetChain(coin.chain);
           raw = await (testnet ? _jettonTestnet : _jettonMainnet).fetchBalance(
             coin.contractAddress!,
             testnet ? derived.tonTestnetRaw : tonRaw,

@@ -11,6 +11,34 @@ import '../data/local_database.dart';
 import '../data/secure_store.dart';
 import 'wallet_store.dart';
 
+/// 链所属网络。**唯一真相**（2026-12-13）：所有「这条链是不是测试网」的判断
+/// 都从这里取（UI 徽标、客户端端点，以及 key 选择的前置），别在各处再抄一遍
+/// `chain == 'xxx-testnet'`——抄散的后果是新增一条测试链时漏改一处，出现
+/// 「端点走测试网、余额写进主网卡」这类 bug。
+enum ChainNetwork { mainnet, testnet }
+
+const Map<String, ChainNetwork> _chainNetworks = {
+  'ethereum': ChainNetwork.mainnet,
+  'bitcoin': ChainNetwork.mainnet,
+  'polygon': ChainNetwork.mainnet,
+  'ton': ChainNetwork.mainnet,
+  'sepolia': ChainNetwork.testnet,
+  'polygon-amoy': ChainNetwork.testnet,
+  'bitcoin-testnet': ChainNetwork.testnet,
+  'ton-testnet': ChainNetwork.testnet,
+};
+
+/// 该链在表里的网络；未登记返回 null（用来测「新增币种没漏登记」）。
+ChainNetwork? chainNetworkOrNull(String chain) => _chainNetworks[chain];
+
+/// 链 → 网络。未登记的链按主网（与 rpcClientForChain 的 default 一致）。
+ChainNetwork chainNetwork(String chain) =>
+    _chainNetworks[chain] ?? ChainNetwork.mainnet;
+
+/// 该链是否测试网。
+bool isTestnetChain(String chain) =>
+    chainNetwork(chain) == ChainNetwork.testnet;
+
 /// 一个币种（原生币或合约代币）。
 class WalletCoin {
   const WalletCoin({
@@ -28,11 +56,7 @@ class WalletCoin {
   final String chain;
 
   /// 是否测试链（UI 用「测试」徽标 + 琥珀色区分，防测试币与真钱混淆）。
-  bool get isTestnet =>
-      chain == 'sepolia' ||
-      chain == 'polygon-amoy' ||
-      chain == 'ton-testnet' ||
-      chain == 'bitcoin-testnet';
+  bool get isTestnet => isTestnetChain(chain);
 
   /// 币种符号（ETH/BTC/USDT…）。
   final String symbol;

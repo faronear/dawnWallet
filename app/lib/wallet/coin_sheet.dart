@@ -176,7 +176,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   late final BtcWallet _btc =
       deriveBtcAddressMemo(widget.account.mnemonic, index: 0);
 
-  bool get _isBtcTestnet => widget.coin.chain == 'bitcoin-testnet';
+  bool get _isBtcTestnet => isTestnetChain(widget.coin.chain);
 
   /// 当前链的 BTC legacy 地址（主网 `1...` / 测试网 `m,n...`）。
   String get _btcLegacyAddress =>
@@ -223,16 +223,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 转账上次失败：进度行红色显示错误信息（成功/进行中为蓝色）。
   bool _sendFailed = false;
 
-  bool get _isBtc =>
-      widget.coin.chain == 'bitcoin' || widget.coin.chain == 'bitcoin-testnet';
+  bool get _isBtc => widget.coin.chain.startsWith('bitcoin');
 
-  bool get _isTon =>
-      widget.coin.chain == 'ton' || widget.coin.chain == 'ton-testnet';
+  bool get _isTon => widget.coin.chain.startsWith('ton');
 
   /// 领水按钮可见条件（2026-12-13）：仅 TON 测试网原生币（ton-testnet）。
   /// Acton faucet 只发测试网 tGRAM；主网/合约代币（jetton）不适用。
+  /// 领水只对 TON 测试网原生币开放（测试标记的唯一来源见 isTestnetChain）。
   bool get _isFaucetAvailable =>
-      widget.coin.chain == 'ton-testnet' && !_isToken;
+      _isTon && isTestnetChain(widget.coin.chain) && !_isToken;
 
   /// 领水进行中：按钮替换为转圈 + 进度文案，防重复提交。
   bool _faucetBusy = false;
@@ -310,7 +309,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// raw（`0:<64 hex>`）。主网/测试网按币种 chain 选。
   List<String> get _tonAddressList {
     final set = _tonContractVersion == 0 ? _ton.v5 : _ton.v4;
-    return widget.coin.chain == 'ton-testnet'
+    return isTestnetChain(widget.coin.chain)
         ? [
             set.testnetAddress,
             set.testnetBounceableAddress,
@@ -374,7 +373,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         );
         display = satoshiToBtcString(sats);
       } else if (_isTon) {
-        final testnet = widget.coin.chain == 'ton-testnet';
+        final testnet = isTestnetChain(widget.coin.chain);
         if (_isToken) {
           // TON 合约代币（jetton）：master.get_wallet_address → jetton wallet
           // 的 get_wallet_data；持有者地址沿用当前 V5 收款地址
@@ -1349,7 +1348,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         // 2026-12-12：复用收款侧的 V5/V4 开关，receive/transfer 统一走同一
         // 版本）。金额按 9 位小数解析；seqno 未部署地址返回 0（首笔带
         // StateInit 部署）。测试网/主网按币种 chain 选端点。
-        final testnet = widget.coin.chain == 'ton-testnet';
+        final testnet = isTestnetChain(widget.coin.chain);
         final isV5 = _tonContractVersion == 0;
         // 派生必须与签名私钥同源（老板 2026-12-13 报 HTTP 500）：TON 原生
         // 账户走原生助记词算法，BIP39 账户走 SLIP-0010——两条路径的地址完全

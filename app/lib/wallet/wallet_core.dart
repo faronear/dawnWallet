@@ -408,16 +408,18 @@ class DerivedAddressSet {
 DerivedAddressSet deriveAllAddresses(String mnemonic,
     {bool tonNative = false, int index = 0}) {
   if (tonNative) {
-    final ton =
-        deriveTonAddressFromNativeSeed(deriveTonNativeSeed(mnemonic), index: index);
+    final ton = deriveTonAddressFromNativeSeed(
+        deriveTonNativeSeed(mnemonic), index: index);
+    // 原生账户默认展示 V4R2（wallet.ton.org 同源口径）；V5 地址仍在
+    // 币种弹层的 V5/V4 开关里可查
     return DerivedAddressSet(
       evm: '',
       btcLegacy: '',
       btcSegwit: '',
-      tonRaw: ton.v5.rawAddress,
-      tonTestnetRaw: ton.v5.testnetRawAddress,
-      tonMainnetFriendly: ton.v5.mainnetAddress,
-      tonTestnetFriendly: ton.v5.testnetAddress,
+      tonRaw: ton.v4.rawAddress,
+      tonTestnetRaw: ton.v4.testnetRawAddress,
+      tonMainnetFriendly: ton.v4.mainnetAddress,
+      tonTestnetFriendly: ton.v4.testnetAddress,
       tonNative: true,
     );
   }

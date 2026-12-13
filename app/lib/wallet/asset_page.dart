@@ -1203,6 +1203,18 @@ class _AssetPageState extends State<AssetPage>
                                                   mainAxisSize:
                                                       MainAxisSize.min,
                                                   children: [
+                                                    // TON 原生助记词账户：名称左侧挂
+                                                    // TON 图标（2026-12-13 并列账户
+                                                    // 方案，与选择卡同款标识）
+                                                    if (account.mnemonicFormat ==
+                                                        mnemonicFormatTonNative) ...[
+                                                      Image.asset(
+                                                        'assets/coins/ton.png',
+                                                        width: 18,
+                                                        height: 18,
+                                                      ),
+                                                      const SizedBox(width: 6),
+                                                    ],
                                                     // 名称文字可伸缩：宽窗口下按名字自身
                                                     // 宽度铺开，窗口收窄时先省名字（省略号），
                                                     // 不挤图标。胶囊最窄时的宽度由窗口最小宽度
@@ -2714,6 +2726,14 @@ class _WalletCard extends StatelessWidget {
                                   : scheme.onSurfaceVariant,
                             ),
                           ),
+                          // TON 原生助记词账户：名字下挂 TON 图标（2026-12-13
+                          // 并列账户方案）——一眼区分"仅 TON 链"的钱包
+                          if (account.mnemonicFormat ==
+                              mnemonicFormatTonNative) ...[
+                            const SizedBox(height: 2),
+                            Image.asset('assets/coins/ton.png',
+                                width: 18, height: 18),
+                          ],
                         ],
                       ),
                     ),

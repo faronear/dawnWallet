@@ -1,0 +1,21 @@
+{
+  "utc": "20261213T101122.647776Z",
+  "time": "2026-12-13 18:11+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "评审 P2 五项清完",
+      "detail": [
+        "派生去重：wallet_core 新增 _deriveBtcNode()，deriveBtcAddress 与 deriveBtcPrivateKeyHex 共用同一处路径定义（原来路径字符串写了两遍，改一处忘另一处就会出现『地址与签名密钥不是同一把』）；新增单测用私钥反推地址与派生地址对齐",
+        "死键清理：assetPageBtcTransferSoon 从 en/zh arb 及生成文件删除（BTC 转账上线后无人引用）",
+        "coin_sheet 的 _btc getter 改 late final 缓存：原来每次 build 都重跑 BIP39(PBKDF2 2048 轮)+BIP32，与 _ton 同策略",
+        "asset_page 刷新改并发：7 条链串行 await（7 个 RTT）→ Future.wait 并发，总耗时≈最慢那条；各分支 self-valid() 守卫不变，另加 try/catch 防止意外异常把转圈永远挂住",
+        "faucet 设备标识持久化：ton_faucet 暴露 generateFaucetDeviceUid + deviceId 注入，coin_sheet 用 SecureStore 读写 'faucetDeviceUid'（存储不可用时退进程内固定 uid）。原来注释写『每次安装稳定』，实际每次冷启动换随机值，等于把服务端按 device 的 24h 限额变成摆设",
+        "验证：flutter analyze 0 issues；flutter test 113 例全过（新增 ton_faucet_test 2 例、派生一致性 1 例）"
+      ]
+    }
+  ]
+}

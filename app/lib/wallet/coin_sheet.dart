@@ -16,6 +16,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:ton_dart/ton_dart.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../data/secure_store.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
 import '../widgets/busy_button.dart';
@@ -147,7 +148,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       deriveEthereumAddress(widget.account.mnemonic, index: 0);
 
   /// BTC 地址对（legacy + segwit，主网/测试网各一套，index 0）。
-  BtcWallet get _btc => deriveBtcAddress(widget.account.mnemonic, index: 0);
+  /// 缓存一次：每次 build 重算是 BIP39 种子（PBKDF2 2048 轮）+ BIP32，
+  /// 200ms 级别的开销砸在 UI 线程上（2026-12-13 评审 P2）。弹层生命周期内
+  /// 账户不会变，与 [_ton] 同策略。
+  late final BtcWallet _btc =
+      deriveBtcAddress(widget.account.mnemonic, index: 0);
 
   bool get _isBtcTestnet => widget.coin.chain == 'bitcoin-testnet';
 
@@ -212,12 +217,32 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
 
   /// 一键领水（2026-12-13）：取 PoW challenge → isolate 解算 → 提交 claim，
   /// 入队后延时两轮刷新余额（faucet 转账通常数秒到账）。
+  /// 领水设备标识（2026-12-13 评审 P2）：持久化在 SecureStore。
+  /// 服务端按 device 维度限流（24h 2 次），原来每次冷启动换随机 uid 等于
+  /// 把限额变成摆设；存储不可用时退回到「本进程内固定」的 uid。
+  String? _faucetUidFallback;
+  Future<String> _faucetDeviceId() async {
+    const key = 'faucetDeviceUid';
+    try {
+      final stored = await SecureStore.read(key);
+      if (stored != null && stored.length >= 32) return stored;
+      final uid = generateFaucetDeviceUid();
+      await SecureStore.write(key, uid);
+      return uid;
+    } catch (_) {
+      return _faucetUidFallback ??= generateFaucetDeviceUid();
+    }
+  }
+
   Future<void> _requestFaucet() async {
     if (_faucetBusy) return;
     final l10n = AppLocalizations.of(context)!;
     setState(() => _faucetBusy = true);
     try {
-      await requestTonTestnetFaucet(_tonSelectedAddress);
+      await requestTonTestnetFaucet(
+        _tonSelectedAddress,
+        deviceId: _faucetDeviceId,
+      );
       if (!mounted) return;
       showTopNotice(context, l10n.coinSheetFaucetQueued);
       // 到账跟踪：5s / 20s 各刷新一次余额（不阻塞弹层交互）

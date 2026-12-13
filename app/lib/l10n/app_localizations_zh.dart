@@ -368,9 +368,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get btcSendNetworkError => '准备转账时网络异常，请重试';
 
   @override
-  String get assetPageBtcTransferSoon => 'BTC 转账即将支持';
-
-  @override
   String get assetPageTonBroadcastOk => 'TON 转账已广播，余额确认后自动更新';
 
   @override

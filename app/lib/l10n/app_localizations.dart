@@ -758,12 +758,6 @@ abstract class AppLocalizations {
   /// **'Network error while preparing the transfer, please retry'**
   String get btcSendNetworkError;
 
-  /// No description provided for @assetPageBtcTransferSoon.
-  ///
-  /// In en, this message translates to:
-  /// **'BTC transfer coming soon'**
-  String get assetPageBtcTransferSoon;
-
   /// No description provided for @assetPageTonBroadcastOk.
   ///
   /// In en, this message translates to:

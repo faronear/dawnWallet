@@ -1,3 +1,4 @@
+import 'package:bitcoin_base/bitcoin_base.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dawn_wallet/wallet/wallet_core.dart';
 
@@ -33,5 +34,24 @@ void main() {
     expect(w.testnetSegwitAddress, isNot(w.segwitAddress));
     expect(w.testnetLegacyAddress, startsWith('n'));
     expect(w.testnetSegwitAddress, startsWith('tb1'));
+  });
+
+  test('导出的私钥与派生地址是同一把（路径只写一处）', () {
+    const mnemonic =
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+    final wallet = deriveBtcAddress(mnemonic, index: 0);
+    final privateKeyHex = deriveBtcPrivateKeyHex(mnemonic, index: 0);
+    final publicKey = ECPrivate.fromHex(privateKeyHex).getPublic();
+    // 用这把私钥的公钥重新编码地址，必须与 deriveBtcAddress 的结果一致；
+    // 派生路径写两遍时最容易出的就是「地址和签名密钥不是同一把」。
+    expect(
+      P2wpkhAddress.fromProgram(program: publicKey.toHash160Hex())
+          .toAddress(BitcoinNetwork.mainnet),
+      wallet.segwitAddress,
+    );
+    expect(
+      publicKey.toAddress().toAddress(BitcoinNetwork.mainnet),
+      wallet.legacyAddress,
+    );
   });
 }

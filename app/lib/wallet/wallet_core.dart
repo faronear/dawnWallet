@@ -122,9 +122,7 @@ class BtcWallet {
 /// wallet 包内置的 Bitcoin/BitcoinBech32 coin 编码，测试网地址用 bitcoin_base
 ///（见 [_btcTestnetAddresses]）。
 BtcWallet deriveBtcAddress(String mnemonic, {int index = 0}) {
-  final seed = bip39.mnemonicToSeed(mnemonic.trim().toLowerCase());
-  final root = bip32.BIP32.fromSeed(seed);
-  final node = root.derivePath("m/44'/$bitcoinCoinType'/0'/0/$index");
+  final node = _deriveBtcNode(mnemonic, index: index);
   final pkBytes = Uint8List.fromList(node.privateKey!);
   final legacy = _coinAddress(const wallet.Bitcoin(), pkBytes);
   final segwit = _coinAddress(const wallet.BitcoinBech32(), pkBytes);
@@ -163,14 +161,22 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
 }
 
 /// 由助记词取该卡号的 BTC 私钥（32 字节 hex）——与 [deriveBtcAddress] 同一
-/// 派生路径（BIP44 m/44'/0'/0'/0/[index]），供 bitcoin_base 签名交易用
-/// （老板 2026-12-13 BTC 转账上线）。
+/// 派生路径，供 bitcoin_base 签名交易用（老板 2026-12-13 BTC 转账上线）。
 String deriveBtcPrivateKeyHex(String mnemonic, {int index = 0}) {
+  final node = _deriveBtcNode(mnemonic, index: index);
+  return BytesUtils.toHexString(
+    Uint8List.fromList(node.privateKey!),
+  );
+}
+
+/// BTC 卡号的 BIP32 节点（BIP44 `m/44'/0'/0'/0/[index]`）。
+///
+/// 地址派生与私钥导出共用这一处路径定义：路径写两遍时改了一处、忘了另一处，
+/// 就会出现「地址和签名密钥不是同一把」这种灾难（2026-12-13 评审 P2）。
+bip32.BIP32 _deriveBtcNode(String mnemonic, {required int index}) {
   final seed = bip39.mnemonicToSeed(mnemonic.trim().toLowerCase());
   final root = bip32.BIP32.fromSeed(seed);
-  final node = root.derivePath("m/44'/$bitcoinCoinType'/0'/0/$index");
-  final pk = node.privateKey!;
-  return BytesUtils.toHexString(Uint8List.fromList(pk));
+  return root.derivePath("m/44'/$bitcoinCoinType'/0'/0/$index");
 }
 
 /// 一个 TON 卡号在同一钱包合约版本下的一组地址（2026-12-06 老板定：主网 +

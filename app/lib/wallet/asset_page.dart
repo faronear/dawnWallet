@@ -643,31 +643,36 @@ class _AssetPageState extends State<AssetPage>
         _markNativeBalanceFailure('ethereum');
       }
     }
-    // Sepolia 余额独立拉取（公共 RPC 限流严，失败不阻断主流程）
-    if (!_isTonNative) await _refreshSepoliaBalance(account, epoch);
-    // 每步之间核对代数（老板 2026-12-11）：切走钱包后不再发剩余请求——
-    // 旧轮的后续 HTTP 与新轮并发会让 setState 风暴翻倍，是切换偶发
-    // 停滞的残留来源；早退后新轮独占网络与重建
     if (!valid()) return;
-    // BTC 余额独立拉取（blockstream/mempool 公共 API；失败不阻断主流程）
-    if (!_isTonNative) await _refreshBtcBalance(account, epoch);
-    if (!valid()) return;
-    // BTC 测试网余额独立拉取（失败不阻断主流程）
-    if (!_isTonNative) await _refreshBtcTestnetBalance(account, epoch);
-    if (!valid()) return;
-    // Polygon 余额独立拉取（失败不阻断主流程）
-    if (!_isTonNative) await _refreshPolygonBalance(account, epoch);
-    if (!valid()) return;
-    // Polygon Amoy 测试网余额独立拉取（失败不阻断主流程）
-    if (!_isTonNative) await _refreshPolygonAmoyBalance(account, epoch);
-    if (!valid()) return;
-    // TON 主网/测试网余额独立拉取（toncenter 免 key；失败不阻断主流程）
-    await _refreshTonBalances(account, epoch);
-    if (!valid()) return;
-    // 合约代币（USDT 等）余额独立拉取（老板 2026-12-11：原先只在
-    // _loadCoins 里查，与 _load 竞跑清缓存会丢结果 → 卡片无限呼吸；
-    // 并入主循环后每轮全量刷新都覆盖）；tonNative 账户内部跳过 EVM 代币
-    await _refreshTokenBalances(account, epoch);
+    // 其余各链互不依赖，并发拉取（2026-12-13 评审 P2）：原来 7 条链串行
+    // await，一轮刷新 = 7 个 RTT 的延迟；并发后总耗时≈最慢的那条。
+    // 切走钱包时不再像串行版那样「发一半就停」，但各函数回填前都核代数
+    //（valid()），旧轮结果照样丢弃。
+    final others = <Future<void>>[
+      if (!_isTonNative) ...[
+        // Sepolia 余额（公共 RPC 限流严，失败不阻断主流程）
+        _refreshSepoliaBalance(account, epoch),
+        // BTC 余额（blockstream/mempool 公共 API）
+        _refreshBtcBalance(account, epoch),
+        // BTC 测试网余额（Testnet3 端点）
+        _refreshBtcTestnetBalance(account, epoch),
+        // Polygon 余额
+        _refreshPolygonBalance(account, epoch),
+        // Polygon Amoy 测试网余额
+        _refreshPolygonAmoyBalance(account, epoch),
+      ],
+      // TON 主网/测试网（toncenter 免 key）
+      _refreshTonBalances(account, epoch),
+      // 合约代币（USDT 等）：原先只在 _loadCoins 里查，与 _load 竞跑清
+      // 缓存会丢结果 → 卡片无限呼吸；并入主循环后每轮全量刷新都覆盖
+      _refreshTokenBalances(account, epoch),
+    ];
+    try {
+      await Future.wait(others);
+    } catch (_) {
+      // 各分支内部都自带 try/catch，能漏到这里的只剩派生失败这类意外；
+      // 吞掉是为了不让转圈永远转下去（下面的复位照常执行）
+    }
     if (!valid()) return;
     if (mounted && _refreshEpoch == epoch) {
       setState(() => _refreshing = false);

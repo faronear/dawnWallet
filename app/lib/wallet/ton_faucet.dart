@@ -32,21 +32,37 @@ const String tonFaucetBase = 'https://faucet.ton.org';
 /// 服务端按 `acton/` 前缀 + 纯 semver 校验 UA；`acton/1.2.1` 是当前最新版式。
 const String _userAgent = 'acton/1.2.1';
 
-/// 每次安装稳定的设备标识（服务端用它 + IP 做限额维度）。
-/// 首次调用时随机生成 32 位 hex，进程内复用（不持久化——换装重置无妨）。
-final String _deviceUid = () {
+/// 设备标识（服务端拿它 + IP 做限额维度，要求 32/36 位 hex）。
+///
+/// 持久化是调用方的事：本模块只负责「没有持久化时进程内保持一致」（见
+/// [_fallbackDeviceUid]）。2026-12-13 评审 P2：原来的随机 uid 挂在一个
+/// 顶层 final 上，注释写着「每次安装稳定」，实际每次冷启动都换——服务端
+/// 按 device 的 24h 限额等于摆设。
+typedef FaucetDeviceIdProvider = Future<String> Function();
+
+/// 随机生成一个 32 位 hex 设备标识。
+String generateFaucetDeviceUid() {
   final rng = Random.secure();
   return List.generate(32, (_) => rng.nextInt(16).toRadixString(16)).join();
-}();
+}
+
+/// 进程内缓存的兜底 uid：存储不可用时至少保证同一次运行内身份不变。
+String? _fallbackUid;
+String _fallbackDeviceUid() =>
+    _fallbackUid ??= generateFaucetDeviceUid();
 
 /// 领一次测试币。[address] 必须是 TON 测试网 friendly 地址（`kQ`/`0Q` 开头，
 /// 弹层展示与查余额用的同款写法）。返回服务端 message（已入队提示）。
 /// 解算超时/限流/被拒均抛异常，message 里带原因。
-Future<String> requestTonTestnetFaucet(String address) async {
+Future<String> requestTonTestnetFaucet(
+  String address, {
+  FaucetDeviceIdProvider? deviceId,
+}) async {
+  final uid = deviceId == null ? _fallbackDeviceUid() : await deviceId();
   final headers = {
     'Content-Type': 'application/json',
     'User-Agent': _userAgent,
-    'x-device-uid': _deviceUid,
+    'x-device-uid': uid,
     'Accept': 'application/json',
   };
   final client = http.Client();

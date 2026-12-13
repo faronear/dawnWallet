@@ -1,0 +1,4 @@
+{ "utc": "20261213T162646.059481Z", "time": "2026-12-14 00:26+08:00", "host": "DoomBase", "os": "Darwin", "user": "luk", "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    { "brief": "修 sendBoc 错误正文截断拆散代理对", "detail": "审查 5aae469e..HEAD 范围 codebuddy 修复时发现 ton_client.dart 按 UTF-16 code unit 截断错误正文，第 200 字符落在代理对中间会产生乱码。改用 res.body.runes 按 Unicode 码点截断。flutter analyze 通过。后台 deep review 全范围仅此 1 个 P3 发现，其余维度干净。" }
+  ] }

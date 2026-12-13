@@ -159,8 +159,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   int _btcAddressType = 0;
 
   /// 默认卡号地址（BIP44 index 0）。
+  /// 走缓存：弹层每次打开都要地址，BIP39 种子（PBKDF2 2048 轮）不该每帧重算。
   String get _address =>
-      deriveEthereumAddress(widget.account.mnemonic, index: 0);
+      deriveEthereumAddressMemo(widget.account.mnemonic, index: 0);
 
   /// 转账手续费档位（通用模型：BTC 先用，EVM/TON 将来复用同一档位语义）。
   FeeTier _feeTier = FeeTier.normal;
@@ -173,7 +174,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 200ms 级别的开销砸在 UI 线程上（2026-12-13 评审 P2）。弹层生命周期内
   /// 账户不会变，与 [_ton] 同策略。
   late final BtcWallet _btc =
-      deriveBtcAddress(widget.account.mnemonic, index: 0);
+      deriveBtcAddressMemo(widget.account.mnemonic, index: 0);
 
   bool get _isBtcTestnet => widget.coin.chain == 'bitcoin-testnet';
 
@@ -284,11 +285,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// TON 派生结果缓存（SLIP-0010 派生 + StateInit 计算不便宜，派生一次供
   /// 格式列表/展示/二维码复用，避免每次 build/切档重复执行（评审 P3））。
   /// TON 原生助记词账户走原生算法派生（2026-12-13 并列账户方案）。
-  late final TonWallet _ton =
-      widget.account.mnemonicFormat == mnemonicFormatTonNative
-          ? deriveTonAddressFromNativeSeed(
-              deriveTonNativeSeed(widget.account.mnemonic))
-          : deriveTonAddress(widget.account.mnemonic, index: 0);
+  late final TonWallet _ton = deriveTonAddressMemo(
+        widget.account.mnemonic,
+        tonNative: widget.account.mnemonicFormat == mnemonicFormatTonNative,
+      );
 
   /// 当前标签（合约版本）下的三种地址写法，一行一个：friendly
   /// non-bounceable（主网 UQ / 测试网 0Q）、friendly bounceable（EQ / kQ）、

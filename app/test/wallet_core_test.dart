@@ -106,6 +106,23 @@ void main() {
       expect(_hex(w1.privateKey.privateKey), equals(_hex(w2.privateKey.privateKey)));
     });
 
+    test('地址缓存：预热后与现算一致，且重复调用命中同一结果', () {
+      // 弹层每次打开都要地址；这里验证缓存预热出来的值与真派生一致
+      const m =
+          'letter advice cage absurd amount doctor acoustic avoid letter advice cage above';
+      final set = deriveAllAddresses(m);
+      warmAddressCache(set, m);
+      expect(deriveEthereumAddressMemo(m), set.evm);
+      final btc = deriveBtcAddressMemo(m);
+      expect(btc.legacyAddress, set.btcLegacy);
+      expect(btc.segwitAddress, set.btcSegwit);
+      expect(btc.testnetSegwitAddress, set.btcTestnetSegwit);
+      // TON 不在预热范围：现算一次，之后命中缓存
+      final ton = deriveTonAddressMemo(m);
+      expect(ton.v5.rawAddress, set.tonRaw);
+      expect(deriveTonAddressMemo(m), same(ton));
+    });
+
     test('导入流程：不同校验和大小写混入仍可恢复（trim + lower）', () {
       final messy =
           '  Abandon abandon ABANDON abandon abandon abandon abandon abandon abandon abandon abandon about  ';

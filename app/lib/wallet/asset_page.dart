@@ -216,6 +216,8 @@ class _AssetPageState extends State<AssetPage>
         (account.mnemonicFormat == mnemonicFormatTonNative ||
             persisted.btcTestnetSegwit.isNotEmpty)) {
       _derivedCache[account.id] = persisted; // 回填内存，后续免校验
+      // 持久化命中同样预热（首帧点卡片不该再等 PBKDF2）
+      warmAddressCache(persisted, account.mnemonic);
       return persisted;
     }
     return null;
@@ -236,6 +238,8 @@ class _AssetPageState extends State<AssetPage>
       return future.then((set) {
         _derivedCache[account.id] = set;
         _deriving.remove(account.id);
+        // 预热地址缓存：弹层首次打开也不用再跑一遍 PBKDF2（2026-12-13）
+        warmAddressCache(set, account.mnemonic);
         if (mounted) setState(() {}); // 地址行/查询路径取缓存
         _persistDerived(account, set); // 异步回写，不挡本次返回
         return set;

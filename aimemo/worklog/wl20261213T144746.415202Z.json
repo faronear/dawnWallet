@@ -1,0 +1,20 @@
+{
+  "utc": "20261213T144746.415202Z",
+  "time": "2026-12-13 22:47+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "点币种卡顿的原因：弹层打开时在 UI 线程重跑 BIP39/BIP32/SLIP-0010 派生",
+      "detail": [
+        "实测（debug/JIT，Stopwatch）：BIP39 种子 345ms；ETH 地址 501ms；BTC 地址 683ms；TON 地址 742ms；deriveAllAddresses 991ms。弹层 _CoinSheetBody 每次新建状态，_address/_btc/_ton 都是现场派生（late final 只在本实例内有效），点卡片 → initState 里的 _refreshBalance 先取地址 → 主线程被占住，动画/弹层要等它跑完",
+        "修：wallet_core 增加进程内地址缓存（只缓存地址，不缓存私钥）：deriveEthereumAddressMemo / deriveBtcAddressMemo / deriveTonAddressMemo（key 含格式与 index）；资产页 isolate 派生结果回来时用 warmAddressCache 预热 EVM/BTC（0ms 构造），弹层改用 memo 版本",
+        "效果（同一 benchmark）：eth/btc/ton 二次调用均 0ms；预热后 eth/btc 首次调用 0ms。TON 首次打开仍是 742ms（其 V5+V4 全套地址不在 DerivedAddressSet 里，之后命中缓存）",
+        "后续可选：把 TON 两个版本的 raw 地址也放进 DerivedAddressSet（4 个字符串），弹层用 ton_dart 现编码 friendly/bounceable（微秒级），即可消掉 TON 首次冷启动的 742ms",
+        "验证：flutter analyze 0 issues；flutter test 140 例全过（新增地址缓存一致性 1 例）"
+      ]
+    }
+  ]
+}

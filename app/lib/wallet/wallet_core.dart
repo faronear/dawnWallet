@@ -160,6 +160,80 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
   );
 }
 
+/// —— 派生结果缓存（2026-12-13）——
+///
+/// 币种弹层每次打开都要地址，而 BIP39 种子（PBKDF2 2048 轮）+ BIP32/SLIP-0010
+/// + TON StateInit 全是同步计算：debug 下 seed 345ms、BTC 822ms、TON 743ms
+/// （实测），砸在 UI 线程上就是「点卡片先顿一下」。助记词不变就永远命中。
+///
+/// 只缓存**地址**（公开数据）：私钥仍按需现算（deriveBtcPrivateKeyHex、
+/// TON 签名私钥都不进这里），避免在内存里长期多存一份密钥。
+final Map<String, String> _ethAddressCache = {};
+final Map<String, BtcWallet> _btcWalletCache = {};
+final Map<String, TonWallet> _tonWalletCache = {};
+
+String _derivationKey(String mnemonic, int index, String kind) =>
+    '$kind|$index|$mnemonic';
+
+/// 同 [deriveEthereumAddress]，命中缓存直接返回（弹层/资产页高频调用）。
+String deriveEthereumAddressMemo(String mnemonic, {int index = 0}) =>
+    _ethAddressCache.putIfAbsent(
+      _derivationKey(mnemonic, index, 'eth'),
+      () => deriveEthereumAddress(mnemonic, index: index),
+    );
+
+/// 同 [deriveBtcAddress]，命中缓存直接返回。
+BtcWallet deriveBtcAddressMemo(String mnemonic, {int index = 0}) =>
+    _btcWalletCache.putIfAbsent(
+      _derivationKey(mnemonic, index, 'btc'),
+      () => deriveBtcAddress(mnemonic, index: index),
+    );
+
+/// 同 [deriveTonAddress] / [deriveTonAddressFromNativeSeed]，按账户格式分流
+/// 并缓存（两条路径派生出的地址完全不同，key 里带格式）。
+TonWallet deriveTonAddressMemo(
+  String mnemonic, {
+  int index = 0,
+  bool tonNative = false,
+}) =>
+    _tonWalletCache.putIfAbsent(
+      _derivationKey(mnemonic, index, tonNative ? 'ton-native' : 'ton-slip10'),
+      () => tonNative
+          ? deriveTonAddressFromNativeSeed(
+              deriveTonNativeSeed(mnemonic),
+              index: index,
+            )
+          : deriveTonAddress(mnemonic, index: index),
+    );
+
+/// 用资产页（isolate 里算好）的派生结果预热缓存：同一个助记词的弹层
+/// 第一次打开也不用再跑一遍 PBKDF2。只预热 EVM/BTC——TON 的 V5+V4 全套
+/// 地址不在 [DerivedAddressSet] 里，留待首次打开现算（之后命中缓存）。
+void warmAddressCache(
+  DerivedAddressSet set,
+  String mnemonic, {
+  int index = 0,
+}) {
+  if (set.evm.isNotEmpty) {
+    _ethAddressCache.putIfAbsent(
+      _derivationKey(mnemonic, index, 'eth'),
+      () => set.evm,
+    );
+  }
+  if (set.btcSegwit.isNotEmpty) {
+    _btcWalletCache.putIfAbsent(
+      _derivationKey(mnemonic, index, 'btc'),
+      () => BtcWallet(
+        legacyAddress: set.btcLegacy,
+        segwitAddress: set.btcSegwit,
+        testnetLegacyAddress: set.btcTestnetLegacy,
+        testnetSegwitAddress: set.btcTestnetSegwit,
+        index: index,
+      ),
+    );
+  }
+}
+
 /// 由助记词取该卡号的 BTC 私钥（32 字节 hex）——与 [deriveBtcAddress] 同一
 /// 派生路径，供 bitcoin_base 签名交易用（老板 2026-12-13 BTC 转账上线）。
 String deriveBtcPrivateKeyHex(String mnemonic, {int index = 0}) {

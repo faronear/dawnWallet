@@ -28,7 +28,11 @@ const List<String> addCoinChains = [
 
 /// 添加币种弹窗。
 class AddCoinDialog extends StatefulWidget {
-  const AddCoinDialog({super.key});
+  const AddCoinDialog({super.key, this.chains = addCoinChains});
+
+  /// 可选的宿主链，默认全部。TON 原生助记词账户只传 TON 系——否则能添加
+  /// 一条永远不会显示的 EVM 代币，用户会以为添加失败（2026-12-13 评审 P2）。
+  final List<String> chains;
 
   @override
   State<AddCoinDialog> createState() => _AddCoinDialogState();
@@ -36,7 +40,7 @@ class AddCoinDialog extends StatefulWidget {
 
 class _AddCoinDialogState extends State<AddCoinDialog> {
   final _contractCtrl = TextEditingController();
-  String _chain = 'ethereum';
+  late String _chain = widget.chains.first;
   bool _busy = false;
   String? _error;
 
@@ -58,7 +62,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
       spacing: 10,
       runSpacing: 10,
       children: [
-        for (final chain in addCoinChains)
+        for (final chain in widget.chains)
           InkWell(
             borderRadius: BorderRadius.circular(10),
             onTap: () => setState(() {

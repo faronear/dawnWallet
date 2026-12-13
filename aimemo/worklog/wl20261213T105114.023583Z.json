@@ -1,0 +1,21 @@
+{
+  "utc": "20261213T105114.023583Z",
+  "time": "2026-12-13 19:51+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "TON/代币列表经常失败的真凶：toncenter 免费档 429 + 列表与弹层状态不同源",
+      "detail": [
+        "实测（同 IP、无 key）：连发 3 个 toncenter 请求，第 3 个必回 429 Ratelimit exceed；资产页一轮刷新要打 TON 主网余额 + N 个 jetton，全部命中同一额度 → 列表里 TON 及其代币经常红；而弹层只发一个请求所以能成功。这也解释了老板看到的现象",
+        "新增 lib/wallet/ton_api_gate.dart：同 host 串行 + 相邻请求最小间隔 1.2s（约免费档 1 req/s），命中 429 退避 1.5s 重试一次；ton_client（余额/seqno/sendBoc）与 jetton_client（_TonCenterService.doRequest）共用同一道闸。主网/测试网是不同 host，各自独立排队",
+        "状态同源：showCoinSheet 新增 initialFailed + onBalanceResult(value, {failed})；列表打开弹层时把当前失败态传进去（弹层初值就红），弹层成功回传 failed=false 让列表清红、失败回传 failed=true 让列表染红。之前弹层成功只回传金额，列表仍保留自己的红色 → 老板看到的『金额更新了但还是红的』",
+        "顺手扫掉评审 P2/P3：删死常量 balanceFailed；coin_sheet._error 改 bool _balanceFailed（原来字符串只当布尔用、文案从不展示）；_prepareBalancesFor 切钱包时 clear 失败标记；AddCoinDialog 支持 chains 参数，tonNative 账户只列 TON 系宿主链；wallet_store 错位的类注释归位",
+        "文档/记录：plan 文档阶段 4 的 '[ ]]' 修正并补写实际完成项；2 个非法 JSON worklog 修好；8 个 atomcode worklog 的 time 字段按 utc+8 重算（原来漂 28m~3h55m，utc 与 git commit 时间是吻合的）",
+        "验证：flutter analyze 0 issues；flutter test 131 例全过（新增 ton_api_gate_test 4 例）"
+      ]
+    }
+  ]
+}

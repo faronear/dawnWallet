@@ -49,11 +49,6 @@ import 'wallet_wizard.dart';
 /// 余额「尚未首次获取」占位（呼吸三点，老板 2026-12-11：不显示 0 或旧值）。
 const String balancePending = '...';
 
-/// 余额「查询过但失败」占位（老板 2026-12-13 拍板：统一用 '...'，
-/// 靠**是否呼吸**区分状态——失败=呼吸、稳定=不呼吸，不引入 '--' 第三态）。
-/// 曾试过 '--' 区分失败，但失败后的 '--' 在下一轮刷新中也会呼吸变色，
-/// 与 '...' 的呼吸并存反而分不清哪个是失败，已回退。此口径勿再改回。
-const String balanceFailed = '...';
 
 /// 一个钱包在本 session 内最近一次获取的余额快照（切走时留存、再入场
 /// 恢复显示用，老板 2026-12-11）。原始币串直接存展示值。
@@ -96,18 +91,18 @@ class _AssetPageState extends State<AssetPage>
   Map<String, WalletAccount>? _accounts;
   String? _currentId;
   String _balance = balancePending;
-  // Sepolia 测试网原生币余额（独立状态；失败显示 balanceFailed）
+  // Sepolia 测试网原生币余额（独立状态；失败保留原值只染红）
   String _sepoliaBalance = balancePending;
   // BTC 余额（独立状态；legacy/bech32 地址余额相同，取 segwit 地址查；
-  // 失败显示 balanceFailed）
+  // 失败保留原值只染红）
   String _btcBalance = balancePending;
-  // BTC 测试网原生币余额（独立状态；失败显示 balanceFailed）
+  // BTC 测试网原生币余额（独立状态；失败保留原值只染红）
   String _btcTestnetBalance = balancePending;
-  // Polygon 原生币余额（独立状态；失败显示 balanceFailed）
+  // Polygon 原生币余额（独立状态；失败保留原值只染红）
   String _polygonBalance = balancePending;
-  // Polygon Amoy 测试网余额（独立状态；失败显示 balanceFailed）
+  // Polygon Amoy 测试网余额（独立状态；失败保留原值只染红）
   String _polygonAmoyBalance = balancePending;
-  // TON 主网/测试网余额（独立状态；失败显示 balanceFailed）
+  // TON 主网/测试网余额（独立状态；失败保留原值只染红）
   String _tonBalance = balancePending;
   String _tonTestnetBalance = balancePending;
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
@@ -158,6 +153,9 @@ class _AssetPageState extends State<AssetPage>
     _stashBalances();
     _refreshEpoch++; // 旧轮作废（同原 _resetBalances 语义）
     _runningEpoch = null;
+    // 失败标记按账户走：切走后旧账户的红不再属于新账户，否则新账户的卡
+    // 会先红一下直到刷新成功（2026-12-13 评审 P2）
+    _balanceFailedKeys.clear();
     final snap = newId == null ? null : _balanceCache[newId];
     if (snap == null) {
       _balancesForId = null;
@@ -375,7 +373,12 @@ class _AssetPageState extends State<AssetPage>
       // 含文字输入：禁误触关闭，必须点取消/保存（老板 2026-12-09，
       // 与改名弹窗/pin_prompt 同一体验口径）；showEscDialog 让 Esc = 取消
       barrierDismissible: false,
-      builder: (ctx) => const AddCoinDialog(),
+      // TON 原生账户只列 TON 系宿主链（2026-12-13 评审 P2）
+      builder: (ctx) => AddCoinDialog(
+        chains: _isTonNative
+            ? addCoinChains.where((c) => c.startsWith('ton')).toList()
+            : addCoinChains,
+      ),
     );
     if (ok != true || !mounted) return;
     await _loadCoins();
@@ -468,8 +471,19 @@ class _AssetPageState extends State<AssetPage>
 
   /// 币种弹层刷新成功后的余额回传（老板 2026-12-11）：更新列表页对应币种
   /// 状态并入 session 缓存（归属当前钱包时），弹层与列表金额保持一致。
-  void _onSheetBalanceChanged(WalletCoin coin, String value) {
+  void _onSheetBalanceChanged(
+    WalletCoin coin,
+    String value, {
+    required bool failed,
+  }) {
     setState(() {
+      // 失败只标记颜色、不动数字；成功则两样都更新（2026-12-13：列表与
+      // 弹层对同一个币的状态必须同源，不能各记各的）
+      if (failed) {
+        _balanceFailedKeys.add(coin.key);
+        return;
+      }
+      _balanceFailedKeys.remove(coin.key);
       if (coin.contractAddress != null) {
         _tokenBalances[coin.key] = value;
       } else {
@@ -810,7 +824,7 @@ class _AssetPageState extends State<AssetPage>
       final wei = await client.getBalance(address);
       client.dispose();
       if (!valid()) return;
-      // 测试网余额失败不影响主网（卡片显示 balanceFailed 即可）
+      // 测试网余额失败不影响主网（只把该卡染红）
       setState(() {
         _sepoliaBalance = wei.getInWei.toEtherString();
         _balanceFailedKeys.remove('sepolia');
@@ -1541,13 +1555,21 @@ class _AssetPageState extends State<AssetPage>
                                                       _coinBalanceText(
                                                         _visibleCoins[i],
                                                       ),
-                                                  // 弹层内刷新成功即回传：卡片显示与 session
-                                                  // 缓存同步（老板 2026-12-11）
-                                                  onBalanceChanged: (value) =>
-                                                      _onSheetBalanceChanged(
-                                                        coin,
-                                                        value,
-                                                      ),
+                                                  // 列表已判定失败的币，弹层初值同样染红
+                                                  // （2026-12-13：两处状态一致）
+                                                  initialFailed:
+                                                      _balanceFailedKeys.contains(
+                                                    _visibleCoins[i].key,
+                                                  ),
+                                                  // 弹层刷新结果回传：数字与失败色一起同步
+                                                  // （老板 2026-12-11 / 2026-12-13）
+                                                  onBalanceResult:
+                                                      (value, {required failed}) =>
+                                                          _onSheetBalanceChanged(
+                                                            coin,
+                                                            value,
+                                                            failed: failed,
+                                                          ),
                                                   // 弹层内切显示开关：立即持久化 + 重载列表
                                                   // + 顶部通知（回调内部已做，无需在此重复重载）
                                                   onVisibilityChanged: (visible) =>
@@ -1616,12 +1638,14 @@ class _AssetPageState extends State<AssetPage>
                                               account: account,
                                               coin: coin,
                                               hidden: true,
-                                              // 弹层内刷新成功即回传：缓存同步（老板 2026-12-11）
-                                              onBalanceChanged: (value) =>
-                                                  _onSheetBalanceChanged(
-                                                    coin,
-                                                    value,
-                                                  ),
+                                              // 弹层刷新结果回传：数字与失败色一起同步
+                                              onBalanceResult:
+                                                  (value, {required failed}) =>
+                                                      _onSheetBalanceChanged(
+                                                        coin,
+                                                        value,
+                                                        failed: failed,
+                                                      ),
                                               // 开关打开：从隐藏集合移除，该币按其在全局
                                               // _coins 里的固有位置回到可见列表（不一定是末尾）。
                                               // 与可见币入口共用统一回调（通知+重载）
@@ -2338,7 +2362,7 @@ class _PendingBalanceTextState extends State<_PendingBalanceText>
 /// 基线由 Text 的统一 style 决定，大小字自然基线对齐。
 TextSpan balanceSizeSpan(String balance, Color color, Color fractionColor) {
   final dot = balance.indexOf('.');
-  // 无小数点（'0'、balanceFailed 占位等）整串按**整数大小**显示（老板 2026-12-12：
+  // 无小数点（'0'、失败占位等）整串按**整数大小**显示（老板 2026-12-12：
   // 与弹层口径统一），占位更醒目。
   if (dot < 0) {
     return TextSpan(

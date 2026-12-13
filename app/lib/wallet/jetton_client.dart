@@ -10,6 +10,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:ton_dart/ton_dart.dart';
 
+import 'ton_api_gate.dart';
+
 /// jetton 元数据（添加代币时自动补全）。
 class JettonMetadata {
   const JettonMetadata({
@@ -189,14 +191,17 @@ class _TonCenterService with TonServiceProvider {
   }) async {
     final uri = params.encodeUrl(baseUrl);
     final limit = timeout ?? const Duration(seconds: 20);
-    final http.Response response;
-    if (params.requestMethod.isPost) {
-      response = await client
-          .post(uri, headers: params.headers, body: params.encodeBody())
-          .timeout(limit);
-    } else {
-      response = await client.get(uri, headers: params.headers).timeout(limit);
-    }
+    // 与 ton_client 共用节流闸：jetton 查询和 TON 余额打的是同一个 toncenter
+    // 额度，免费档连发必 429（2026-12-13：列表里 TON 代币经常失败的原因）
+    final response = await TonApiGate.instance.run(
+      uri.host,
+      () => params.requestMethod.isPost
+          ? client
+              .post(uri, headers: params.headers, body: params.encodeBody())
+              .timeout(limit)
+          : client.get(uri, headers: params.headers).timeout(limit),
+      rateLimited: (response) => response.statusCode == 429,
+    );
     return params.toResponse(response.bodyBytes, statusCode: response.statusCode);
   }
 }

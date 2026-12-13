@@ -13,6 +13,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'ton_api_gate.dart';
 import 'wallet_error.dart';
 
 /// TON 公共 API 端点（顺序即优先级；主网/测试网各自独立）。
@@ -83,13 +84,19 @@ Future<bool> sendTonBoc(String bocBase64, {bool testnet = false}) async {
   Object? lastError;
   for (final base in bases) {
     try {
-      final res = await http
-          .post(
-            Uri.parse('$base/sendBoc'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'boc': bocBase64}),
-          )
-          .timeout(_tonHttpTimeout);
+      final uri = Uri.parse('$base/sendBoc');
+      // 走 toncenter 节流闸：免费档同一 IP 约 1 req/s，连发必 429（见 ton_api_gate）
+      final res = await TonApiGate.instance.run(
+        uri.host,
+        () => http
+            .post(
+              uri,
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({'boc': bocBase64}),
+            )
+            .timeout(_tonHttpTimeout),
+        rateLimited: (response) => response.statusCode == 429,
+      );
       if (res.statusCode != 200) {
         throw Exception('HTTP ${res.statusCode}');
       }
@@ -114,17 +121,22 @@ Future<int> fetchTonSeqno(String address, {bool testnet = false}) async {
   Object? lastError;
   for (final base in bases) {
     try {
-      final res = await http
-          .post(
-            Uri.parse('$base/runGetMethod'),
-            headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({
-              'address': address,
-              'method': 'seqno',
-              'stack': [],
-            }),
-          )
-          .timeout(_tonHttpTimeout);
+      final uri = Uri.parse('$base/runGetMethod');
+      final res = await TonApiGate.instance.run(
+        uri.host,
+        () => http
+            .post(
+              uri,
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({
+                'address': address,
+                'method': 'seqno',
+                'stack': [],
+              }),
+            )
+            .timeout(_tonHttpTimeout),
+        rateLimited: (response) => response.statusCode == 429,
+      );
       if (res.statusCode != 200) {
         throw Exception('HTTP ${res.statusCode}');
       }

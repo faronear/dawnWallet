@@ -65,9 +65,13 @@ Future<void> showCoinSheet(
   /// 三个点等首轮网络查询；null = 列表也还没抓到，保持三个点 + 呼吸。
   String? initialBalance,
 
-  /// 弹层内刷新成功后的余额回传（老板 2026-12-11）：列表页据此即时更新
-  /// 卡片显示并入 session 缓存，弹层与列表金额不再出现短暂不一致。
-  ValueChanged<String>? onBalanceChanged,
+  /// 列表页该币当前是否处于「获取失败」态（2026-12-13）：弹层初值同样
+  /// 染红——同一个币在列表和弹层里的颜色状态必须一致。
+  bool initialFailed = false,
+
+  /// 弹层内一次刷新的结果（老板 2026-12-11 起为「金额回传」，2026-12-13
+  /// 扩成「金额 + 失败态」）：列表页据此同步数字与颜色，两处状态不再打架。
+  void Function(String value, {required bool failed})? onBalanceResult,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -78,8 +82,9 @@ Future<void> showCoinSheet(
         coin: coin,
         hidden: hidden,
         initialBalance: initialBalance,
+        initialFailed: initialFailed,
         onVisibilityChanged: onVisibilityChanged,
-        onBalanceChanged: onBalanceChanged,
+        onBalanceResult: onBalanceResult,
       ),
     ),
   );
@@ -91,8 +96,9 @@ class _CoinSheetBody extends StatefulWidget {
     required this.coin,
     this.hidden = false,
     this.initialBalance,
+    this.initialFailed = false,
     this.onVisibilityChanged,
-    this.onBalanceChanged,
+    this.onBalanceResult,
   });
 
   final WalletAccount account;
@@ -106,12 +112,14 @@ class _CoinSheetBody extends StatefulWidget {
   /// 看三个点"的等待；null = 列表也未抓到，初始三个点。
   final String? initialBalance;
 
+  /// 列表页该币当前是否处于「获取失败」态（2026-12-13）：弹层初值同样染红。
+  final bool initialFailed;
+
   /// 显示开关切换回调（隐藏币恢复显示时当场展开完整 UI）。
   final ValueChanged<bool>? onVisibilityChanged;
 
-  /// 弹层内刷新成功后的余额回传（老板 2026-12-11）：列表页即时同步显示
-  /// 与缓存。
-  final ValueChanged<String>? onBalanceChanged;
+  /// 一次刷新的结果回传（金额 + 失败态）：列表页即时同步显示与颜色。
+  final void Function(String value, {required bool failed})? onBalanceResult;
 
   @override
   State<_CoinSheetBody> createState() => _CoinSheetBodyState();
@@ -123,7 +131,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 初值取列表页已知余额（老板 2026-12-11），没有才落三个点占位。
   late String _balance = widget.initialBalance ?? '...';
   bool _loading = false;
-  String? _error;
+
+  /// 余额获取失败标记（2026-12-13 拍板）：失败时保留数字/占位符原样、
+  /// 只把余额染红，直到下次获取成功才恢复品牌蓝。只是状态位——失败原因
+  /// 不在这里展示（转账失败走 _sendProgress，领水/刷新失败走顶部通知条）。
+  late bool _balanceFailed = widget.initialFailed;
 
   /// 呼吸变色循环计数（老板 2026-12-12 修）：TweenAnimationBuilder 的
   /// tween.end 恒为 1 时 onEnd 的 setState 不会重启动画、呼吸会定格。
@@ -331,8 +343,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     // 刷新中再点余额/定时器到期一律忽略（老板 2026-12-11）：并发查询没有
     // 任何好处，纯浪费；转圈 = 忙，忙就禁点。
     if (_loading) return;
-    // _error 不在开始时清空（2026-12-13 拍板）：失败态（余额染红）保留
-    // 到下次获取成功，刷新过程中红色持续可见。
+    // _balanceFailed 不在开始时清空（2026-12-13 拍板）：失败态（余额染红）
+    // 保留到下次获取成功，刷新过程中红色持续可见。
     setState(() {
       _loading = true;
     });
@@ -393,15 +405,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       }
       setState(() {
         _balance = display;
-        _error = null; // 成功即清除失败态（余额恢复品牌蓝）
+        _balanceFailed = false; // 成功即清除失败态（余额恢复品牌蓝）
       });
       // 成功即回传列表页（老板 2026-12-11）：卡片显示与 session 缓存同步，
-      // 关掉弹层后列表金额不会短暂停留在旧值
-      widget.onBalanceChanged?.call(display);
-    } catch (e) {
+      // 关掉弹层后列表金额不会短暂停留在旧值；同时清掉失败色（2026-12-13：
+      // 列表与弹层同一个币的状态必须一致，弹层成功了列表不该还红着）
+      widget.onBalanceResult?.call(display, failed: false);
+    } catch (_) {
       if (!mounted) return;
-      final l10n = AppLocalizations.of(context)!;
-      setState(() => _error = _errorText(l10n, e));
+      setState(() => _balanceFailed = true);
+      // 失败同样回传：列表卡片跟着染红，数字保持原样
+      widget.onBalanceResult?.call(_balance, failed: true);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -710,7 +724,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                                       0.5 - 0.5 * math.cos(t * 2 * math.pi);
                                   // 余额获取失败（2026-12-13 拍板）：数字/占位符
                                   // 染红（悬浮不再加深），直到下次获取成功
-                                  final base = _error != null
+                                  final base = _balanceFailed
                                       ? Colors.red
                                       : _hoverBalance && !_loading
                                           ? const Color(0xFF1A5BD6) // 悬浮加深一档

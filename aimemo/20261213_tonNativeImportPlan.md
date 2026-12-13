@@ -55,17 +55,30 @@ JSON 缺省回退 bip39，存量账户无感）；deriveAllAddresses 按格式�
 `backupTonNativeNote`（仅恢复 TON 链资产）。
 
 - [x] 导入识别 + 建账户带格式
-- [x] 币种列表/添加币种入口过滤（添加币种弹层链条目沿用全局，自定义
-      币创建后因非 TON 链不显示，天然被过滤）
+- [x] 币种列表/隐藏托盘过滤（`_visibleCoins` / `_hiddenCoins`）
+- [x] 添加币种弹层宿主链过滤（2026-12-13 评审 P2 补：`AddCoinDialog.chains`，
+      tonNative 账户只列 TON 系；此前能添加一条永远不显示的 EVM 代币）
 - [x] 备份页提示
-- [ ] ~~派生中呼吸三点~~（tonNative 账户非 TON 币种根本不渲染，无需改）
+- [x] ~~派生中呼吸三点~~（tonNative 账户非 TON 币种根本不渲染，无需改）
 
-## 阶段 4：收尾 [ ]]
+## 阶段 4：收尾 [x]
 
-- [ ] 全量 flutter analyze + 现有测试（LIBSODIUM_PATH 环境变量）
-- [ ] worklog + commit（验收通过后）
-- [ ] 可选后续：TON 原生账户的转账签名（ton_wallet_signer 已用 Ed25519，
-      预计只需接原生私钥，留待实测）
+- [x] 全量 flutter analyze + 现有测试（LIBSODIUM_PATH 环境变量）
+- [x] worklog + commit
+- [x] TON 原生账户的转账签名接线（ae4540b：coin_sheet 按账户格式选私钥，
+      tonNative 走 deriveTonNativeSeed + V4R2 默认）
+- [x] 默认地址口径对齐 wallet.ton.org（04e7640：tonNative 展示 V4R2）
+
+## 阶段 5：评审补漏 [x]（2026-12-13）
+
+- [x] `_startFlow` 重置 `_importedTonNative`（导入后返回再「创建钱包」会卡死）
+- [x] 双格式歧义：BIP39 与 TON 原生同时通过校验时弹窗让用户选格式
+      （TON 用 BIP39 词表，24 词短语约 1/256 概率两边都过）
+- [x] `isTonNativeMnemonic` 加 24 词硬性校验（tonweb 同款）
+- [x] `tool/ton_native_spike.dart` 不再打印 seed（那是 Ed25519 私钥）
+- [x] `test/ton_native_test.dart`：用 package:crypto 手写 PBKDF2 参考实现
+      独立比对 seed，钉住 V4R2 地址向量（23×abandon + clean，非真实钱包）
+- [ ] 待做：余额失败只染红、不留原因，排查得翻控制台（可考虑加 debug 日志）
 
 ## 关键决策记录
 

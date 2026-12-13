@@ -104,13 +104,12 @@ class WalletStore {
   }
 }
 
-/// 一个助记词账户的持久化元数据。助记词本体也在 JSON 里（整包进 Keychain）。
-
 /// 账户助记词格式（2026-12-13 并列账户方案）：bip39 = 标准多链账户；
 /// tonNative = TON 原生助记词（wallet.ton.org/Tonkeeper 同源），仅 TON 链。
 const String mnemonicFormatBip39 = 'bip39';
 const String mnemonicFormatTonNative = 'tonNative';
 
+/// 一个助记词账户的持久化元数据。助记词本体也在 JSON 里（整包进 Keychain）。
 class WalletAccount {
   const WalletAccount({
     required this.id,

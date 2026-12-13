@@ -1,0 +1,18 @@
+{
+  "utc": "20261213T093922.874217Z",
+  "time": "2026-12-13 14:50+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "失败提示简化：删顶部通知条，卡片文案精简为 Failed/获取失败",
+      "detail": [
+        "老板验收反馈：卡片内红字够用，顶部通知条删掉",
+        "文案精简：assetPageBalanceFailed en 'Balance fetch failed'→'Failed'，zh '余额获取失败'→'获取失败'",
+        "analyze 0 issues"
+      ]
+    }
+  ]
+}

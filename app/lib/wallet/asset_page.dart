@@ -419,13 +419,17 @@ class _AssetPageState extends State<AssetPage>
         // 已切走钱包：本币结果丢弃（下同，各 helper 同款守卫）
         if (!valid()) return;
         setState(
-          () =>
-              _tokenBalances[coin.key] = formatTokenAmount(raw, coin.decimals),
+          () {
+            _tokenBalances[coin.key] =
+                formatTokenAmount(raw, coin.decimals);
+            _balanceFailedKeys.remove(coin.key);
+          },
         );
       } catch (_) {
-        // 单个代币查询失败写 balanceFailed 终结呼吸三点，但不打断其余卡片
+        // 单个代币查询失败：保留数字/占位符原样，只把卡片余额染红，
+        // 不打断其余卡片
         if (!valid()) return;
-        setState(() => _tokenBalances[coin.key] = balanceFailed);
+        _markBalanceFailure(coin);
       }
     }
   }
@@ -531,6 +535,29 @@ class _AssetPageState extends State<AssetPage>
   /// 里随账户重载同步，账户切换/持久化后都会回到磁盘真值。
   Set<String> _hidden = {};
 
+  /// 余额获取失败的卡片标记（2026-12-13 老板拍板）：key 与余额缓存一致
+  /// （coin.key）。失败时**保留数字/占位符原样，只染红**，直到下次获取
+  /// 成功才移除。
+  final Set<String> _balanceFailedKeys = {};
+
+  /// 标记某币种余额获取失败：不清数字/占位符，只把卡片余额染红，
+  /// 直到下次获取成功。
+  void _markBalanceFailure(WalletCoin coin) {
+    if (!mounted) return;
+    setState(() => _balanceFailedKeys.add(coin.key));
+  }
+
+  /// 按链名标记原生币余额获取失败（各链刷新 helper 的 catch 里调，
+  /// 用链名从币种列表反查对应的原生币卡）。
+  void _markNativeBalanceFailure(String chain) {
+    for (final c in _coins.where((c) => c.chain == chain)) {
+      if (c.contractAddress == null) {
+        _markBalanceFailure(c);
+        return;
+      }
+    }
+  }
+
   /// 长按锁屏徽标 → 锁屏码设置弹窗（einz 同款）；关闭后刷新 PIN/时长显示。
   Future<void> _showSetLockDialog() async {
     await showWalletSetLockDialog(
@@ -606,14 +633,14 @@ class _AssetPageState extends State<AssetPage>
         final address = (await _derivedFor(account)).evm;
         final wei = await _rpc!.getBalance(address);
         if (!valid()) return;
-        setState(() => _balance = wei.getInWei.toEtherString());
+        setState(() {
+          _balance = wei.getInWei.toEtherString();
+          _balanceFailedKeys.remove('ethereum');
+        });
       } catch (e) {
         if (!valid()) return;
-        // 失败提示改顶部通知条（自动消失，老板 2026-12-13）；
-        // 卡片占位仍写 balanceFailed 终结呼吸三点
-        setState(() => _balance = balanceFailed);
-        if (!mounted) return;
-        showTopNotice(context, '余额获取失败');
+        // 失败：保留数字/占位符原样，只把卡片余额染红（2026-12-13）
+        _markNativeBalanceFailure('ethereum');
       }
     }
     // Sepolia 余额独立拉取（公共 RPC 限流严，失败不阻断主流程）
@@ -657,7 +684,10 @@ class _AssetPageState extends State<AssetPage>
         derived.tonMainnetFriendly,
       );
       if (valid()) {
-        setState(() => _tonBalance = nanotonToTonString(mainNanoton));
+        setState(() {
+          _tonBalance = nanotonToTonString(mainNanoton);
+          _balanceFailedKeys.remove('ton');
+        });
       }
       // 测试网独立 try：主网成功但测试网失败不应连带把主网也显示 balanceFailed
       try {
@@ -666,16 +696,19 @@ class _AssetPageState extends State<AssetPage>
           testnet: true,
         );
         if (valid()) {
-          setState(() => _tonTestnetBalance = nanotonToTonString(testNanoton));
+          setState(() {
+            _tonTestnetBalance = nanotonToTonString(testNanoton);
+            _balanceFailedKeys.remove('ton-testnet');
+          });
         }
       } catch (_) {
         if (valid()) {
-          setState(() => _tonTestnetBalance = balanceFailed);
+          _markNativeBalanceFailure('ton-testnet');
         }
       }
     } catch (_) {
       if (valid()) {
-        setState(() => _tonBalance = balanceFailed);
+        _markNativeBalanceFailure('ton');
       }
     }
   }
@@ -692,10 +725,13 @@ class _AssetPageState extends State<AssetPage>
       final wei = await client.getBalance(address);
       client.dispose();
       if (!valid()) return;
-      setState(() => _polygonAmoyBalance = wei.getInWei.toEtherString());
+      setState(() {
+        _polygonAmoyBalance = wei.getInWei.toEtherString();
+        _balanceFailedKeys.remove('polygon-amoy');
+      });
     } catch (_) {
       if (valid()) {
-        setState(() => _polygonAmoyBalance = balanceFailed);
+        _markNativeBalanceFailure('polygon-amoy');
       }
     }
   }
@@ -709,10 +745,13 @@ class _AssetPageState extends State<AssetPage>
       final wei = await client.getBalance(address);
       client.dispose();
       if (!valid()) return;
-      setState(() => _polygonBalance = wei.getInWei.toEtherString());
+      setState(() {
+        _polygonBalance = wei.getInWei.toEtherString();
+        _balanceFailedKeys.remove('polygon');
+      });
     } catch (_) {
       if (valid()) {
-        setState(() => _polygonBalance = balanceFailed);
+        _markNativeBalanceFailure('polygon');
       }
     }
   }
@@ -724,10 +763,13 @@ class _AssetPageState extends State<AssetPage>
       final btcSegwit = (await _derivedFor(account)).btcSegwit;
       final sats = await fetchBtcBalanceSats(btcSegwit);
       if (!valid()) return;
-      setState(() => _btcBalance = satoshiToBtcString(sats));
+      setState(() {
+        _btcBalance = satoshiToBtcString(sats);
+        _balanceFailedKeys.remove('bitcoin');
+      });
     } catch (_) {
       if (valid()) {
-        setState(() => _btcBalance = balanceFailed);
+        _markNativeBalanceFailure('bitcoin');
       }
     }
   }
@@ -742,10 +784,13 @@ class _AssetPageState extends State<AssetPage>
       final btcSegwit = (await _derivedFor(account)).btcTestnetSegwit;
       final sats = await fetchBtcBalanceSats(btcSegwit, testnet: true);
       if (!valid()) return;
-      setState(() => _btcTestnetBalance = satoshiToBtcString(sats));
+      setState(() {
+        _btcTestnetBalance = satoshiToBtcString(sats);
+        _balanceFailedKeys.remove('bitcoin-testnet');
+      });
     } catch (_) {
       if (valid()) {
-        setState(() => _btcTestnetBalance = balanceFailed);
+        _markNativeBalanceFailure('bitcoin-testnet');
       }
     }
   }
@@ -761,10 +806,13 @@ class _AssetPageState extends State<AssetPage>
       client.dispose();
       if (!valid()) return;
       // 测试网余额失败不影响主网（卡片显示 balanceFailed 即可）
-      setState(() => _sepoliaBalance = wei.getInWei.toEtherString());
+      setState(() {
+        _sepoliaBalance = wei.getInWei.toEtherString();
+        _balanceFailedKeys.remove('sepolia');
+      });
     } catch (_) {
       if (valid()) {
-        setState(() => _sepoliaBalance = balanceFailed);
+        _markNativeBalanceFailure('sepolia');
       }
     }
   }
@@ -1435,6 +1483,11 @@ class _AssetPageState extends State<AssetPage>
                                               balance: _coinBalanceText(
                                                 _visibleCoins[i],
                                               ),
+                                              // 余额获取失败染红（2026-12-13）
+                                              failed: _balanceFailedKeys
+                                                  .contains(
+                                                    _visibleCoins[i].key,
+                                                  ),
                                               address: _coinAddress(
                                                 _visibleCoins[i],
                                               ),
@@ -1917,6 +1970,7 @@ class _CoinCard extends StatelessWidget {
     this.customToken = false,
     this.contractToken = false,
     this.refreshing = false,
+    this.failed = false,
     this.iconAsset,
   });
 
@@ -1926,6 +1980,10 @@ class _CoinCard extends StatelessWidget {
   /// 全币种刷新进行中：已有余额文字做深蓝↔浅蓝呼吸变色（老板 2026-12-12：
   /// 与弹层刷新反馈同款），刷新结束回普通样式。
   final bool refreshing;
+
+  /// 上次余额获取是否失败（2026-12-13 老板拍板）：失败时保留数字/占位符
+  /// 原样，只把颜色染红，直到下次获取成功。
+  final bool failed;
 
   final String symbol;
   final String name;
@@ -1965,6 +2023,9 @@ class _CoinCard extends StatelessWidget {
     final inkScrim = BrandTokens.inkScrimColor;
     final primaryText = colors.onSurface;
     final secondaryText = colors.onSurfaceVariant;
+    // 余额获取失败时把数字/占位符染红（2026-12-13 老板拍板），直到下次
+    // 获取成功才恢复品牌蓝——颜色即失败状态。
+    final balanceColor = failed ? Colors.red : const Color(0xFF2271F7);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       // 底色优先级：自添代币浅黄底（含测试网自添）> 测试网灰底 >
@@ -2121,35 +2182,42 @@ class _CoinCard extends StatelessWidget {
                   // 尚未首次获取（...）时三点呼吸；刷新进行中已有余额
                   // 文字做呼吸变色（老板 2026-12-12）。字色与弹层（coin_sheet
                   // 余额行）同款品牌深蓝（老板 2026-12-12）。
-                  if (balance != null)
-                    if (balance == balancePending)
-                      const _PendingBalanceText()
-                    else if (refreshing)
-                      // 失败占位也是 '...' 同样参与呼吸（老板 2026-12-13
-                      // 拍板）：状态判断只看呼吸与否，见 balanceFailed 注释
-                      _BreathingBalanceText(
-                        text: balance!,
-                        baseColor: const Color(0xFF2271F7),
-                        key: ValueKey('breath-$balance'),
-                      )
-                    else
-                      Text.rich(
-                        balanceSizeSpan(
-                          balance!,
-                          const Color(0xFF2271F7),
-                          const Color(0xFF2271F7).withValues(alpha: 0.4),
+                  // 2026-12-13 拍板：获取失败**保留数字/占位符，只把颜色
+                  // 染红**，直到下次获取成功才恢复品牌蓝——颜色即失败状态，
+                  // 不清数字也不加额外红字行。
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (balance != null)
+                        if (balance == balancePending && !failed)
+                          const _PendingBalanceText()
+                        else if (refreshing && !failed)
+                          _BreathingBalanceText(
+                            text: balance!,
+                            baseColor: balanceColor,
+                            key: ValueKey('breath-$balance'),
+                          )
+                        else
+                          Text.rich(
+                            balanceSizeSpan(
+                              balance!,
+                              balanceColor,
+                              balanceColor.withValues(alpha: 0.4),
+                            ),
+                            style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: balanceColor,
+                            ),
+                          )
+                      else
+                        Text(
+                          AppLocalizations.of(context)!.assetPageMoreChainsSoon,
+                          style: TextStyle(fontSize: 12, color: secondaryText),
                         ),
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF2271F7),
-                        ),
-                      )
-                  else
-                    Text(
-                      AppLocalizations.of(context)!.assetPageMoreChainsSoon,
-                      style: TextStyle(fontSize: 12, color: secondaryText),
-                    ),
+                    ],
+                  ),
                 ],
               ),
             ],

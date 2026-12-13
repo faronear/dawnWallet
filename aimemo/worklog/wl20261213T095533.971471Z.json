@@ -1,0 +1,20 @@
+{
+  "utc": "20261213T095533.971471Z",
+  "time": "2026-12-13 15:00+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "失败态设计定稿：数字/占位符染红，直到下次获取成功",
+      "detail": [
+        "老板拍板：失败时保留数字/占位符（555 或 '...'），只把颜色染红——颜色即失败状态，不清数字也不加额外红字行",
+        "资产页：_balanceFailedKeys set + _CoinCard.failed 参数；catch 只标记不覆写，成功位点 remove 恢复品牌蓝；tonNative 账户 EVM/BTC 刷新已跳过",
+        "coin_sheet 弹层同设计：_error 不在刷新开始时清空（失败红持续到下次成功），base 色失败=红（悬浮不再加深），成功恢复蓝；常驻红字行删除",
+        "l10n 键 assetPageBalanceFailed 移除（红字行已删，无消费方）",
+        "flutter analyze 0 issues；热重载已发"
+      ]
+    }
+  ]
+}

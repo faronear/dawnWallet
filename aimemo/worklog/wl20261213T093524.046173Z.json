@@ -1,0 +1,20 @@
+{
+  "utc": "20261213T093524.046173Z",
+  "time": "2026-12-13 14:40+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "余额获取失败反馈改造：卡片红字+通知条写明币种",
+      "detail": [
+        "需求（老板 2026-12-13）：失败通知要写明是什么币种失败；同时币种卡片内、名称上方（名称与卡片上边沿之间的空档）与余额同样右对齐，显示红字'余额获取失败'几秒后消失",
+        "实现：_balanceErrors map（key=coin.key）+ _markBalanceFailure(coin)/_markNativeBalanceFailure(chain) helper；全部 8 处 catch 接线（EVM/sepolia/btc/btc-testnet/polygon/amoy/ton/ton-testnet + jetton 循环）",
+        "卡片：_CoinCard 加 errorText 参数，余额列包进右对齐 Column，红字 10px 显示在余额上方；5 秒延时自动移除",
+        "通知条：'{symbol} @ {链名} 余额获取失败'；l10n 新键 assetPageBalanceFailed（en/zh）",
+        "flutter analyze 0 issues；热重载已发，待老板验收"
+      ]
+    }
+  ]
+}

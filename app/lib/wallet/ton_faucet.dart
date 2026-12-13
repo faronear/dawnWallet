@@ -25,6 +25,8 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import 'wallet_error.dart';
+
 /// 注意不带尾斜杠：`'$tonFaucetBase/challenge'` 拼出 `//challenge` 会被
 /// 服务端 302 到 actonscan 网页（2026-12-13 实测）。
 const String tonFaucetBase = 'https://faucet.ton.org';
@@ -113,7 +115,7 @@ Map<String, dynamic> _decode(http.Response res, String step) {
       final json = jsonDecode(body) as Map<String, dynamic>;
       detail = '${json['error'] ?? json['message'] ?? detail}';
     } catch (_) {}
-    throw Exception('$step失败: $detail');
+    throw WalletError(WalletErrorCode.requestFailed, '$step: $detail');
   }
   return jsonDecode(body) as Map<String, dynamic>;
 }
@@ -143,5 +145,5 @@ int _solvePow(String challenge, int difficulty) {
     }
     if (zeros >= difficulty) return nonce;
   }
-  throw Exception('PoW 解算超过 nonce 上限');
+  throw WalletError(WalletErrorCode.requestFailed, 'pow: nonce limit');
 }

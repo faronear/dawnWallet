@@ -387,6 +387,30 @@ class AppLocalizationsEn extends AppLocalizations {
       'Network error while preparing the transfer, please retry';
 
   @override
+  String get feeTierSlow => 'Slow';
+
+  @override
+  String get feeTierNormal => 'Standard';
+
+  @override
+  String get feeTierFast => 'Fast';
+
+  @override
+  String get walletErrorNetwork => 'Network error, please retry';
+
+  @override
+  String get walletErrorQuery => 'Failed to fetch data';
+
+  @override
+  String get walletErrorBroadcast => 'Broadcast failed';
+
+  @override
+  String get walletErrorRequest => 'Request failed';
+
+  @override
+  String get walletErrorBadAmount => 'Invalid amount';
+
+  @override
   String get assetPageTonBroadcastOk =>
       'TON transfer broadcast; balance updates after confirmation';
 

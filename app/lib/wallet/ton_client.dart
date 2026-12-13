@@ -13,6 +13,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
+import 'wallet_error.dart';
+
 /// TON 公共 API 端点（顺序即优先级；主网/测试网各自独立）。
 const List<String> tonMainnetApis = [
   'https://toncenter.com/api/v2',
@@ -56,7 +58,7 @@ Future<int> fetchTonBalanceNanoton(
       lastError = e; // 换下一个端点
     }
   }
-  throw Exception('TON 余额查询失败: $lastError');
+  throw WalletError(WalletErrorCode.queryFailed, 'TON balance: $lastError');
 }
 
 /// nanoton → TON 显示串（截断 9 位小数，不四舍五入——钱包惯例），
@@ -100,7 +102,7 @@ Future<bool> sendTonBoc(String bocBase64, {bool testnet = false}) async {
       lastError = e; // 换下一个端点
     }
   }
-  throw Exception('TON 广播失败: $lastError');
+  throw WalletError(WalletErrorCode.broadcastFailed, 'TON sendBoc: $lastError');
 }
 
 /// 查钱包合约当前 seqno（toncenter v2 runGetMethod "seqno"）。
@@ -144,5 +146,5 @@ Future<int> fetchTonSeqno(String address, {bool testnet = false}) async {
       lastError = e;
     }
   }
-  throw Exception('TON seqno 查询失败: $lastError');
+  throw WalletError(WalletErrorCode.queryFailed, 'TON seqno: $lastError');
 }

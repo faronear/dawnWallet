@@ -13,6 +13,7 @@ import 'package:wallet/wallet.dart' show EthereumAddress, EtherAmount;
 import 'package:web3dart/web3dart.dart' as eth;
 
 import 'wallet_core.dart';
+import 'wallet_error.dart';
 
 /// MVP 默认公共 RPC（匿名、免 key）。
 const List<String> defaultEthereumRpcs = [
@@ -186,7 +187,10 @@ class EthRpcClient {
         lastStack = stack;
       }
     }
-    Error.throwWithStackTrace(lastError!, lastStack!);
+    Error.throwWithStackTrace(
+      WalletError(WalletErrorCode.network, '$lastError'),
+      lastStack!,
+    );
   }
 
   /// 余额。

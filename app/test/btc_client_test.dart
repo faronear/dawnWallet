@@ -1,5 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
 import 'package:dawn_wallet/wallet/btc_client.dart';
+import 'package:dawn_wallet/wallet/fee_tier.dart';
 
 BtcUtxo _utxo(int value, {bool segwit = true}) => BtcUtxo(
       txHash: 'aa' * 32,
@@ -18,6 +22,62 @@ void main() {
       expect(satoshiToBtcString(123456789), '1.23456789');
       // 截断不四舍五入：0.999999999 satoshi 段仍是 0
       expect(satoshiToBtcString(99999999), '0.99999999');
+    });
+  });
+
+
+  group('BtcFeeRates（三档费率框架）', () {
+    test('fallback：主网保守、测试网最低', () {
+      final mainnet = BtcFeeRates.fallback(testnet: false);
+      expect(mainnet.rateFor(FeeTier.slow), 2);
+      expect(mainnet.rateFor(FeeTier.normal), 5);
+      expect(mainnet.rateFor(FeeTier.fast), 10);
+      final testnet = BtcFeeRates.fallback(testnet: true);
+      expect(testnet.rateFor(FeeTier.fast), 3);
+    });
+
+    test('解析 mempool 推荐费率：hour→慢 / halfHour→标准 / fastest→快', () async {
+      final rates = await fetchBtcFeeRates(
+        client: MockClient((request) async {
+          expect(request.url.path, contains('/v1/fees/recommended'));
+          return http.Response(
+            '{"fastestFee":18,"halfHourFee":12,"hourFee":6,"economyFee":3,"minimumFee":1}',
+            200,
+          );
+        }),
+      );
+      expect(rates, isNotNull);
+      expect(rates!.rateFor(FeeTier.slow), 6);
+      expect(rates.rateFor(FeeTier.normal), 12);
+      expect(rates.rateFor(FeeTier.fast), 18);
+    });
+
+    test('缺档用相邻档补；费率下限 1 sat/vB', () async {
+      final rates = await fetchBtcFeeRates(
+        client: MockClient((request) async => http.Response(
+              '{"fastestFee":0,"halfHourFee":0}',
+              200,
+            )),
+      );
+      expect(rates, isNotNull);
+      expect(rates!.fast, 1); // 0 抬到下限
+      expect(rates.normal, 1);
+      expect(rates.slow, 1); // hourFee 缺失 → 用 normal
+    });
+
+    test('响应里三档全缺 / 请求失败：返回 null，由调用方兜底', () async {
+      expect(
+        await fetchBtcFeeRates(
+          client: MockClient((_) async => http.Response('{}', 200)),
+        ),
+        isNull,
+      );
+      expect(
+        await fetchBtcFeeRates(
+          client: MockClient((_) async => http.Response('boom', 500)),
+        ),
+        isNull,
+      );
     });
   });
 

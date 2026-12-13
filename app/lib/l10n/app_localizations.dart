@@ -758,6 +758,54 @@ abstract class AppLocalizations {
   /// **'Network error while preparing the transfer, please retry'**
   String get btcSendNetworkError;
 
+  /// No description provided for @feeTierSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow'**
+  String get feeTierSlow;
+
+  /// No description provided for @feeTierNormal.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard'**
+  String get feeTierNormal;
+
+  /// No description provided for @feeTierFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast'**
+  String get feeTierFast;
+
+  /// No description provided for @walletErrorNetwork.
+  ///
+  /// In en, this message translates to:
+  /// **'Network error, please retry'**
+  String get walletErrorNetwork;
+
+  /// No description provided for @walletErrorQuery.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to fetch data'**
+  String get walletErrorQuery;
+
+  /// No description provided for @walletErrorBroadcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Broadcast failed'**
+  String get walletErrorBroadcast;
+
+  /// No description provided for @walletErrorRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed'**
+  String get walletErrorRequest;
+
+  /// No description provided for @walletErrorBadAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid amount'**
+  String get walletErrorBadAmount;
+
   /// No description provided for @assetPageTonBroadcastOk.
   ///
   /// In en, this message translates to:

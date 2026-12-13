@@ -20,14 +20,17 @@ import '../data/secure_store.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
 import '../widgets/busy_button.dart';
+import '../widgets/fee_tier_selector.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/sheet_close_button.dart';
 import '../widgets/top_notice.dart';
 import 'btc_client.dart';
+import 'fee_tier.dart';
 import 'jetton_client.dart';
 import 'ton_client.dart';
 import 'ton_faucet.dart';
 import 'ton_native.dart';
+import 'wallet_error.dart';
 import 'ton_wallet_signer.dart';
 import 'wallet_core.dart';
 import 'rpc_client.dart';
@@ -147,6 +150,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   String get _address =>
       deriveEthereumAddress(widget.account.mnemonic, index: 0);
 
+  /// 转账手续费档位（通用模型：BTC 先用，EVM/TON 将来复用同一档位语义）。
+  FeeTier _feeTier = FeeTier.normal;
+
+  /// BTC 三档费率缓存；null = 还没取到（此时只显示档位名，转账用兜底档）。
+  BtcFeeRates? _btcFeeRates;
+
   /// BTC 地址对（legacy + segwit，主网/测试网各一套，index 0）。
   /// 缓存一次：每次 build 重算是 BIP39 种子（PBKDF2 2048 轮）+ BIP32，
   /// 200ms 级别的开销砸在 UI 线程上（2026-12-13 评审 P2）。弹层生命周期内
@@ -254,7 +263,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       }));
     } catch (e) {
       if (!mounted) return;
-      showTopNotice(context, '$e');
+      showTopNotice(context, _errorText(l10n, e));
     } finally {
       if (mounted) setState(() => _faucetBusy = false);
     }
@@ -301,6 +310,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     _tonContractVersion =
         widget.account.mnemonicFormat == mnemonicFormatTonNative ? 1 : 0;
     _refreshBalance();
+    if (_isBtc) unawaited(_loadBtcFeeRates());
     _autoRefresh = Timer.periodic(
       const Duration(seconds: 31),
       (_) => _refreshBalance(),
@@ -390,7 +400,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       widget.onBalanceChanged?.call(display);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = '$e');
+      final l10n = AppLocalizations.of(context)!;
+      setState(() => _error = _errorText(l10n, e));
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -1092,6 +1103,49 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     }
   }
 
+  /// 拉一次 BTC 三档费率，供档位选择器显示 sat/vB（2026-12-13 框架）。
+  /// 取不到就保持 null：选择器只显示档位名，转账时用兜底档，不打扰用户。
+  Future<void> _loadBtcFeeRates() async {
+    try {
+      final rates = await fetchBtcFeeRates(testnet: _isBtcTestnet);
+      if (!mounted || rates == null) return;
+      setState(() => _btcFeeRates = rates);
+    } catch (_) {
+      // 忽略：费率只是提示，不阻塞转账
+    }
+  }
+
+  /// 手续费档位选择器（2026-12-13 框架）：三档 + 当前费率提示。
+  /// 通用组件见 widgets/fee_tier_selector.dart，其他币种接档位时直接复用。
+  Widget _buildFeeTierSelector(AppLocalizations l10n) {
+    String? detailFor(FeeTier tier) {
+      final rate = _btcFeeRates?.rateFor(tier);
+      return rate == null ? null : '$rate sat/vB';
+    }
+
+    return FeeTierSelector(
+      options: [
+        FeeTierOption(
+          tier: FeeTier.slow,
+          label: l10n.feeTierSlow,
+          detail: detailFor(FeeTier.slow),
+        ),
+        FeeTierOption(
+          tier: FeeTier.normal,
+          label: l10n.feeTierNormal,
+          detail: detailFor(FeeTier.normal),
+        ),
+        FeeTierOption(
+          tier: FeeTier.fast,
+          label: l10n.feeTierFast,
+          detail: detailFor(FeeTier.fast),
+        ),
+      ],
+      selected: _feeTier,
+      onChanged: (tier) => setState(() => _feeTier = tier),
+    );
+  }
+
   /// 转账 tab（老板 2026-12-13）：原 _showSendDialog 的 AlertDialog 表单迁入
   /// 弹层内。广播进度实时显示在 tab 内（签名→广播→已广播），不再一弹了之。
   Widget _buildSendTab() {
@@ -1135,6 +1189,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               labelText: l10n.assetPageAmountLabel,
             ),
           ),
+          if (_isBtc) ...[
+            const SizedBox(height: 12),
+            _buildFeeTierSelector(l10n),
+          ],
           if (_isTon) ...[
             const SizedBox(height: 12),
             TextField(
@@ -1217,6 +1275,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           fromSegwit: _btcSegwitAddress,
           privateKeyHex: deriveBtcPrivateKeyHex(widget.account.mnemonic),
           testnet: testnet,
+          // 用手上这份费率：选择器显示的数字与实际扣费是同一组（还没取到
+          // 就交给 sendBtcTransfer 现查 / 兜底）
+          feeTier: _feeTier,
+          rates: _btcFeeRates,
         );
         if (!mounted) return;
         setState(() {
@@ -1350,11 +1412,28 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       setState(() {
         _sendBusy = false;
         _sendFailed = true;
-        _sendProgress = e is BtcTransferError
-            ? _btcErrorText(l10n, e)
-            : l10n.assetPageTransferFailed('$e');
+        _sendProgress = _errorText(l10n, e);
       });
     }
+  }
+
+  /// 转账/查询异常 → 本地化文案（client 层只给错误码，文案一律在这里拼）。
+  /// 兜底仍显示原始异常，避免排查时拿不到任何信息。
+  String _errorText(AppLocalizations l10n, Object error) {
+    if (error is BtcTransferError) return _btcErrorText(l10n, error);
+    if (error is WalletError) {
+      final base = switch (error.code) {
+        WalletErrorCode.network => l10n.walletErrorNetwork,
+        WalletErrorCode.queryFailed => l10n.walletErrorQuery,
+        WalletErrorCode.broadcastFailed => l10n.walletErrorBroadcast,
+        WalletErrorCode.requestFailed => l10n.walletErrorRequest,
+        WalletErrorCode.badAmount => l10n.walletErrorBadAmount,
+      };
+      final detail = error.detail;
+      return detail == null || detail.isEmpty ? base : '$base: $detail';
+    }
+    if (error is FormatException) return l10n.walletErrorBadAmount;
+    return l10n.assetPageTransferFailed('$error');
   }
 
   /// BTC 转账错误 → 本地化文案（btc_client 只给错误码，中文文案不进 client 层）。

@@ -1,0 +1,22 @@
+{
+  "utc": "20261213T102501.459222Z",
+  "time": "2026-12-13 18:25+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "BTC 手续费档位框架（通用化）+ TON/EVM client 异常文案改 l10n",
+      "detail": [
+        "档位模型做成通用件：lib/wallet/fee_tier.dart（FeeTier slow/normal/fast + FeeTierOption 带本地化 label 与量化 detail），UI 件 lib/widgets/fee_tier_selector.dart（SegmentedButton，两行：档位名 + '12 sat/vB'；组件不碰 i18n）。EVM 将来接 gas 低/中/高三档、TON 接费率档位时直接复用",
+        "BTC 三档费率：btc_client 新增 BtcFeeRates + fetchBtcFeeRates（mempool.space hourFee/halfHourFee/fastestFee，缺档用相邻档补、下限 1 sat/vB、失败返回 null）+ BtcFeeRates.fallback（主网 2/5/10，测试网 1/2/3）。sendBtcTransfer 新增 feeTier + rates 参数：UI 拿到的费率直接传进去，展示数字与实际扣费同一组",
+        "coin_sheet：initState 里 BTC 币种拉一次费率（失败静默，选择器只显示档位名、转账用兜底档）；转账 tab 金额框下方加档位选择器（仅 BTC，测试网同款）；_sendTransfer 传 feeTier/rates",
+        "l10n 键：feeTierSlow/Normal/Fast（通用命名，不加 btc 前缀）",
+        "client 层异常去中文化：新增 lib/wallet/wallet_error.dart（WalletErrorCode network/queryFailed/broadcastFailed/requestFailed/badAmount + WalletError(code, detail)）。rpc_client/*/ton_client/btc_client/ton_faucet 全部改抛 WalletError；coin_sheet 统一用 _errorText() 按 code 映射 walletError* 五键，detail 只作为技术后缀",
+        "新增测试：BtcFeeRates 4 例（fallback/解析/缺档补/失败返回 null）、FeeTierSelector 3 例（渲染/回调/禁用）；测试总数 120",
+        "‘以后测试’：档位实际扣费、各档到账速度尚未在链上验证，先搭框架（老板 2026-12-13：目前只有自己在用）"
+      ]
+    }
+  ]
+}

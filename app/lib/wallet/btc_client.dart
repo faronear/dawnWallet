@@ -17,6 +17,9 @@ import 'package:bitcoin_base/bitcoin_base.dart';
 import 'package:crypto/crypto.dart' show sha256;
 import 'package:http/http.dart' as http;
 
+import 'fee_tier.dart';
+import 'wallet_error.dart';
+
 /// BTC 公共 API 端点（顺序即优先级）。
 const List<String> btcApiBases = [
   'https://blockstream.info/api',
@@ -65,7 +68,7 @@ Future<int> fetchBtcBalanceSats(
       lastError = e; // 换下一个端点
     }
   }
-  throw Exception('BTC 余额查询失败: $lastError');
+  throw WalletError(WalletErrorCode.queryFailed, 'BTC balance: $lastError');
 }
 
 /// satoshi → BTC 显示串（截断 8 位小数，不四舍五入——钱包惯例），
@@ -134,15 +137,40 @@ Future<List<BtcUtxo>> fetchBtcUtxos(
       lastError = e; // 换下一个端点
     }
   }
-  throw Exception('BTC UTXO 查询失败: $lastError');
+  throw WalletError(WalletErrorCode.queryFailed, 'BTC utxo: $lastError');
 }
 
-/// 推荐费率（sat/vB）：mempool.space `/v1/fees/recommended` 取「最快」档。
-/// 该端点仅 mempool.space 有（blockstream 无），失败回 null 由调用方兜底。
+/// BTC 三档费率（sat/vB）。对应 mempool.space 的 hour / halfHour / fastest。
+class BtcFeeRates {
+  const BtcFeeRates({
+    required this.slow,
+    required this.normal,
+    required this.fast,
+  });
+
+  final int slow;
+  final int normal;
+  final int fast;
+
+  int rateFor(FeeTier tier) => switch (tier) {
+        FeeTier.slow => slow,
+        FeeTier.normal => normal,
+        FeeTier.fast => fast,
+      };
+
+  /// 取不到推荐费率时的兜底：主网按保守值，测试网按最低可行值。
+  factory BtcFeeRates.fallback({required bool testnet}) => testnet
+      ? const BtcFeeRates(slow: 1, normal: 2, fast: 3)
+      : const BtcFeeRates(slow: 2, normal: 5, fast: 10);
+}
+
+/// 三档推荐费率（sat/vB）：mempool.space `/v1/fees/recommended` 的
+/// hourFee / halfHourFee / fastestFee。该端点仅 mempool.space 有（blockstream
+/// 无），失败回 null 由调用方用 [BtcFeeRates.fallback] 兜底。
 ///
 /// 测试网必须查测试网端点（2026-12-13 评审）：主网费率在测试网毫无意义，
 /// 拿主网 fastestFee（常见 20+）去付测试网交易等于白烧币。
-Future<int?> fetchBtcFeeRate({
+Future<BtcFeeRates?> fetchBtcFeeRates({
   http.Client? client,
   bool testnet = false,
 }) async {
@@ -155,8 +183,18 @@ Future<int?> fetchBtcFeeRate({
         await c.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
     if (res.statusCode != 200) return null;
     final json = jsonDecode(res.body) as Map<String, dynamic>;
-    final fastest = (json['fastestFee'] as num?)?.toInt();
-    return fastest;
+    int? read(String key) => (json[key] as num?)?.toInt();
+    final fastest = read('fastestFee');
+    final halfHour = read('halfHourFee');
+    final hour = read('hourFee');
+    if (fastest == null && halfHour == null && hour == null) return null;
+    // 缺档时用相邻档补（老端点/异常响应也还能用）；最低 1 sat/vB
+    int clamp(int? value, int fallback) =>
+        (value ?? fallback).clamp(1, 1000);
+    final fast = clamp(fastest, halfHour ?? 10);
+    final normal = clamp(halfHour, fastest ?? 5);
+    final slow = clamp(hour, normal);
+    return BtcFeeRates(slow: slow, normal: normal, fast: fast);
   } catch (_) {
     return null;
   }
@@ -204,7 +242,7 @@ Future<String> sendBtcRawTx(
       lastError = e; // 换下一个端点
     }
   }
-  throw Exception('BTC 广播失败: $lastError');
+  throw WalletError(WalletErrorCode.broadcastFailed, 'BTC tx: $lastError');
 }
 
 /// 本地算 txid（txid = 序列化交易的 double-SHA256，字节序反转）。
@@ -255,7 +293,7 @@ Future<int?> fetchBtcIncludedHeight(
       lastError = e;
     }
   }
-  throw Exception('BTC 交易查询失败: $lastError');
+  throw WalletError(WalletErrorCode.queryFailed, 'BTC tx query: $lastError');
 }
 
 /// BTC 转账失败原因。UI 按 [code] 取本地化文案，[detail] 只进日志/排查。
@@ -329,7 +367,7 @@ BtcCoinSelection selectBtcUtxos({
     throw const BtcTransferError(BtcTransferErrorCode.invalidAmount);
   }
   if (feeRate <= 0) {
-    throw ArgumentError.value(feeRate, 'feeRate', '费率必须为正');
+    throw ArgumentError.value(feeRate, 'feeRate');
   }
 
   final sorted = [...utxos]..sort((a, b) => b.value.compareTo(a.value));
@@ -370,8 +408,8 @@ BtcCoinSelection selectBtcUtxos({
 
 /// 构造、签名并广播一笔 BTC 转账（老板 2026-12-13 开工）。
 ///
-/// 流程：校验收款地址（网络/格式）→ 费率（mempool 快速档，测试网查测试网
-/// 端点，兜底主网 10 / 测试网 2 sat/vB）→ [selectBtcUtxos] 选币 →
+/// 流程：校验收款地址（网络/格式）→ 按 [feeTier] 取费率（三档，测试网查
+/// 测试网端点，取不到用 [BtcFeeRates.fallback]）→ [selectBtcUtxos] 选币 →
 /// bitcoin_base 构造+签名（P2WPKH/P2PKH 输入各按自己的脚本类型，找零回
 /// [fromSegwit]）→ Esplora 广播。返回 txid。
 ///
@@ -388,11 +426,17 @@ Future<String> sendBtcTransfer({
   required String fromSegwit,
   required String privateKeyHex,
   required bool testnet,
+  FeeTier feeTier = FeeTier.normal,
+  BtcFeeRates? rates,
 }) async {
   final network = testnet ? BitcoinNetwork.testnet : BitcoinNetwork.mainnet;
   final recipient = _parseBtcRecipient(toAddress, network, testnet: testnet);
-  // 费率：mempool 快速档（测试网查测试网端点），失败兜底 10 / 2 sat/vB
-  final feeRate = await fetchBtcFeeRate(testnet: testnet) ?? (testnet ? 2 : 10);
+  // 费率：调用方给了就用手上那份（UI 展示与实付是同一组数字），否则现查；
+  // 都拿不到再用兜底档。
+  final fees = rates ??
+      await fetchBtcFeeRates(testnet: testnet) ??
+      BtcFeeRates.fallback(testnet: testnet);
+  final feeRate = fees.rateFor(feeTier);
   final selection = selectBtcUtxos(
     utxos: utxos,
     amountSats: amountSats,

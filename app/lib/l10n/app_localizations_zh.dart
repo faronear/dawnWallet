@@ -368,6 +368,30 @@ class AppLocalizationsZh extends AppLocalizations {
   String get btcSendNetworkError => '准备转账时网络异常，请重试';
 
   @override
+  String get feeTierSlow => '慢';
+
+  @override
+  String get feeTierNormal => '标准';
+
+  @override
+  String get feeTierFast => '快';
+
+  @override
+  String get walletErrorNetwork => '网络异常，请重试';
+
+  @override
+  String get walletErrorQuery => '获取数据失败';
+
+  @override
+  String get walletErrorBroadcast => '广播失败';
+
+  @override
+  String get walletErrorRequest => '请求失败';
+
+  @override
+  String get walletErrorBadAmount => '金额无效';
+
+  @override
   String get assetPageTonBroadcastOk => 'TON 转账已广播，余额确认后自动更新';
 
   @override

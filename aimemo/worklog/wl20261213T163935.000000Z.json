@@ -1,0 +1,19 @@
+{
+  "utc": "20261213T163935.000000Z",
+  "time": "2026-12-14 00:39:35 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "方案 1：发送进度/结果提升到 store 层，重开弹层可回放",
+      "detail": [
+        "新增 send_progress_store.dart：按 coin.key 分键的静态 Map（SendProgress: busy/failed/text/txid/explorerUrl/explorerText）",
+        "弹层 initState 从 store 回放（busy 时发送钮保持禁用）；发送各进度点与失败 catch 同步写 store",
+        "写回校验：putForTx 仅当条目 txid 与轮询一致才写入——同币种重复发送是覆盖语义，旧轮询不覆盖新交易；TON 无哈希用 ton-<seqnoBefore> 充当校验标识",
+        "analyze 0 issues，全量 146/146 过；LEVEL=2 热重启已送，待老板验收"
+      ]
+    }
+  ]
+}

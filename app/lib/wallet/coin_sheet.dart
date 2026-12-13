@@ -867,7 +867,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                             style: const TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF2271F7),
+                              // 标题不可点击：用深色，蓝色留给可点击的
+                              // 余额/地址（老板 2026-12-13）
+                              color: Color(0xFF1E2A44),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -941,7 +943,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                             style: const TextStyle(
                               fontSize: 22,
                               fontWeight: FontWeight.w700,
-                              color: Color(0xFF2271F7),
+                              // 标题不可点击：用深色，蓝色留给可点击的
+                              // 余额/地址（老板 2026-12-13）
+                              color: Color(0xFF1E2A44),
                             ),
                           ),
                           const SizedBox(height: 16),
@@ -1179,7 +1183,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF2271F7),
+              // 标题不可点击：用深色，蓝色留给可点击的余额/地址
+              // （老板 2026-12-13）
+              color: Color(0xFF1E2A44),
             ),
           ),
           const SizedBox(height: 16),

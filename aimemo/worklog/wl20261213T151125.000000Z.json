@@ -1,0 +1,19 @@
+{
+  "utc": "20261213T151125.000000Z",
+  "time": "2026-12-13 23:11+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "TON 领水结果改在 Request test coins 按钮下方直接显示",
+      "detail": [
+        "原来成功/失败都走顶部通知条（showTopNotice）；现 _requestFaucet 成功写 _faucetMessage（品牌蓝 0xFF2271F7），失败写 _errorText 并染红（Colors.red，老板确认失败提示用红字）",
+        "新一轮领水点击时清掉上次提示；消息渲染在按钮正下方、居中 13px",
+        "showTopNotice 在弹层转账/广播等处仍有 7 处调用，top_notice import 保留",
+        "flutter analyze 0 issues；涉及 State 字段新增，LEVEL=2 热重启送老板验收"
+      ]
+    }
+  ]
+}

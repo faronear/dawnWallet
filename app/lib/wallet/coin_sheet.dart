@@ -237,6 +237,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 领水进行中：按钮替换为转圈 + 进度文案，防重复提交。
   bool _faucetBusy = false;
 
+  /// 领水结果（老板 2026-12-13）：直接显示在 Request test coins 按钮下方，
+  /// 不再走顶部通知条；[failed] 为真染红（失败）。
+  String? _faucetMessage;
+  bool _faucetMessageFailed = false;
+
   /// 一键领水（2026-12-13）：取 PoW challenge → isolate 解算 → 提交 claim，
   /// 入队后延时两轮刷新余额（faucet 转账通常数秒到账）。
   /// 领水设备标识（2026-12-13 评审 P2）：持久化在 SecureStore。
@@ -259,14 +264,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   Future<void> _requestFaucet() async {
     if (_faucetBusy) return;
     final l10n = AppLocalizations.of(context)!;
-    setState(() => _faucetBusy = true);
+    setState(() {
+      _faucetBusy = true;
+      _faucetMessage = null; // 新一轮领水清掉上次的提示
+      _faucetMessageFailed = false;
+    });
     try {
       await requestTonTestnetFaucet(
         _tonSelectedAddress,
         deviceId: _faucetDeviceId,
       );
       if (!mounted) return;
-      showTopNotice(context, l10n.coinSheetFaucetQueued);
+      setState(() {
+        _faucetMessage = l10n.coinSheetFaucetQueued;
+        _faucetMessageFailed = false;
+      });
       // 到账跟踪：5s / 20s 各刷新一次余额（不阻塞弹层交互）
       unawaited(Future<void>(() async {
         await Future<void>.delayed(const Duration(seconds: 5));
@@ -276,7 +288,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       }));
     } catch (e) {
       if (!mounted) return;
-      showTopNotice(context, _errorText(l10n, e));
+      setState(() {
+        _faucetMessage = _errorText(l10n, e);
+        _faucetMessageFailed = true;
+      });
     } finally {
       if (mounted) setState(() => _faucetBusy = false);
     }
@@ -836,6 +851,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                                 child: Text(l10n.coinSheetFaucetRequest),
                               ),
                       ),
+                      // 领水结果直接显示在按钮下方（老板 2026-12-13）：成功
+                      // 品牌蓝、失败染红，替代原顶部通知条
+                      if (_faucetMessage != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          _faucetMessage!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: _faucetMessageFailed
+                                ? Colors.red
+                                : const Color(0xFF2271F7),
+                          ),
+                        ),
+                      ],
                     ],
                     // 余额下方留白已收紧（老板 2026-12-13）：原先此处 24px +
                     // ScrollView 底部 24px = 48px，使居中内容段整体下偏 24px；

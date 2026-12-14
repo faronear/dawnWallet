@@ -2,6 +2,7 @@
 // "Ratelimit exceed"，实测导致「列表里 TON 及其代币老是失败、点进弹层却成功」
 // （弹层只发一个请求）。这里锁行为：同 host 串行 + 有间隔 + 429 退避重试一次。
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
 
 import 'package:dawn_wallet/wallet/ton_api_gate.dart';
 
@@ -95,5 +96,61 @@ void main() {
     );
     expect(result, 'rate-limited');
     expect(calls, 2, reason: '只重试一次，不无限循环');
+  });
+
+  group('key 无效自愈（2026-12-14）', () {
+    setUp(TonApiGate.instance.resetForTest);
+    tearDown(TonApiGate.instance.resetForTest);
+
+    test('401：标记 host、免 key 重试一次、间隔落回 1 req/s', () async {
+      TonApiGate.keyOverridesForTest['auth.example'] = 'bogus';
+      expect(TonApiGate.headersFor('auth.example'),
+          {'X-API-Key': 'bogus'});
+      expect(TonApiGate.minGapFor('auth.example'),
+          const Duration(milliseconds: 120));
+
+      var calls = 0;
+      final headersPerCall = <Map<String, String>>[];
+      final result = await TonApiGate.instance.run<http.Response>(
+        'auth.example',
+        () async {
+          calls++;
+          headersPerCall.add(TonApiGate.headersFor('auth.example'));
+          return calls == 1
+              ? http.Response(
+                  '{"ok":false,"error":"API key does not exist","code":401}',
+                  401,
+                )
+              : http.Response('{"ok":true}', 200);
+        },
+        authRejected: (response) =>
+            response.statusCode == 401 || response.statusCode == 403,
+      );
+
+      expect(result.statusCode, 200);
+      expect(calls, 2);
+      expect(headersPerCall.first, {'X-API-Key': 'bogus'});
+      expect(headersPerCall.last, isEmpty, reason: '重试必须已经不带 key');
+      expect(TonApiGate.headersFor('auth.example'), isEmpty);
+      expect(TonApiGate.minGapFor('auth.example'),
+          const Duration(milliseconds: 1200));
+    });
+
+    test('403 同样按 key 无效处理；重试仍 401 就原样返回', () async {
+      TonApiGate.keyOverridesForTest['blocked.example'] = 'bogus';
+      var calls = 0;
+      final result = await TonApiGate.instance.run<http.Response>(
+        'blocked.example',
+        () async {
+          calls++;
+          return http.Response('forbidden', 403);
+        },
+        authRejected: (response) =>
+            response.statusCode == 401 || response.statusCode == 403,
+      );
+      expect(result.statusCode, 403);
+      expect(calls, 2, reason: '只免 key 重试一次，不无限重试');
+      expect(TonApiGate.headersFor('blocked.example'), isEmpty);
+    });
   });
 }

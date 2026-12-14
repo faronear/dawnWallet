@@ -70,4 +70,70 @@ void main() {
     await client.getBalance('0x0000000000000000000000000000000000000001');
     expect(hits, ['alive.example']);
   });
+
+  // Alchemy key 无效（2026-12-14）：实测它回 HTTP 401 + JSON-RPC error
+  // -32600 `Must be authenticated!`，web3dart 把 body 里的 error 包成
+  // RPCError、丢掉状态码——所以「找字符串 401」的判定永远不命中。
+  group('Alchemy key 无效', () {
+    const alchemy = 'https://eth-mainnet.g.alchemy.com/v2/bogus';
+    const address = '0x0000000000000000000000000000000000000001';
+
+    test('401 + Must be authenticated：本会话剔除该端点，不再每轮白撞', () async {
+      var alchemyHits = 0;
+      final mock = MockClient((request) async {
+        if (request.url.host.contains('g.alchemy.com')) {
+          alchemyHits++;
+          // 真机返回体（2026-12-14 实测）
+          return http.Response(
+            '{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"Must be authenticated!"}}',
+            401,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        // 公共端点也故意失败，保证每轮都会把两个端点都试一遍
+        return http.Response('down', 503);
+      });
+      final client = EthRpcClient(
+        rpcUrl: alchemy,
+        urls: const [_alive],
+        httpClient: mock,
+      );
+
+      for (var i = 0; i < 2; i++) {
+        try {
+          await client.getBalance(address);
+        } catch (_) {
+          // 两个端点都挂，本轮必然失败；这里只关心端点有没有被剔除
+        }
+      }
+      expect(alchemyHits, 1, reason: '第二轮不该再去撞已剔除的 alchemy 端点');
+    });
+
+    test('普通 revert（不是认证失败）不剔除端点', () async {
+      var alchemyHits = 0;
+      final mock = MockClient((request) async {
+        if (request.url.host.contains('g.alchemy.com')) {
+          alchemyHits++;
+          return http.Response(
+            '{"jsonrpc":"2.0","id":1,"error":{"code":3,"message":"execution reverted: Unauthorized"}}',
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('down', 503);
+      });
+      final client = EthRpcClient(
+        rpcUrl: alchemy,
+        urls: const [_alive],
+        httpClient: mock,
+      );
+
+      for (var i = 0; i < 2; i++) {
+        try {
+          await client.getBalance(address);
+        } catch (_) {}
+      }
+      expect(alchemyHits, 2, reason: '合约 revert 不是 key 问题，端点要留着');
+    });
+  });
 }

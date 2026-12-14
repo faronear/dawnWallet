@@ -1,0 +1,22 @@
+{
+  "utc": "20261214T003742.100448Z",
+  "time": "2026-12-14 08:37+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "补 22b0d5a 的两处 P1：Alchemy 判定跑空 + jetton 没接自愈",
+      "detail": [
+        "实测证据（curl）：Alchemy 对坏 key 回 HTTP 401 + JSON-RPC error -32600 `Must be authenticated!`（body 是 JSON，不是 HTML）→ web3dart 在 json_rpc.dart 里把 body.error 包成 RPCError(-32600) 并丢掉状态码，toString 是 `RPCError: got code -32600 with msg \"Must be authenticated!\".`，不含 401/unauthorized/invalid app_id，原判定三个条件全落空 → 端点永远不会被剔除（探针：连续两轮 alchemy 都被再次尝试）",
+        "rpc_client：新增 _isAuthRejected(error)——RPCError 按 errorCode==-32600 / message 含 must be authenticated / api key / invalid app id 判；非 RPCError（代理回 HTML 等）退回字符串 401/unauthorized。并修正 sawNodeReply：认证失败不算「节点作答」，不参与 queryFailed/broadcastFailed 分类",
+        "jetton_client：headersFor 从 run() 外面挪进闭包（重试那一次要换成免 key），并传 authRejected(401/403)——否则 jetton 自己吃到 401 不会标记 host，只能靠 ton_client 的余额请求顺带救",
+        "ton_api_gate：新增 @visibleForTesting keyOverridesForTest（编译期 key 无法在测试里造出「有 key」的场景）；resetForTest 顺手清坏 key 名单与测试 key，避免用例互污染",
+        "新增测试 5 例：gate 401 自愈（标记/免 key 重试/间隔落 1200）+ 403 只重试一次；rpc Alchemy 真机返回体剔除端点 + 普通 revert（execution reverted: Unauthorized）不剔除；jetton 401 也免 key 重试（断言两次请求头 bogus→null）",
+        "顺手把 atomcode 那条 worklog 的 time 规范成 `2026-12-14 08:02+08:00`（原 `08:02:40 +0800`）并补文件末尾换行",
+        "验证：flutter analyze 0 issues；flutter test 153 例全过（148 + 5）"
+      ]
+    }
+  ]
+}

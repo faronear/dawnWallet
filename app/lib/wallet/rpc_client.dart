@@ -163,6 +163,23 @@ class EthRpcClient {
   /// 去重并保持顺序；必须是可增长列表（回落时要把能用的端点挪到首位）。
   static List<String> _dedupe(List<String> urls) => urls.toSet().toList();
 
+  /// 这个错误是不是「key 无效/没权限」（2026-12-14 实测）：
+  /// Alchemy 对错 key 回 HTTP 401 + `{"error":{"code":-32600,
+  /// "message":"Must be authenticated!"}}`；web3dart 只把 body 里的 error
+  /// 转成 [eth_json.RPCError]、丢掉 HTTP 状态码，所以只能按 code/message
+  /// 判。非 RPCError 的路径（网关/代理回 HTML 等）再退回字符串匹配。
+  static bool _isAuthRejected(Object error) {
+    if (error is eth_json.RPCError) {
+      final message = error.message.toLowerCase();
+      return error.errorCode == -32600 ||
+          message.contains('must be authenticated') ||
+          message.contains('api key') ||
+          message.contains('invalid app id');
+    }
+    final text = error.toString().toLowerCase();
+    return text.contains('401') || text.contains('unauthorized');
+  }
+
   /// 按 URL 懒建 Web3Client（共用同一个 http.Client）。
   eth.Web3Client _clientFor(String url) =>
       _clients.putIfAbsent(url, () => eth.Web3Client(url, _http));
@@ -195,14 +212,14 @@ class EthRpcClient {
       } catch (error, stack) {
         lastError = error;
         lastStack = stack;
-        if (error is eth_json.RPCError) sawNodeReply = true;
-        // Alchemy key 无效（HTTP 401，body 非 JSON → web3dart 抛
-        // FormatException 而非 RPCError）：本会话内剔除该端点，后续请求
-        // 直接走公共端点，不再每次白趟一次 401（2026-12-14 老板实测）
-        if (url.contains('g.alchemy.com') &&
-            (error.toString().contains('401') ||
-                error.toString().toLowerCase().contains('unauthorized') ||
-                error.toString().toLowerCase().contains('invalid app_id'))) {
+        final authRejected = _isAuthRejected(error);
+        // 认证失败不是「节点对这次查询作了答」：不参与 nodeError 分类
+        if (!authRejected && error is eth_json.RPCError) sawNodeReply = true;
+        // Alchemy key 无效/配错网络：本会话内剔除该端点，后续请求直接走
+        // 公共端点。2026-12-14 实测：Alchemy 回 HTTP 401 + JSON-RPC error
+        // -32600 `Must be authenticated!`，web3dart 拿不到状态码、只把它
+        // 包成 RPCError——所以判定必须看 code/message，不能找字符串 401。
+        if (authRejected && url.contains('g.alchemy.com')) {
           _urls.remove(url);
         }
       }

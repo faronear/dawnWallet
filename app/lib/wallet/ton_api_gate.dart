@@ -14,6 +14,8 @@ library;
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
+
 /// toncenter API key：**主网/测试网是两把不同的 key**（官方原文
 /// "Each network requires its own key"；Free 档每个网络各 1 把）。
 /// 编译期注入：--dart-define-from-file=localConfig.*.json 的
@@ -36,8 +38,19 @@ class TonApiGate {
   /// 老板把 testnet key 错配给主网实测出来的场景）。应用重启后重新尝 key。
   static final Set<String> _badKeyHosts = {};
 
-  static String apiKeyFor(String host) =>
-      host.startsWith('testnet.') ? kToncenterTestnetApiKey : kToncenterApiKey;
+  /// 测试用：给某个 host 指定 key（正式运行只看编译期常量）。401 自愈
+  /// 路径必须「本来有 key」才测得出来（2026-12-14）。
+  @visibleForTesting
+  static final Map<String, String> keyOverridesForTest = {};
+
+  /// 某个 host 该用哪把 key：测试可覆盖，正式运行只看编译期常量。
+  static String apiKeyFor(String host) {
+    final override = keyOverridesForTest[host];
+    if (override != null) return override;
+    return host.startsWith('testnet.')
+        ? kToncenterTestnetApiKey
+        : kToncenterApiKey;
+  }
 
   /// 同一 host 两次请求之间的最小间隔。
   /// 该网络无 key：1 req/s（留 200ms 余量）；有 key：10 req/s（留 20ms 余量）。
@@ -113,5 +126,8 @@ class TonApiGate {
   void resetForTest() {
     _queues.clear();
     _lastFinished.clear();
+    // 静态状态（坏 key 名单 / 测试 key）一并清掉，用例之间互不污染
+    _badKeyHosts.clear();
+    keyOverridesForTest.clear();
   }
 }

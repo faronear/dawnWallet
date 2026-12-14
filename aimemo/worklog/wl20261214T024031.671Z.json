@@ -1,0 +1,18 @@
+{
+  "utc": "20261214T024031.671Z",
+  "time": "2026-12-14 10:40+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "弹层内转账反馈每条加时间戳",
+      "detail": "老板要求：转账发送后的每条反馈信息加 yyyy-MM-dd HH:MM:SS 时间戳；顶部通知条的不加。实现：coin_sheet.dart _CoinSheetBodyState 新增 _stamp() 助手（本地时刻，padLeft 补零），全部 _sendProgress 写入点（签名/seqno/广播中/等确认/已确认/revert/广播成功/失败，BTC+EVM+TON 三链）与 SendProgressStore 的 text 字段统一在写入时打戳——setState 与 store 共用同一份打戳文案，关掉重开回放显示的是原生成时刻，不是重开时刻。通知条调用（showTopNoticeOn）全部原样未动。"
+    },
+    {
+      "brief": "验证与状态",
+      "detail": "flutter analyze 无问题；已 LEVEL=2 热重启到老板的 flutter run 会话。未 commit，待验收。"
+    }
+  ]
+}

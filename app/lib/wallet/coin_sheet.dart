@@ -107,6 +107,34 @@ Future<void> showCoinSheet(
 ///
 /// 每页保活（页面自己 wantsKeepAlive）：翻走再翻回来，转账表单填到一半的
 /// 内容、TON 版本选择、余额都还在；31s 自动刷新只跑在当前页（active）。
+/// 单币种领水反馈快照（busy/成功失败与文案）。
+class _FaucetFeedback {
+  const _FaucetFeedback({
+    this.busy = false,
+    this.message,
+    this.failed = false,
+  });
+
+  final bool busy;
+  final String? message;
+  final bool failed;
+}
+
+/// 领水进度/结果的跨弹层留存（2026-12-14，与 SendProgressStore 同款）：
+/// 弹层销毁后 PoW 申请流程仍在跑，状态按 `coin.key` 写在这里，
+/// 重开详情弹层时在 initState 回放，关掉再开也能看到上一笔的结果。
+/// 覆盖语义：新一轮领水开始时覆盖旧条目。
+class _FaucetFeedbackStore {
+  _FaucetFeedbackStore._();
+
+  static final Map<String, _FaucetFeedback> _records = {};
+
+  static _FaucetFeedback? get(String coinKey) => _records[coinKey];
+
+  static void put(String coinKey, _FaucetFeedback record) =>
+      _records[coinKey] = record;
+}
+
 class _CoinSheetPager extends StatefulWidget {
   const _CoinSheetPager({
     required this.account,
@@ -385,7 +413,20 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 转账进度文案（老板 2026-12-13：实时跟踪进度显示在转账 tab 里）：
   /// null = 无进行中任务；值如「正在签名…」「已广播，等待确认…」。
+  /// 每条写入时经 [_stamp] 打上时间戳前缀（老板 2026-12-14）。
   String? _sendProgress;
+
+  /// 进度行时间戳前缀（老板 2026-12-14）：弹层内转账/领水每条反馈带上生成
+  /// 时刻 `[yyyy-MM-dd HH:MM:SS]`，关掉重开回放（SendProgressStore /
+  /// _FaucetFeedbackStore 存的是已打戳的文案）能分辨先后；顶部通知条不改
+  /// 时间戳、统一加 [币种] 前缀。写入时打一次戳，setState 与 store 写入
+  /// 共用同一份，保证两处显示一致。
+  String _stamp(String message) {
+    final now = DateTime.now();
+    String p(int v) => v.toString().padLeft(2, '0');
+    return '[${now.year}-${p(now.month)}-${p(now.day)} '
+        '${p(now.hour)}:${p(now.minute)}:${p(now.second)}] $message';
+  }
 
   /// 转账上次失败：进度行红色显示错误信息（成功/进行中为青色，与领水
   /// 消息同款配色，老板 2026-12-13）。
@@ -411,7 +452,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   bool get _isFaucetAvailable =>
       _isTon && isTestnetChain(widget.coin.chain) && !_isToken;
 
-  /// 领水进行中：按钮替换为转圈 + 进度文案，防重复提交。
+  /// 领水进行中：按钮替换为转圈 + 进度文案，防重复提交。初始值由
+  /// initState 从 _FaucetFeedbackStore 回放（跨关-开留存，2026-12-14）。
   bool _faucetBusy = false;
 
   /// 领水结果（老板 2026-12-13）：直接显示在 Request test coins 按钮下方，
@@ -443,6 +485,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final l10n = AppLocalizations.of(context)!;
     // 同步捕获根 Overlay：弹层关掉后终态通知仍送达（方案 2）
     _rootOverlay = Overlay.of(context, rootOverlay: true);
+    // 反馈写进程级 store（与 SendProgressStore 同款）：弹层中途关掉，
+    // 完成时人已不挂在树上（mounted=false）也照写，重开即回放。
+    void store({bool? busy, String? message, bool? failed}) {
+      final current = _FaucetFeedbackStore.get(widget.coin.key);
+      _FaucetFeedbackStore.put(
+        widget.coin.key,
+        _FaucetFeedback(
+          busy: busy ?? current?.busy ?? false,
+          message: message ?? current?.message,
+          failed: failed ?? current?.failed ?? false,
+        ),
+      );
+    }
+
+    store(busy: true, message: null, failed: false);
     setState(() {
       _faucetBusy = true;
       _faucetMessage = null; // 新一轮领水清掉上次的提示
@@ -453,14 +510,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         _tonSelectedAddress,
         deviceId: _faucetDeviceId,
       );
+      store(busy: false, message: _stamp(l10n.coinSheetFaucetQueued), failed: false);
       if (mounted) {
         setState(() {
-          _faucetMessage = l10n.coinSheetFaucetQueued;
+          _faucetMessage = _stamp(l10n.coinSheetFaucetQueued);
           _faucetMessageFailed = false;
         });
       }
       // 入队即通知（入队≠到账，到账以余额刷新为准）；关掉弹层也送达
-      showTopNoticeOn(_rootOverlay!, l10n.coinSheetFaucetQueued);
+      showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.coinSheetFaucetQueued}');
       // 到账跟踪：5s / 20s 各刷新一次余额（不阻塞弹层交互）
       unawaited(Future<void>(() async {
         await Future<void>.delayed(const Duration(seconds: 5));
@@ -469,13 +527,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         if (mounted) _refreshBalance();
       }));
     } catch (e) {
-      showTopNoticeOn(_rootOverlay!, _errorText(l10n, e));
+      showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${_errorText(l10n, e)}');
+      store(busy: false, message: _stamp(_errorText(l10n, e)), failed: true);
       if (!mounted) return;
       setState(() {
-        _faucetMessage = _errorText(l10n, e);
+        _faucetMessage = _stamp(_errorText(l10n, e));
         _faucetMessageFailed = true;
       });
     } finally {
+      store(busy: false);
       if (mounted) setState(() => _faucetBusy = false);
     }
   }
@@ -524,6 +584,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       _sendFailed = replay.failed;
       _txExplorerUrl = replay.explorerUrl;
       _txExplorerText = replay.explorerText;
+    }
+    // 领水反馈同款回放（2026-12-14）：关掉弹层再开，上一笔申请的
+    // 进行中/结果提示仍在（与 SendProgressStore 方案 1 一致）。
+    final faucetReplay = _FaucetFeedbackStore.get(widget.coin.key);
+    if (faucetReplay != null) {
+      _faucetBusy = faucetReplay.busy;
+      _faucetMessage = faucetReplay.message;
+      _faucetMessageFailed = faucetReplay.failed;
     }
     // TON 原生助记词账户默认展示 V4R2（wallet.ton.org 同源口径），
     // 多链 BIP39 账户维持 V5R1 默认（Tonkeeper 风格）。
@@ -1270,7 +1338,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           // 弹层已被关掉也照发通知（方案 2，老板 2026-12-14）
           if (mounted) {
             setState(() {
-              _sendProgress = l10n.assetPageProgressConfirmed;
+              _sendProgress = _stamp(l10n.assetPageProgressConfirmed);
               _txExplorerUrl =
                   'https://mempool.space${testnet ? '/testnet' : ''}/tx/$txid';
               _txExplorerText = txid;
@@ -1283,14 +1351,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             SendProgress(
               busy: false,
               failed: false,
-              text: l10n.assetPageProgressConfirmed,
+              text: _stamp(l10n.assetPageProgressConfirmed),
               txid: txid,
               explorerUrl:
                   'https://mempool.space${testnet ? '/testnet' : ''}/tx/$txid',
               explorerText: txid,
             ),
           );
-          showTopNoticeOn(_rootOverlay!, l10n.assetPageProgressConfirmed);
+          showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressConfirmed}');
           if (mounted) _refreshBalance();
           return;
         }
@@ -1304,11 +1372,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       SendProgress(
         busy: false,
         failed: true,
-        text: l10n.assetPageProgressTrackTimeout,
+        text: _stamp(l10n.assetPageProgressTrackTimeout),
         txid: txid,
       ),
     );
-    showTopNoticeOn(_rootOverlay!, l10n.assetPageProgressTrackTimeout);
+    showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}');
   }
 
   /// 广播后跟踪 EVM 入链确认（老板 2026-12-13，2026-12-13 评审后修正）：
@@ -1331,7 +1399,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           if (mounted) {
             setState(() {
               _sendFailed = true;
-              _sendProgress = l10n.assetPageTxReverted;
+              _sendProgress = _stamp(l10n.assetPageTxReverted);
             });
           }
           SendProgressStore.putForTx(
@@ -1340,15 +1408,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             SendProgress(
               busy: false,
               failed: true,
-              text: l10n.assetPageTxReverted,
+              text: _stamp(l10n.assetPageTxReverted),
               txid: hash,
             ),
           );
-          showTopNoticeOn(_rootOverlay!, l10n.assetPageTxReverted);
+          showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageTxReverted}');
         } else {
           if (mounted) {
             setState(() {
-              _sendProgress = l10n.assetPageProgressConfirmed;
+              _sendProgress = _stamp(l10n.assetPageProgressConfirmed);
               _txExplorerUrl =
                   '${widget.coin.chain == 'sepolia' ? 'https://sepolia.etherscan.io' : 'https://etherscan.io'}/tx/$hash';
               _txExplorerText = hash;
@@ -1360,14 +1428,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             SendProgress(
               busy: false,
               failed: false,
-              text: l10n.assetPageProgressConfirmed,
+              text: _stamp(l10n.assetPageProgressConfirmed),
               txid: hash,
               explorerUrl:
                   '${widget.coin.chain == 'sepolia' ? 'https://sepolia.etherscan.io' : 'https://etherscan.io'}/tx/$hash',
               explorerText: hash,
             ),
           );
-          showTopNoticeOn(_rootOverlay!, l10n.assetPageProgressConfirmed);
+          showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressConfirmed}');
         }
         if (mounted) _refreshBalance();
         return;
@@ -1381,11 +1449,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       SendProgress(
         busy: false,
         failed: true,
-        text: l10n.assetPageProgressTrackTimeout,
+        text: _stamp(l10n.assetPageProgressTrackTimeout),
         txid: hash,
       ),
     );
-    showTopNoticeOn(_rootOverlay!, l10n.assetPageProgressTrackTimeout);
+    showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}');
   }
 
   /// 广播后跟踪 TON 入链确认（老板 2026-12-13，评审后修正）：轮询**发出交易的
@@ -1412,7 +1480,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           // 弹层已被关掉也照发通知（方案 2，老板 2026-12-14）
           if (mounted) {
             setState(() {
-              _sendProgress = l10n.assetPageProgressConfirmed;
+              _sendProgress = _stamp(l10n.assetPageProgressConfirmed);
               // sendBoc 拿不到交易哈希：tonviewer 的地址页最新一笔即本次转账
               _txExplorerUrl =
                   'https://${testnet ? 'testnet.' : ''}tonviewer.com/$address';
@@ -1425,14 +1493,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             SendProgress(
               busy: false,
               failed: false,
-              text: l10n.assetPageProgressConfirmed,
+              text: _stamp(l10n.assetPageProgressConfirmed),
               txid: myTxid,
               explorerUrl:
                   'https://${testnet ? 'testnet.' : ''}tonviewer.com/$address',
               explorerText: address,
             ),
           );
-          showTopNoticeOn(_rootOverlay!, l10n.assetPageProgressConfirmed);
+          showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressConfirmed}');
           if (mounted) _refreshBalance();
           return;
         }
@@ -1446,11 +1514,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       SendProgress(
         busy: false,
         failed: true,
-        text: l10n.assetPageProgressTrackTimeout,
+        text: _stamp(l10n.assetPageProgressTrackTimeout),
         txid: myTxid,
       ),
     );
-    showTopNoticeOn(_rootOverlay!, l10n.assetPageProgressTrackTimeout);
+    showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}');
   }
 
   /// 拉一次 BTC 三档费率，供档位选择器显示 sat/vB（2026-12-13 框架）。
@@ -1632,7 +1700,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         } on FormatException {
           throw const BtcTransferError(BtcTransferErrorCode.invalidAmount);
         }
-        setState(() => _sendProgress = l10n.assetPageProgressSigning);
+        setState(() => _sendProgress = _stamp(l10n.assetPageProgressSigning));
         // 两种地址格式的 UTXO 都要扫：钱可能只落在 legacy 或只落在 segwit 上，
         // 只查当前展示那一种会出现「余额看着够、却说余额不足」（评审 P1）。
         final List<List<BtcUtxo>> utxosByAddress;
@@ -1662,7 +1730,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         if (mounted) {
           setState(() {
             _sendBusy = false;
-            _sendProgress = l10n.assetPageBroadcast(txid.substring(0, 20));
+            _sendProgress = _stamp(l10n.assetPageBroadcast(txid.substring(0, 20)));
           });
           _refreshBalance();
         }
@@ -1671,14 +1739,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           SendProgress(
             busy: false,
             failed: false,
-            text: l10n.assetPageBroadcast(txid.substring(0, 20)),
+            text: _stamp(l10n.assetPageBroadcast(txid.substring(0, 20))),
             txid: txid,
           ),
         );
         // 通知统一走根 Overlay：与弹层生死无关，关闭前后通知序列一致
         showTopNoticeOn(
           _rootOverlay!,
-          l10n.assetPageBroadcast(txid.substring(0, 20)),
+          '[${widget.coin.symbol}] ${l10n.assetPageBroadcast(txid.substring(0, 20))}',
         );
         unawaited(_trackBtcConfirmation(
           txid,
@@ -1711,11 +1779,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         final seqnoAddress = testnet
             ? addressSet.testnetRawAddress
             : addressSet.rawAddress;
-        setState(() => _sendProgress = l10n.assetPageProgressSeqno);
+        setState(() => _sendProgress = _stamp(l10n.assetPageProgressSeqno));
         final seqno = await fetchTonSeqno(seqnoAddress, testnet: testnet);
         // 弹层关掉也继续签名/广播——用户已确认发送，别在这里弃单
         if (mounted) {
-          setState(() => _sendProgress = l10n.assetPageProgressSigning);
+          setState(() => _sendProgress = _stamp(l10n.assetPageProgressSigning));
         }
         // 附言/载荷（老板 2026-12-11）：0x 开头 = 原始 hex body（合约 op
         // 调用，如 oddsgame 回收 0x56360006）；否则按纯文本附言（comment
@@ -1765,14 +1833,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           seqno: seqno,
         );
         if (mounted) {
-          setState(() => _sendProgress = l10n.assetPageProgressBroadcasting);
+          setState(() => _sendProgress = _stamp(l10n.assetPageProgressBroadcasting));
         }
         await sendTonBoc(boc, testnet: testnet);
         // 弹层关掉也继续：确认追踪必须启动，终态走根 Overlay 通知（方案 2）
         if (mounted) {
           setState(() {
             _sendBusy = false;
-            _sendProgress = l10n.assetPageProgressConfirming;
+            _sendProgress = _stamp(l10n.assetPageProgressConfirming);
           });
           _refreshBalance();
         }
@@ -1783,11 +1851,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           SendProgress(
             busy: false,
             failed: false,
-            text: l10n.assetPageProgressConfirming,
+            text: _stamp(l10n.assetPageProgressConfirming),
             txid: 'ton-$seqno',
           ),
         );
-        showTopNoticeOn(_rootOverlay!, l10n.assetPageTonBroadcastOk);
+        showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageTonBroadcastOk}');
         unawaited(_trackTonConfirmation(
           testnet: testnet,
           address: seqnoAddress,
@@ -1797,7 +1865,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         ));
         return;
       }
-      setState(() => _sendProgress = l10n.assetPageProgressSigning);
+      setState(() => _sendProgress = _stamp(l10n.assetPageProgressSigning));
       final toHex = _toController.text.trim();
       final hash = _isToken
           ? await _client.sendTokenTransfer(
@@ -1818,7 +1886,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       if (mounted) {
         setState(() {
           _sendBusy = false;
-          _sendProgress = l10n.assetPageBroadcast('${hash.substring(0, 20)}…');
+          _sendProgress = _stamp(l10n.assetPageBroadcast('${hash.substring(0, 20)}…'));
         });
         _refreshBalance();
       }
@@ -1827,14 +1895,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         SendProgress(
           busy: false,
           failed: false,
-          text: l10n.assetPageBroadcast('${hash.substring(0, 20)}…'),
+          text: _stamp(l10n.assetPageBroadcast('${hash.substring(0, 20)}…')),
           txid: hash,
         ),
       );
       // 通知统一走根 Overlay：与弹层生死无关，关闭前后通知序列一致
       showTopNoticeOn(
         _rootOverlay!,
-        l10n.assetPageBroadcast('${hash.substring(0, 20)}…'),
+        '[${widget.coin.symbol}] ${l10n.assetPageBroadcast('${hash.substring(0, 20)}…')}',
       );
       // EVM 有 tx hash，直接等 receipt（web3dart 轮询），入链即标确认
       unawaited(_trackEvmConfirmation(
@@ -1849,17 +1917,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         SendProgress(
           busy: false,
           failed: true,
-          text: _errorText(l10n, e),
+          text: _stamp(_errorText(l10n, e)),
         ),
       );
       if (!mounted) {
-        showTopNoticeOn(_rootOverlay!, _errorText(l10n, e));
+        showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${_errorText(l10n, e)}');
         return;
       }
       setState(() {
         _sendBusy = false;
         _sendFailed = true;
-        _sendProgress = _errorText(l10n, e);
+        _sendProgress = _stamp(_errorText(l10n, e));
       });
     }
   }

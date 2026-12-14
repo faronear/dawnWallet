@@ -1,0 +1,18 @@
+{
+  "utc": "20261214T023308.731Z",
+  "time": "2026-12-14 10:33+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "领水反馈跨弹层关-开留存",
+      "detail": "老板反馈：领水提示左右翻页还在（同一虚拟页 State 保活）但关掉弹层重开就没了；而转账反馈因 SendProgressStore（方案 1）两种情况都在。照同款给领水加 _FaucetFeedbackStore（按 coin.key，进程级覆盖语义）：_requestFaucet 各阶段（开始/成功/失败/收尾）无条件写入 store，不再依赖 mounted；_CoinSheetBody.initState 回放 busy/message/failed，重开即显示上一笔的进行中/终态。"
+    },
+    {
+      "brief": "验证与状态",
+      "detail": "flutter analyze 无问题；已 LEVEL=2 热重启到老板的 flutter run 会话。未 commit，待验收后与后续改动一起提交。"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "utc": "20261214T025441.032Z",
+  "time": "2026-12-14 10:54+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "时间戳加方括号、领水现场反馈打戳、通知条加币种前缀",
+      "detail": "老板三条要求：① 弹层内进度行时间戳格式改为 [yyyy-MM-dd HH:MM:SS]（_stamp 改方括号包裹）；② 申请测试币的弹层内反馈（成功入队/失败，_FaucetFeedbackStore 与 setState）同样打戳；③ 领水/转账的顶部通知条消息统一加 [币种] 前缀（用 coin.symbol，如 [ETH]），覆盖已确认×3、追踪超时×3、revert、TON 广播成功、领水入队、错误文案×2、BTC/EVM 广播成功两处多行调用。通知条不带时间戳。"
+    },
+    {
+      "brief": "验证与状态",
+      "detail": "flutter analyze 无问题；已 LEVEL=2 热重启到老板的 flutter run 会话。未 commit，待验收。"
+    }
+  ]
+}

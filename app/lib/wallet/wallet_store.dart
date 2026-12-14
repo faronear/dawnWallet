@@ -85,7 +85,7 @@ class WalletStore {
     final accounts = await loadAccounts();
     accounts.remove(id);
     await _flush(accounts);
-    CoinSheetDraftStore.clearAccount(id);
+    await CoinSheetDraftStore.clearAccount(id);
     CoinSheetFormDraftStore.clearAccount(id);
     CoinSheetRuntimeStore.clearAccount(id);
     SendProgressStore.clearAccount(id);

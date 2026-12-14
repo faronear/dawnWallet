@@ -18,6 +18,7 @@ import 'lock_page.dart';
 import 'widgets/dialog_keyboard.dart';
 import 'widgets/cancel_button.dart';
 import 'wallet/asset_page.dart';
+import 'wallet/coin_sheet_draft_store.dart';
 import 'wallet/wallet_store.dart';
 import 'wallet/wallet_wizard.dart';
 
@@ -32,6 +33,8 @@ Future<void> main() async {
   // widget 测试环境（FakeAsync 里后台 isolate 回包送不进事件循环会挂起），
   // 生产在此打开。
   pwhashRunsInIsolate = true;
+  // 恢复上次的币种弹层抽屉选择（纯 UI 元数据，异步读入不挡启动帧）
+  unawaited(CoinSheetDraftStore.load());
   runApp(const DawnApp());
 }
 

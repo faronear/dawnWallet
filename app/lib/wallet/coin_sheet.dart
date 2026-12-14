@@ -803,6 +803,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       ..feeTier = _feeTier
       ..btcAddressType = _btcAddressType
       ..tonContractVersion = _tonContractVersion;
+    // 选择器持久化：下次启动弹层停在上次选的抽屉（2026-12-14 老板拍板）
+    unawaited(CoinSheetDraftStore.persistSelector(_storeKey));
     _autoRefresh?.cancel();
     _activationDebounce?.cancel();
     // 收掉页级 RPC 客户端（2026-12-14）：页面现在翻走即销毁，不收的话每次
@@ -1139,6 +1141,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                             _saveFormDraft();
                             setState(() {
                               _tonContractVersion = s.first;
+                              _draft.tonContractVersion = s.first;
                               // 切版本立即重查余额（老板 2026-12-12）：不同
                               // 版本是不同账户，先回该版本上次的查询结果，
                               // 没有缓存才落三点占位（2026-12-12 二次改）。
@@ -1150,6 +1153,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                               _replayFeedback();
                             });
                             _loadFormDraft();
+                            // 选择器持久化：下次启动弹层停在上次选的抽屉
+                            unawaited(
+                              CoinSheetDraftStore.persistSelector(_storeKey),
+                            );
                             _refreshBalance();
                           },
                         ),
@@ -1181,6 +1188,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                             _saveFormDraft();
                             setState(() {
                               _btcAddressType = s.first;
+                              _draft.btcAddressType = s.first;
                               final slot =
                                   CoinSheetRuntimeStore.get(_feedbackKey);
                               _balance = slot?.lastText ?? '...';
@@ -1189,6 +1197,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                               _replayFeedback();
                             });
                             _loadFormDraft();
+                            // 选择器持久化：下次启动弹层停在上次选的格式
+                            unawaited(
+                              CoinSheetDraftStore.persistSelector(_storeKey),
+                            );
                             _refreshBalance();
                           },
                         ),

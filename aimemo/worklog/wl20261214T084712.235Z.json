@@ -1,0 +1,21 @@
+{
+  "utc": "20261214T084712.235Z",
+  "time": "2026-12-14 16:47+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "所选地址抽屉持久化：重启后弹层停在用户上次选的抽屉",
+      "detail": [
+        "老板需求：下次打开 app 也在币种列表里默认显示所选的抽屉；确认可行性（自然实现，非技巧）",
+        "CoinSheetDraftStore 落 LocalDatabase AppState（key = wallet.coinSheetDrawers，JSON：coinKey → {btc, ton}），与隐藏币/最后账户同款模式——纯 UI 元数据不进 Keychain",
+        "表单内容（to/amount/comment）刻意不持久化：半填的收款地址不跨重启存活，反馈摘要行已含上下文",
+        "接线：main 启动 unawaited(load)；抽屉切换 handler 写选择器 + persistSelector；dispose 落草稿后 persist；clearAccount 改异步并同步清持久化层，deleteAccount await",
+        "顺带确认（老板问）：TON 0Q/kQ/raw 是同一账户的编码，key 取固定写法；列表余额跟随最近选中地址类型是 2026-12-12/11 既有设计，与 key 归一化无关",
+        "测试：全量 172 通过，analyze 零问题；LEVEL=2 热重启送达"
+      ]
+    }
+  ]
+}

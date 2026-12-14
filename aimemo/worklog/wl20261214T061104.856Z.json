@@ -1,0 +1,21 @@
+{
+  "utc": "20261214T061104.856Z",
+  "time": "2026-12-14 14:11+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "领水/转账反馈按地址隔离的根因修复与一揽子收口",
+      "detail": [
+        "老板实测回归根因：putForRound 的 current?.round != round 在 store 无条目时恒真，首次写入被拒——领水反馈从未进过 store，UI 显示只是 setState 现场，切版本回放即空",
+        "codebuddy 未提交的修复（空条目放行 + targetKey 钉死 + store 抽到 faucet_feedback_store.dart）方向对但不完整：同地址第二轮申请仍被旧轮 round 拒写",
+        "最终语义改为「轮次单调」：putForRound 只拒绝轮次早于当前条目的写回——首轮能落、新轮能覆盖旧轮、旧挂死轮被拒，四个场景全成立",
+        "转账同款收口：_sendTransfer 开头钉 targetKey，函数内 8 处 _feedbackKey 全部改用，广播途中切版本不会写错地址条目",
+        "测试：faucet_feedback_store_test 补 setUp 清理（测试 2 的 now+1s 未来时间戳会污染后续用例）；4/4 通过，analyze 零问题",
+        "架构口径：读跟随当前地址（_replayFeedback 按 _feedbackKey 读），写钉在轮次发起时的地址+轮次；余额/失败色已在 CoinSheetRuntime 按版本细分，交易历史 tab 暂留白，实现时按同款 key 约定即可"
+      ]
+    }
+  ]
+}

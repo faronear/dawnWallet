@@ -29,6 +29,7 @@ import 'btc_client.dart';
 import 'btc_faucet.dart';
 import 'coin_sheet_draft_store.dart';
 import 'coin_sheet_runtime_store.dart';
+import 'faucet_feedback_store.dart';
 import 'fee_tier.dart';
 import 'jetton_client.dart';
 import 'ton_client.dart';
@@ -103,51 +104,6 @@ Future<void> showCoinSheet(
       ),
     ),
   );
-}
-
-/// 单币种领水反馈快照（busy / 成功失败与文案）。[at] 是写入时刻：回放时
-/// busy 超过 3 分钟按失效处理，避免进程内请求挂死后永远转圈（2026-12-14）。
-/// [round] 是发起那一轮领水的时刻：旧轮挂死请求晚到写回时据此识别自己，
-/// 不再属于当前条目就拒绝覆盖（评审 2026-12-14）。
-class _FaucetFeedback {
-  const _FaucetFeedback({
-    this.busy = false,
-    this.message,
-    this.failed = false,
-    required this.at,
-    this.round,
-  });
-
-  final bool busy;
-  final String? message;
-  final bool failed;
-  final DateTime at;
-  final DateTime? round;
-}
-
-/// 领水进度/结果的跨弹层留存（2026-12-14，与 SendProgressStore 同款）：
-/// 弹层销毁后 PoW 申请流程仍在跑，状态按「账户|coin.key」写在这里，
-/// 重开详情弹层时在 initState 回放，关掉再开也能看到上一笔的结果。
-/// 覆盖语义：新一轮领水开始时覆盖旧条目。
-class _FaucetFeedbackStore {
-  _FaucetFeedbackStore._();
-
-  static final Map<String, _FaucetFeedback> _records = {};
-
-  static _FaucetFeedback? get(String coinKey) => _records[coinKey];
-
-  /// 带代次校验的写入：仅当条目仍是 [round] 那一轮时才允许覆盖。旧轮
-  /// 请求挂死后最终返回时，不得覆盖新一轮已写入的 busy 状态（同
-  /// SendProgressStore.putForTx 的写回校验，评审 2026-12-14）。
-  static void putForRound(
-    String coinKey,
-    DateTime? round,
-    _FaucetFeedback record,
-  ) {
-    final current = _records[coinKey];
-    if (current?.round != round) return;
-    _records[coinKey] = record;
-  }
 }
 
 /// 弹层外框 + 横向翻页（2026-12-14）：外框（高度/底色/圆角/关闭钮/更多
@@ -478,7 +434,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
 
   /// 进度行时间戳前缀（老板 2026-12-14）：弹层内转账/领水每条反馈带上生成
   /// 时刻 `[yyyy-MM-dd HH:MM:SS]`，关掉重开回放（SendProgressStore /
-  /// _FaucetFeedbackStore 存的是已打戳的文案）能分辨先后；顶部通知条不改
+  /// FaucetFeedbackStore 存的是已打戳的文案）能分辨先后；顶部通知条不改
   /// 时间戳、统一加 [币种] 前缀。写入时打一次戳，setState 与 store 写入
   /// 共用同一份，保证两处显示一致。
   ///
@@ -545,7 +501,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       };
 
   /// 领水进行中：按钮替换为转圈 + 进度文案，防重复提交。初始值由
-  /// initState 从 _FaucetFeedbackStore 回放（跨关-开留存，2026-12-14）。
+  /// initState 从 FaucetFeedbackStore 回放（跨关-开留存，2026-12-14）。
   bool _faucetBusy = false;
 
   /// 领水结果（老板 2026-12-13）：直接显示在 Request test coins 按钮下方，
@@ -582,19 +538,28 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     // 本轮领水的代次标识：后续所有写回都带 round，putForRound 校验
     // 不匹配就拒绝——防旧挂死轮覆盖新一轮状态（评审 2026-12-14）。
     final round = DateTime.now();
+    // 整轮写回都钉在发起时的地址上：用户若在申请途中切到 V4/Legacy，
+    // 结果也不能跑到那个地址的条目里（2026-12-14 评审）
+    final targetKey = _feedbackKey;
+    // 首次写回是「轮次认领」，无条件落条目（同地址上一轮已完成时
+    // current.round 是旧轮的，走校验会被拒——第二轮永远写不进 store）；
+    // 之后同轮写回才走 putForRound 校验，旧挂死轮不得覆盖新轮。
+    var claimed = false;
     void store({bool? busy, String? message, bool? failed}) {
-      final current = _FaucetFeedbackStore.get(_feedbackKey);
-      _FaucetFeedbackStore.putForRound(
-        _feedbackKey,
-        round,
-        _FaucetFeedback(
-          busy: busy ?? current?.busy ?? false,
-          message: message ?? current?.message,
-          failed: failed ?? current?.failed ?? false,
-          at: DateTime.now(),
-          round: round,
-        ),
+      final current = FaucetFeedbackStore.get(targetKey);
+      final record = FaucetFeedback(
+        busy: busy ?? current?.busy ?? false,
+        message: message ?? current?.message,
+        failed: failed ?? current?.failed ?? false,
+        at: DateTime.now(),
+        round: round,
       );
+      if (claimed) {
+        FaucetFeedbackStore.putForRound(targetKey, round, record);
+      } else {
+        claimed = true;
+        FaucetFeedbackStore.put(targetKey, record);
+      }
     }
 
     store(busy: true, message: null, failed: false);
@@ -708,7 +673,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     _txExplorerUrl = replay?.explorerUrl;
     _txExplorerText = replay?.explorerText;
 
-    final faucet = _FaucetFeedbackStore.get(_feedbackKey);
+    final faucet = FaucetFeedbackStore.get(_feedbackKey);
     // busy 超过 3 分钟按失效处理：进程内请求挂死时不会永远转圈点不了
     final staleBusy = faucet != null &&
         faucet.busy &&
@@ -1917,6 +1882,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     if (_sendBusy) return;
     // 同步捕获根 Overlay：弹层中途被关掉也不丢最终结果通知
     _rootOverlay = Overlay.of(context, rootOverlay: true);
+    // 整轮写回钉在发起时的地址：广播途中切 V5/V4、SegWit/Legacy，进度也
+    // 不能写进别的地址的条目（2026-12-14 评审，与领水 targetKey 同款）
+    final targetKey = _feedbackKey;
     setState(() {
       _sendBusy = true;
       _sendFailed = false;
@@ -1926,7 +1894,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     });
     // 方案 1：新交易覆盖同币种旧条目（覆盖语义）
     SendProgressStore.put(
-      _feedbackKey,
+      targetKey,
       const SendProgress(busy: true, failed: false),
     );
     final l10n = AppLocalizations.of(context)!;
@@ -1976,7 +1944,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           _refreshBalance();
         }
         SendProgressStore.put(
-          _feedbackKey,
+          targetKey,
           SendProgress(
             busy: false,
             failed: false,
@@ -1993,7 +1961,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           txid,
           testnet: testnet,
           l10n: l10n,
-          coinKey: _feedbackKey,
+          coinKey: targetKey,
         ));
         return;
       }
@@ -2088,7 +2056,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         // sendBoc 拿不到哈希：用 seqnoBefore 充当本笔交易的写回校验标识
         // （同币种再发一笔 seqno 必然增大，旧轮询不会被误认）
         SendProgressStore.put(
-          _feedbackKey,
+          targetKey,
           SendProgress(
             busy: false,
             failed: false,
@@ -2102,7 +2070,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           address: seqnoAddress,
           seqnoBefore: seqno,
           l10n: l10n,
-          coinKey: _feedbackKey,
+          coinKey: targetKey,
         ));
         return;
       }
@@ -2132,7 +2100,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         _refreshBalance();
       }
       SendProgressStore.put(
-        _feedbackKey,
+        targetKey,
         SendProgress(
           busy: false,
           failed: false,
@@ -2151,7 +2119,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         _trackEvmConfirmation(
           hash,
           l10n: l10n,
-          coinKey: _feedbackKey,
+          coinKey: targetKey,
         ).whenComplete(() {
           _evmTracking = false;
           _disposeRpcIfIdle();
@@ -2160,7 +2128,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     } catch (e) {
       // 广播失败是最终结果：弹层中途被关掉也要送达通知（方案 2）
       SendProgressStore.put(
-        _feedbackKey,
+        targetKey,
         SendProgress(
           busy: false,
           failed: true,

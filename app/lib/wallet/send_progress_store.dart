@@ -1,11 +1,12 @@
 /// 转账进度/结果的跨弹层留存（2026-12-14 方案 1）。
 ///
 /// 弹层（modal sheet）销毁后，发送流程与确认轮询仍在跑；把进度状态写到
-/// 这里（按 `账户id|coin.key` 分键），重开详情弹层时回放，关掉也能看到结果。
+/// 这里（按 `账户id|coin.key|地址` 分键，见 [buildProgressKey]），重开详情
+/// 弹层时回放，关掉也能看到结果。
 ///
 /// 并发约定：
-/// - 不同币种各自独立条目，互不干扰；
-/// - 同一币种重复发送是**覆盖语义**：新交易开始时覆盖旧条目；
+/// - 不同币种/地址各自独立条目，互不干扰；
+/// - 同一地址重复发送是**覆盖语义**：新交易开始时无条件覆盖旧条目；
 /// - 确认轮询写回前必须核对 [SendProgress.txid] 与自己的一致——旧轮询
 ///   晚到不得覆盖新交易的状态（同 asset_page 余额刷新的代数机制）。
 library;
@@ -60,7 +61,8 @@ class SendProgressStore {
 
   static SendProgress? get(String coinKey) => _records[coinKey];
 
-  /// 无条件写入（发送开始/进度推进时用）。
+  /// 无条件写入（发送开始/进度推进时用）：新一轮发送认领条目，不被上一轮
+  /// 的 txid 校验拒绝——否则同一地址第二笔交易永远写不进 store。
   static void put(String coinKey, SendProgress record) =>
       _records[coinKey] = record;
 

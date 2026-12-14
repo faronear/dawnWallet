@@ -375,16 +375,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'TON uses the same word list as BIP39, so a 24-word phrase can validate as both. Pick the format this wallet came from — addresses differ completely.';
 
   @override
-  String get wizardMnemonicFormatBip39 => 'Standard BIP39 (multi-chain)';
+  String get wizardMnemonicFormatBip39 => 'BIP39 multi-chain';
 
   @override
-  String get wizardMnemonicFormatTon => 'TON native (TON only)';
+  String get wizardMnemonicFormatTon => 'TON native';
 
   @override
-  String get assetPageBtcSegwitLabel => 'Native SegWit';
+  String get assetPageBtcSegwitLabel => 'SegWit';
 
   @override
-  String get assetPageBtcLegacyLabel => 'Legacy';
+  String get assetPageBtcLegacyLabel => 'P2PKH';
 
   @override
   String get assetPageBtcP2shLabel => 'P2SH';

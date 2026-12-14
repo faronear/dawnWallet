@@ -737,25 +737,25 @@ abstract class AppLocalizations {
   /// No description provided for @wizardMnemonicFormatBip39.
   ///
   /// In en, this message translates to:
-  /// **'Standard BIP39 (multi-chain)'**
+  /// **'BIP39 multi-chain'**
   String get wizardMnemonicFormatBip39;
 
   /// No description provided for @wizardMnemonicFormatTon.
   ///
   /// In en, this message translates to:
-  /// **'TON native (TON only)'**
+  /// **'TON native'**
   String get wizardMnemonicFormatTon;
 
   /// No description provided for @assetPageBtcSegwitLabel.
   ///
   /// In en, this message translates to:
-  /// **'Native SegWit'**
+  /// **'SegWit'**
   String get assetPageBtcSegwitLabel;
 
   /// No description provided for @assetPageBtcLegacyLabel.
   ///
   /// In en, this message translates to:
-  /// **'Legacy'**
+  /// **'P2PKH'**
   String get assetPageBtcLegacyLabel;
 
   /// No description provided for @assetPageBtcP2shLabel.

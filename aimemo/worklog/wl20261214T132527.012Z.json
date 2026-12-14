@@ -1,0 +1,5 @@
+{ "utc": "20261214T132527.012Z", "time": "2026-12-14 21:25+08:00", "host": "DoomBase", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "卡片底色统一白底", "detail": "asset_page.dart：主网长卡此前走 null 主题 Card 色（M3 默认灰调 surfaceContainerLow）看着发灰，改显式 Colors.white；隐藏币圆卡主网币同样从 surfaceContainerLow 改白底。老板确认此前发灰是视觉误差（带框与不带框对比），白底保留" },
+    { "brief": "l10n 文案简写（老板手改）", "detail": "wizardMnemonicFormatBip39→\"BIP39 多链\"、wizardMnemonicFormatTon→\"TON 原生\"、assetPageBtcSegwitLabel→\"SegWit\"、assetPageBtcLegacyLabel→\"P2PKH\"（en/zh 同步）" }
+  ] }

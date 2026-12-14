@@ -357,16 +357,16 @@ class AppLocalizationsZh extends AppLocalizations {
       'TON 原生与 BIP39 共用同一份词表，24 词短语可能两边都能校验通过。请选择这份钱包原本的格式——两种格式派生出的地址完全不同。';
 
   @override
-  String get wizardMnemonicFormatBip39 => '标准 BIP39（多链）';
+  String get wizardMnemonicFormatBip39 => 'BIP39 多链';
 
   @override
-  String get wizardMnemonicFormatTon => 'TON 原生（仅 TON 链）';
+  String get wizardMnemonicFormatTon => 'TON 原生';
 
   @override
-  String get assetPageBtcSegwitLabel => 'Native SegWit';
+  String get assetPageBtcSegwitLabel => 'SegWit';
 
   @override
-  String get assetPageBtcLegacyLabel => 'Legacy';
+  String get assetPageBtcLegacyLabel => 'P2PKH';
 
   @override
   String get assetPageBtcP2shLabel => 'P2SH';

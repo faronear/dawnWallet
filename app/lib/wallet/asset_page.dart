@@ -1981,8 +1981,8 @@ class _HiddenCoinTrayState extends State<_HiddenCoinTray> {
   }
 }
 
-/// 隐藏币圆卡（老板 2026-12-08）：只含 symbol 的圆形小卡，配色规则与
-/// 余额卡一致（自添黑底、测试网灰底、其余主题色）。点击弹层内开关恢复。
+/// 隐藏币圆卡（老板 2026-12-08）：只含 symbol 的圆形小卡。配色（2026-12-14
+/// 统一）：白底；自添浅黄底；测试币加亮青绿描边。点击弹层内开关恢复。
 class _HiddenCoinChip extends StatelessWidget {
   const _HiddenCoinChip({
     super.key,
@@ -2003,7 +2003,11 @@ class _HiddenCoinChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final inkScrim = BrandTokens.inkScrimColor;
-    final borderColor = colors.outlineVariant.withValues(alpha: 0.6);
+    // 测试币圆卡（老板 2026-12-14）：白底 + 亮青绿描边，与可见币卡片/
+    // 详情弹层同色系；其余灰底 + 灰边，自添浅黄底不变。
+    final borderColor = coin.isTestnet && !coin.custom
+        ? const Color(0xFF00E676)
+        : colors.outlineVariant.withValues(alpha: 0.6);
     // 背景色/圆边框放在 Material 上（老板 2026-12-09）：InkWell 的 hover/
     // 点按墨水必须画在 Material 上，若用不透明 Container 当背景会把墨水盖住，
     // 圆卡此前嵌在 Stack/DragTarget 链路里没有 Material，故完全不显示反馈。
@@ -2014,11 +2018,12 @@ class _HiddenCoinChip extends StatelessWidget {
           ? Colors.transparent
           : (coin.custom
                 ? const Color(0xFFFFF4DB)
-                : (coin.isTestnet
-                      ? const Color(0xFFD6DBE6)
-                      : colors.surfaceContainerLow)),
+                : Colors.white),
       shape: CircleBorder(
-        side: BorderSide(color: dimmed ? Colors.transparent : borderColor),
+        side: BorderSide(
+          color: dimmed ? Colors.transparent : borderColor,
+          width: coin.isTestnet && !coin.custom ? 1.6 : 1.0,
+        ),
       ),
       child: InkWell(
         onTap: onTap,
@@ -2157,10 +2162,10 @@ class _CoinCard extends StatelessWidget {
     final balanceColor = failed ? Colors.red : const Color(0xFF2271F7);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      // 底色（老板 2026-12-14：测试网灰底取消，与正式币一样用主题白卡；
-      // 身份靠绿描边 +「测试」徽标区分）：自添代币浅黄底（含测试网自添）>
-      // 其余 null（主题白卡）。
-      color: customToken ? customBg : null,
+      // 底色（老板 2026-12-14：测试网灰底取消、主网卡显式白底——此前
+      // 主网走 null 主题 Card 色，M3 默认是灰调 surfaceContainerLow，
+      // 老板看着发灰）：自添代币浅黄底（含测试网自添）> 主网/测试网白卡。
+      color: customToken ? customBg : Colors.white,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
         // 测试币卡加一圈更明显的外边框（老板 2026-12-14）：亮青绿与「测试」

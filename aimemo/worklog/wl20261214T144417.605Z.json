@@ -1,0 +1,20 @@
+{
+  "utc": "20261214T144417.605Z",
+  "time": "2026-12-14 22:44+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "回归测试：弹层左右滑动顺序 == 资产页卡片顺序（端到端）",
+      "detail": [
+        "新增 app/test/coin_sheet_order_test.dart：真把资产页 pump 出来（内存库 + 预置派生地址），从渲染树收集卡片顺序（ReorderableDelayedDragStartListener 的 index + ValueKey(coin.key)；列表懒构建，滚动收齐全部卡片再按 index 排序）",
+        "断言列表里主网/测试币混排（保证踩得到描边切换边界）；从第 3 张卡片点进弹层 → 左滑一整圈（每步断言标题 SYMBOL @ 链名 = 下一张卡片的标题，含回绕）→ 再右滑 3 步按卡片顺序回退",
+        "反向验证：临时把 coin_sheet 的 foregroundDecoration 改回旧的 null↔非 null 写法，该测试在第 1 次左滑（主网→测试币）即失败；恢复后通过",
+        "顺带修 737be76 带来的两处测试失配（隔壁加了只读「我的地址」TextField 但没改测试）：coin_sheet_send_enabled_test 的 _fillForm 改为按 !readOnly 找可编辑输入框（不再用序号）；coin_sheet_pager_test 的输入框计数 2 → 3",
+        "验证：flutter analyze 0 issues；flutter test 195 例全过"
+      ]
+    }
+  ]
+}

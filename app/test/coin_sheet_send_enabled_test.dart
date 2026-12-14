@@ -64,14 +64,18 @@ Future<void> _openTransferTab(WidgetTester tester, {WalletCoin coin = _eth}) asy
   await tester.pump(const Duration(milliseconds: 300));
 }
 
-/// 转账 tab 的两个输入框：0=收款地址 1=金额（收款/历史 tab 没有输入框）。
+/// 转账 tab 的可编辑输入框：0=收款地址 1=金额（只读的「我的地址」等
+/// readOnly 字段跳过；收款/历史 tab 没有可编辑输入框）。
 Future<void> _fillForm(
   WidgetTester tester, {
   required String to,
   required String amount,
 }) async {
-  await tester.enterText(find.byType(TextField).at(0), to);
-  await tester.enterText(find.byType(TextField).at(1), amount);
+  final editable = find.byWidgetPredicate(
+    (w) => w is TextField && !w.readOnly,
+  );
+  await tester.enterText(editable.at(0), to);
+  await tester.enterText(editable.at(1), amount);
   await tester.pump();
 }
 

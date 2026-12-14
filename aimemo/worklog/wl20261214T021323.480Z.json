@@ -1,0 +1,19 @@
+{
+  "utc": "20261214T021323.480Z",
+  "time": "2026-12-14 10:13+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "补 key 掩码回归 + 规范 859e674 那条 worklog（切换毫秒规范后第一条）",
+      "detail": [
+        "新增测试：WalletError.detail 里的 /v2/<key> 被掩码——rpcUrl 用 dead、末端点用假 alchemy URL 抛 ClientException（toString 带完整 URI），断言 detail 不含 supersecret 且含 /v2/***。此前 859e674 只掩了 assert 日志与 detail 两处实现，却没有任何测试守它",
+        "规范 859e674 的 worklog：wl20261214T015857.000000Z.json → wl20261214T015857.000Z.json（6 位改 3 位毫秒，用 .000 而不是编造毫秒）、time 09:58:57 +0800 → 09:58+08:00、补末尾换行。这是 AGENTS.md 切换毫秒规范后的第一份样本",
+        "本条自身按新规范生成：utc 毫秒、time 无秒带 +08:00",
+        "验证：flutter analyze 0 issues；flutter test 158 例全过"
+      ]
+    }
+  ]
+}

@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:dawn_wallet/wallet/rpc_client.dart';
+import 'package:dawn_wallet/wallet/wallet_error.dart';
 
 const _dead = 'https://dead.example';
 const _alive = 'https://alive.example';
@@ -163,5 +164,34 @@ void main() {
       }
       expect(alchemyHits, 2, reason: '-32600 非认证语义不该剔除端点');
     });
+  });
+
+  // 错误详情会一路传到 UI / 日志（WalletError.detail），Alchemy 的 key 在
+  // URL 里：任何一处出口都不能把 /v2/<key> 原样带出去（2026-12-14）。
+  test('WalletError.detail 里的 /v2/<key> 被掩码', () async {
+    const secret = 'https://eth-mainnet.g.alchemy.com/v2/supersecret';
+    final client = EthRpcClient(
+      rpcUrl: _dead,
+      urls: const [secret],
+      httpClient: MockClient((request) async {
+        if (request.url.host == 'dead.example') {
+          return http.Response('down', 503);
+        }
+        // http.ClientException 的 toString 会带上完整 URI（含 key）
+        throw http.ClientException(
+          'Connection closed before full header',
+          request.url,
+        );
+      }),
+    );
+
+    try {
+      await client.getBalance('0x0000000000000000000000000000000000000001');
+      fail('两个端点都失败，应该抛 WalletError');
+    } on WalletError catch (error) {
+      expect(error.detail, isNotNull);
+      expect(error.detail, isNot(contains('supersecret')));
+      expect(error.detail, contains('/v2/***'));
+    }
   });
 }

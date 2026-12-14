@@ -1,0 +1,23 @@
+{
+  "utc": "20261214T013146.393476Z",
+  "time": "2026-12-14 09:31+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修 f9a20b1 的 403 空转：不拉黑就不重试；ton_client 对齐 401 判定",
+      "detail": [
+        "探针实测（gate + key override + markBadKeyOn 只认 401）：403 时 headers=[bogus, bogus] —— 未标记 host 时 headersFor 仍返回同一把 key，所谓「403 免 key 重试」其实是原样再打一次同样的请求，既白跑一趟又对 WAF 更像在锤",
+        "ton_api_gate.run：只有 markBadKeyOn 认可（默认认可）才 add 坏名单 + 重试；不认可直接原样返回（不再重复请求）",
+        "ton_client 三处（余额/sendBoc/runGetMethod）补 markBadKeyOn = 401：与 jetton 同一套规则。此前 ton_client 403 照样拉黑，而 _badKeyHosts 按 host 全局共享，资产页每轮都会查 TON 原生余额 → 只要它先撞 403，jetton 的「不拉黑」就白改",
+        "rpc_client._isAuthRejected 合并 -32600 的 if/else（两支关键字集合完全相同，此前是等价分支、读起来像两套语义）；只保留 message 语义判定",
+        "rpc_client 的 debug 剔除日志掩码：$url 里带着 /v2/<APIKEY>，改为 /v2/*** 再打印",
+        "新增测试：403 不认定为坏 key 时不重试/不拉黑/请求头不变（这条一写就抓到了上面的空转）",
+        "顺手第三次规范 atomcode 的 worklog time（09:16:03 +0800 → 09:16+08:00）并补末尾换行",
+        "验证：flutter analyze 0 issues；flutter test 156 例全过"
+      ]
+    }
+  ]
+}

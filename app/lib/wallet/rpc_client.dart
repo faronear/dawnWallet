@@ -176,13 +176,9 @@ class EthRpcClient {
   static bool _isAuthRejected(Object error) {
     if (error is eth_json.RPCError) {
       final message = error.message.toLowerCase();
-      const authKeywords = ['must be authenticated', 'invalid app id'];
-      if (error.errorCode == -32600) {
-        return authKeywords.any(message.contains) ||
-            message.contains('api key does not exist');
-      }
-      // 其余 code（含自定义网关码）：只有 message 明说认证才认。
-      // 不能加 'unauthorized'——合约 revert 的文案常是
+      // 只看 message 语义，不看 errorCode：-32600 是 JSON-RPC 通用的
+      // "Invalid Request" 码（畸形请求也用它），单凭 code 会误杀。
+      // 也不能加 'unauthorized'——合约 revert 的文案常是
       // "execution reverted: Unauthorized"，与认证无关（实测踩过）。
       return message.contains('must be authenticated') ||
           message.contains('api key does not exist') ||
@@ -236,9 +232,11 @@ class EthRpcClient {
         if (authRejected && url.contains('g.alchemy.com')) {
           _urls.remove(url);
           assert(() {
-            // 剔除是静默降级，debug 下留一条痕便于误杀排查（评审 #3）
+            // 剔除是静默降级，debug 下留一条痕便于误杀排查；URL 里带着
+            // API key（/v2/<key>），打日志前必须掩掉
+            final masked = url.replaceAll(RegExp(r'/v2/.*'), '/v2/***');
             // ignore: avoid_print
-            print('EthRpcClient: alchemy 端点因认证失败被剔除: $url');
+            print('EthRpcClient: alchemy 端点因认证失败被剔除: $masked');
             return true;
           }());
         }

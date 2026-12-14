@@ -54,8 +54,12 @@ Future<int> fetchTonBalanceNanoton(
             .get(uri, headers: TonApiGate.headersFor(uri.host))
             .timeout(_tonHttpTimeout),
         rateLimited: (response) => response.statusCode == 429,
+        // 只认 401 为坏 key：403 可能是 CDN/WAF 封禁，拉黑会让本会话
+        // 所有 TON 查询降到 1 req/s；且与 jetton 的判定保持一致
+        // （2026-12-14 评审：同一个 host 不能两套规则）
         authRejected: (response) =>
             response.statusCode == 401 || response.statusCode == 403,
+        markBadKeyOn: (response) => response.statusCode == 401,
       );
       if (res.statusCode != 200) {
         throw Exception('HTTP ${res.statusCode}');
@@ -110,8 +114,12 @@ Future<bool> sendTonBoc(String bocBase64, {bool testnet = false}) async {
             )
             .timeout(_tonHttpTimeout),
         rateLimited: (response) => response.statusCode == 429,
+        // 只认 401 为坏 key：403 可能是 CDN/WAF 封禁，拉黑会让本会话
+        // 所有 TON 查询降到 1 req/s；且与 jetton 的判定保持一致
+        // （2026-12-14 评审：同一个 host 不能两套规则）
         authRejected: (response) =>
             response.statusCode == 401 || response.statusCode == 403,
+        markBadKeyOn: (response) => response.statusCode == 401,
       );
       if (res.statusCode != 200) {
         // 带上响应正文：toncenter 500 的正文里有 liteserver 真实拒绝原因
@@ -162,8 +170,12 @@ Future<int> fetchTonSeqno(String address, {bool testnet = false}) async {
             )
             .timeout(_tonHttpTimeout),
         rateLimited: (response) => response.statusCode == 429,
+        // 只认 401 为坏 key：403 可能是 CDN/WAF 封禁，拉黑会让本会话
+        // 所有 TON 查询降到 1 req/s；且与 jetton 的判定保持一致
+        // （2026-12-14 评审：同一个 host 不能两套规则）
         authRejected: (response) =>
             response.statusCode == 401 || response.statusCode == 403,
+        markBadKeyOn: (response) => response.statusCode == 401,
       );
       if (res.statusCode != 200) {
         throw Exception('HTTP ${res.statusCode}');

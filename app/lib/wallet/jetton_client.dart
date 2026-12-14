@@ -213,6 +213,9 @@ class _TonCenterService with TonServiceProvider {
       // 401/403 = key 无效（配错网络/已失效）：让闸门免 key 重试。
       // 但只把 401 写入坏 key 名单——403 可能是 CDN/WAF 封禁而非 key
       // 无效，拉黑会让本会话 TON 查询全降到 1 req/s（评审 #4）
+      // 401/403 都可能是 key 无效（配错网络/已失效），但只把 401 写入
+      // 坏 key 名单——403 可能是 CDN/WAF 封禁，拉黑会让本会话 TON 查询
+      // 全降到 1 req/s。不被认可时闸门不做重复重试（2026-12-14 评审）
       authRejected: (response) =>
           response.statusCode == 401 || response.statusCode == 403,
       markBadKeyOn: (response) => response.statusCode == 401,

@@ -83,12 +83,12 @@ class TonApiGate {
 
   /// 排队执行一次请求。[rateLimited] 判定返回值是否为限流响应，
   /// 命中则退避后重试一次（重试仍失败就原样返回，由调用方处理）。
-  /// [authRejected] 判定是否 key 无效（401/403）：命中则把 host 记入
-  /// 坏 key 名单并立即免 key 重试一次（2026-12-14 老板实测 key 错配场景——
-  /// 配错 key 比不带 key 还糟）。[markBadKeyOn]：进一步筛「哪些响应算
-  /// key 无效要拉黑」——403 可能是 CDN/WAF 封禁而非 key 无效，拉黑会让
-  /// 本会话 TON 查询全降到 1 req/s（2026-12-14 评审 #4），jetton 传
-  /// `只认 401` 即可。
+  /// [authRejected] 判定是否 key 无效（401/403）：命中且被 [markBadKeyOn]
+  /// 认可时，把 host 记入坏 key 名单并立即免 key 重试一次（2026-12-14
+  /// 老板实测 key 错配场景——配错 key 比不带 key 还糟）。
+  /// [markBadKeyOn]：进一步筛「哪些响应算 key 无效要拉黑」——403 可能是
+  /// CDN/WAF 封禁而非 key 无效，拉黑会让本会话 TON 查询全降到 1 req/s。
+  /// 不认可时**不重试**（未标记时请求头不变，重复请求没有意义）。
   Future<T> run<T>(
     String host,
     Future<T> Function() action, {
@@ -112,11 +112,14 @@ class TonApiGate {
       var result = await action();
       if (authRejected != null && authRejected(result)) {
         // 标记后重试：action 闭包内 headersFor/minGapFor 查坏名单，
-        // 自动落到免 key 方式
+        // 自动落到免 key 方式。
+        // [markBadKeyOn] 为假 = 这次不认定为坏 key（例如 403 可能是
+        // CDN/WAF 封禁）：那就**不重试**——没标记时 headersFor 还是返回
+        // 同一把 key，重试等于原样再打一次同样的请求（2026-12-14 评审）。
         if (markBadKeyOn == null || markBadKeyOn(result)) {
           _badKeyHosts.add(host);
+          result = await action();
         }
-        result = await action();
       } else if (rateLimited != null && rateLimited(result)) {
         await Future<void>.delayed(retryBackoff);
         result = await action();

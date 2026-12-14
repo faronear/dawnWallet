@@ -136,7 +136,32 @@ void main() {
           const Duration(milliseconds: 1200));
     });
 
-    test('403 同样按 key 无效处理；重试仍 401 就原样返回', () async {
+    test('403 不认定为坏 key：不重试、不拉黑、请求头不变', () async {
+      // 403 可能是 CDN/WAF 封禁而非 key 无效。不拉黑时不重试——没标记时
+      // headersFor 还是同一把 key，重试只是原样再打一次（2026-12-14 评审）。
+      TonApiGate.keyOverridesForTest['waf.example'] = 'bogus';
+      var calls = 0;
+      final keys = <String?>[];
+      final result = await TonApiGate.instance.run<http.Response>(
+        'waf.example',
+        () async {
+          calls++;
+          keys.add(TonApiGate.headersFor('waf.example')['X-API-Key']);
+          return http.Response('forbidden', 403);
+        },
+        authRejected: (response) =>
+            response.statusCode == 401 || response.statusCode == 403,
+        markBadKeyOn: (response) => response.statusCode == 401,
+      );
+      expect(result.statusCode, 403);
+      expect(calls, 1, reason: '不拉黑就别重试，重试是同一个请求');
+      expect(keys, ['bogus']);
+      expect(TonApiGate.headersFor('waf.example'), {'X-API-Key': 'bogus'});
+      expect(TonApiGate.minGapFor('waf.example'),
+          const Duration(milliseconds: 120));
+    });
+
+    test('未传 markBadKeyOn 时 401/403 都拉黑；重试仍 401 就原样返回', () async {
       TonApiGate.keyOverridesForTest['blocked.example'] = 'bogus';
       var calls = 0;
       final result = await TonApiGate.instance.run<http.Response>(

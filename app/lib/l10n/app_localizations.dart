@@ -770,12 +770,6 @@ abstract class AppLocalizations {
   /// **'Taproot'**
   String get assetPageBtcTaprootLabel;
 
-  /// No description provided for @assetPageBtcTaprootSpendUnsupported.
-  ///
-  /// In en, this message translates to:
-  /// **'Taproot is receive-only for now; sending is coming in a later version'**
-  String get assetPageBtcTaprootSpendUnsupported;
-
   /// No description provided for @btcSendInvalidAmount.
   ///
   /// In en, this message translates to:

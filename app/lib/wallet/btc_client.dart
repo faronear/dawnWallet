@@ -100,11 +100,19 @@ class BtcUtxo {
   final String address;
 
   /// 该 UTXO 锁在 native SegWit（P2WPKH）地址上：决定输入大小与签名脚本。
-  bool get isSegwit => address.startsWith('bc1') || address.startsWith('tb1');
+  /// Taproot 同样以 bc1/tb1 开头但不是 P2WPKH，用 [isTaproot] 排掉——
+  /// 两者输入体积不同（68 vs 58 vB），混在一起会错估手续费（2026-12-14）。
+  bool get isSegwit =>
+      !isTaproot && (address.startsWith('bc1') || address.startsWith('tb1'));
 
   /// 该 UTXO 锁在 P2SH-P2WPKH 地址上（主网 `3...` / 测试网 `2...`，BIP49）：
   /// 输入体积与外层 P2PKH 不同（见 [estimateBtcVsize]）。
   bool get isP2sh => address.startsWith('3') || address.startsWith('2');
+
+  /// 该 UTXO 锁在 Taproot（P2TR key-path）地址上（主网 `bc1p...` / 测试网
+  /// `tb1p...`）：输入用 BIP340 Schnorr 签名，体积 58 vB。
+  bool get isTaproot =>
+      address.startsWith('bc1p') || address.startsWith('tb1p');
 }
 
 /// 拉取地址的可花费 UTXO 列表（Esplora `/address/{a}/utxo`，双 base 兜底）。
@@ -380,7 +388,7 @@ const int btcDustThresholdP2wpkh = 294;
 
 /// 交易 vsize 估算（vB）。常量取 Bitcoin Core 的标准大小：
 /// 头部（版本 + locktime + 数量 varint + segwit 标记）≈ 11；
-/// P2WPKH 输入 68 / P2SH-P2WPKH 输入 91 / P2PKH 输入 148；
+/// P2WPKH 输入 68 / P2SH-P2WPKH 输入 91 / P2TR 输入 58 / P2PKH 输入 148；
 /// P2WPKH 输出 31 / P2PKH 输出 34。
 ///
 /// 旧实现按「180 vB/输入 + 31 vB/输出」拍脑袋估，P2WPKH 实付手续费是真实
@@ -390,16 +398,21 @@ const int btcDustThresholdP2wpkh = 294;
 /// （68）也不是 P2PKH（148）——scriptSig 要推 22 字节 redeem script（+23 vB
 /// 基础字节），witness 只有 [签名, 公钥]（约 108 WU）→ 约 91 vB。此前把它
 /// 算进 legacy 档，每个 P2SH 输入多估 ~57 vB（多付手续费，余额紧时误报不足）。
+///
+/// P2TR 输入（Taproot key-path，2026-12-14 三期）：scriptSig 空、witness 只有
+/// 64 字节 Schnorr 签名 → 基础 41 字节 + 66 WU ≈ 57.75 → 按 58 vB 计。
 int estimateBtcVsize({
   required int segwitInputs,
   required int legacyInputs,
   int p2shInputs = 0,
+  int taprootInputs = 0,
   required int segwitOutputs,
   required int legacyOutputs,
 }) =>
     11 +
     68 * segwitInputs +
     91 * p2shInputs +
+    58 * taprootInputs +
     148 * legacyInputs +
     31 * segwitOutputs +
     34 * legacyOutputs;
@@ -453,8 +466,10 @@ BtcCoinSelection selectBtcUtxos({
     final base = estimateBtcVsize(
       segwitInputs: picked.where((u) => u.isSegwit).length,
       p2shInputs: picked.where((u) => u.isP2sh).length,
-      legacyInputs:
-          picked.where((u) => !u.isSegwit && !u.isP2sh).length,
+      taprootInputs: picked.where((u) => u.isTaproot).length,
+      legacyInputs: picked
+          .where((u) => !u.isSegwit && !u.isP2sh && !u.isTaproot)
+          .length,
       segwitOutputs: recipientIsSegwit ? 2 : 1,
       legacyOutputs: recipientIsSegwit ? 0 : 1,
     );
@@ -489,11 +504,15 @@ BtcCoinSelection selectBtcUtxos({
 ///
 /// 流程：校验收款地址（网络/格式）→ 按 [feeTier] 取费率（三档，测试网查
 /// 测试网端点，取不到用 [BtcFeeRates.fallback]）→ [selectBtcUtxos] 选币 →
-/// bitcoin_base 构造+签名（P2WPKH/P2PKH 输入各按自己的脚本类型，找零回
-/// [fromSegwit]）→ Esplora 广播。返回 txid。
+/// bitcoin_base 构造+签名（P2WPKH / P2PKH / P2SH-P2WPKH 走 ECDSA，P2TR
+/// key-path 走 BIP341 摘要 + BIP340 Schnorr；找零回 [fromSegwit]）→
+/// Esplora 广播。返回 txid。
 ///
-/// [utxos] 应包含该卡号**两种地址格式**的 UTXO（legacy + segwit 各自独立）；
-/// [fromLegacy]/[fromSegwit]：同一卡号在当前网络上的两种地址；
+/// [utxos] 应包含该卡号**四种地址格式**的 UTXO（legacy + segwit + P2SH +
+/// Taproot，各自独立；各格式按自己的输入体积计费、按自己的脚本类型签名——
+/// Taproot 走 BIP341 摘要 + BIP340 Schnorr）；
+/// [fromLegacy]/[fromSegwit]：同一卡号在当前网络上的两种地址（找零回
+/// [fromSegwit]）；
 /// [privateKeyHex]：该卡号的 32 字节私钥 hex（签名共用）。
 ///
 /// 失败统一抛 [BtcTransferError]（UI 映射本地化文案）。
@@ -539,7 +558,12 @@ Future<String> sendBtcTransfer({
     for (final u in selected) {
       final BitcoinBaseAddress addr;
       final BitcoinAddressType type;
-      if (u.address.startsWith('bc1') || u.address.startsWith('tb1')) {
+      if (u.address.startsWith('bc1p') || u.address.startsWith('tb1p')) {
+        // Taproot（BIP86 key-path，2026-12-14 三期）：BIP340 Schnorr 签名，
+        // 见下方签名回调（bc1p/tb1p 也以 bc1/tb1 开头，必须先于 P2WPKH 判）
+        addr = P2trAddress.fromAddress(address: u.address, network: network);
+        type = SegwitAddressType.p2tr;
+      } else if (u.address.startsWith('bc1') || u.address.startsWith('tb1')) {
         addr = P2wpkhAddress.fromAddress(address: u.address, network: network);
         type = SegwitAddressType.p2wpkh;
       } else if (u.address.startsWith('3') || u.address.startsWith('2')) {
@@ -594,7 +618,16 @@ Future<String> sendBtcTransfer({
   );
 
   final signed = builder.buildTransaction(
-    (digest, utxo, multiSig, sighash) => signerKey.signECDSA(digest),
+    (digest, utxo, multiSig, sighash) {
+      if (utxo.utxo.isP2tr) {
+        // P2TR key-path：digest 是 BIP341 TapSighash，签名用 BIP340 Schnorr。
+        // tweak: true 让库按 internal key 自行算 BIP341 tweak（与
+        // toTaprootAddress() 用的是同一套），签名私钥无需在外部先 tweak；
+        // sighashDefault(0x00) 时不追加尾字节（64 字节裸签名）。
+        return signerKey.signBip340(digest, sighash: sighash, tweak: true);
+      }
+      return signerKey.signECDSA(digest);
+    },
   );
 
   final txHex = signed.toHex();
@@ -646,7 +679,8 @@ Future<String> sendBtcTransfer({
 }
 
 /// 按指定网络解析地址；不合法返回 null（bech32 走 witness 版本判断，
-/// 因此 taproot `bc1p...` 也能收——我们不签它，但付给它完全合法）。
+/// 因此 taproot `bc1p...` 也能收；花费侧的 P2TR 输入见 sendBtcTransfer 的
+/// Taproot 分支）。
 /// 返回的 [ParseBtcAddress.outputVsize]：该输出的真实序列化大小（vB），
 /// 供手续费估算用（P2WPKH 31 / P2TR、P2WSH 43 / P2PKH 34 / P2SH 32）。
 ({BitcoinBaseAddress address, bool isSegwit, int outputVsize})?

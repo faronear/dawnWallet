@@ -108,6 +108,19 @@ void main() {
       );
     });
 
+    test('P2TR 输入单独一档 58 vB（2026-12-14 三期）', () {
+      expect(
+        estimateBtcVsize(
+          segwitInputs: 0,
+          legacyInputs: 0,
+          taprootInputs: 1,
+          segwitOutputs: 2,
+          legacyOutputs: 0,
+        ),
+        11 + 58 + 31 + 31,
+      );
+    });
+
     test('P2SH-P2WPKH 输入单独一档 91 vB（2026-12-14 评审）', () {
       // 既不是 native segwit(68) 也不是 P2PKH(148)：scriptSig 推 redeem script
       // +23 vB 基础字节、witness [签名, 公钥] 约 108 WU → ~91 vB
@@ -205,20 +218,34 @@ void main() {
       }
     });
 
-    test('三种输入混选：各按自己的档位累加', () {
+    test('Taproot 输入（bc1p / tb1p）按 58 vB 计费', () {
+      for (final addr in ['bc1ptaproot', 'tb1ptaproot']) {
+        final selection = selectBtcUtxos(
+          utxos: [_utxo(100000, address: addr)],
+          amountSats: 50000,
+          feeRate: 1,
+          recipientIsSegwit: true,
+        );
+        // Taproot 也以 bc1/tb1 开头：按 native segwit 68 算会多估 10 vB
+        expect(selection.fee, 11 + 58 + 31 + 31, reason: addr);
+      }
+    });
+
+    test('四种输入混选：各按自己的档位累加', () {
       final selection = selectBtcUtxos(
         utxos: [
           _utxo(50000, address: '3P2SHtest'),
           _utxo(50000, address: 'bc1qtest'),
           _utxo(50000, address: '1legacytest'),
+          _utxo(50000, address: 'bc1ptaproot'),
         ],
-        amountSats: 140000,
+        amountSats: 190000,
         feeRate: 1,
         recipientIsSegwit: true,
       );
-      expect(selection.inputs.length, 3);
-      expect(selection.fee, 11 + 91 + 68 + 148 + 31 + 31);
-      expect(selection.totalSats - 140000 - selection.fee, selection.change);
+      expect(selection.inputs.length, 4);
+      expect(selection.fee, 11 + 91 + 68 + 148 + 58 + 31 + 31);
+      expect(selection.totalSats - 190000 - selection.fee, selection.change);
     });
 
     test('余额不够含手续费的金额：insufficientFunds', () {

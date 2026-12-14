@@ -206,7 +206,6 @@
   "assetPageBtcLegacyLabel": "Legacy",
   "assetPageBtcP2shLabel": "P2SH",
   "assetPageBtcTaprootLabel": "Taproot",
-  "assetPageBtcTaprootSpendUnsupported": "Taproot is receive-only for now; sending is coming in a later version",
   "btcSendInvalidAmount": "Enter a valid BTC amount",
   "btcSendInvalidRecipient": "Invalid Bitcoin address",
   "btcSendWrongNetwork": "This address belongs to a different network (mainnet/testnet)",

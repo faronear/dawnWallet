@@ -206,7 +206,6 @@
   "assetPageBtcLegacyLabel": "Legacy",
   "assetPageBtcP2shLabel": "P2SH",
   "assetPageBtcTaprootLabel": "Taproot",
-  "assetPageBtcTaprootSpendUnsupported": "Taproot 暂时只支持收款和余额查看，发送功能待后续版本",
   "btcSendInvalidAmount": "请输入有效的 BTC 金额",
   "btcSendInvalidRecipient": "比特币收款地址无效",
   "btcSendWrongNetwork": "该地址属于另一条网络（主网/测试网）",

@@ -129,13 +129,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  // Taproot 抽屉只收款不发交易（花费需 BIP341 Schnorr 签名，待后续版本；
-  // UTXO 扫描刻意不含 P2TR）——金额有效也要禁用发送并说明原因，
-  // 否则用户会看到「余额够却报余额不足」（2026-12-14 评审）。
-  testWidgets('Taproot 抽屉：金额有效也禁用发送，并给出说明', (tester) async {
+  // Taproot 抽屉能发送（2026-12-14 三期：P2TR 输入走 BIP341 摘要 + BIP340
+  // Schnorr 签名，UTXO 扫描含 Taproot 地址）——表单校验与其它抽屉同一套。
+  testWidgets('Taproot 抽屉：金额有效即可发送', (tester) async {
     await _openTransferTab(tester, coin: _btc);
-    await _fillForm(tester, to: 'bc1qexample', amount: '0.1');
-    expect(_sendEnabled(tester), isTrue, reason: 'SegWit 抽屉下同一表单可发');
 
     // 切到收款 tab 把抽屉换成 Taproot，再回转账 tab
     await tester.tap(find.text('收款'));
@@ -146,8 +143,9 @@ void main() {
     await tester.pump();
 
     await _fillForm(tester, to: 'bc1qexample', amount: '0.1');
-    expect(_sendEnabled(tester), isFalse, reason: 'Taproot 抽屉不该能发送');
-    expect(find.textContaining('Taproot 暂时只支持收款'), findsOneWidget);
+    expect(_sendEnabled(tester), isTrue, reason: 'Taproot 抽屉可以发送');
+    await _fillForm(tester, to: 'bc1qexample', amount: '0');
+    expect(_sendEnabled(tester), isFalse, reason: '金额校验对 Taproot 同样生效');
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

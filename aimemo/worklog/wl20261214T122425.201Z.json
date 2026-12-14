@@ -1,0 +1,26 @@
+{
+  "utc": "20261214T122425.201Z",
+  "time": "2026-12-14 20:24+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "三期 Taproot 花费落地（P2TR key-path：BIP341 摘要 + BIP340 Schnorr）",
+      "detail": [
+        "utxo 扫描：coin_sheet 的 Future.wait 加 fetchBtcUtxos(_btcTaprootAddress)，sendBtcTransfer 的 utxos 加第四份",
+        "计费：estimateBtcVsize 新增 taprootInputs 档 58 vB；BtcUtxo 加 isTaproot（bc1p/tb1p）且 isSegwit 排除它（此前 bc1p 会被当 68 vB 的 P2WPKH）；selectBtcUtxos 四档各数各的",
+        "签名：buildUtxos 先判 bc1p/tb1p（bc1/tb1 前缀会吃掉它）→ P2trAddress + SegwitAddressType.p2tr；签名回调 utxo.utxo.isP2tr → signerKey.signBip340(digest, sighash: sighash, tweak: true)（库内 tweak 与 toTaprootAddress 同源；SIGHASH_DEFAULT 不追加尾字节），其余仍 signECDSA",
+        "恢复发送：去掉上一轮加入的 Taproot 禁用（_btcTaprootSelected / _canSend 子句 / _sendTransfer 兜底 / 转账 tab 提示），删 l10n 键 assetPageBtcTaprootSpendUnsupported 并 gen-l10n 重生成",
+        "测试：新增 btc_taproot_signing_test 2 例（单 P2TR 输入：sighashDefault、witness 单元素 128 hex、输出公钥=BIP341 tweak 后 x-only 且等于地址 program、verifyBip340SignatureUsingXOnly 验过；P2TR+P2WPKH 混合输入同笔交易，Taproot 签名仍验过）；btc_client_test 加 taproot 估值/选币 58 vB（bc1p、tb1p）+ 四类型混选；coin_sheet_send_enabled_test 的 Taproot 用例改为「可发送 + 金额校验生效」",
+        "坑：ECPublic.verifySchnorrSignature 是 BCH old-style，验不了 BIP340 签名；BIP340 要用 blockchain_utils 的 BitcoinSignatureVerifier.verifyBip340SignatureUsingXOnly",
+        "验证：flutter analyze 0 issues；flutter test 193 例全过"
+      ]
+    },
+    {
+      "brief": "协作备注",
+      "detail": "隔壁已审我上一轮提交并落地 ad4d14b（_enqueue 返回值兜异常、isStaleBusy 缺 round 判失效），无冲突；工作区里 app/lib/wallet/asset_page.dart 有老板未提交的测试币卡边框改动，本次提交刻意未纳入（只按路径 add 自己的文件）"
+    }
+  ]
+}

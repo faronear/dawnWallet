@@ -162,6 +162,10 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
   /// （呼吸/自动刷新/定时器按它开关）。
   late int _index = _initialIndex;
 
+  /// 弹层运行中的可见性状态（老板 2026-12-14：眼睛设为隐藏→立即关弹层；
+  /// 设为开启→留在弹层里，当前页当场展开完整 UI）。初值取打开时的 hidden。
+  late bool _hidden = widget.hidden;
+
   @override
   void dispose() {
     _controller.dispose();
@@ -191,7 +195,7 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
   Widget build(BuildContext context) {
     // 老板 2026-12-11：非隐藏币弹层底色改白色；隐藏币加暖灰蒙版区分（内容
     // 仍可点）。蒙版选暖灰棕（与浅粉白底同暖色系）而非纯黑，遮罩感更明显。
-    final bg = widget.hidden
+    final bg = _hidden
         ? const Color(0xFF8A7E78).withValues(alpha: 0.18)
         : Colors.white;
     return Container(
@@ -232,12 +236,20 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
             return _CoinSheetBody(
               account: widget.account,
               coin: coin,
-              hidden: widget.hidden,
+              hidden: _hidden,
               active: index == _index,
               initialBalance: widget.initialBalanceFor?.call(coin),
               initialFailed: widget.initialFailedFor?.call(coin) ?? false,
-              onVisibilityChanged: (visible) =>
-                  widget.onVisibilityChanged?.call(coin, visible),
+              onVisibilityChanged: (visible) {
+                  widget.onVisibilityChanged?.call(coin, visible);
+                  // 老板 2026-12-14：设为隐藏→关弹层；设为开启→留在弹层，
+                  // 状态翻面让当前页当场展开完整 UI（白底、去删除线）。
+                  if (visible) {
+                    setState(() => _hidden = false);
+                  } else {
+                    Navigator.pop(context);
+                  }
+                },
               onBalanceResult: (value, {required failed}) =>
                   widget.onBalanceResult?.call(coin, value, failed: failed),
             );
@@ -351,8 +363,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 余额行悬浮态（老板 2026-12-11）：悬浮时余额+币名变色，点击强制刷新。
   bool _hoverBalance = false;
 
-  /// 弹层内的显示状态（老板 2026-12-08）：初值取传入的 hidden。眼睛钮切换
-  /// 后直接关弹层（老板 2026-12-12），本 State 生命周期内不再变化。
+  /// 弹层内的显示状态（老板 2026-12-08）：初值取传入的 hidden。眼睛切换
+  /// 由外层 _CoinSheetPager 翻状态（老板 2026-12-14：隐藏即关弹层，开启留
+  /// 在弹层内展开完整 UI），随 widget.hidden 重建走到新值。
   bool get _visible => !widget.hidden;
 
   /// BTC 收款地址类型：0 = Native SegWit（bc1...，默认，费率低），
@@ -403,12 +416,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         _ => _btcTaprootAddress,
       };
 
-  /// 当前选中的 BTC 抽屉是 Taproot（只支持收款+余额展示，发送禁用）：
-  /// 转账的 UTXO 扫描刻意不含 P2TR（花费需 BIP341 Schnorr 签名，待后续
-  /// 版本），不禁用的话用户会看到「余额明明够却报余额不足」（2026-12-14
-  /// 评审）。
-  bool get _btcTaprootSelected => _isBtc && _btcAddressType == 3;
-
   /// TON 合约版本标签：0 = V5R1（默认，Tonkeeper 同款），1 = V4R2（老合约，
   /// 部分交易所/老服务仍只认）。两者是不同账户哈希，均有效（老板 2026-12-07：
   /// 只分 V5/V4 两个标签，标签下列出该版本的全部三种地址写法）。
@@ -442,9 +449,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// （2026-12-14 老板拍板：只判空挡不住 "."、"1..3"、"0" 这类半成品，
   /// 点下去只能等发送时再报错）。
   bool get _canSend =>
-      _toController.text.trim().isNotEmpty &&
-      !_btcTaprootSelected &&
-      _parsesPositiveAmount();
+      _toController.text.trim().isNotEmpty && _parsesPositiveAmount();
 
   /// 金额能否解析成「> 0」的最小单位：解析器与真正发送时用的是同一套
   /// （BTC satoshi / TON nanoton / 代币按 decimals / EVM wei），解析失败或
@@ -1086,10 +1091,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                       _visibilityEyeButton(
                         visible: _visible,
                         onChanged: (v) {
-                          // 可见性切换后直接关闭弹层（老板 2026-12-12）：
-                          // 状态已持久化，留在弹层里没有下一步操作
+                          // 关弹层（设为隐藏时）与状态翻面由外层 _CoinSheetPager
+                          // 统一处理（老板 2026-12-14），这里只回调。
                           widget.onVisibilityChanged?.call(v);
-                          Navigator.pop(context);
                         },
                       ),
                       const SizedBox(width: 4),
@@ -1940,19 +1944,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             const SizedBox(height: 12),
             _buildFeeTierSelector(l10n),
           ],
-          // Taproot 抽屉只收款不发交易：说清为什么发送钮点不了
-          // （2026-12-14 评审）
-          if (_btcTaprootSelected) ...[
-            const SizedBox(height: 12),
-            Text(
-              l10n.assetPageBtcTaprootSpendUnsupported,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.4,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ],
           if (_isTon) ...[
             const SizedBox(height: 12),
             TextField(
@@ -2019,8 +2010,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// [_sendProgress]，成功后 tab 内显示结果并刷新余额，同时弹顶部通知条。
   Future<void> _sendTransfer() async {
     if (_sendBusy) return;
-    // Taproot 抽屉不发交易（发送钮已禁用，这里兜底避免走进「余额不足」）
-    if (_btcTaprootSelected) return;
     // 发起瞬间的表单快照（2026-12-14 评审）：本流程刻意在弹层关掉后继续跑，
     // 而关弹层会 dispose 掉三个 TextEditingController——后续任何 clear/写回
     // 都会踩「used after being disposed」（debug 断言 → 被下面的 catch 当成
@@ -2110,16 +2099,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           throw const BtcTransferError(BtcTransferErrorCode.invalidAmount);
         }
         progress(_stamp(l10n.assetPageProgressSigning));
-        // 两种地址格式的 UTXO 都要扫：钱可能只落在 legacy 或只落在 segwit 上，
-        // 只查当前展示那一种会出现「余额看着够、却说余额不足」（评审 P1）。
+        // 四种地址格式的 UTXO 都要扫：钱可能只落在其中任意一种上（例如只
+        // 收过 P2SH 或 Taproot），只查当前展示那一种会出现「余额看着够、
+        // 却说余额不足」（评审 P1；Taproot 三期 2026-12-14 补上）。
         final List<List<BtcUtxo>> utxosByAddress;
         try {
           utxosByAddress = await Future.wait([
             fetchBtcUtxos(_btcLegacyAddress, testnet: testnet),
             fetchBtcUtxos(_btcSegwitAddress, testnet: testnet),
             fetchBtcUtxos(_btcP2shAddress, testnet: testnet),
-            // Taproot UTXO 刻意不拉（2026-12-14 二期）：P2TR 花费需 BIP341
-            // Schnorr 签名，待二期实现；Taproot 抽屉当前仅收款+余额展示。
+            fetchBtcUtxos(_btcTaprootAddress, testnet: testnet),
           ]);
         } catch (e) {
           // 公共 API 查不到 UTXO：归为网络问题，别把底层中文异常丢给用户
@@ -2130,6 +2119,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             ...utxosByAddress[0],
             ...utxosByAddress[1],
             ...utxosByAddress[2],
+            ...utxosByAddress[3],
           ],
           toAddress: toText,
           amountSats: sats,

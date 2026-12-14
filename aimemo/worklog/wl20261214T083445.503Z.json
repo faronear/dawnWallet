@@ -1,0 +1,21 @@
+{
+  "utc": "20261214T083445.503Z",
+  "time": "2026-12-14 16:34+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "发送反馈区加摘要行；转账表单必填项与发送钮禁用",
+      "detail": [
+        "摘要行（老板拍板）：点发送后先在反馈区落一条 发起地址→目标地址·金额（备注有则附上），发送成功清空全部输入后反馈记录仍自包含自解释",
+        "l10n：arb 新增 assetPageTransferSummary（from/to/amount 位置参数，gen-l10n 生成的是位置形参）与 assetPageTransferSummaryNote（备注），en/zh 双语",
+        "必填项（老板拍板）：收款地址/金额 label 带红色星号（_requiredLabel），两者非空才启用发送钮（_canSend + 控制器 listener 刷新）",
+        "撤销了 SendProgressLine 结构化行模型（老板：不需要，链接组件挪到反馈文字之前即可），store 保持纯文本累积（startRound/appendForRound）",
+        "回答老板：列表默认余额跟随最近选中地址类型是 2026-12-12/11 的既有设计，与 key 归一化无关；TON 0Q/kQ/raw 是同一账户的编码，key 取固定写法，抽屉内不会变",
+        "测试：全量 172 通过，analyze 零问题；LEVEL=2 热重启送达"
+      ]
+    }
+  ]
+}

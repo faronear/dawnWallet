@@ -247,6 +247,28 @@
       }
     }
   },
+  "assetPageTransferSummary": "自 {from} 转出 {amount} 至 {to}",
+  "@assetPageTransferSummary": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assetPageTransferSummaryNote": "备注：{note}",
+  "@assetPageTransferSummaryNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
   "assetPageTransferFailed": "转账失败：{error}",
   "@assetPageTransferFailed": {
     "placeholders": {

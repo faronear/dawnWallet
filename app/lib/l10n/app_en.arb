@@ -247,6 +247,28 @@
       }
     }
   },
+  "assetPageTransferSummary": "From {from} to {to}  {amount}",
+  "@assetPageTransferSummary": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "assetPageTransferSummaryNote": "note: {note}",
+  "@assetPageTransferSummaryNote": {
+    "placeholders": {
+      "note": {
+        "type": "String"
+      }
+    }
+  },
   "assetPageTransferFailed": "Transfer failed: {error}",
   "@assetPageTransferFailed": {
     "placeholders": {

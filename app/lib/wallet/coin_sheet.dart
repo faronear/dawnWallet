@@ -419,6 +419,26 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 转账广播进行中：发送钮转圈禁用、进度行显示实时状态。
   bool _sendBusy = false;
 
+  /// 必填项（收款地址/金额）都非空才允许发送（2026-12-14 老板拍板）。
+  bool get _canSend =>
+      _toController.text.trim().isNotEmpty &&
+      _amountController.text.trim().isNotEmpty;
+
+  /// 必填项变化时刷新发送钮可用态。
+  void _onRequiredChanged() {
+    if (mounted) setState(() {});
+  }
+
+  /// 必填项 label：标签后带红色星号。
+  Widget _requiredLabel(String text) => Text.rich(
+        TextSpan(
+          text: text,
+          children: const [
+            TextSpan(text: ' *', style: TextStyle(color: Colors.red)),
+          ],
+        ),
+      );
+
   /// EVM 确认轮询进行中（2026-12-14）：轮询持有页级 EthRpcClient，且刻意
   /// 在弹层关闭后继续跑（方案 2：终态仍要发通知）。dispose 里据此跳过回收。
   bool _evmTracking = false;
@@ -673,6 +693,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     _commentController.text = _formDraft.comment ?? '';
   }
 
+  /// 反馈区摘要行：发起地址/目标地址/金额（备注有则附上）。发送成功会
+  /// 清空全部输入，反馈区靠它保持自包含自解释（2026-12-14 老板拍板）。
+  String _transferSummary(AppLocalizations l10n) {
+    final comment = _commentController.text.trim();
+    var summary = l10n.assetPageTransferSummary(
+      _currentAddress,
+      _toController.text.trim(),
+      '${_amountController.text.trim()} ${widget.coin.symbol}',
+    );
+    if (comment.isNotEmpty) {
+      summary += ' ${l10n.assetPageTransferSummaryNote(comment)}';
+    }
+    return summary;
+  }
+
   /// 按当前地址（[_feedbackKey]）回传转账进度与领水反馈到 UI（2026-12-14）：
   /// 同一币种不同地址是不同账户，切换 BTC SegWit/Legacy、TON V5/V4 时必须
   /// 换成对应地址的那份，不能沿用上一个地址的提示。
@@ -721,6 +756,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     if (widget.active) _refreshBalance();
     if (_isBtc) unawaited(_loadBtcFeeRates());
     _startAutoRefresh();
+    // 必填项变化时刷新发送钮可用态（2026-12-14 老板拍板）
+    _toController.addListener(_onRequiredChanged);
+    _amountController.addListener(_onRequiredChanged);
   }
 
   @override
@@ -778,6 +816,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     }
     // 忙着收不了的情况，由 _disposeRpcIfIdle 在忙态结束时补收。
     // 转账 tab 表单控制器（老板 2026-12-13）：随弹层销毁统一释放
+    _toController.removeListener(_onRequiredChanged);
+    _amountController.removeListener(_onRequiredChanged);
     _toController.dispose();
     _amountController.dispose();
     _commentController.dispose();
@@ -1801,7 +1841,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             controller: _toController,
             // 右侧扫码钮（老板 2026-12-13）：弹扫码层识别地址二维码回填
             decoration: InputDecoration(
-              labelText: l10n.assetPageReceiveAddressLabel,
+              // 必填项（2026-12-14 老板拍板）：标签带红色星号
+              label: _requiredLabel(l10n.assetPageReceiveAddressLabel),
               suffixIcon: IconButton(
                 icon: const Icon(Icons.qr_code_scanner),
                 tooltip: l10n.assetPageScanTitle,
@@ -1814,7 +1855,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             controller: _amountController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             decoration: InputDecoration(
-              labelText: l10n.assetPageAmountLabel,
+              // 必填项（2026-12-14 老板拍板）：标签带红色星号
+              label: _requiredLabel(l10n.assetPageAmountLabel),
             ),
           ),
           if (_isBtc) ...[
@@ -1838,10 +1880,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               // 发送主钮（与原转账钮同色青绿）；广播 busy 期间转圈禁用。
+              // 必填项未填满时禁用（2026-12-14 老板拍板）
               BusyFilledButton(
                 busy: _sendBusy,
                 label: l10n.assetPageSend,
-                onPressed: _sendTransfer,
+                onPressed: _canSend ? _sendTransfer : null,
               ),
             ],
           ),
@@ -1898,6 +1941,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     // 点击「发送」时 startRound 清空重来（2026-12-14 老板拍板）。
     final round = DateTime.now();
     SendProgressStore.startRound(targetKey, round);
+    final l10n = AppLocalizations.of(context)!;
+    // 摘要行（2026-12-14 老板拍板）：发起/目标/金额/备注先落进反馈区，
+    // 发送成功清空全部输入后，反馈记录仍然自包含自解释。
+    SendProgressStore.appendForRound(
+      targetKey,
+      round,
+      busy: true,
+      failed: false,
+      line: _stamp(_transferSummary(l10n)),
+    );
     // 轮内进度：追加进 store 的累积文案并同步本页 UI（弹层销毁后重开，
     // 也能看到完整进度史）。
     void progress(String line, {bool failed = false}) {
@@ -1915,24 +1968,25 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       }
     }
 
-    // 发送成功：只清金额（2026-12-14 老板拍板）——挡住误触重发，又保留
-    // 收款地址/附言让下面的反馈记录对得上是哪一笔。人若已切到别的地址
-    // 类型，清的只是发起地址的草稿，不碰当前表单。
-    void clearAmountOnSuccess() {
-      CoinSheetFormDraftStore.get(targetKey)?.amount = null;
+    // 发送成功：清空全部输入（2026-12-14 老板拍板）——摘要行已记下发起/
+    // 目标/金额/备注，反馈区自包含；人若已切到别的地址类型，清的只是
+    // 发送地址的草稿，不碰当前表单。
+    void clearFormOnSuccess() {
+      CoinSheetFormDraftStore.clear(targetKey);
       if (_feedbackKey == targetKey) {
+        _toController.clear();
         _amountController.clear();
+        _commentController.clear();
       }
     }
 
     setState(() {
       _sendBusy = true;
       _sendFailed = false;
-      _sendProgress = null;
+      _sendProgress = SendProgressStore.get(targetKey)?.text;
       _txExplorerUrl = null;
       _txExplorerText = null;
     });
-    final l10n = AppLocalizations.of(context)!;
     try {
       if (_isBtc) {
         // BTC：UTXO 选币 → bitcoin_base 构造签名 → Esplora 广播（老板
@@ -1988,7 +2042,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           });
           _refreshBalance();
         }
-        clearAmountOnSuccess();
+        clearFormOnSuccess();
         // 通知统一走根 Overlay：与弹层生死无关，关闭前后通知序列一致
         showTopNoticeOn(
           _rootOverlay!,
@@ -2097,7 +2151,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           });
           _refreshBalance();
         }
-        clearAmountOnSuccess();
+        clearFormOnSuccess();
         showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageTonBroadcastOk}');
         unawaited(_trackTonConfirmation(
           testnet: testnet,
@@ -2143,7 +2197,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         });
         _refreshBalance();
       }
-      clearAmountOnSuccess();
+      clearFormOnSuccess();
       // 通知统一走根 Overlay：与弹层生死无关，关闭前后通知序列一致
       showTopNoticeOn(
         _rootOverlay!,

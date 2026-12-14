@@ -974,6 +974,18 @@ abstract class AppLocalizations {
   /// **'Broadcast: {hash}'**
   String assetPageBroadcast(String hash);
 
+  /// No description provided for @assetPageTransferSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'From {from} to {to}  {amount}'**
+  String assetPageTransferSummary(String from, String to, String amount);
+
+  /// No description provided for @assetPageTransferSummaryNote.
+  ///
+  /// In en, this message translates to:
+  /// **'note: {note}'**
+  String assetPageTransferSummaryNote(String note);
+
   /// No description provided for @assetPageTransferFailed.
   ///
   /// In en, this message translates to:

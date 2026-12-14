@@ -504,6 +504,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String assetPageTransferSummary(String from, String to, String amount) {
+    return 'From $from to $to  $amount';
+  }
+
+  @override
+  String assetPageTransferSummaryNote(String note) {
+    return 'note: $note';
+  }
+
+  @override
   String assetPageTransferFailed(String error) {
     return 'Transfer failed: $error';
   }

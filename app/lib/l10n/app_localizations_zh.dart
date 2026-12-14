@@ -479,6 +479,16 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
+  String assetPageTransferSummary(String from, String to, String amount) {
+    return '自 $from 转出 $amount 至 $to';
+  }
+
+  @override
+  String assetPageTransferSummaryNote(String note) {
+    return '备注：$note';
+  }
+
+  @override
   String assetPageTransferFailed(String error) {
     return '转账失败：$error';
   }

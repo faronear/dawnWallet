@@ -210,9 +210,12 @@ class _TonCenterService with TonServiceProvider {
             : client.get(uri, headers: headers).timeout(limit);
       },
       rateLimited: (response) => response.statusCode == 429,
-      // 401/403 = key 无效（配错网络/已失效）：让闸门标记 host 并免 key 重试
+      // 401/403 = key 无效（配错网络/已失效）：让闸门免 key 重试。
+      // 但只把 401 写入坏 key 名单——403 可能是 CDN/WAF 封禁而非 key
+      // 无效，拉黑会让本会话 TON 查询全降到 1 req/s（评审 #4）
       authRejected: (response) =>
           response.statusCode == 401 || response.statusCode == 403,
+      markBadKeyOn: (response) => response.statusCode == 401,
     );
     return params.toResponse(response.bodyBytes, statusCode: response.statusCode);
   }

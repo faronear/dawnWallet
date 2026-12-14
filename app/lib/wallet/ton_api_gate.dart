@@ -14,7 +14,7 @@ library;
 
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:flutter/foundation.dart';
 
 /// toncenter API key：**主网/测试网是两把不同的 key**（官方原文
 /// "Each network requires its own key"；Free 档每个网络各 1 把）。
@@ -44,8 +44,11 @@ class TonApiGate {
   static final Map<String, String> keyOverridesForTest = {};
 
   /// 某个 host 该用哪把 key：测试可覆盖，正式运行只看编译期常量。
+  /// kReleaseMode 短路：release 包编译期把测试钩子读取消掉，正式包里
+  /// 物理上不可能被注入（2026-12-14 评审 #7）。
   static String apiKeyFor(String host) {
-    final override = keyOverridesForTest[host];
+    final override =
+        kReleaseMode ? null : keyOverridesForTest[host];
     if (override != null) return override;
     return host.startsWith('testnet.')
         ? kToncenterTestnetApiKey
@@ -82,12 +85,16 @@ class TonApiGate {
   /// 命中则退避后重试一次（重试仍失败就原样返回，由调用方处理）。
   /// [authRejected] 判定是否 key 无效（401/403）：命中则把 host 记入
   /// 坏 key 名单并立即免 key 重试一次（2026-12-14 老板实测 key 错配场景——
-  /// 配错 key 比不带 key 还糟，必须能自愈）。
+  /// 配错 key 比不带 key 还糟）。[markBadKeyOn]：进一步筛「哪些响应算
+  /// key 无效要拉黑」——403 可能是 CDN/WAF 封禁而非 key 无效，拉黑会让
+  /// 本会话 TON 查询全降到 1 req/s（2026-12-14 评审 #4），jetton 传
+  /// `只认 401` 即可。
   Future<T> run<T>(
     String host,
     Future<T> Function() action, {
     bool Function(T result)? rateLimited,
     bool Function(T result)? authRejected,
+    bool Function(T result)? markBadKeyOn,
   }) async {
     final previous = _queues[host] ?? Future<void>.value();
     final slot = Completer<void>();
@@ -106,7 +113,9 @@ class TonApiGate {
       if (authRejected != null && authRejected(result)) {
         // 标记后重试：action 闭包内 headersFor/minGapFor 查坏名单，
         // 自动落到免 key 方式
-        _badKeyHosts.add(host);
+        if (markBadKeyOn == null || markBadKeyOn(result)) {
+          _badKeyHosts.add(host);
+        }
         result = await action();
       } else if (rateLimited != null && rateLimited(result)) {
         await Future<void>.delayed(retryBackoff);

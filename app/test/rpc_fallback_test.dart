@@ -135,5 +135,33 @@ void main() {
       }
       expect(alchemyHits, 2, reason: '合约 revert 不是 key 问题，端点要留着');
     });
+
+    test('-32600 但 message 与认证无关：不剔除（防普通 Invalid Request 误杀）', () async {
+      var alchemyHits = 0;
+      final mock = MockClient((request) async {
+        if (request.url.host.contains('g.alchemy.com')) {
+          alchemyHits++;
+          // 同样的 -32600，但语义是「请求畸形」而非认证失败
+          return http.Response(
+            '{"jsonrpc":"2.0","id":1,"error":{"code":-32600,"message":"Invalid request"}}',
+            400,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+        return http.Response('down', 503);
+      });
+      final client = EthRpcClient(
+        rpcUrl: alchemy,
+        urls: const [_alive],
+        httpClient: mock,
+      );
+
+      for (var i = 0; i < 2; i++) {
+        try {
+          await client.getBalance(address);
+        } catch (_) {}
+      }
+      expect(alchemyHits, 2, reason: '-32600 非认证语义不该剔除端点');
+    });
   });
 }

@@ -168,16 +168,30 @@ class EthRpcClient {
   /// "message":"Must be authenticated!"}}`；web3dart 只把 body 里的 error
   /// 转成 [eth_json.RPCError]、丢掉 HTTP 状态码，所以只能按 code/message
   /// 判。非 RPCError 的路径（网关/代理回 HTML 等）再退回字符串匹配。
+  ///
+  /// 注意 -32600 是 JSON-RPC 的通用 "Invalid Request" 码（畸形请求/批量
+  /// 禁用等也用它），**不能单凭 code 判认证失败**——必须与认证语义的
+  /// message 联合，否则普通 Invalid Request 会被误杀：错误码退化成
+  /// network + Alchemy 端点被误剔除（2026-12-14 评审）。
   static bool _isAuthRejected(Object error) {
     if (error is eth_json.RPCError) {
       final message = error.message.toLowerCase();
-      return error.errorCode == -32600 ||
-          message.contains('must be authenticated') ||
-          message.contains('api key') ||
+      const authKeywords = ['must be authenticated', 'invalid app id'];
+      if (error.errorCode == -32600) {
+        return authKeywords.any(message.contains) ||
+            message.contains('api key does not exist');
+      }
+      // 其余 code（含自定义网关码）：只有 message 明说认证才认。
+      // 不能加 'unauthorized'——合约 revert 的文案常是
+      // "execution reverted: Unauthorized"，与认证无关（实测踩过）。
+      return message.contains('must be authenticated') ||
+          message.contains('api key does not exist') ||
           message.contains('invalid app id');
     }
+    // 非 RPCError（网关/代理回 HTML 401 页等）：两个词同时出现才算，
+    // 避免错误文本里恰好含 "401" 数字（URL/块高等）的误伤（评审 #6）
     final text = error.toString().toLowerCase();
-    return text.contains('401') || text.contains('unauthorized');
+    return text.contains('401') && text.contains('unauthorized');
   }
 
   /// 按 URL 懒建 Web3Client（共用同一个 http.Client）。
@@ -221,6 +235,12 @@ class EthRpcClient {
         // 包成 RPCError——所以判定必须看 code/message，不能找字符串 401。
         if (authRejected && url.contains('g.alchemy.com')) {
           _urls.remove(url);
+          assert(() {
+            // 剔除是静默降级，debug 下留一条痕便于误杀排查（评审 #3）
+            // ignore: avoid_print
+            print('EthRpcClient: alchemy 端点因认证失败被剔除: $url');
+            return true;
+          }());
         }
       }
     }

@@ -1,0 +1,30 @@
+{
+  "utc": "20261214T011603.000000Z",
+  "time": "2026-12-14 09:16:03 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "key 自愈判定收窄（47f093c 评审落地）",
+      "detail": [
+        "_isAuthRejected：-32600 与认证语义 message AND 联合（-32600 是 JSON-RPC 通用 Invalid Request 码，单独命中会误杀）",
+        "RPCError 分支去掉 'unauthorized'——合约 revert 文案 'execution reverted: Unauthorized' 会被误判（实测让 revert 不剔除测试挂掉）",
+        "非 RPCError 兜底收紧为 401+unauthorized 双条件",
+        "gate.run 加 markBadKeyOn 回调：jetton 只把 401 写坏 key 名单，403（可能是 WAF/地区封锁）只免 key 重试一次不拉黑",
+        "kReleaseMode 短路 keyOverridesForTest：release 包编译期消掉测试钩子读取",
+        "新增测试：-32600 非认证消息不剔除端点；analyze 0 issues，全量 155/155 过"
+      ]
+    },
+    {
+      "brief": "#4 真相澄清（老板质疑正确）",
+      "detail": [
+        "眼睛开关 2026-12-12 起就自己关弹层（开关行自带 pop，不经过 _onCoinVisibilityChanged）",
+        "我 turn 61 只查了 asset_page 调用点与回调函数，漏查开关行，误判『原本不关』并加重复 pop",
+        "codebuddy 092748f 已去掉重复 pop（第二次 pop 会命中退场路由，时序一变会弹掉资产页）、撤销 #5 dispose（掐断在途广播）、initialIndex 改按 key 定位",
+        "教训：核实行为要查完整的调用链 UI 入口，不只查回调函数"
+      ]
+    }
+  ]
+}

@@ -47,6 +47,7 @@ Future<void> _swipe(WidgetTester tester, double dx) async {
 Future<void> _openSheet(
   WidgetTester tester, {
   void Function(WalletCoin coin, bool visible)? onVisibilityChanged,
+  List<WalletCoin> coins = const [_eth, _polygon],
 }) async {
   final account = WalletAccount(
     id: 'acc-1',
@@ -67,7 +68,7 @@ Future<void> _openSheet(
               onPressed: () => showCoinSheet(
                 context,
                 account: account,
-                coins: const [_eth, _polygon],
+                coins: coins,
                 initialIndex: 0,
                 onVisibilityChanged: onVisibilityChanged,
               ),
@@ -131,6 +132,50 @@ void main() {
     expect(find.text('ETH @ Ethereum', findRichText: true), findsOneWidget);
 
     // 收尾：把弹层连同 31s 自动刷新定时器一起销毁
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+
+  // 跨主网/测试币边界翻页（2026-12-14 老板实测）：弹层外框描边随当前币
+  // 是否测试币切换——描边不能改变 Container 的包装层数（曾用
+  // foregroundDecoration: null 切换，整棵子树重建、PageView 滚动位置跳回
+  // 打开时那一页，左右滑动顺序就乱了）。这里用 [主网 ETH, 测试网 Sepolia,
+  // 主网 POL] 三枚币锁住顺序。
+  testWidgets('跨主网/测试币边界翻页，顺序与列表一致', (tester) async {
+    await _openSheet(
+      tester,
+      coins: const [
+        _eth,
+        WalletCoin(
+          chain: 'sepolia',
+          symbol: 'ETH',
+          name: 'Ethereum Sepolia',
+          custom: false,
+        ),
+        _polygon,
+      ],
+    );
+    expect(find.text('ETH @ Ethereum', findRichText: true), findsOneWidget);
+
+    // 左滑 1：主网 → 测试网（描边出现）：必须真正翻到 Sepolia，不能弹回首页
+    await _swipe(tester, -600);
+    expect(
+      find.text('ETH @ Ethereum Sepolia', findRichText: true),
+      findsOneWidget,
+    );
+
+    // 左滑 2：测试网 → 主网（描边消失）：翻到 POL
+    await _swipe(tester, -600);
+    expect(find.text('POL @ Polygon', findRichText: true), findsOneWidget);
+
+    // 右滑回退：测试网那页仍在原位（顺序不倒着乱跳）
+    await _swipe(tester, 600);
+    expect(
+      find.text('ETH @ Ethereum Sepolia', findRichText: true),
+      findsOneWidget,
+    );
+
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

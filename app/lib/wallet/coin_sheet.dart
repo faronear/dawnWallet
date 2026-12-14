@@ -223,14 +223,20 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
       // PageView（20001 页）在分数 itemExtent 下会踩 Flutter 的
       // 「scrollExtent 不是 itemExtent 整数倍」精度断言，测试直接挂；
       // foreground 只画不收边，内容尺寸与加描边前完全一致。
-      foregroundDecoration: borderColor == null
-          ? null
-          : ShapeDecoration(
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                side: BorderSide(color: borderColor, width: 2.6),
-              ),
-            ),
+      //
+      // 且**不能写成 borderColor == null ? null : ...**：传 null 时 Container
+      // 少包一层 DecoratedBox，整棵子树会被重建——PageView 的 ScrollPosition
+      // 与各页 State 全丢，翻到测试币那一刻滚动位置跳回打开时那一页，左右
+      // 滑动的顺序就乱了（2026-12-14 老板实测）。side 在 BorderSide.none 与
+      // 有色之间切换只是属性变化，树形不变。
+      foregroundDecoration: ShapeDecoration(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          side: borderColor == null
+              ? BorderSide.none
+              : BorderSide(color: borderColor, width: 2.6),
+        ),
+      ),
       child: SheetFrame(
         topRight: _moreMenuButton(),
         // 桌面端默认不把鼠标计入滚动手势（MaterialScrollBehavior.dragDevices

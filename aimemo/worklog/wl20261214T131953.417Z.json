@@ -1,0 +1,22 @@
+{
+  "utc": "20261214T131953.417Z",
+  "time": "2026-12-14 21:19+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修：弹层左右翻页顺序不是列表顺序（跨主网/测试币边界时跳回）",
+      "detail": [
+        "老板实测：弹层里左右滑动经过的币顺序和资产页列表不一致",
+        "定位：用 widget 测试探针复现——[ETH 主网, Sepolia 测试币, POL] 这类混排时，翻到测试币那一下 PageView 的 pixels 从 10000245 直接跳回 10000000（打开时的起始页），之后滑动的「顺序」自然就乱了；纯主网列表 / 全是自添代币的列表都正常",
+        "根因：我上一轮修描边时把 foregroundDecoration 写成 borderColor == null ? null : ShapeDecoration(...)。Container.build 只在 foregroundDecoration != null 时包一层 DecoratedBox——null ↔ 非 null 切换会改变 Container 的包装层数，导致它下面的整棵子树（SheetFrame → PageView → 各页 _CoinSheetBody）元素被销毁重建：ScrollPosition 回到 initialOffset、各页 State 全丢。e52de61 当时把 side 放在 decoration 里，同样是「尺寸变 0→2.6 → 视口宽度 640↔634.8」的另一种破法",
+        "修法：foregroundDecoration 始终传非 null 的 ShapeDecoration，只在 shape 的 side 上在 BorderSide.none 与有色 2.6 之间切（属性变化、树形不变、不 inset 尺寸）",
+        "回归测试：coin_sheet_pager_test 新增「跨主网/测试币边界翻页，顺序与列表一致」（[ETH, Sepolia, POL]，左滑两次 + 右滑一次断言各自页面对得上；_openSheet 加 coins 参数）",
+        "验证：flutter analyze 0 issues；flutter test 194 例全过（193 + 1）",
+        "教训：给常驻子树加/去装饰性包装（null ↔ 非 null 的 foregroundDecoration / Builder / Padding 条件包裹）会重建子树丢 State——要变化就保持树形恒定只改属性"
+      ]
+    }
+  ]
+}

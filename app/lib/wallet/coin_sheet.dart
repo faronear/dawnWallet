@@ -339,10 +339,22 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 翻回或重开时恢复。内存恒定为「当前±1 页」。
   late final CoinSheetDraft _draft = CoinSheetDraftStore.ensure(_storeKey);
 
-  /// 进程级 store 的键：SendProgressStore / 领水反馈 / 表单草稿共用。
-  /// 必须带账户——原生币的 `coin.key` 就是链名，只按它存会把 A 钱包的
-  /// 「转账成功」「领水已入队」串到 B 钱包（2026-12-14）。
-  String get _storeKey => '${widget.account.id}|${widget.coin.key}';
+  /// 币种级键（账户|coin.key）：表单草稿、余额缓存共用。必须带账户——
+  /// 原生币的 `coin.key` 就是链名，只按它存会把 A 钱包的状态串到 B 钱包。
+  /// 注意 BTC/TON 的余额与失败色并不在这里共用：它们在 CoinSheetRuntime
+  /// 里按地址格式/合约版本再细分（2026-12-14）。
+  String get _storeKey =>
+      buildProgressKey(widget.account.id, widget.coin.key);
+
+  /// 转账进度 / 领水反馈的键：在「账户|币种」之上再带具体地址——BTC 的
+  /// SegWit/Legacy 是两套独立 UTXO，TON 的 V5/V4 是两个不同账户，反馈
+  /// 不能串标签（2026-12-14）。
+  String get _feedbackKey {
+    final address = _isBtc
+        ? _btcAddress
+        : (_isTon ? _tonSelectedAddress : '');
+    return buildProgressKey(widget.account.id, widget.coin.key, address);
+  }
 
   /// 余额/在途/各版本缓存（跨页面实例）：翻走即销毁页面后，靠它避免
   /// 重复查询、避免闪 '...'，见 [CoinSheetRuntime]。
@@ -430,6 +442,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// BTC 各地址格式（0=SegWit/1=Legacy）最近一次查到的余额（老板 2026-12-13）：
   /// 两种格式链上余额独立（UTXO 各自记），切标签先回显上次结果再后台重查。
   Map<int, String> get _btcTypeBalances => _runtime.btcTypeBalances;
+
+  /// TON/BTC 的失败色按版本/地址格式隔离（与余额一样），EVM 用币种级。
+  Map<int, bool> get _tonVersionFailed => _runtime.tonVersionFailed;
+  Map<int, bool> get _btcTypeFailed => _runtime.btcTypeFailed;
+
+  /// 当前「版本/格式」上次查询是否失败；null = 这一档还没查过。
+  bool? get _storedFailedForCurrentAddress {
+    if (_isTon) return _tonVersionFailed[_tonContractVersion];
+    if (_isBtc) return _btcTypeFailed[_btcAddressType];
+    return _runtime.lastFailed;
+  }
 
   /// 底部切换标签（老板 2026-12-13）：0=收款 1=转账 2=交易历史（暂留白）。
   /// IndexedStack 各 tab 独立保状态——转账表单填一半切走再切回不丢。
@@ -560,9 +583,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     // 不匹配就拒绝——防旧挂死轮覆盖新一轮状态（评审 2026-12-14）。
     final round = DateTime.now();
     void store({bool? busy, String? message, bool? failed}) {
-      final current = _FaucetFeedbackStore.get(_storeKey);
+      final current = _FaucetFeedbackStore.get(_feedbackKey);
       _FaucetFeedbackStore.putForRound(
-        _storeKey,
+        _feedbackKey,
         round,
         _FaucetFeedback(
           busy: busy ?? current?.busy ?? false,
@@ -674,35 +697,34 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 按当前币种链构造 RPC（sepolia 走测试网端点 + chainId）。
   EthRpcClient get _client => _rpc ??= rpcClientForChain(widget.coin.chain);
 
+  /// 按当前地址（[_feedbackKey]）回传转账进度与领水反馈到 UI（2026-12-14）：
+  /// 同一币种不同地址是不同账户，切换 BTC SegWit/Legacy、TON V5/V4 时必须
+  /// 换成对应地址的那份，不能沿用上一个地址的提示。
+  void _replayFeedback() {
+    final replay = SendProgressStore.get(_feedbackKey);
+    _sendBusy = replay?.busy ?? false;
+    _sendProgress = replay?.text;
+    _sendFailed = replay?.failed ?? false;
+    _txExplorerUrl = replay?.explorerUrl;
+    _txExplorerText = replay?.explorerText;
+
+    final faucet = _FaucetFeedbackStore.get(_feedbackKey);
+    // busy 超过 3 分钟按失效处理：进程内请求挂死时不会永远转圈点不了
+    final staleBusy = faucet != null &&
+        faucet.busy &&
+        DateTime.now().difference(faucet.at) > const Duration(minutes: 3);
+    _faucetBusy = faucet != null && faucet.busy && !staleBusy;
+    _faucetMessage = faucet?.message;
+    _faucetMessageFailed = faucet?.failed ?? false;
+  }
+
   @override
   void initState() {
     super.initState();
-    // 方案 1（老板 2026-12-14）：进度/结果从 store 回放——弹层中途关掉后
-    // 重开，仍能看到上一笔的进度与终态（busy 时发送钮保持禁用）
-    final replay = SendProgressStore.get(_storeKey);
-    if (replay != null) {
-      _sendBusy = replay.busy;
-      _sendProgress = replay.text;
-      _sendFailed = replay.failed;
-      _txExplorerUrl = replay.explorerUrl;
-      _txExplorerText = replay.explorerText;
-    }
-    // 领水反馈同款回放（2026-12-14）：关掉弹层再开，上一笔申请的
-    // 进行中/结果提示仍在（与 SendProgressStore 方案 1 一致）。
-    final faucetReplay = _FaucetFeedbackStore.get(_storeKey);
-    if (faucetReplay != null) {
-      // busy 超过 3 分钟按失效处理：请求在进程内挂死时，store 里的 busy
-      // 会一直回放成转圈，而按钮已被转圈替换、点不了，只能重启
-      final staleBusy = faucetReplay.busy &&
-          DateTime.now().difference(faucetReplay.at) >
-              const Duration(minutes: 3);
-      _faucetBusy = faucetReplay.busy && !staleBusy;
-      _faucetMessage = faucetReplay.message;
-      _faucetMessageFailed = faucetReplay.failed;
-    }
     // 恢复本币表单草稿（2026-12-14）：页面不再保活，翻走就被销毁，
     // 填了一半的地址/金额/附言、标签页选择、费率档位、TON 版本都从
-    // CoinSheetDraftStore 读回来。
+    // CoinSheetDraftStore 读回来。**必须先于反馈回放**——_feedbackKey 里带
+    // 了 BTC 地址格式 / TON 版本，而这两者存在草稿里（2026-12-14 评审）。
     _toController.text = _draft.to ?? '';
     _amountController.text = _draft.amount ?? '';
     _commentController.text = _draft.comment ?? '';
@@ -714,6 +736,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     // 则以草稿为准。
     _tonContractVersion = _draft.tonContractVersion ??
         (widget.account.mnemonicFormat == mnemonicFormatTonNative ? 1 : 0);
+    // 失败色与余额同粒度：BTC SegWit/Legacy、TON V5/V4 各看各的
+    _balanceFailed = _storedFailedForCurrentAddress ?? widget.initialFailed;
+    // 方案 1（老板 2026-12-14）：进度/结果从 store 回放——弹层中途关掉后
+    // 重开，仍能看到上一笔的进度与终态（busy 时发送钮保持禁用）。
+    // 地址维度见 [_feedbackKey]：BTC SegWit/Legacy、TON V5/V4 各看各的。
+    _replayFeedback();
     // 只有当前页才立刻查余额（2026-12-14 翻页）：PageView 在拖动时会预建
     // 相邻页，那些页先显示列表带过来的初值，等真正翻到再查。
     if (widget.active) _refreshBalance();
@@ -874,12 +902,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       _runtime.lastText = display;
       _runtime.lastFailed = false;
       if (_isTon) {
-        // 按版本记录最近一次结果，V5/V4 切换时先回显再后台重查
+        // 按版本记录最近一次结果（含失败色），V5/V4 切换时先回显再后台重查
         _tonVersionBalances[_tonContractVersion] = display;
+        _tonVersionFailed[_tonContractVersion] = false;
       }
       if (_isBtc) {
         // BTC 同款（老板 2026-12-13）：按格式记录，切标签先回显再重查
         _btcTypeBalances[_btcAddressType] = display;
+        _btcTypeFailed[_btcAddressType] = false;
       }
       // 成功即回传列表页（老板 2026-12-11）：卡片显示与 session 缓存同步，
       // 关掉弹层后列表金额不会短暂停留在旧值；同时清掉失败色（2026-12-13：
@@ -892,6 +922,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       });
     } catch (_) {
       _runtime.lastFailed = true;
+      if (_isTon) _tonVersionFailed[_tonContractVersion] = true;
+      if (_isBtc) _btcTypeFailed[_btcAddressType] = true;
       // 失败同样回传：列表卡片跟着染红，数字保持原样
       widget.onBalanceResult?.call(_runtime.lastText ?? _balance, failed: true);
       if (!mounted) return;
@@ -1088,6 +1120,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                               // 版本是不同账户，先回该版本上次的查询结果，
                               // 没有缓存才落三点占位（2026-12-12 二次改）。
                               _balance = _tonVersionBalances[s.first] ?? '...';
+                              _balanceFailed =
+                                  _tonVersionFailed[s.first] ?? false;
+                              // 反馈按地址隔离：V5/V4 各有自己的进度/领水提示
+                              _replayFeedback();
                             });
                             _refreshBalance();
                           },
@@ -1120,6 +1156,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                               _btcAddressType = s.first;
                               _balance =
                                   _btcTypeBalances[s.first] ?? '...';
+                              _balanceFailed = _btcTypeFailed[s.first] ?? false;
+                              // 反馈按地址隔离：SegWit/Legacy 各有自己的提示
+                              _replayFeedback();
                             });
                             _refreshBalance();
                           },
@@ -1877,7 +1916,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     });
     // 方案 1：新交易覆盖同币种旧条目（覆盖语义）
     SendProgressStore.put(
-      _storeKey,
+      _feedbackKey,
       const SendProgress(busy: true, failed: false),
     );
     final l10n = AppLocalizations.of(context)!;
@@ -1927,7 +1966,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           _refreshBalance();
         }
         SendProgressStore.put(
-          _storeKey,
+          _feedbackKey,
           SendProgress(
             busy: false,
             failed: false,
@@ -1944,7 +1983,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           txid,
           testnet: testnet,
           l10n: l10n,
-          coinKey: _storeKey,
+          coinKey: _feedbackKey,
         ));
         return;
       }
@@ -2039,7 +2078,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         // sendBoc 拿不到哈希：用 seqnoBefore 充当本笔交易的写回校验标识
         // （同币种再发一笔 seqno 必然增大，旧轮询不会被误认）
         SendProgressStore.put(
-          _storeKey,
+          _feedbackKey,
           SendProgress(
             busy: false,
             failed: false,
@@ -2053,7 +2092,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           address: seqnoAddress,
           seqnoBefore: seqno,
           l10n: l10n,
-          coinKey: _storeKey,
+          coinKey: _feedbackKey,
         ));
         return;
       }
@@ -2083,7 +2122,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         _refreshBalance();
       }
       SendProgressStore.put(
-        _storeKey,
+        _feedbackKey,
         SendProgress(
           busy: false,
           failed: false,
@@ -2102,7 +2141,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         _trackEvmConfirmation(
           hash,
           l10n: l10n,
-          coinKey: _storeKey,
+          coinKey: _feedbackKey,
         ).whenComplete(() {
           _evmTracking = false;
           _disposeRpcIfIdle();
@@ -2111,7 +2150,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     } catch (e) {
       // 广播失败是最终结果：弹层中途被关掉也要送达通知（方案 2）
       SendProgressStore.put(
-        _storeKey,
+        _feedbackKey,
         SendProgress(
           busy: false,
           failed: true,

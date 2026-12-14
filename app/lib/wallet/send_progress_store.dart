@@ -38,6 +38,19 @@ class SendProgress {
   final String? explorerText;
 }
 
+/// 进程级 store 的键：账户 + 币种 + （可选）具体地址。
+///
+/// 原生币的 `coin.key` 只是链名，而同一条链上可能有多个互不相同的账户：
+/// BTC 的 SegWit / Legacy 是两套独立 UTXO，TON 的 V5 / V4 是两个不同合约
+/// 地址。领水/转账反馈必须按具体地址隔离，否则在 SegWit 下领的水会同时
+/// 出现在 Legacy 标签下（2026-12-14）。表单草稿是币种级状态，传
+/// [address] = null 保持按账户+币种共享；BTC/TON 的余额与失败色则另外按
+/// 地址格式/合约版本细分（在 CoinSheetRuntime 里），不共用这一层键。
+String buildProgressKey(String accountId, String coinKey, [String? address]) =>
+    address == null || address.isEmpty
+        ? '$accountId|$coinKey'
+        : '$accountId|$coinKey|$address';
+
 class SendProgressStore {
   SendProgressStore._();
 

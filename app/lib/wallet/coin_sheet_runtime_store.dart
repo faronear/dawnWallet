@@ -2,7 +2,8 @@
 /// 余额。页面改为「翻走即销毁」之后，这些跟着搬到这里：
 ///
 /// - 余额与失败色：新页直接显示上一轮结果，不再闪 '...'；
-/// - 各版本余额：切 V5/V4、SegWit/Legacy 时先回显上次结果再后台重查。
+/// - 各版本余额/失败色：TON V5/V4、BTC SegWit/Legacy 是不同账户，余额和
+///   染红标记都按版本细分，切标签时回显对应版本的上次结果。
 ///
 /// 刻意**不**存「在途查询」：翻回来就是正常再查一次，旧那轮自己跑完、
 /// 结果照样写回这里与列表。多一次请求换掉跨页面的 future 管理（老板
@@ -13,14 +14,16 @@ class CoinSheetRuntime {
   /// 最近一次查询的结果文本（失败时保留旧值，只染红）。
   String? lastText;
 
-  /// 最近一次查询是否失败；null = 还没查过。
+  /// 最近一次查询是否失败（EVM：同一条链只有一个地址）；null = 还没查过。
   bool? lastFailed;
 
-  /// TON 各合约版本（0=V5 1=V4）最近一次余额。
+  /// TON 各合约版本（0=V5 1=V4）最近一次余额 / 失败色（按版本隔离）。
   final Map<int, String> tonVersionBalances = {};
+  final Map<int, bool> tonVersionFailed = {};
 
-  /// BTC 各地址格式（0=SegWit 1=Legacy）最近一次余额。
+  /// BTC 各地址格式（0=SegWit 1=Legacy）最近一次余额 / 失败色（按格式隔离）。
   final Map<int, String> btcTypeBalances = {};
+  final Map<int, bool> btcTypeFailed = {};
 }
 
 class CoinSheetRuntimeStore {

@@ -37,6 +37,18 @@ class WalletStore {
   /// 清内存缓存（整机清空后调用；Keychain 条目由调用方负责删除）。
   static void clearInMemory() => _cache = null;
 
+  /// 该币生效的 TON 抽屉版本（0=V5R1 1=V4R2）：草稿优先，没落过选择器时
+  /// 按账户助记词格式取默认值——多链 BIP39 账户 V5、原生 TON 账户 V4。
+  ///
+  /// 默认值只在这里定义（2026-12-14 老板拍板）：币种弹层、资产页原生卡、
+  /// jetton 卡都走这一处，别在调用点各写一份三元表达式。用户改选后一律
+  /// 以草稿为准（0 也是有效值，别当成"未设置"）。
+  static int tonVersionFor(WalletAccount account, String coinKey) =>
+      CoinSheetDraftStore.tonVersionFor(
+        buildProgressKey(account.id, coinKey),
+        tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+      );
+
   /// 清掉全部进程级会话缓存（硬重置本地数据后调用，2026-12-14 评审）：
   /// 弹层草稿/余额槽/转账与领水反馈都是按「账户id|」前缀分键的静态 store，
   /// 重置删掉了账户却没人清它们，旧键会留在内存里，下一次弹层 dispose 还会

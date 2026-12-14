@@ -781,14 +781,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     _sheetTab = _draft.tab ?? _sheetTab;
     _feeTier = _draft.feeTier ?? _feeTier;
     _btcAddressType = _draft.btcAddressType ?? _btcAddressType;
-    // 默认版本与资产页共用 [CoinSheetDraftStore.tonVersionFor]（2026-12-14
-    // 评审，此前两处各自写死默认值，原生账户列表查 V5、弹层走 V4 而错位）：
+    // 默认版本与资产页共用 [WalletStore.tonVersionFor]（2026-12-14 评审，
+    // 此前两处各自写死默认值，原生账户列表查 V5、弹层走 V4 而错位）：
     // TON 原生助记词账户默认 V4R2（wallet.ton.org 同源口径），多链 BIP39
     // 账户维持 V5R1（Tonkeeper 风格）；用户切过版本则以草稿为准。
-    _tonContractVersion = CoinSheetDraftStore.tonVersionFor(
-      _storeKey,
-      tonNative: widget.account.mnemonicFormat == mnemonicFormatTonNative,
-    );
+    _tonContractVersion =
+        WalletStore.tonVersionFor(widget.account, widget.coin.key);
     _loadFormDraft();
     // 失败色与余额按当前地址槽位取：BTC SegWit/Legacy、TON V5/V4 各看各的
     _balanceFailed = _storedFailedForCurrentAddress ?? widget.initialFailed;

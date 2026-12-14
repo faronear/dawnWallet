@@ -1,0 +1,36 @@
+{
+  "utc": "20261214T103654.063Z",
+  "time": "2026-12-14 18:36+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "TON 抽屉默认值收敛到 WalletStore.tonVersionFor（老板要求：只留一处）",
+      "detail": [
+        "新增 WalletStore.tonVersionFor(account, coinKey)：草稿优先，没落过选择器时按助记词格式取默认（多链 V5 / 原生 V4）；CoinSheetDraftStore.tonVersionFor 退为底层原语",
+        "三处调用点改用同一个入口：币种弹层 initState、资产页 _tonAddressFor、新增的 _tonRawAddressFor；调用点不再各写一遍 mnemonicFormat == mnemonicFormatTonNative",
+        "口径仍是「新装默认 多链 V5 / 原生 V4，用户可改，改了一律以草稿为准」（0 不是 null，别当未设置）"
+      ]
+    },
+    {
+      "brief": "jetton（TON 合约代币）余额跟随抽屉——此前是漏的",
+      "detail": [
+        "老板追问「这套方案对 TON / Testnet 上的合约代币也生效了吗」→ 查证：弹层侧一直是生效的（反馈/余额槽/表单草稿键含 jetton 的 coin.key + 当前版本地址，jetton 余额走 _tonSelectedAddress），但资产页 _refreshTokenBalances 里的 jetton 恒用 derived.tonRaw / tonTestnetRaw（派生集默认版本），切到另一版本后卡片余额与弹层对不上",
+        "修法：新增 _tonRawAddressFor(account, coin.key, testnet, derived)，按 WalletStore.tonVersionFor 取该版本 raw 地址；jetton 的 draft 键是 账户|ton:合约地址，与弹层同一口径，默认值也同一处",
+        "Testnet：ton-testnet / ton-testnet:合约 / bitcoin-testnet 各自是独立的币，选择器各存各的（与弹层 UI 一致），默认值同样来自 WalletStore.tonVersionFor",
+        "测试 +2（WalletStore.tonVersionFor：默认值按账户格式、原生账户可固定 V5、jetton 键同口径）；analyze 0 issues，全量 185 例过"
+      ]
+    },
+    {
+      "brief": "隔壁两个 BTC commit 的评审（未改代码，等老板拍板）",
+      "detail": [
+        "P2SH：estimateBtcVsize 只有 segwit(68)/legacy(148) 两档，BtcUtxo.isSegwit 只认 bc1/tb1 → 3/2 开头的 P2SH UTXO 按 148 vB 计，实际 P2SH-P2WPKH 输入约 91 vB：每个 P2SH 输入多估 ~57 vB（按费率多付，余额紧时会误报 insufficientFunds）。建议加第三档或 inputVsize(utxo) 统一算",
+        "P2SH：没有 P2SH 输入的签名/选币测试（现有测试只覆盖输出 vB），花费 3... 地址是最有风险的一段，建议补一条固定 UTXO 的构造签名用例",
+        "Taproot：地址构造经 TaprootUtils.tweakPublicKey（BIP341/BIP86 口径），收款安全；但「可收款不可花费」——收到 bc1p 的钱在发送时不会被扫到（UTXO 刻意排除），用户会看到「余额够却说余额不足」。建议选中 Taproot 抽屉时禁用/隐藏转账或给明确提示",
+        "Taproot：360pt 窄窗下四段抽屉（SegWit/Legacy/P2SH/Taproot）实测不溢出（临时探针跑过，已删）"
+      ]
+    }
+  ]
+}

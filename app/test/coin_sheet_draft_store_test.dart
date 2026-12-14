@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dawn_wallet/data/local_database.dart';
 import 'package:dawn_wallet/wallet/coin_sheet_draft_store.dart';
+import 'package:dawn_wallet/wallet/wallet_store.dart';
 
 void main() {
   group('tonVersionFor：默认值与资产页/弹层共用', () {
@@ -99,6 +100,40 @@ void main() {
 
       expect(CoinSheetDraftStore.get(drop), isNull);
       expect(CoinSheetDraftStore.get(keep)?.tonContractVersion, isNotNull);
+    });
+  });
+
+  // 默认值收敛到 WalletStore.tonVersionFor 一处（2026-12-14 老板拍板）：
+  // 弹层、资产页原生卡、jetton 卡都走它，调用点不再各写一份三元表达式。
+  group('WalletStore.tonVersionFor：默认值只看账户格式，草稿优先', () {
+    const bip39 = WalletAccount(
+      id: 'acc-1',
+      name: 'B',
+      mnemonic: 'm',
+      nextIndex: 1,
+    );
+    const native = WalletAccount(
+      id: 'acc-1',
+      name: 'N',
+      mnemonic: 'm',
+      nextIndex: 0,
+      mnemonicFormat: mnemonicFormatTonNative,
+    );
+
+    setUp(CoinSheetDraftStore.clearAll);
+
+    test('没落过选择器：多链默认 V5(0)、原生默认 V4(1)', () {
+      expect(WalletStore.tonVersionFor(bip39, 'ton'), 0);
+      expect(WalletStore.tonVersionFor(native, 'ton'), 1);
+      // jetton 用 coin.key 当币种段，默认值口径相同
+      expect(WalletStore.tonVersionFor(native, 'ton:EQjetton'), 1);
+    });
+
+    test('用户改选后以草稿为准：原生账户也能固定用 V5', () {
+      CoinSheetDraftStore.ensure('acc-1|ton').tonContractVersion = 0;
+      expect(WalletStore.tonVersionFor(native, 'ton'), 0);
+      CoinSheetDraftStore.ensure('acc-1|ton').tonContractVersion = 1;
+      expect(WalletStore.tonVersionFor(bip39, 'ton'), 1);
     });
   });
 }

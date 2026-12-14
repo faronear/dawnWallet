@@ -405,7 +405,6 @@ class _AssetPageState extends State<AssetPage>
     bool valid() => mounted && _refreshEpoch == epoch;
     final derived = await _derivedFor(account);
     final evmAddress = derived.evm;
-    final tonRaw = derived.tonRaw;
     for (final coin in _coins.where((c) => c.contractAddress != null)) {
       // TON 原生账户：只刷 ton 家族代币（jetton），EVM 代币地址未派生
       if (derived.tonNative &&
@@ -418,7 +417,7 @@ class _AssetPageState extends State<AssetPage>
           final testnet = isTestnetChain(coin.chain);
           raw = await (testnet ? _jettonTestnet : _jettonMainnet).fetchBalance(
             coin.contractAddress!,
-            testnet ? derived.tonTestnetRaw : tonRaw,
+            _tonRawAddressFor(account, coin.key, testnet, derived),
           );
         } else {
           final client = rpcClientForChain(coin.chain);
@@ -721,16 +720,32 @@ class _AssetPageState extends State<AssetPage>
     bool testnet,
     DerivedAddressSet derived,
   ) {
-    final version = CoinSheetDraftStore.tonVersionFor(
-      buildProgressKey(account.id, coinKey),
-      tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
-    );
     final ton = tonWalletFromDerived(derived);
     if (ton == null) {
       return testnet ? derived.tonTestnetFriendly : derived.tonMainnetFriendly;
     }
-    final set = version == 1 ? ton.v4 : ton.v5;
+    final set = WalletStore.tonVersionFor(account, coinKey) == 1
+        ? ton.v4
+        : ton.v5;
     return testnet ? set.testnetAddress : set.mainnetAddress;
+  }
+
+  /// 按该币持久化的抽屉选择器取 TON 原始地址（raw，jetton 查询用）：
+  /// jetton 的余额挂在**同一个钱包地址**上，原生卡跟着抽屉走，jetton 卡也
+  /// 必须跟着走——此前它恒用派生集的默认 raw（多链 V5 / 原生 V4），切到
+  /// 另一版本后卡片余额和弹层对不上（2026-12-14 评审）。
+  String _tonRawAddressFor(
+    WalletAccount account,
+    String coinKey,
+    bool testnet,
+    DerivedAddressSet derived,
+  ) {
+    final ton = tonWalletFromDerived(derived);
+    if (ton == null) return testnet ? derived.tonTestnetRaw : derived.tonRaw;
+    final set = WalletStore.tonVersionFor(account, coinKey) == 1
+        ? ton.v4
+        : ton.v5;
+    return testnet ? set.testnetRawAddress : set.rawAddress;
   }
 
   /// 按该币持久化的抽屉选择器取 BTC 地址：0=SegWit 1=Legacy 2=P2SH

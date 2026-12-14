@@ -196,6 +196,15 @@ class EthRpcClient {
         lastError = error;
         lastStack = stack;
         if (error is eth_json.RPCError) sawNodeReply = true;
+        // Alchemy key 无效（HTTP 401，body 非 JSON → web3dart 抛
+        // FormatException 而非 RPCError）：本会话内剔除该端点，后续请求
+        // 直接走公共端点，不再每次白趟一次 401（2026-12-14 老板实测）
+        if (url.contains('g.alchemy.com') &&
+            (error.toString().contains('401') ||
+                error.toString().toLowerCase().contains('unauthorized') ||
+                error.toString().toLowerCase().contains('invalid app_id'))) {
+          _urls.remove(url);
+        }
       }
     }
     Error.throwWithStackTrace(

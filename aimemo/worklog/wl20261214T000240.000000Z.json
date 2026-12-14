@@ -1,0 +1,20 @@
+{
+  "utc": "20261214T000240.000000Z",
+  "time": "2026-12-14 08:02:40 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "toncenter/alchemy key 错配自愈兜底",
+      "detail": [
+        "老板实测：testnet key 错配给 APIKEY_TONCENTER → 主网 TON 余额全挂（单端点恒带错 key，无兜底）",
+        "TonApiGate：加 _badKeyHosts 坏 key 名单 + run() 的 authRejected 回调（401/403 命中→标记 host→立即免 key 重试一次）；headersFor/minGapFor 查名单自动落免 key 档（1 req/s）",
+        "ton_client 三处调用（余额/sendBoc/runGetMethod）全传 authRejected",
+        "rpc_client：alchemy 端点 401/unauthorized/invalid app_id 时本会话剔除该端点，后续直接走公共端点（此前已有多端点轮换兜底，优化掉每次白趟 401）",
+        "应用重启后重新尝 key；analyze 0 issues，全量 148/148 过；LEVEL=2 热重启已送"
+      ]
+    }
+  ]
+}

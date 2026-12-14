@@ -32,19 +32,26 @@ class TonApiGate {
 
   /// 某个 host 对应的 key：测试网 host 用测试网的 key，其余用主网的。
   /// 拿错了 key 官方会当「没有有效 key」→ 掉回 1 req/s 甚至 401。
+  /// key 无效（401/403）的 host：本会话内降级为免 key 请求（2026-12-14，
+  /// 老板把 testnet key 错配给主网实测出来的场景）。应用重启后重新尝 key。
+  static final Set<String> _badKeyHosts = {};
+
   static String apiKeyFor(String host) =>
       host.startsWith('testnet.') ? kToncenterTestnetApiKey : kToncenterApiKey;
 
   /// 同一 host 两次请求之间的最小间隔。
   /// 该网络无 key：1 req/s（留 200ms 余量）；有 key：10 req/s（留 20ms 余量）。
   /// 串行仍然保留——额度按「所有请求之和」算，并发没好处，只会更容易撞限流。
+  /// key 已被认定无效的 host 同样落免 key 档。
   static Duration minGapFor(String host) =>
-      apiKeyFor(host).isEmpty
+      apiKeyFor(host).isEmpty || _badKeyHosts.contains(host)
           ? const Duration(milliseconds: 1200)
           : const Duration(milliseconds: 120);
 
-  /// 公共请求头：该 host 有 key 就带 `X-API-Key`。
+  /// 公共请求头：该 host 有 key 就带 `X-API-Key`；key 已被认定无效则不带
+  /// （toncenter 对无效 key 回 401，带错 key 比不带还糟）。
   static Map<String, String> headersFor(String host) {
+    if (_badKeyHosts.contains(host)) return const {};
     final key = apiKeyFor(host);
     return {if (key.isNotEmpty) 'X-API-Key': key};
   }
@@ -60,10 +67,14 @@ class TonApiGate {
 
   /// 排队执行一次请求。[rateLimited] 判定返回值是否为限流响应，
   /// 命中则退避后重试一次（重试仍失败就原样返回，由调用方处理）。
+  /// [authRejected] 判定是否 key 无效（401/403）：命中则把 host 记入
+  /// 坏 key 名单并立即免 key 重试一次（2026-12-14 老板实测 key 错配场景——
+  /// 配错 key 比不带 key 还糟，必须能自愈）。
   Future<T> run<T>(
     String host,
     Future<T> Function() action, {
     bool Function(T result)? rateLimited,
+    bool Function(T result)? authRejected,
   }) async {
     final previous = _queues[host] ?? Future<void>.value();
     final slot = Completer<void>();
@@ -79,7 +90,12 @@ class TonApiGate {
         }
       }
       var result = await action();
-      if (rateLimited != null && rateLimited(result)) {
+      if (authRejected != null && authRejected(result)) {
+        // 标记后重试：action 闭包内 headersFor/minGapFor 查坏名单，
+        // 自动落到免 key 方式
+        _badKeyHosts.add(host);
+        result = await action();
+      } else if (rateLimited != null && rateLimited(result)) {
         await Future<void>.delayed(retryBackoff);
         result = await action();
       }

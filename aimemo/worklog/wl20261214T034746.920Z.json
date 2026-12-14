@@ -1,0 +1,21 @@
+{
+  "utc": "20261214T034746.920Z",
+  "time": "2026-12-14 11:47+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "补上「翻走即销毁」丢掉的在途合并：同币第二次查询附着等第一次",
+      "detail": [
+        "老板指出的冲突成立：去掉保活后，翻走再翻回会新建 State，`_loading` 是新实例的 false，于是又发一次查询——而旧那一轮还在跑，等于破坏「在途请求吞掉翻回补刷」的原则（TON 会白等 1.2s 闸门、EVM 会真的并发两份）",
+        "新增 lib/wallet/coin_sheet_runtime_store.dart（按 账户|coin.key）：lastText / lastFailed / inFlight / tonVersionBalances / btcTypeBalances",
+        "_refreshBalance 拆成两层：外层做跨页面在途合并（inFlight 非空就附着等待，结束后取 lastText/lastFailed，不再发请求）；内层 _runBalanceQuery 真正发请求，结果**先**写进程级状态再更新本页 UI（页面可能已销毁，列表与翻回来的新页都要这份）",
+        "顺带修正一个老行为：查询在弹层关闭后才完成时，现在也会把结果回传列表页（此前 `if (!mounted) return` 会漏掉这次回传）",
+        "余额初值优先级改为 进程级上次结果 → 列表初值 → '...'，翻回不再退回更旧的值、也不闪三点；TON/BTC 各版本余额缓存也搬进 runtime store，翻回后切版本仍能先回显",
+        "验证：flutter analyze 0 issues；flutter test 162 例全过"
+      ]
+    }
+  ]
+}

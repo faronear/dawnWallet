@@ -27,6 +27,7 @@ import '../widgets/sheet_close_button.dart';
 import '../widgets/top_notice.dart';
 import 'btc_client.dart';
 import 'coin_sheet_draft_store.dart';
+import 'coin_sheet_runtime_store.dart';
 import 'fee_tier.dart';
 import 'jetton_client.dart';
 import 'ton_client.dart';
@@ -328,16 +329,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 「转账成功」「领水已入队」串到 B 钱包（2026-12-14）。
   String get _storeKey => '${widget.account.id}|${widget.coin.key}';
 
+  /// 余额/在途/各版本缓存（跨页面实例）：翻走即销毁页面后，靠它避免
+  /// 重复查询、避免闪 '...'，见 [CoinSheetRuntime]。
+  late final CoinSheetRuntime _runtime = CoinSheetRuntimeStore.ensure(_storeKey);
+
   EthRpcClient? _rpc;
 
-  /// 初值取列表页已知余额（老板 2026-12-11），没有才落三个点占位。
-  late String _balance = widget.initialBalance ?? '...';
+  /// 初值优先级：上一次查询结果（跨页面实例）→ 列表页已知余额（老板
+  /// 2026-12-11）→ 三个点占位。翻走再翻回不该退回到更旧的值。
+  late String _balance = _runtime.lastText ?? widget.initialBalance ?? '...';
   bool _loading = false;
 
   /// 余额获取失败标记（2026-12-13 拍板）：失败时保留数字/占位符原样、
   /// 只把余额染红，直到下次获取成功才恢复品牌蓝。只是状态位——失败原因
   /// 不在这里展示（转账失败走 _sendProgress，领水/刷新失败走顶部通知条）。
-  late bool _balanceFailed = widget.initialFailed;
+  late bool _balanceFailed = _runtime.lastFailed ?? widget.initialFailed;
 
   /// 呼吸变色循环计数（老板 2026-12-12 修）：TweenAnimationBuilder 的
   /// tween.end 恒为 1 时 onEnd 的 setState 不会重启动画、呼吸会定格。
@@ -402,12 +408,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   int _tonContractVersion = 0;
 
   /// 各合约版本最近一次查询到的余额（老板 2026-12-12）：V5/V4 切换时先显示
-  /// 上次结果再后台重查，不再每次都从 '...' 重新起步。弹层关闭即销毁。
-  final Map<int, String> _tonVersionBalances = {};
+  /// 上次结果再后台重查，不再每次都从 '...' 重新起步。存在 [_runtime] 里，
+  /// 翻走再翻回也还在。
+  Map<int, String> get _tonVersionBalances => _runtime.tonVersionBalances;
 
   /// BTC 各地址格式（0=SegWit/1=Legacy）最近一次查到的余额（老板 2026-12-13）：
   /// 两种格式链上余额独立（UTXO 各自记），切标签先回显上次结果再后台重查。
-  final Map<int, String> _btcTypeBalances = {};
+  Map<int, String> get _btcTypeBalances => _runtime.btcTypeBalances;
 
   /// 底部切换标签（老板 2026-12-13）：0=收款 1=转账 2=交易历史（暂留白）。
   /// IndexedStack 各 tab 独立保状态——转账表单填一半切走再切回不丢。
@@ -706,11 +713,39 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     // 刷新中再点余额/定时器到期一律忽略（老板 2026-12-11）：并发查询没有
     // 任何好处，纯浪费；转圈 = 忙，忙就禁点。
     if (_loading) return;
+    // 跨页面在途合并（2026-12-14）：同一枚币已有一轮在跑（多半是翻走前那页
+    // 发起的）就不发第二次，附着等它结束再取结果——页面会被销毁，但那一轮
+    // 查询仍在跑。这与「在途请求吞掉翻回补刷」是同一条原则。
+    final inFlight = _runtime.inFlight;
+    if (inFlight != null) {
+      setState(() => _loading = true); // 转圈/呼吸照旧，表示「正在等结果」
+      await inFlight;
+      if (!mounted) return;
+      setState(() {
+        _balance = _runtime.lastText ?? _balance;
+        _balanceFailed = _runtime.lastFailed ?? _balanceFailed;
+        _loading = false;
+      });
+      return;
+    }
     // _balanceFailed 不在开始时清空（2026-12-13 拍板）：失败态（余额染红）
     // 保留到下次获取成功，刷新过程中红色持续可见。
     setState(() {
       _loading = true;
     });
+    final query = _runBalanceQuery();
+    _runtime.inFlight = query;
+    try {
+      await query;
+    } finally {
+      if (identical(_runtime.inFlight, query)) _runtime.inFlight = null;
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// 真正发一次余额查询：结果先落进程级状态（页面可能已销毁，列表和翻回来
+  /// 的新页都要这份），再更新本页 UI。
+  Future<void> _runBalanceQuery() async {
     try {
       String display;
       if (_isBtc) {
@@ -757,7 +792,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         final wei = await _client.getBalance(_address);
         display = wei.getInWei.toEtherString();
       }
-      if (!mounted) return;
+      // 先落进程级状态：页面可能已销毁（翻走），列表和翻回来的新页都要用
+      _runtime.lastText = display;
+      _runtime.lastFailed = false;
       if (_isTon) {
         // 按版本记录最近一次结果，V5/V4 切换时先回显再后台重查
         _tonVersionBalances[_tonContractVersion] = display;
@@ -766,21 +803,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         // BTC 同款（老板 2026-12-13）：按格式记录，切标签先回显再重查
         _btcTypeBalances[_btcAddressType] = display;
       }
-      setState(() {
-        _balance = display;
-        _balanceFailed = false; // 成功即清除失败态（余额恢复品牌蓝）
-      });
       // 成功即回传列表页（老板 2026-12-11）：卡片显示与 session 缓存同步，
       // 关掉弹层后列表金额不会短暂停留在旧值；同时清掉失败色（2026-12-13：
       // 列表与弹层同一个币的状态必须一致，弹层成功了列表不该还红着）
       widget.onBalanceResult?.call(display, failed: false);
+      if (!mounted) return;
+      setState(() {
+        _balance = display;
+        _balanceFailed = false; // 成功即清除失败态（余额恢复品牌蓝）
+      });
     } catch (_) {
+      _runtime.lastFailed = true;
+      // 失败同样回传：列表卡片跟着染红，数字保持原样
+      widget.onBalanceResult?.call(_runtime.lastText ?? _balance, failed: true);
       if (!mounted) return;
       setState(() => _balanceFailed = true);
-      // 失败同样回传：列表卡片跟着染红，数字保持原样
-      widget.onBalanceResult?.call(_balance, failed: true);
-    } finally {
-      if (mounted) setState(() => _loading = false);
     }
   }
 

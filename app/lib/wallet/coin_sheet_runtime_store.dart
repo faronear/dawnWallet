@@ -14,8 +14,12 @@ class CoinSheetRuntime {
   /// 最近一次查询的结果文本（失败时保留旧值，只染红）。
   String? lastText;
 
-  /// 最近一次查询是否失败（EVM：同一条链只有一个地址）；null = 还没查过。
+  /// 最近一次查询是否失败；null = 还没查过。
   bool? lastFailed;
+
+  /// 余额查询代次（评审 2026-12-14）：每轮查询开始时递增，写回前核对——
+  /// 翻走即销毁后旧轮不会被取消，若它比新轮晚返回，不得用旧数据覆盖。
+  int balanceQuerySeq = 0;
 
   /// TON 各合约版本（0=V5 1=V4）最近一次余额 / 失败色（按版本隔离）。
   final Map<int, String> tonVersionBalances = {};

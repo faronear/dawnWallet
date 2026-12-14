@@ -852,6 +852,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 真正发一次余额查询：结果先落进程级状态（页面可能已销毁，列表和翻回来
   /// 的新页都要这份），再更新本页 UI。
   Future<void> _runBalanceQuery() async {
+    // 代次校验（评审 2026-12-14）：查询期间用户可能切版本/翻走再翻回，新一轮
+    // 已把 seq 推高；旧轮晚到不得覆盖新写回（同 SendProgressStore.putForTx）。
+    // 版本/格式也在开始时捕获——写回时读字段可能已是切换后的档位。
+    final seq = ++_runtime.balanceQuerySeq;
+    final tonVersion = _tonContractVersion;
+    final btcType = _btcAddressType;
     try {
       String display;
       if (_isBtc) {
@@ -898,18 +904,20 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         final wei = await _client.getBalance(_address);
         display = wei.getInWei.toEtherString();
       }
-      // 先落进程级状态：页面可能已销毁（翻走），列表和翻回来的新页都要用
+      // 先落进程级状态：页面可能已销毁（翻走），列表和翻回来的新页都要用。
+      // 代次已过期（期间有新一轮查询）则整段跳过，旧数据不写回。
+      if (seq != _runtime.balanceQuerySeq) return;
       _runtime.lastText = display;
       _runtime.lastFailed = false;
       if (_isTon) {
         // 按版本记录最近一次结果（含失败色），V5/V4 切换时先回显再后台重查
-        _tonVersionBalances[_tonContractVersion] = display;
-        _tonVersionFailed[_tonContractVersion] = false;
+        _tonVersionBalances[tonVersion] = display;
+        _tonVersionFailed[tonVersion] = false;
       }
       if (_isBtc) {
         // BTC 同款（老板 2026-12-13）：按格式记录，切标签先回显再重查
-        _btcTypeBalances[_btcAddressType] = display;
-        _btcTypeFailed[_btcAddressType] = false;
+        _btcTypeBalances[btcType] = display;
+        _btcTypeFailed[btcType] = false;
       }
       // 成功即回传列表页（老板 2026-12-11）：卡片显示与 session 缓存同步，
       // 关掉弹层后列表金额不会短暂停留在旧值；同时清掉失败色（2026-12-13：
@@ -921,9 +929,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         _balanceFailed = false; // 成功即清除失败态（余额恢复品牌蓝）
       });
     } catch (_) {
+      // 代次已过期：失败也不写回，避免旧轮把新轮的正常状态染红。
+      if (seq != _runtime.balanceQuerySeq) return;
       _runtime.lastFailed = true;
-      if (_isTon) _tonVersionFailed[_tonContractVersion] = true;
-      if (_isBtc) _btcTypeFailed[_btcAddressType] = true;
+      if (_isTon) _tonVersionFailed[tonVersion] = true;
+      if (_isBtc) _btcTypeFailed[btcType] = true;
       // 失败同样回传：列表卡片跟着染红，数字保持原样
       widget.onBalanceResult?.call(_runtime.lastText ?? _balance, failed: true);
       if (!mounted) return;

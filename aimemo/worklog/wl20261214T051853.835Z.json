@@ -1,0 +1,19 @@
+{
+  "utc": "20261214T051853.835Z",
+  "time": "2026-12-14 13:18+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "余额写回加代次校验，堵住旧轮覆盖新轮的小缺口",
+      "detail": [
+        "背景：翻走即销毁后旧轮查询不取消，若比新轮晚返回，_runBalanceQuery 会用旧数据覆盖 _runtime（余额回跳）；老板确认范围可控后拍板修",
+        "CoinSheetRuntime 加 balanceQuerySeq，每轮查询开始递增；成功/失败写回前核对代次，过期整段跳过",
+        "顺带把 TON 版本/BTC 格式在查询开始时捕获：旧轮写回时读字段可能已是切换后的档位",
+        "flutter analyze 零问题；LEVEL=2 热重启送达"
+      ]
+    }
+  ]
+}

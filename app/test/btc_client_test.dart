@@ -6,11 +6,11 @@ import 'package:dawn_wallet/wallet/btc_client.dart';
 import 'package:dawn_wallet/wallet/fee_tier.dart';
 import 'package:dawn_wallet/wallet/wallet_error.dart';
 
-BtcUtxo _utxo(int value, {bool segwit = true}) => BtcUtxo(
+BtcUtxo _utxo(int value, {bool segwit = true, String? address}) => BtcUtxo(
       txHash: 'aa' * 32,
       vout: 0,
       value: value,
-      address: segwit ? 'bc1qtest' : '1test',
+      address: address ?? (segwit ? 'bc1qtest' : '1test'),
     );
 
 void main() {
@@ -107,6 +107,21 @@ void main() {
         11 + 148 + 34,
       );
     });
+
+    test('P2SH-P2WPKH 输入单独一档 91 vB（2026-12-14 评审）', () {
+      // 既不是 native segwit(68) 也不是 P2PKH(148)：scriptSig 推 redeem script
+      // +23 vB 基础字节、witness [签名, 公钥] 约 108 WU → ~91 vB
+      expect(
+        estimateBtcVsize(
+          segwitInputs: 0,
+          legacyInputs: 0,
+          p2shInputs: 1,
+          segwitOutputs: 2,
+          legacyOutputs: 0,
+        ),
+        11 + 91 + 31 + 31,
+      );
+    });
   });
 
   group('selectBtcUtxos', () {
@@ -174,6 +189,36 @@ void main() {
       );
       // 11 + 68(输入) + 34(收款按模型) + 31(找零) = 144，再 -2 修正
       expect(selection.fee, 142);
+    });
+
+    test('P2SH-P2WPKH 输入（主网 3 / 测试网 2 前缀）按 91 vB 计费', () {
+      for (final addr in ['3P2SHtest', '2P2SHtestnet']) {
+        final selection = selectBtcUtxos(
+          utxos: [_utxo(100000, address: addr)],
+          amountSats: 50000,
+          feeRate: 1,
+          recipientIsSegwit: true,
+        );
+        // 按 legacy 148 算会是 221 vB（多付 57 sats/输入，余额紧时还会误报不足）
+        expect(selection.fee, 11 + 91 + 31 + 31, reason: addr);
+        expect(selection.totalSats - 50000 - selection.fee, selection.change);
+      }
+    });
+
+    test('三种输入混选：各按自己的档位累加', () {
+      final selection = selectBtcUtxos(
+        utxos: [
+          _utxo(50000, address: '3P2SHtest'),
+          _utxo(50000, address: 'bc1qtest'),
+          _utxo(50000, address: '1legacytest'),
+        ],
+        amountSats: 140000,
+        feeRate: 1,
+        recipientIsSegwit: true,
+      );
+      expect(selection.inputs.length, 3);
+      expect(selection.fee, 11 + 91 + 68 + 148 + 31 + 31);
+      expect(selection.totalSats - 140000 - selection.fee, selection.change);
     });
 
     test('余额不够含手续费的金额：insufficientFunds', () {

@@ -393,6 +393,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageBtcTaprootLabel => 'Taproot';
 
   @override
+  String get assetPageBtcTaprootSpendUnsupported =>
+      'Taproot is receive-only for now; sending is coming in a later version';
+
+  @override
   String get btcSendInvalidAmount => 'Enter a valid BTC amount';
 
   @override

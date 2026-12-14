@@ -403,6 +403,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         _ => _btcTaprootAddress,
       };
 
+  /// 当前选中的 BTC 抽屉是 Taproot（只支持收款+余额展示，发送禁用）：
+  /// 转账的 UTXO 扫描刻意不含 P2TR（花费需 BIP341 Schnorr 签名，待后续
+  /// 版本），不禁用的话用户会看到「余额明明够却报余额不足」（2026-12-14
+  /// 评审）。
+  bool get _btcTaprootSelected => _isBtc && _btcAddressType == 3;
+
   /// TON 合约版本标签：0 = V5R1（默认，Tonkeeper 同款），1 = V4R2（老合约，
   /// 部分交易所/老服务仍只认）。两者是不同账户哈希，均有效（老板 2026-12-07：
   /// 只分 V5/V4 两个标签，标签下列出该版本的全部三种地址写法）。
@@ -436,7 +442,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// （2026-12-14 老板拍板：只判空挡不住 "."、"1..3"、"0" 这类半成品，
   /// 点下去只能等发送时再报错）。
   bool get _canSend =>
-      _toController.text.trim().isNotEmpty && _parsesPositiveAmount();
+      _toController.text.trim().isNotEmpty &&
+      !_btcTaprootSelected &&
+      _parsesPositiveAmount();
 
   /// 金额能否解析成「> 0」的最小单位：解析器与真正发送时用的是同一套
   /// （BTC satoshi / TON nanoton / 代币按 decimals / EVM wei），解析失败或
@@ -1932,6 +1940,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             const SizedBox(height: 12),
             _buildFeeTierSelector(l10n),
           ],
+          // Taproot 抽屉只收款不发交易：说清为什么发送钮点不了
+          // （2026-12-14 评审）
+          if (_btcTaprootSelected) ...[
+            const SizedBox(height: 12),
+            Text(
+              l10n.assetPageBtcTaprootSpendUnsupported,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.4,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
           if (_isTon) ...[
             const SizedBox(height: 12),
             TextField(
@@ -1998,6 +2019,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// [_sendProgress]，成功后 tab 内显示结果并刷新余额，同时弹顶部通知条。
   Future<void> _sendTransfer() async {
     if (_sendBusy) return;
+    // Taproot 抽屉不发交易（发送钮已禁用，这里兜底避免走进「余额不足」）
+    if (_btcTaprootSelected) return;
     // 发起瞬间的表单快照（2026-12-14 评审）：本流程刻意在弹层关掉后继续跑，
     // 而关弹层会 dispose 掉三个 TextEditingController——后续任何 clear/写回
     // 都会踩「used after being disposed」（debug 断言 → 被下面的 catch 当成

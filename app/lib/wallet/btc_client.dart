@@ -101,6 +101,10 @@ class BtcUtxo {
 
   /// 该 UTXO 锁在 native SegWit（P2WPKH）地址上：决定输入大小与签名脚本。
   bool get isSegwit => address.startsWith('bc1') || address.startsWith('tb1');
+
+  /// 该 UTXO 锁在 P2SH-P2WPKH 地址上（主网 `3...` / 测试网 `2...`，BIP49）：
+  /// 输入体积与外层 P2PKH 不同（见 [estimateBtcVsize]）。
+  bool get isP2sh => address.startsWith('3') || address.startsWith('2');
 }
 
 /// 拉取地址的可花费 UTXO 列表（Esplora `/address/{a}/utxo`，双 base 兜底）。
@@ -376,18 +380,26 @@ const int btcDustThresholdP2wpkh = 294;
 
 /// 交易 vsize 估算（vB）。常量取 Bitcoin Core 的标准大小：
 /// 头部（版本 + locktime + 数量 varint + segwit 标记）≈ 11；
-/// P2WPKH 输入 68 / P2PKH 输入 148；P2WPKH 输出 31 / P2PKH 输出 34。
+/// P2WPKH 输入 68 / P2SH-P2WPKH 输入 91 / P2PKH 输入 148；
+/// P2WPKH 输出 31 / P2PKH 输出 34。
 ///
 /// 旧实现按「180 vB/输入 + 31 vB/输出」拍脑袋估，P2WPKH 实付手续费是真实
 /// 需要的 2.6 倍（2026-12-13 评审）。1 输入 2 输出的标准 P2WPKH 交易 = 141 vB。
+///
+/// P2SH-P2WPKH 输入单列一档（2026-12-14 评审）：它既不是 native segwit
+/// （68）也不是 P2PKH（148）——scriptSig 要推 22 字节 redeem script（+23 vB
+/// 基础字节），witness 只有 [签名, 公钥]（约 108 WU）→ 约 91 vB。此前把它
+/// 算进 legacy 档，每个 P2SH 输入多估 ~57 vB（多付手续费，余额紧时误报不足）。
 int estimateBtcVsize({
   required int segwitInputs,
   required int legacyInputs,
+  int p2shInputs = 0,
   required int segwitOutputs,
   required int legacyOutputs,
 }) =>
     11 +
     68 * segwitInputs +
+    91 * p2shInputs +
     148 * legacyInputs +
     31 * segwitOutputs +
     34 * legacyOutputs;
@@ -440,7 +452,9 @@ BtcCoinSelection selectBtcUtxos({
   int feeWithChange() {
     final base = estimateBtcVsize(
       segwitInputs: picked.where((u) => u.isSegwit).length,
-      legacyInputs: picked.where((u) => !u.isSegwit).length,
+      p2shInputs: picked.where((u) => u.isP2sh).length,
+      legacyInputs:
+          picked.where((u) => !u.isSegwit && !u.isP2sh).length,
       segwitOutputs: recipientIsSegwit ? 2 : 1,
       legacyOutputs: recipientIsSegwit ? 0 : 1,
     );

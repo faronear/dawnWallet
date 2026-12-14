@@ -375,6 +375,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageBtcTaprootLabel => 'Taproot';
 
   @override
+  String get assetPageBtcTaprootSpendUnsupported =>
+      'Taproot 暂时只支持收款和余额查看，发送功能待后续版本';
+
+  @override
   String get btcSendInvalidAmount => '请输入有效的 BTC 金额';
 
   @override

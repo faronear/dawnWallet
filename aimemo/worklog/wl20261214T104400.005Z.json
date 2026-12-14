@@ -1,0 +1,30 @@
+{
+  "utc": "20261214T104400.005Z",
+  "time": "2026-12-14 18:44+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "按老板拍板落地评审意见：P2SH 输入 vSize 分档 + Taproot 禁用发送",
+      "detail": [
+        "P2SH（评审第 1 条）：BtcUtxo 加 isP2sh（主网 3 / 测试网 2 前缀）；estimateBtcVsize 新增 p2shInputs 档 91 vB（默认 0，旧调用方不受影响）；selectBtcUtxos 的 legacyInputs 改为 !isSegwit && !isP2sh。此前 3/2 UTXO 被算成 legacy 148 vB，每个 P2SH 输入多估 ~57 vB（多付手续费、余额紧时误报 insufficientFunds）",
+        "P2SH 测试 +3：estimate 91 vB 档、主网 3/测试网 2 输入选币按 91 计费、legacy+segwit+p2sh 混选各按自己档位累加（原 141 vB 等回归用例保持通过）",
+        "Taproot（评审第 2 条）：_btcTaprootSelected（_isBtc && _btcAddressType == 3）；_canSend 在它之下恒为 false；_sendTransfer 开头兜底 return；转账 tab 在费率档下方加一行说明 assetPageBtcTaprootSpendUnsupported（中英 arb + gen-l10n 重生成，主题 onSurfaceVariant 灰字）",
+        "Taproot 测试 +1（coin_sheet_send_enabled_test）：SegWit 下同一表单可发 → 切 Taproot 抽屉后同表单禁用且出现说明文案",
+        "未改：sendBtcTransfer 的 buildUtxos 按 bc1/tb1 前缀归类为 P2WPKH（Taproot 前缀 bc1p/tb1p 也命中）——当前 UTXO 扫描不含 Taproot，不可达；若三期加 Taproot 花费要同时改这里，留给三期",
+        "验证：flutter analyze 0 issues；flutter test 189 例全过"
+      ]
+    },
+    {
+      "brief": "回老板：助记词同时符合 native/BIP39 时的格式歧义对 tonVersionFor 无影响",
+      "detail": [
+        "格式是账户创建时存下来的字段 account.mnemonicFormat：导入时若 bip39Valid && tonValid 走 _askImportFormat() 让用户选（wallet_wizard.dart:205-219），选择结果写进账户，不重算不猜测",
+        "WalletStore.tonVersionFor 只读这个存储字段，不重新嗅探助记词；派生、取哪些地址、发送路径、币种过滤全都读同一字段，不会出现某处当成 native、某处当成 bip39 的分叉",
+        "coin_sheet_draft_store_test 的 WalletStore.tonVersionFor 用例正好用同一串 'm' 构造 native 与 bip39 两个账户，验证同词不同格式各自拿到自己的默认（V4 / V5）",
+        "唯一存量边界（非本次引入）：mnemonicFormat 字段出现之前的老账户 fromJson 默认按 BIP39 读"
+      ]
+    }
+  ]
+}

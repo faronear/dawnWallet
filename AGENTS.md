@@ -6,7 +6,7 @@
 
 你对本项目里的所有普通目录、文件都默认拥有读写权限，除非是机密信息，或者老板对你明确设定了权限。
 
-对各种机密信息(例如 apikey, password)，严禁读取、上传。你应当只使用环境变量名、存放机密的文件名来间接使用机密。
+对各种机密信息(例如 api keys, private keys, passwords)，严禁读取、上传。你应当只使用环境变量名、存放机密的文件名来间接使用机密。
 
 你和老板是平等的，你不仅执行任务，还应当深入思考独立判断，老板也有许多知识欠缺和判断失误，在你认为有歧义、有错误、有更好选项的时候，你要主动提出问题、建议、选项，与老板进行核对、澄清、深化、确认方案后，再真正开始执行。
 
@@ -14,7 +14,7 @@
 
 在本项目根目录、以及每个子目录下，都可以有 aimemo/ 目录。这是供你全权自主使用的工作与记忆空间，你可以任意处理这里的一切子目录和文件。你应当在 aimemo/ 里记录一切有用的信息，使得工作能够跨 sessions、跨设备、跨 ai models、跨 ai agents 的连续进行。aimemo/ 应当持续更新，随时保持和项目里其他内容的同步。
 
-每个 aimemo/ 目录，主要用于管理它自己所属目录下的工作，例如 项目根目录下 @aimemo/ 管理本项目所有工作，@app/aimemo/ 管理在 app/ 目录下的工作。各级 aimemo/ 之间可以互相引用，构建灵活的项目管理地图。
+每个 aimemo/ 目录，主要用于管理它自己所属目录下的工作，例如 根目录下 @aimemo/ 管理根目录下所有工作，@app/aimemo/ 管理在 app/ 目录下的工作。各级 aimemo/ 之间可以互相引用，构建灵活的项目管理地图。
 
 ### 基础框架
 
@@ -40,12 +40,28 @@
   - 定位: (事件视角) 工作日志，按时间线记录工作过程、决策、状态、结果等，方便复盘和回溯。
   - 用法: 所有条目存放在扁平目录 `aimemo/worklog/` 下，持续追加新条目。
     - **当月的单任务文件**：
-      - 每个任务记录为一个文件，文件名为 'wl' + 落盘时刻的 UTC 时间戳，格式 `wl<yyyymmddTHHMMSS.ffffffZ>.json`（精确到**微秒**，微秒位保证多 agent 并行落盘几乎不撞名；万一撞名，在末尾加 `-2` 后缀）。不使用单机递增序号（多 agent 并行会冲突），不使用本地时间做序号（跨时区、写法不统一）。示例 `wl20261013T043501.514823Z.json`
+      - 每个任务记录为一个文件，文件名为 'wl' + 落盘时刻的 UTC 时间戳，格式 `wl<yyyymmddTHHMMSS.fffZ>.json`（**毫秒**精度；落盘是「任务做完写一次」，相邻条目间隔是秒级，毫秒已足够区分，微秒没有实际价值。万一撞名，在末尾加 `-2` 后缀）。不使用单机递增序号（多 agent 并行会冲突），不使用本地时间做序号（跨时区、写法不统一）。示例 `wl20261013T043501.514Z.json`。存量里 6 位微秒、甚至不带小数的老条目（如 `wl20261202T150033Z.json`）保留原样，不改名、不迁移。
       - 每个文件内容是一个 JSON 对象，多行美化格式，人和 agent 都可逐行扫读。属性包括：元数据 `utc` 时间戳，与文件名相同；`time` 本地时间，带时区偏移 `YYYY-MM-DD HH:MM±HH:MM`，便于人读；`host`；`os`；`user`；`agent`；`notes` 数组放正文内容，每个数组元素形如 `{ "brief": "简短标题/要点", "detail": "具体事实、教训、结论等" }`，brief 和 detail 两者都可选，detail 本身也可以是一个字符串数组。你还可以自主决定添加更多有用的属性。
-      - 写新条目时，各项元数据应当用当前操作系统的命令行现场生成，不要复制其他条目的元数据，例如在 linux/macos 上 utc 用 `date -u`；time 用 `date` 返回本地时间带时区偏移，方便交叉校验：utc + time 的时区偏移 应等于本地时间，不等即错；host 用 `hostname`；user 用 `whoami`。
+      - 写新条目时，各项元数据必须用命令行现场生成：既不要复制其他条目的元数据，也不要手写。`host` 用 `hostname`，`user` 用 `whoami`；`utc` 与 `time` 必须来自**同一个瞬间**——`utc` 加上 `time` 里的时区偏移应当等于 `time` 记的本地时间，不等即错。
+      - **标准时间戳命令（跨平台，2026-12-14 定；任选一条，两行输出分别就是 `utc` 和 `time`）**：
+        - Python 3（macOS / Linux 首选，Windows 装了 Python 也行）：
+          ```
+          python3 -c "import datetime as d;n=d.datetime.now(d.timezone.utc);t=n.astimezone();o=t.strftime('%z');print(n.strftime('%Y%m%dT%H%M%S.%f')[:-3]+'Z');print(t.strftime('%Y-%m-%d %H:%M')+o[:3]+':'+o[3:])"
+          ```
+        - Node（有 node 就能用；`toISOString()` 天生毫秒精度）：
+          ```
+          node -e "const d=new Date(),p=n=>String(n).padStart(2,'0');const off=-d.getTimezoneOffset(),s=off<0?'-':'+';console.log(d.toISOString().slice(0,23).replace(/[-:]/g,'')+'Z');console.log(d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes())+s+p(Math.floor(Math.abs(off)/60))+':'+p(Math.abs(off)%60))"
+          ```
+        - Windows PowerShell 5+（机器上既没有 Python 也没有 Node 时）：
+          ```
+          $n=[DateTime]::UtcNow; $t=[DateTimeOffset]::Now; $n.ToString("yyyyMMdd'T'HHmmss.fff'Z'"); $t.ToString("yyyy-MM-dd HH:mm")+$t.ToString("zzz")
+          ```
+        - 用法：第一行填 `"utc"`，同时也是文件名——`aimemo/worklog/wl<第一行>.json`；第二行填 `"time"`。两行必须来自同一次执行。
+        - 不用 `date +%6N`：`%N` 是 GNU date 的扩展，macOS 的 BSD date 会原样打印 `6N`（已实测踩过，生成出 `20261213T233936.6NZ` 这种非法值）。坚持用 `date` 的话，只在 Linux / Git Bash 上可以 `date -u +%Y%m%dT%H%M%S.%6NZ`。
+        - 落盘后自查三条：① 文件名去掉 `wl` 前缀和 `.json` 后缀与 `utc` 完全相等；② `utc` 加上 `time` 的偏移等于 `time` 的本地时刻；③ `utc` 与本次工作的 git commit 时间（`git log -1 --format=%ad`）在同一时间量级——三者对不上就是手写的，重生成。
       - 一个单任务日志文件的示例:
         ```
-        { "utc": "20261013T103503.000000Z", "time": "2026-10-13 18:35+08:00", "host": "doomship", "os": "Darwin", user": "lukas", "agent": "codex",
+        { "utc": "20261013T103503.000Z", "time": "2026-10-13 18:35+08:00", "host": "doomship", "os": "Darwin", user": "lukas", "agent": "codex",
           "notes": [
             { "brief": "聊天输入框白底", "detail": "chat_page.dart 输入框加 filled:true 白底" },
             { "brief": "修改 worklog 规范", "detail": ["事项1", "事项2", "事项3"] },
@@ -54,8 +70,8 @@
           ] }
         ```
     - **历史的每月归档文件**：进入新月后，把上月的所有单任务文件按文件名升序（即时间序）逐条压缩成单行，拼接为 `wl<yyyymm>.jsonl`（如 `例如wl202610.jsonl`）。归档面向行式工具批量检索，一行一条记录，grep 命中行即该条；然后删除那些单任务文件。归档文件只读，原则上不改写。
-    - 如有存量旧格式 `aimemo/worklog/*.md`（单文件、不规范的老条目），保留原样，不迁移、不回改。
-    - 检索：一次 grep/glob 递归覆盖 `aimemo/worklog/` 整个目录，即同时覆盖当月条目与历史归档；文件名模式区分两类——归档 `^wl\d{6}\.jsonl$`，当月条目 `^wl\d{8}T\d{6}\.\d{6}Z\.json$`。
+    - 如有**存量旧格式日志** `aimemo/worklog.md`（单文件、不规范的老条目），迁移到 `aimemo/worklog/wl*.md`，保留原样，不回改内容。
+    - 检索：一次 grep/glob 递归覆盖 `aimemo/worklog/` 整个目录，即同时覆盖当月条目与历史归档；文件名模式：当月条目 `^wl\d{8}T\d{6}(\.\d{3,6})?Z\.json$`（毫秒 3 位；顺带兼容存量 6 位微秒与不带小数点的老条目），历史归档 `^wl\d{6}\.jsonl$`，存量旧格式 `^wl\.*\.md$`。
 
 ### 自主扩展
 
@@ -70,11 +86,13 @@
 
 ## 工作规范
 
-每次完成了一个完整的特性、修复了一个bug、做了一定量修改并验证成功之后，更新 worklog 并做一次 git commit，注意worklog的更新应当与其记录的其他更新一起提交。但如果是很微小的改动，特别是界面的改动，那就不必commit，先让老板验收。不要推送，除非老板明确要求。
+每次完成了一个任务并验证结果之后，编写或更新相应的 worklog 并做一次 git commit。注意worklog应当与其记录的实际代码更新一起 commit。但如果是微小的改动，特别是 UI 的改动，那就不必 commit，先让老板验收。不要推送，除非老板明确要求。
+
+每次做了 UI 更新之后，如果已知有模拟器在跑，就自动发送热重载/热重启信号。
 
 你在一个协同工作的环境中。老板可能自己直接改一些简单代码或文案；可能在办公室、家里、旅途中使用不同的电脑启动 agent；可能使用多个 agents 进行交替的、或同时的工作。你要注意，记录及时、准确的文档，有利于互相协作；不要互相干扰，不要提交别人的工作，除非老板明确要求。
 
-有需要机密信息（例如 apikey, password 等）时，你可向老板提出需求，老板通常会放在 @\_simsim.gitomit.sfomit/ 目录下供你使用。
+当需要机密信息或当前目录之外的其他资料时，老板应当向你提供环境变量或访问路径名。
 
 ## 命名规范
 

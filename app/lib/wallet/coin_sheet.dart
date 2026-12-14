@@ -215,11 +215,22 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
         color: bg,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-          side: borderColor == null
-              ? BorderSide.none
-              : BorderSide(color: borderColor, width: 2.6),
         ),
       ),
+      // 描边放 foregroundDecoration 而不是 decoration 的 side（2026-12-14）：
+      // Container 会把 decoration 的 border 当成内边距 inset 子内容（2.6px
+      // 两侧 → 子树尺寸从 640×480 变 634.8×474.8 的分数值），而无限循环
+      // PageView（20001 页）在分数 itemExtent 下会踩 Flutter 的
+      // 「scrollExtent 不是 itemExtent 整数倍」精度断言，测试直接挂；
+      // foreground 只画不收边，内容尺寸与加描边前完全一致。
+      foregroundDecoration: borderColor == null
+          ? null
+          : ShapeDecoration(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                side: BorderSide(color: borderColor, width: 2.6),
+              ),
+            ),
       child: SheetFrame(
         topRight: _moreMenuButton(),
         // 桌面端默认不把鼠标计入滚动手势（MaterialScrollBehavior.dragDevices

@@ -1,0 +1,27 @@
+{
+  "utc": "20261214T124126.947Z",
+  "time": "2026-12-14 20:41+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "TON 抽屉 V5/V4 标签走 l10n（老板要求）",
+      "detail": [
+        "新增 arb 键 assetPageTonV5Label / assetPageTonV4Label（中英现值都是 V5 / V4，文案留给老板改），gen-l10n 重生成",
+        "coin_sheet.dart 的 TON SegmentedButton 去掉 const segments，改 Text(l10n.assetPageTonV5Label / V4Label)",
+        "插曲：隔壁 e52de61 提交他们改动时把我在制品的 coin_sheet 那半边一并入库了（segments 改成引用 l10n 键），而 arb 没进 → HEAD 有一段编译不过的窗口；我随后 f7e67b3 单独补提交 5 个 l10n 文件"
+      ]
+    },
+    {
+      "brief": "修 e52de61 引入的回归：币种弹层测试必挂（描边 inset 出分数尺寸）",
+      "detail": [
+        "现象：coin_sheet_feedback_switch_test 连跑 3 次必挂，报 RenderSliverFixedExtentBoxAdaptor 精度断言（scrollExtent 12696634.799998138 不是 itemExtent 634.8 的整数倍）",
+        "根因：e52de61 把测试币描边加在弹层外框 Container 的 decoration.side 上——Container 会把 ShapeDecoration 的 border 当内边距 inset 子内容（两侧 2.6px → 子树从 640×480 变 634.8×474.8 的分数值），无限循环 PageView（20001 页）在分数 itemExtent 下触发 Flutter debug 断言",
+        "修法：描边挪到 foregroundDecoration（只画不收边），decoration 只留底色+圆角；子树尺寸与加描边前完全一致（也符合「外框描边、尺寸不变」的本意）",
+        "验证：该用例恢复通过；flutter analyze 0 issues；全量 193 例过"
+      ]
+    }
+  ]
+}

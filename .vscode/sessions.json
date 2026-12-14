@@ -8,25 +8,34 @@
     "dawnWallet": [
       [
         {
-          "name": "atomcode",
+          "name": "dawn atomcode",
           "autoExecuteCommands": true,
           "color": "terminal.ansiGreen",
           "commands": [
-            "cd ~/ln/dawnWallet && atom -c -y"
+            "cd ~/productX/dawnWallet",
+            "if [ $(hostname) = 'DoomBase' ]; then atomcode -c -y; else atom -c -y fi"
           ]
         },
         {
-          "name": "macos debug",
+          "name": "dawn codebuddy",
           "autoExecuteCommands": true,
+          "color": "terminal.ansiGreen",
           "commands": [
-            "cd ~/ln/dawnWallet && npm run app-mac-run"
+            "cd ~/productX/dawnWallet && codebuddy -c -y"
           ]
         },
         {
-          "name": "terminal",
+          "name": "dawn macos",
           "autoExecuteCommands": true,
           "commands": [
-            "cd ~/ln/dawnWallet"
+            "cd ~/productX/dawnWallet && npm run app-mac-run"
+          ]
+        },
+        {
+          "name": "dawn terminal",
+          "autoExecuteCommands": true,
+          "commands": [
+            "cd ~/productX/dawnWallet"
           ]
         }
       ]

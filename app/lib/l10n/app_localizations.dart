@@ -974,6 +974,18 @@ abstract class AppLocalizations {
   /// **'To address'**
   String get assetPageReceiveAddressLabel;
 
+  /// No description provided for @assetPageSendFromLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'From address'**
+  String get assetPageSendFromLabel;
+
+  /// No description provided for @assetPageCopyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get assetPageCopyAction;
+
   /// No description provided for @assetPageAmountLabel.
   ///
   /// In en, this message translates to:

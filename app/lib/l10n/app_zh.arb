@@ -240,6 +240,8 @@
   "assetPageTxReverted": "交易已上链，但执行失败（revert）",
   "assetPageReceiveAddress": "我的收款地址",
   "assetPageReceiveAddressLabel": "对方收款地址",
+  "assetPageSendFromLabel": "我的地址",
+  "assetPageCopyAction": "复制",
   "assetPageAmountLabel": "金额",
   "assetPageSend": "发送",
   "assetPageSave": "保存",

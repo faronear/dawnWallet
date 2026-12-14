@@ -477,6 +477,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageReceiveAddressLabel => '对方收款地址';
 
   @override
+  String get assetPageSendFromLabel => '我的地址';
+
+  @override
+  String get assetPageCopyAction => '复制';
+
+  @override
   String get assetPageAmountLabel => '金额';
 
   @override

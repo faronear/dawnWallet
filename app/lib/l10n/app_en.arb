@@ -240,6 +240,8 @@
   "assetPageTxReverted": "Mined, but the transaction failed (reverted)",
   "assetPageReceiveAddress": "My receiving address",
   "assetPageReceiveAddressLabel": "To address",
+  "assetPageSendFromLabel": "From address",
+  "assetPageCopyAction": "Copy",
   "assetPageAmountLabel": "Amount",
   "assetPageSend": "Send",
   "assetPageSave": "Save",

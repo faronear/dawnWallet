@@ -1,0 +1,7 @@
+{ "utc": "20261214T140538.657Z", "time": "2026-12-14 22:05+08:00", "host": "DoomBase", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "转账表单加「我的地址」只读字段", "detail": "coin_sheet.dart：对方地址上方新增只读字段显示当前发送地址，key 挂 _currentAddress 随地址类型切换重建；拷贝钮 _CopyFeedbackIcon（点击复制图标变对勾 1.2s，与收款区同款）；canRequestFocus:false + 灰底 outlineVariant 填充，点击不获取焦点" },
+    { "brief": "表单间距与显式白底", "detail": "我的地址与对方地址之间加 12px 间距；对方地址/金额/备注三个输入框显式 filled 白底，隐藏币弹层暖灰蒙版上也能看清是可输入" },
+    { "brief": "浏览器链接提前到广播成功", "detail": "新增 explorerTxUrl（交易页基址表，与地址页同套域名）；EVM/BTC 广播成功即挂交易页链接（原确认才挂），TON sendBoc 拿不到哈希、广播成功先挂地址页 tonviewer 链接，确认轮询抓到哈希后 appendForRound 新值覆盖换交易页；三处 mounted setState 同步 _txExplorerUrl/_txExplorerText" },
+    { "brief": "l10n 新键", "detail": "assetPageSendFromLabel（我的地址/From address）、assetPageCopyAction（复制/Copy），flutter gen-l10n 重生成" }
+  ] }

@@ -502,6 +502,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageReceiveAddressLabel => 'To address';
 
   @override
+  String get assetPageSendFromLabel => 'From address';
+
+  @override
+  String get assetPageCopyAction => 'Copy';
+
+  @override
   String get assetPageAmountLabel => 'Amount';
 
   @override

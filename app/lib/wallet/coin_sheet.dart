@@ -43,6 +43,22 @@ import 'send_progress_store.dart';
 import 'wallet_coin_store.dart';
 import 'wallet_store.dart';
 
+/// 链 id → 区块链浏览器「交易页」基址（老板 2026-12-14：广播成功就挂
+/// 链接，用户第一时间去浏览器看进度）；null = 该链未接浏览器。TON 交易
+/// 哈希广播时拿不到（sendBoc 无返回），不走这里。
+String? explorerTxUrl(String chain, String txid) {
+  const bases = <String, String>{
+    'ethereum': 'https://etherscan.io/tx/',
+    'sepolia': 'https://sepolia.etherscan.io/tx/',
+    'bitcoin': 'https://mempool.space/tx/',
+    'bitcoin-testnet': 'https://mempool.space/testnet/tx/',
+    'polygon': 'https://polygonscan.com/tx/',
+    'polygon-amoy': 'https://amoy.polygonscan.com/tx/',
+  };
+  final base = bases[chain];
+  return base == null ? null : '$base$txid';
+}
+
 /// 链 id → 区块链浏览器「地址页」基址（老板 2026-12-12：弹层里的地址
 /// 可点击跳浏览器）；null = 该链未接浏览器。
 String? explorerAddressUrl(String chain, String address) {
@@ -1941,12 +1957,37 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             ),
           ),
           const SizedBox(height: 16),
+          // 我的当前地址（老板 2026-12-14）：只读展示 + 拷贝钮，From/To
+          // 信息更完整。key 挂当前地址——切 BTC/TON 地址类型时随新值重建。
+          // canRequestFocus:false + 填充灰底（老板 2026-12-14）：不可编辑
+          // 也不获取焦点，看着就不是可输入的样子。
+          TextField(
+            key: ValueKey(_currentAddress),
+            readOnly: true,
+            canRequestFocus: false,
+            showCursor: false,
+            controller: TextEditingController(text: _currentAddress),
+            decoration: InputDecoration(
+              label: Text(l10n.assetPageSendFromLabel),
+              filled: true,
+              fillColor: Theme.of(context).colorScheme.outlineVariant,
+              suffixIcon: _CopyFeedbackIcon(
+                address: _currentAddress,
+                tooltip: l10n.assetPageCopyAction,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _toController,
             // 右侧扫码钮（老板 2026-12-13）：弹扫码层识别地址二维码回填
             decoration: InputDecoration(
               // 必填项（2026-12-14 老板拍板）：标签带红色星号
               label: _requiredLabel(l10n.assetPageReceiveAddressLabel),
+              // 显式白底（老板 2026-12-14）：隐藏币弹层的暖灰蒙版上
+              // 输入框也能看清是白底可输入
+              filled: true,
+              fillColor: Colors.white,
               suffixIcon: IconButton(
                 icon: const Icon(Icons.qr_code_scanner),
                 tooltip: l10n.assetPageScanTitle,
@@ -1965,6 +2006,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             decoration: InputDecoration(
               // 必填项（2026-12-14 老板拍板）：标签带红色星号
               label: _requiredLabel(l10n.assetPageAmountLabel),
+              filled: true,
+              fillColor: Colors.white,
             ),
           ),
           if (_isBtc) ...[
@@ -1980,6 +2023,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               // 回收 op）。
               decoration: InputDecoration(
                 labelText: l10n.assetPageTonCommentLabel,
+                filled: true,
+                fillColor: Colors.white,
               ),
             ),
           ],
@@ -2168,11 +2213,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           failed: false,
           line: _stamp(l10n.assetPageBroadcast(txid.substring(0, 20))),
           txid: txid,
+          // 广播成功就挂浏览器链接（老板 2026-12-14）：不用等确认，用户
+          // 第一时间自己去浏览器看进度。
+          explorerUrl: explorerTxUrl(widget.coin.chain, txid),
+          explorerText: txid,
         );
         if (mounted) {
           setState(() {
             _sendBusy = false;
             _sendProgress = SendProgressStore.get(targetKey)?.text;
+            _txExplorerUrl = explorerTxUrl(widget.coin.chain, txid);
+            _txExplorerText = txid;
           });
           _refreshBalance();
         }
@@ -2268,7 +2319,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         await sendTonBoc(boc, testnet: testnet);
         // 弹层关掉也继续：确认追踪必须启动，终态走根 Overlay 通知（方案 2）
         // sendBoc 拿不到哈希：用 seqnoBefore 充当本笔交易的写回校验标识
-        // （同币种再发一笔 seqno 必然增大，旧轮询不会被误认）
+        // （同币种再发一笔 seqno 必然增大，旧轮询不会被误认）。链接先给
+        // 地址页（老板 2026-12-14）：广播成功即可去看地址动态，交易哈希
+        // 链接等确认轮询抓到再换。
         SendProgressStore.appendForRound(
           targetKey,
           round,
@@ -2276,11 +2329,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           failed: false,
           line: _stamp(l10n.assetPageProgressConfirming),
           txid: 'ton-$seqno',
+          explorerUrl:
+              'https://${testnet ? 'testnet.' : ''}tonviewer.com/$seqnoAddress',
+          explorerText: seqnoAddress,
         );
         if (mounted) {
           setState(() {
             _sendBusy = false;
             _sendProgress = SendProgressStore.get(targetKey)?.text;
+            _txExplorerUrl =
+                'https://${testnet ? 'testnet.' : ''}tonviewer.com/$seqnoAddress';
+            _txExplorerText = seqnoAddress;
           });
           _refreshBalance();
         }
@@ -2322,11 +2381,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         failed: false,
         line: _stamp(l10n.assetPageBroadcast('${hash.substring(0, 20)}…')),
         txid: hash,
+        // 广播成功就挂浏览器链接（老板 2026-12-14）：不用等确认，用户
+        // 第一时间自己去浏览器看进度。
+        explorerUrl: explorerTxUrl(widget.coin.chain, hash),
+        explorerText: hash,
       );
       if (mounted) {
         setState(() {
           _sendBusy = false;
           _sendProgress = SendProgressStore.get(targetKey)?.text;
+          _txExplorerUrl = explorerTxUrl(widget.coin.chain, hash);
+          _txExplorerText = hash;
         });
         _refreshBalance();
       }
@@ -2412,6 +2477,48 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       case BtcTransferErrorCode.networkError:
         return l10n.btcSendNetworkError;
     }
+  }
+}
+
+/// 拷贝钮（老板 2026-12-14）：点击复制 [address]，图标短暂变对勾反馈，
+/// 1.2s 后还原——与收款区 _AddressRow 的复制反馈同款。
+class _CopyFeedbackIcon extends StatefulWidget {
+  const _CopyFeedbackIcon({required this.address, required this.tooltip});
+
+  final String address;
+  final String tooltip;
+
+  @override
+  State<_CopyFeedbackIcon> createState() => _CopyFeedbackIconState();
+}
+
+class _CopyFeedbackIconState extends State<_CopyFeedbackIcon> {
+  bool _copied = false;
+  Timer? _resetTimer;
+
+  @override
+  void dispose() {
+    _resetTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.address));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _resetTimer?.cancel();
+    _resetTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: widget.tooltip,
+      onPressed: _copy,
+      icon: Icon(_copied ? Icons.check : Icons.copy_rounded),
+    );
   }
 }
 

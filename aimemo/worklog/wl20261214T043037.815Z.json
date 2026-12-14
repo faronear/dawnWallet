@@ -1,0 +1,23 @@
+{
+  "utc": "20261214T043037.815Z",
+  "time": "2026-12-14 12:30+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复 BTC SegWit/Legacy、TON V5/V4 之间串进度/领水反馈",
+      "detail": [
+        "老板实测：BTC 在 SegWit 标签申请测试币，反馈同时出现在 Legacy 标签；TON V4/V5 同理",
+        "根因：SendProgressStore 与 _FaucetFeedbackStore 的键只到「账户|coin.key」，原生币的 coin.key 是链名——同一条链下多套地址（BTC SegWit/Legacy 两套 UTXO、TON V5/V4 两个合约账户）共用一份反馈；且切标签只换余额，不重载 UI 里的 _faucetMessage/_sendProgress 等字段",
+        "新增 buildProgressKey(accountId, coinKey, address?)：无地址时按账户|币种（表单草稿共享；BTC/TON 的余额与失败色另外在 CoinSheetRuntime 里按地址格式/版本细分），有地址时加第三段；coin_sheet 新增 _feedbackKey（BTC 用当前 _btcAddress、TON 用 _tonSelectedAddress、EVM 不带地址）",
+        "把 SendProgressStore / _FaucetFeedbackStore 的全部读写键换成 _feedbackKey；抽出 _replayFeedback()，initState（必须在草稿恢复之后——地址格式/版本存在草稿里）与 BTC/TON 版本切换的 setState 内都调用，切标签即换对应地址的反馈",
+        "测试 +4（buildProgressKey：无地址 / BTC SegWit vs Legacy / TON V5 vs V4 / 跨钱包）",
+        "老板追加要求（2026-12-14）：余额失败染红也必须按地址隔离。CoinSheetRuntime 新增 tonVersionFailed / btcTypeFailed（与余额表同粒度）；_storedFailedForCurrentAddress 在 initState（草稿恢复之后）与切标签时回显对应档位的失败色；_runBalanceQuery 成功/失败同时写对应档位",
+        "提交归属说明：atomcode 把 dfbe97b 拆成 0795071（他自己的评审修复）与 493ebcc（我的地址隔离改动），我的那部分代码被重新提交到 493ebcc；本 worklog 与新增测试随后单独提交",
+        "验证：flutter analyze 0 issues；flutter test 168 例全过"
+      ]
+    }
+  ]
+}

@@ -9,11 +9,13 @@ import 'main_menu.dart' show lockBadgeText;
 /// 顶栏锁屏按钮（资产页 / 向导页共用，2026-12-07 参照 einz 抽取）：
 /// 锁图标 + 锁屏时长徽标（量纲单位 d/h/m/s，复用 [lockBadgeText]）。
 ///
-/// - 单击 = 根部执法器立即锁屏（盖住当前任何页面/弹窗）；
-/// - 长按 = [onConfigure] 由宿主注入的锁屏码设置/清除弹窗；
-/// - PIN 状态与时长组件自查自治，未设 PIN 恒隐藏；回调完成后自动重查刷新，
-///   并监听执法器 [AppLockEnforcer.configRevision]——主菜单等其他设 PIN 路径
-///   也会即时出现/消失。
+/// - 未设 PIN 也恒显示（老板 2026-12-14）：只是没有时长徽标——是否设 PIN
+///   留给用户按环境自决（知情选择见复现助记词入口），入口不再隐藏；
+/// - 已设 PIN：单击 = 根部执法器立即锁屏（快速防护屏幕信息），长按 =
+///   [onConfigure] 由宿主注入的锁屏码设置/清除弹窗；未设 PIN：单击/长按
+///   都进设置弹窗（老板 2026-12-15 拍板回归原职责分工）；
+/// - PIN 状态与时长组件自查自治，回调完成后自动重查刷新，并监听执法器
+///   [AppLockEnforcer.configRevision]——主菜单等其他设 PIN 路径也会即时刷新。
 class LockAppBarButton extends StatefulWidget {
   const LockAppBarButton({super.key, this.db, this.onConfigure});
 
@@ -79,24 +81,34 @@ class _LockAppBarButtonState extends State<LockAppBarButton> {
 
   @override
   Widget build(BuildContext context) {
-    if (!_hasPin) return const SizedBox.shrink();
     // IconButton 没有长按回调，包 GestureDetector 补上。
+    //
+    // 两种状态两种职责（老板 2026-12-15）：
+    // - 已设 PIN：单击 = 立即锁屏（快速防护屏幕信息），长按 = 设置弹窗；
+    //   锁图标右侧带时长徽标。
+    // - 未设 PIN：恒显示裸锁图标（无徽标），单击/长按都进设置弹窗——
+    //   无 PIN 无锁屏可言，按钮此刻就是设 PIN 的入口。
     return GestureDetector(
       onLongPress: widget.onConfigure == null ? null : _configure,
       child: InkWell(
         mouseCursor: SystemMouseCursors.click,
         borderRadius: BorderRadius.circular(16),
-        onTap: () => AppLockEnforcer.instance.lockNow(),
+        onTap: _hasPin
+            ? () => AppLockEnforcer.instance.lockNow()
+            : (widget.onConfigure == null ? null : _configure),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               const Icon(Icons.lock_outline, size: 24),
-              const SizedBox(width: 1),
-              Text(lockBadgeText(_lockSeconds),
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
+              // 时长徽标只在已设 PIN 时显示（无 PIN 就是裸锁图标）
+              if (_hasPin) ...[
+                const SizedBox(width: 1),
+                Text(lockBadgeText(_lockSeconds),
+                    style: const TextStyle(
+                        fontSize: 13, fontWeight: FontWeight.w600)),
+              ],
             ],
           ),
         ),

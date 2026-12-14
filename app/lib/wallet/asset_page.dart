@@ -36,9 +36,11 @@ import '../widgets/sheet_close_button.dart';
 import '../widgets/top_notice.dart';
 import 'add_coin_dialog.dart';
 import 'coin_sheet.dart';
+import 'coin_sheet_draft_store.dart';
 import 'btc_client.dart';
 import 'jetton_client.dart';
 import 'rpc_client.dart';
+import 'send_progress_store.dart';
 import 'ton_client.dart';
 import 'wallet_coin_store.dart';
 import 'wallet_settings_sheet.dart';
@@ -704,13 +706,52 @@ class _AssetPageState extends State<AssetPage>
     }
   }
 
+  /// 按该币持久化的抽屉选择器取 TON 地址：0=V5 1=V4，未选过或老缓存缺
+  /// V4 字段时回退派生集的默认 friendly 地址（2026-12-14 老板拍板：列表
+  /// 卡片跟随用户所选的抽屉）。
+  String _tonAddressFor(
+    WalletAccount account,
+    String coinKey,
+    bool testnet,
+    DerivedAddressSet derived,
+  ) {
+    final version = CoinSheetDraftStore.get(
+            buildProgressKey(account.id, coinKey))?.tonContractVersion ??
+        0;
+    final ton = tonWalletFromDerived(derived);
+    if (ton == null) {
+      return testnet ? derived.tonTestnetFriendly : derived.tonMainnetFriendly;
+    }
+    final set = version == 1 ? ton.v4 : ton.v5;
+    return testnet ? set.testnetAddress : set.mainnetAddress;
+  }
+
+  /// 按该币持久化的抽屉选择器取 BTC 地址：0=SegWit 1=Legacy，未选过用
+  /// SegWit（原默认）。
+  String _btcAddressFor(
+    WalletAccount account,
+    String coinKey,
+    bool testnet,
+    DerivedAddressSet derived,
+  ) {
+    final isLegacy = CoinSheetDraftStore.get(
+            buildProgressKey(account.id, coinKey))?.btcAddressType ==
+        1;
+    if (testnet) {
+      return isLegacy ? derived.btcTestnetLegacy : derived.btcTestnetSegwit;
+    }
+    return isLegacy ? derived.btcLegacy : derived.btcSegwit;
+  }
+
   /// TON 主网 + 测试网余额（SLIP-0010 派生地址，toncenter v2 查 balance）。
+  /// 查哪个地址由该币持久化的抽屉选择器决定（2026-12-14 老板拍板：列表
+  /// 卡片跟随用户所选的抽屉）。
   Future<void> _refreshTonBalances(WalletAccount account, int epoch) async {
     bool valid() => mounted && _refreshEpoch == epoch;
     try {
       final derived = await _derivedFor(account);
       final mainNanoton = await fetchTonBalanceNanoton(
-        derived.tonMainnetFriendly,
+        _tonAddressFor(account, 'ton', false, derived),
       );
       if (valid()) {
         setState(() {
@@ -721,7 +762,7 @@ class _AssetPageState extends State<AssetPage>
       // 测试网独立 try：主网成功但测试网失败不应连带把主网也显示 balanceFailed
       try {
         final testNanoton = await fetchTonBalanceNanoton(
-          derived.tonTestnetFriendly,
+          _tonAddressFor(account, 'ton-testnet', true, derived),
           testnet: true,
         );
         if (valid()) {
@@ -785,12 +826,14 @@ class _AssetPageState extends State<AssetPage>
     }
   }
 
-  /// BTC 余额（segwit 地址查——legacy 与 bech32 同一钱包余额相同）。
+  /// BTC 余额（按该币持久化的抽屉选择器查 SegWit 或 Legacy 地址）。
   Future<void> _refreshBtcBalance(WalletAccount account, int epoch) async {
     bool valid() => mounted && _refreshEpoch == epoch;
     try {
-      final btcSegwit = (await _derivedFor(account)).btcSegwit;
-      final sats = await fetchBtcBalanceSats(btcSegwit);
+      final derived = await _derivedFor(account);
+      final sats = await fetchBtcBalanceSats(
+        _btcAddressFor(account, 'bitcoin', false, derived),
+      );
       if (!valid()) return;
       setState(() {
         _btcBalance = satoshiToBtcString(sats);
@@ -803,15 +846,18 @@ class _AssetPageState extends State<AssetPage>
     }
   }
 
-  /// BTC 测试网余额（Testnet3 端点；与主网相互独立）。
+  /// BTC 测试网余额（Testnet3 端点；按抽屉选择器查 SegWit 或 Legacy）。
   Future<void> _refreshBtcTestnetBalance(
     WalletAccount account,
     int epoch,
   ) async {
     bool valid() => mounted && _refreshEpoch == epoch;
     try {
-      final btcSegwit = (await _derivedFor(account)).btcTestnetSegwit;
-      final sats = await fetchBtcBalanceSats(btcSegwit, testnet: true);
+      final derived = await _derivedFor(account);
+      final sats = await fetchBtcBalanceSats(
+        _btcAddressFor(account, 'bitcoin-testnet', true, derived),
+        testnet: true,
+      );
       if (!valid()) return;
       setState(() {
         _btcTestnetBalance = satoshiToBtcString(sats);

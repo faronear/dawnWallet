@@ -1,0 +1,21 @@
+{
+  "utc": "20261214T091158.940Z",
+  "time": "2026-12-14 17:11+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "资产页余额查询按持久化选择器选地址，重启后列表跟随所选抽屉",
+      "detail": [
+        "老板实测缺口：抽屉持久化只在弹层生效，资产页余额查询仍用 DerivedAddressSet 的固定地址（TON 恒 tonMainnetFriendly、BTC 恒 SegWit），重启后卡片回到出厂默认",
+        "发现 DerivedAddressSet 早在 schema v2 就带 TON V4 字段（tonV4Mainnet 等），无需扩展 schema——asset_page 用 tonWalletFromDerived 重建 TonWallet 按选择器挑地址即可",
+        "新增 _tonAddressFor/_btcAddressFor helper：读该币持久化选择器（CoinSheetDraftStore，键 账户|coin.key）挑 V5/V4、SegWit/Legacy 地址；未选过回退默认",
+        "_refreshTonBalances/_refreshBtcBalance/_refreshBtcTestnetBalance 改走 helper；修正了 BTC 卡片注释里「legacy 与 bech32 余额相同」的错误说法（两套地址 UTXO 独立）",
+        "main 启动改为 await CoinSheetDraftStore.load()，消除资产页首轮查询与选择器加载的竞态",
+        "测试：全量 172 通过，analyze 零问题"
+      ]
+    }
+  ]
+}

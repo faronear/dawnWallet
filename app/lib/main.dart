@@ -33,8 +33,9 @@ Future<void> main() async {
   // widget 测试环境（FakeAsync 里后台 isolate 回包送不进事件循环会挂起），
   // 生产在此打开。
   pwhashRunsInIsolate = true;
-  // 恢复上次的币种弹层抽屉选择（纯 UI 元数据，异步读入不挡启动帧）
-  unawaited(CoinSheetDraftStore.load());
+  // 恢复上次的币种弹层抽屉选择（纯 UI 元数据）：await 是为了资产页首轮
+  // 余额查询就能拿到选择器，别用 unawaited 留竞态（2026-12-14 老板拍板）。
+  await CoinSheetDraftStore.load();
   runApp(const DawnApp());
 }
 

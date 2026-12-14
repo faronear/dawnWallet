@@ -1,0 +1,8 @@
+{ "utc": "20261214T164333.384Z", "time": "2026-12-15 00:43+08:00", "host": "DoomBase", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "BTC 交易历史落地（history 标签先行的币种）", "detail": "btc_client.dart 新增 fetchBtcAddressTxs 走 Esplora /address/{a}/txs（双端点兜底，同余额/UTXO 风格），解析出 BtcAddressTx：方向（地址是否在输入里）、净变动金额（支出扣找零）、对方地址（支取首笔非己输出/收取首笔非己输入）、fee、确认状态、打包时间" },
+    { "brief": "历史列表 UI", "detail": "coin_sheet.dart history 标签仅 BTC 分支实现（其他币种维持占位）：每卡两行——第一行 From/To 对方地址 + 带符号净变动金额（收绿支蓝），第二行 时间或橙色「待确认」+ 手续费；点行跳区块链浏览器（复用 explorerTxUrl）；future 按地址缓存，切地址类型自动重拉；失败整块可点重试；列表水平 24px 内边距不贴弹层边" },
+    { "brief": "转账表单标注按钮", "detail": "Copy/Paste/Scan 三钮改「图标+图标下小字标注」（_LabeledIconAction，tooltip 全部移除），suffixIconConstraints 放开以容纳两行；Paste 钮新增：读剪贴板整串写入对方地址框" },
+    { "brief": "l10n 键增删", "detail": "新增 coinSheetHistoryUnconfirmed/coinSheetHistoryFailed/coinSheetHistoryFee/assetPagePasteAction/assetPageScanAction；assetPageScanTitle 保留" },
+    { "brief": "热重载保留 State 的坑", "detail": "老板看不到手续费：热重载（USR1）保留 State，_historyFuture 缓存的是旧类实例解析的列表；LEVEL=2 热重启清状态重拉即恢复。Dart 数据类加字段后验证 UI 要热重启" }
+  ] }

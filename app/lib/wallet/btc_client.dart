@@ -85,6 +85,112 @@ String satoshiToBtcString(int sats, {int fractionDigits = 8}) {
   return fracStr.isEmpty ? '$whole' : '$whole.$fracStr';
 }
 
+/// 一条地址交易（Esplora `/address/{a}/txs` 的最小投影，老板 2026-12-15
+/// 交易历史 tab 用）。方向与金额按「本地址是否出现在输入里」判定：
+/// 在输入里 = 支出（金额 = 输入合计 - 找零回自己），否则 = 收入。
+class BtcAddressTx {
+  const BtcAddressTx({
+    required this.txid,
+    required this.confirmed,
+    this.blockTime,
+    required this.sentSats,
+    required this.receivedSats,
+    required this.peerAddress,
+    this.feeSats,
+  });
+
+  final String txid;
+  final bool confirmed;
+
+  /// 区块打包时间（Unix 秒）；未确认（mempool 中）为 null。
+  final int? blockTime;
+
+  /// 从本地址花费的输入合计（satoshi，含找零回自己的部分）。
+  final int sentSats;
+
+  /// 进入本地址的输出合计（satoshi，含支出交易的找零）。
+  final int receivedSats;
+
+  /// 对方地址：支出取第一笔非本地址的输出，收入取第一笔非本地址的输入；
+  /// 找不到（纯自转）为空串。
+  final String peerAddress;
+
+  /// 手续费（satoshi）。接口对本地址参与的历史交易都有返回；拿不到为 null。
+  final int? feeSats;
+
+  bool get isSent => sentSats > 0;
+
+  /// 净变动金额（satoshi）：支出扣掉找零，收入即到账。
+  int get amountSats => isSent ? sentSats - receivedSats : receivedSats;
+}
+
+/// 拉取地址的交易历史（Esplora `/address/{a}/txs`，双 base 兜底），按接口
+/// 返回序（新→旧）。错挂/网络失败抛 [WalletError]，由调用方显示重试。
+Future<List<BtcAddressTx>> fetchBtcAddressTxs(
+  String address, {
+  http.Client? client,
+  bool testnet = false,
+  List<String>? bases,
+}) async {
+  final effective = bases ?? (testnet ? btcTestnetApiBases : btcApiBases);
+  final http.Client c = client ?? http.Client();
+  Object? lastError;
+  for (final base in effective) {
+    try {
+      final res = await c
+          .get(Uri.parse('$base/address/$address/txs'))
+          .timeout(_btcHttpTimeout);
+      if (res.statusCode != 200) {
+        throw Exception('HTTP ${res.statusCode}');
+      }
+      final list = jsonDecode(res.body) as List;
+      return list.map((e) {
+        final tx = e as Map<String, dynamic>;
+        final status = tx['status'] as Map<String, dynamic>? ?? {};
+        int sent = 0;
+        int received = 0;
+        final inputPeers = <String>[];
+        final outputPeers = <String>[];
+        for (final v in (tx['vin'] as List? ?? [])) {
+          final prev =
+              (v as Map<String, dynamic>)['prevout'] as Map<String, dynamic>?;
+          if (prev == null) continue; // coinbase 输入无 prevout
+          final addr = prev['scriptpubkey_address'] as String?;
+          if (addr == address) {
+            sent += (prev['value'] as num? ?? 0).toInt();
+          } else if (addr != null && inputPeers.isEmpty) {
+            inputPeers.add(addr);
+          }
+        }
+        for (final v in (tx['vout'] as List? ?? [])) {
+          final out = v as Map<String, dynamic>;
+          final addr = out['scriptpubkey_address'] as String?;
+          if (addr == address) {
+            received += (out['value'] as num? ?? 0).toInt();
+          } else if (addr != null && outputPeers.isEmpty) {
+            outputPeers.add(addr);
+          }
+        }
+        final isSent = sent > 0;
+        return BtcAddressTx(
+          txid: tx['txid'] as String,
+          confirmed: status['confirmed'] as bool? ?? false,
+          blockTime: (status['block_time'] as num?)?.toInt(),
+          sentSats: sent,
+          receivedSats: received,
+          peerAddress: isSent
+              ? (outputPeers.isNotEmpty ? outputPeers.first : '')
+              : (inputPeers.isNotEmpty ? inputPeers.first : ''),
+          feeSats: (tx['fee'] as num?)?.toInt(),
+        );
+      }).toList();
+    } catch (err) {
+      lastError = err; // 换下一个端点
+    }
+  }
+  throw WalletError(WalletErrorCode.queryFailed, 'BTC txs: $lastError');
+}
+
 /// 一个可花费的 UTXO（Esplora 格式的最小投影）。
 class BtcUtxo {
   const BtcUtxo({

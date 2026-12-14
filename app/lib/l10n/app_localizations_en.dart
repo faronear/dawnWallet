@@ -463,7 +463,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageHistorySoon => 'Transaction history coming soon';
 
   @override
-  String get assetPageSendTabTitle => 'Transfer from my wallet to';
+  String get coinSheetHistoryUnconfirmed => 'Unconfirmed';
+
+  @override
+  String get coinSheetHistoryFailed => 'Failed to load — tap to retry';
+
+  @override
+  String get coinSheetHistoryFee => 'Fee';
+
+  @override
+  String get assetPageSendTabTitle => 'Transfer';
 
   @override
   String get assetPageScanTitle => 'Scan address QR code';
@@ -499,10 +508,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageReceiveAddress => 'My receiving address';
 
   @override
-  String get assetPageReceiveAddressLabel => 'To address';
+  String get assetPageReceiveAddressLabel => 'To target address';
 
   @override
-  String get assetPageSendFromLabel => 'From address';
+  String get assetPagePasteAction => 'Paste';
+
+  @override
+  String get assetPageScanAction => 'Scan';
+
+  @override
+  String get assetPageSendFromLabel => 'From my address';
 
   @override
   String get assetPageCopyAction => 'Copy';
@@ -625,7 +640,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Keep these words safe and secret! Anyone with them can take all assets in this wallet.';
 
   @override
-  String get walletBackupShowHint => 'Long-press below to reveal your mnemonic';
+  String get walletBackupShowHint => 'Long-press to reveal your mnemonic';
 
   @override
   String get walletBackupSwitchToQr => 'Switch to QR code';
@@ -634,5 +649,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletBackupSwitchToWords => 'Switch to words';
 
   @override
-  String get walletBackupQrShowHint => 'Long-press below to reveal the QR code';
+  String get walletBackupQrShowHint => 'Long-press to reveal the QR code';
 }

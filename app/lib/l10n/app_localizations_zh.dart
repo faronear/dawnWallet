@@ -441,7 +441,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageHistorySoon => '交易历史即将支持';
 
   @override
-  String get assetPageSendTabTitle => '从我的钱包转出至';
+  String get coinSheetHistoryUnconfirmed => '待确认';
+
+  @override
+  String get coinSheetHistoryFailed => '加载失败，点按重试';
+
+  @override
+  String get coinSheetHistoryFee => '手续费';
+
+  @override
+  String get assetPageSendTabTitle => '转账';
 
   @override
   String get assetPageScanTitle => '扫描地址二维码';
@@ -474,10 +483,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageReceiveAddress => '我的收款地址';
 
   @override
-  String get assetPageReceiveAddressLabel => '对方收款地址';
+  String get assetPageReceiveAddressLabel => '转给目标地址';
 
   @override
-  String get assetPageSendFromLabel => '我的地址';
+  String get assetPagePasteAction => '粘贴';
+
+  @override
+  String get assetPageScanAction => '扫码';
+
+  @override
+  String get assetPageSendFromLabel => '从我的地址';
 
   @override
   String get assetPageCopyAction => '复制';

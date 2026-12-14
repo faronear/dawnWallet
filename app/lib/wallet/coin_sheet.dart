@@ -576,6 +576,24 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   String? _txExplorerUrl;
   String? _txExplorerText;
 
+  /// 交易历史（老板 2026-12-15，先做 BTC）：按地址缓存 future，切地址
+  /// （SegWit/Legacy）自动重拉；切出 history tab 再回来不重复请求。
+  Future<List<BtcAddressTx>>? _historyFuture;
+  String? _historyAddress;
+
+  /// 拉当前地址的交易历史（懒加载 + 按地址缓存）。
+  Future<List<BtcAddressTx>> _loadHistory() {
+    final addr = _selectedAddress;
+    if (_historyAddress != addr || _historyFuture == null) {
+      _historyAddress = addr;
+      _historyFuture = fetchBtcAddressTxs(
+        addr,
+        testnet: isTestnetChain(widget.coin.chain),
+      );
+    }
+    return _historyFuture!;
+  }
+
   /// 发送开始时同步捕获的根 Overlay（2026-12-14）：弹层关闭后确认轮询
   /// 仍在跑，最终结果靠它发通知条——`showTopNotice(context, …)` 用弹层
   /// context，dispose 后不可用。
@@ -772,6 +790,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       ..to = _toController.text
       ..amount = _amountController.text
       ..comment = _commentController.text;
+  }
+
+  /// 从剪贴板粘贴对方地址（老板 2026-12-15）：读系统剪贴板整串写入地址框
+  /// （覆盖已有内容）；剪贴板为空静默返回，不用弹提示。
+  Future<void> _pasteFromClipboard() async {
+    final text = await Clipboard.getData(Clipboard.kTextPlain);
+    final value = text?.text?.trim();
+    if (value == null || value.isEmpty || !mounted) return;
+    setState(() => _toController.text = value);
   }
 
   /// 从当前地址的草稿槽恢复表单内容（切换地址类型/打开弹层时调用）。
@@ -1588,32 +1615,36 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                     ),
                     // ── 转账 tab：表单迁入（原 _showSendDialog AlertDialog）──
                     _topMinScroll(_buildSendTab()),
-                    // ── 交易历史 tab：占位（老板 2026-12-13：内容标题 +
-                    // 即将支持提示，与收款/转账标题同款层级）──
+                    // ── 交易历史 tab（老板 2026-12-15）：先做 BTC——
+                    // mempool.space/blockstream 免 key 接口，主/测试网通吃；
+                    // 其他币种维持占位提示 ──
                     _topMinScroll(
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Text(
-                            l10n.assetPageHistory,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              // 标题不可点击：用深色，蓝色留给可点击的
-                              // 余额/地址（老板 2026-12-13）
-                              color: Color(0xFF1E2A44),
+                      _isBtc
+                          ? _buildBtcHistoryTab(colors)
+                          : Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                Text(
+                                  l10n.assetPageHistory,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w700,
+                                    // 标题不可点击：用深色，蓝色留给可点击的
+                                    // 余额/地址（老板 2026-12-13）
+                                    color: Color(0xFF1E2A44),
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  l10n.assetPageHistorySoon,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                      color: colors.onSurfaceVariant),
+                                ),
+                              ],
                             ),
-                          ),
-                          const SizedBox(height: 16),
-                          Text(
-                            l10n.assetPageHistorySoon,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(color: colors.onSurfaceVariant),
-                          ),
-                        ],
-                      ),
                     ),
                   ],
                 ),
@@ -1932,6 +1963,151 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     );
   }
 
+  /// 交易历史 tab（老板 2026-12-15，BTC 先行）：按当前地址拉交易列表，
+  /// 每笔一行——方向图标（↓收/↑支）+ 净变动金额 + 对方地址 + 时间/待确认；
+  /// 点行跳区块链浏览器。加载失败整块可点重试。
+  Widget _buildBtcHistoryTab(ColorScheme colors) {
+    final l10n = AppLocalizations.of(context)!;
+    return FutureBuilder<List<BtcAddressTx>>(
+      future: _loadHistory(),
+      builder: (context, snap) {
+        if (snap.connectionState != ConnectionState.done) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snap.hasError) {
+          return InkWell(
+            onTap: () => setState(() => _historyAddress = null),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(
+                l10n.coinSheetHistoryFailed,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: colors.onSurfaceVariant),
+              ),
+            ),
+          );
+        }
+        final txs = snap.data ?? const [];
+        if (txs.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.all(24),
+            child: Text(
+              l10n.assetPageHistorySoon,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors.onSurfaceVariant),
+            ),
+          );
+        }
+        return Padding(
+          // 与收款/转账 tab 同款水平内边距（老板 2026-12-15：列表不贴弹层边）
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final tx in txs)
+                InkWell(
+                  onTap: () => launchUrl(
+                    Uri.parse(explorerTxUrl(widget.coin.chain, tx.txid) ?? ''),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  mouseCursor: SystemMouseCursors.click,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // 第一行：From/To 对方地址 + 净变动金额（右侧）
+                        Row(
+                          children: [
+                            Icon(
+                              tx.isSent
+                                  ? Icons.arrow_upward
+                                  : Icons.arrow_downward,
+                              size: 16,
+                              color: tx.isSent
+                                  ? const Color(0xFF2271F7)
+                                  : Colors.green.shade700,
+                            ),
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: MiddleEllipsisText(
+                                // 支出 = 对方是接收方（To），收入 = 对方是
+                                // 发送方（From）——与反馈区摘要的 [From]/[To]
+                                // 同一口径
+                                '${tx.isSent ? 'To' : 'From'}: '
+                                '${tx.peerAddress}',
+                                style: const TextStyle(
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              '${tx.isSent ? '-' : '+'}'
+                              '${satoshiToBtcString(tx.amountSats)}'
+                              ' ${widget.coin.symbol}',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: tx.isSent
+                                    ? const Color(0xFF2271F7)
+                                    : Colors.green.shade700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        // 第二行：时间（未确认显示橙字「待确认」）+ 手续费
+                        Row(
+                          children: [
+                            Text(
+                              tx.confirmed
+                                  ? _formatHistoryTime(tx.blockTime)
+                                  : l10n.coinSheetHistoryUnconfirmed,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: tx.confirmed
+                                    ? colors.onSurfaceVariant
+                                    : Colors.orange,
+                              ),
+                            ),
+                            const Spacer(),
+                            if (tx.feeSats != null)
+                              Text(
+                                '${l10n.coinSheetHistoryFee}: '
+                                '${satoshiToBtcString(tx.feeSats!)}'
+                                ' ${widget.coin.symbol}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  /// 交易时间格式化：Unix 秒 → yyyy-MM-dd HH:mm（本地时区）。
+  String _formatHistoryTime(int? unixSeconds) {
+    if (unixSeconds == null) return '—';
+    final t = DateTime.fromMillisecondsSinceEpoch(unixSeconds * 1000);
+    String p(int v) => v.toString().padLeft(2, '0');
+    return '${t.year}-${p(t.month)}-${p(t.day)} '
+        '${p(t.hour)}:${p(t.minute)}';
+  }
+
   /// 转账 tab（老板 2026-12-13）：原 _showSendDialog 的 AlertDialog 表单迁入
   /// 弹层内。广播进度实时显示在 tab 内（签名→广播→已广播），不再一弹了之。
   Widget _buildSendTab() {
@@ -1973,7 +2149,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               fillColor: Theme.of(context).colorScheme.outlineVariant,
               suffixIcon: _CopyFeedbackIcon(
                 address: _currentAddress,
-                tooltip: l10n.assetPageCopyAction,
+                label: l10n.assetPageCopyAction,
+              ),
+              // 图标下带小字标注，默认 48px 高装不下两行
+              suffixIconConstraints: const BoxConstraints(
+                minWidth: 48,
+                minHeight: 48,
               ),
             ),
           ),
@@ -1988,10 +2169,27 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               // 输入框也能看清是白底可输入
               filled: true,
               fillColor: Colors.white,
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.qr_code_scanner),
-                tooltip: l10n.assetPageScanTitle,
-                onPressed: _scanAddress,
+              // 粘贴 + 扫码双钮（老板 2026-12-15）：粘贴从剪贴板读地址
+              // 直接入框，省去切到系统输入法的长按菜单
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _LabeledIconAction(
+                    icon: Icons.content_paste,
+                    label: l10n.assetPagePasteAction,
+                    onPressed: _pasteFromClipboard,
+                  ),
+                  _LabeledIconAction(
+                    icon: Icons.qr_code_scanner,
+                    label: l10n.assetPageScanAction,
+                    onPressed: _scanAddress,
+                  ),
+                ],
+              ),
+              // 粘贴/扫码双钮各带小字标注，放开默认 48px 约束
+              suffixIconConstraints: const BoxConstraints(
+                minWidth: 96,
+                minHeight: 48,
               ),
             ),
           ),
@@ -2480,13 +2678,62 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   }
 }
 
+/// 转账表单的「图标 + 图标下小字标注」动作钮（老板 2026-12-15）：tooltip
+/// 悬停才有提示，小字标注一眼可读——Copy/Paste/Scan 三钮共用。
+/// suffixIcon 默认 48px 高约束装不下两行，调用方用 suffixIconConstraints 放开。
+class _LabeledIconAction extends StatelessWidget {
+  const _LabeledIconAction({
+    required this.icon,
+    required this.label,
+    this.onPressed,
+    this.highlight = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onPressed;
+
+  /// true = 图标临时切换成对勾（复制成功反馈），1.2s 后由调用方还原。
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onPressed,
+      mouseCursor: SystemMouseCursors.click,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              highlight ? Icons.check : icon,
+              size: 20,
+              color: highlight ? Colors.green.shade700 : null,
+            ),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// 拷贝钮（老板 2026-12-14）：点击复制 [address]，图标短暂变对勾反馈，
 /// 1.2s 后还原——与收款区 _AddressRow 的复制反馈同款。
 class _CopyFeedbackIcon extends StatefulWidget {
-  const _CopyFeedbackIcon({required this.address, required this.tooltip});
+  const _CopyFeedbackIcon({required this.address, required this.label});
 
   final String address;
-  final String tooltip;
+  final String label;
 
   @override
   State<_CopyFeedbackIcon> createState() => _CopyFeedbackIconState();
@@ -2514,10 +2761,11 @@ class _CopyFeedbackIconState extends State<_CopyFeedbackIcon> {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: widget.tooltip,
+    return _LabeledIconAction(
+      icon: Icons.copy_rounded,
+      label: widget.label,
+      highlight: _copied,
       onPressed: _copy,
-      icon: Icon(_copied ? Icons.check : Icons.copy_rounded),
     );
   }
 }

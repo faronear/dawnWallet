@@ -902,10 +902,28 @@ abstract class AppLocalizations {
   /// **'Transaction history coming soon'**
   String get assetPageHistorySoon;
 
+  /// No description provided for @coinSheetHistoryUnconfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unconfirmed'**
+  String get coinSheetHistoryUnconfirmed;
+
+  /// No description provided for @coinSheetHistoryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load — tap to retry'**
+  String get coinSheetHistoryFailed;
+
+  /// No description provided for @coinSheetHistoryFee.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee'**
+  String get coinSheetHistoryFee;
+
   /// No description provided for @assetPageSendTabTitle.
   ///
   /// In en, this message translates to:
-  /// **'Transfer from my wallet to'**
+  /// **'Transfer'**
   String get assetPageSendTabTitle;
 
   /// No description provided for @assetPageScanTitle.
@@ -971,13 +989,25 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageReceiveAddressLabel.
   ///
   /// In en, this message translates to:
-  /// **'To address'**
+  /// **'To target address'**
   String get assetPageReceiveAddressLabel;
+
+  /// No description provided for @assetPagePasteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get assetPagePasteAction;
+
+  /// No description provided for @assetPageScanAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan'**
+  String get assetPageScanAction;
 
   /// No description provided for @assetPageSendFromLabel.
   ///
   /// In en, this message translates to:
-  /// **'From address'**
+  /// **'From my address'**
   String get assetPageSendFromLabel;
 
   /// No description provided for @assetPageCopyAction.
@@ -1193,7 +1223,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupShowHint.
   ///
   /// In en, this message translates to:
-  /// **'Long-press below to reveal your mnemonic'**
+  /// **'Long-press to reveal your mnemonic'**
   String get walletBackupShowHint;
 
   /// No description provided for @walletBackupSwitchToQr.
@@ -1211,7 +1241,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupQrShowHint.
   ///
   /// In en, this message translates to:
-  /// **'Long-press below to reveal the QR code'**
+  /// **'Long-press to reveal the QR code'**
   String get walletBackupQrShowHint;
 }
 

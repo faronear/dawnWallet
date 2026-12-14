@@ -41,7 +41,8 @@ class SendProgress {
 class SendProgressStore {
   SendProgressStore._();
 
-  /// key：`coin.key`（chain 或 chain:合约地址）。
+  /// key：`账户id|coin.key`（2026-12-14 起带账户——只按 `coin.key` 会把 A
+  /// 钱包的转账提示串到 B 钱包，原生币的 coin.key 就是链名）。
   static final Map<String, SendProgress> _records = {};
 
   static SendProgress? get(String coinKey) => _records[coinKey];

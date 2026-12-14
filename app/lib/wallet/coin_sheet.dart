@@ -26,6 +26,7 @@ import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/sheet_close_button.dart';
 import '../widgets/top_notice.dart';
 import 'btc_client.dart';
+import 'coin_sheet_draft_store.dart';
 import 'fee_tier.dart';
 import 'jetton_client.dart';
 import 'ton_client.dart';
@@ -102,26 +103,24 @@ Future<void> showCoinSheet(
   );
 }
 
-/// 弹层外框 + 横向翻页（2026-12-14）：外框（高度/底色/圆角/关闭钮/更多
-/// 菜单）固定不动，PageView 里每页是一枚币的 [_CoinSheetBody]。
-///
-/// 每页保活（页面自己 wantsKeepAlive）：翻走再翻回来，转账表单填到一半的
-/// 内容、TON 版本选择、余额都还在；31s 自动刷新只跑在当前页（active）。
-/// 单币种领水反馈快照（busy/成功失败与文案）。
+/// 单币种领水反馈快照（busy / 成功失败与文案）。[at] 是写入时刻：回放时
+/// busy 超过 3 分钟按失效处理，避免进程内请求挂死后永远转圈（2026-12-14）。
 class _FaucetFeedback {
   const _FaucetFeedback({
     this.busy = false,
     this.message,
     this.failed = false,
+    required this.at,
   });
 
   final bool busy;
   final String? message;
   final bool failed;
+  final DateTime at;
 }
 
 /// 领水进度/结果的跨弹层留存（2026-12-14，与 SendProgressStore 同款）：
-/// 弹层销毁后 PoW 申请流程仍在跑，状态按 `coin.key` 写在这里，
+/// 弹层销毁后 PoW 申请流程仍在跑，状态按「账户|coin.key」写在这里，
 /// 重开详情弹层时在 initState 回放，关掉再开也能看到上一笔的结果。
 /// 覆盖语义：新一轮领水开始时覆盖旧条目。
 class _FaucetFeedbackStore {
@@ -135,6 +134,12 @@ class _FaucetFeedbackStore {
       _records[coinKey] = record;
 }
 
+/// 弹层外框 + 横向翻页（2026-12-14）：外框（高度/底色/圆角/关闭钮/更多
+/// 菜单）固定不动，PageView 里每页是一枚币的 [_CoinSheetBody]。
+///
+/// 每页**不**保活（2026-12-14 改）：虚拟副本可以无限翻，保活会让访问过的
+/// 每一页常驻；翻走即销毁，表单草稿按「账户|coin.key」存在
+/// CoinSheetDraftStore，翻回时恢复。31s 自动刷新只跑在当前页（active）。
 class _CoinSheetPager extends StatefulWidget {
   const _CoinSheetPager({
     required this.account,
@@ -172,7 +177,7 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
   /// 无限循环翻页（老板 2026-12-14）：PageView 摆 [copies] 份列表的虚拟页，
   /// 起点放正中那份，itemBuilder/onPageChanged 按取模映射回真实币种——
   /// 两头都翻不出去，转一整圈回到同一枚币。虚拟页只按需构建，无额外开销；
-  /// 相邻翻走再翻回仍命中同一虚拟页，页面保活（填一半的表单）不受影响。
+  /// 同一枚币的草稿按「账户|coin.key」存在 CoinSheetDraftStore，翻回/重开都恢复。
   static const int _copies = 20001;
   late final int _startPage =
       (_copies ~/ 2) * widget.coins.length + _initialIndex;
@@ -311,11 +316,17 @@ class _CoinSheetBody extends StatefulWidget {
   State<_CoinSheetBody> createState() => _CoinSheetBodyState();
 }
 
-class _CoinSheetBodyState extends State<_CoinSheetBody>
-    with AutomaticKeepAliveClientMixin {
-  /// 翻页保活（2026-12-14）：翻走再翻回来，转账表单、TON 版本、余额都在。
-  @override
-  bool get wantKeepAlive => true;
+class _CoinSheetBodyState extends State<_CoinSheetBody> {
+  /// 本页表单草稿（2026-12-14）：不再靠 keepAlive 保状态——翻走时页面会被
+  /// 销毁（虚拟副本可以无限翻，保活会让访问过的每一页常驻），填了一半的
+  /// 转账表单/标签页/费率档位按 `账户|coin.key` 存在 [CoinSheetDraftStore]，
+  /// 翻回或重开时恢复。内存恒定为「当前±1 页」。
+  late final CoinSheetDraft _draft = CoinSheetDraftStore.ensure(_storeKey);
+
+  /// 进程级 store 的键：SendProgressStore / 领水反馈 / 表单草稿共用。
+  /// 必须带账户——原生币的 `coin.key` 就是链名，只按它存会把 A 钱包的
+  /// 「转账成功」「领水已入队」串到 B 钱包（2026-12-14）。
+  String get _storeKey => '${widget.account.id}|${widget.coin.key}';
 
   EthRpcClient? _rpc;
 
@@ -421,12 +432,31 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// _FaucetFeedbackStore 存的是已打戳的文案）能分辨先后；顶部通知条不改
   /// 时间戳、统一加 [币种] 前缀。写入时打一次戳，setState 与 store 写入
   /// 共用同一份，保证两处显示一致。
+  ///
+  /// 实现上「共用同一份」靠 [Duration] 内的同文案缓存：一条反馈在 setState
+  /// 与 store 各取一次戳时，两次调用相距微秒级，缓存保证拿到完全相同的
+  /// 文本（否则跨秒会差 1 秒，回放时间与当时看到的不一致，2026-12-14 评审）。
   String _stamp(String message) {
     final now = DateTime.now();
+    final memoAt = _stampMemoAt;
+    if (message == _stampMemoMessage &&
+        memoAt != null &&
+        now.difference(memoAt) < const Duration(seconds: 1)) {
+      return _stampMemoText!;
+    }
     String p(int v) => v.toString().padLeft(2, '0');
-    return '[${now.year}-${p(now.month)}-${p(now.day)} '
+    final text = '[${now.year}-${p(now.month)}-${p(now.day)} '
         '${p(now.hour)}:${p(now.minute)}:${p(now.second)}] $message';
+    _stampMemoMessage = message;
+    _stampMemoText = text;
+    _stampMemoAt = now;
+    return text;
   }
+
+  /// 同一秒内同文案的戳缓存（见 [_stamp]）。
+  String? _stampMemoMessage;
+  String? _stampMemoText;
+  DateTime? _stampMemoAt;
 
   /// 转账上次失败：进度行红色显示错误信息（成功/进行中为青色，与领水
   /// 消息同款配色，老板 2026-12-13）。
@@ -488,13 +518,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 反馈写进程级 store（与 SendProgressStore 同款）：弹层中途关掉，
     // 完成时人已不挂在树上（mounted=false）也照写，重开即回放。
     void store({bool? busy, String? message, bool? failed}) {
-      final current = _FaucetFeedbackStore.get(widget.coin.key);
+      final current = _FaucetFeedbackStore.get(_storeKey);
       _FaucetFeedbackStore.put(
-        widget.coin.key,
+        _storeKey,
         _FaucetFeedback(
           busy: busy ?? current?.busy ?? false,
           message: message ?? current?.message,
           failed: failed ?? current?.failed ?? false,
+          at: DateTime.now(),
         ),
       );
     }
@@ -577,7 +608,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     super.initState();
     // 方案 1（老板 2026-12-14）：进度/结果从 store 回放——弹层中途关掉后
     // 重开，仍能看到上一笔的进度与终态（busy 时发送钮保持禁用）
-    final replay = SendProgressStore.get(widget.coin.key);
+    final replay = SendProgressStore.get(_storeKey);
     if (replay != null) {
       _sendBusy = replay.busy;
       _sendProgress = replay.text;
@@ -587,16 +618,31 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     }
     // 领水反馈同款回放（2026-12-14）：关掉弹层再开，上一笔申请的
     // 进行中/结果提示仍在（与 SendProgressStore 方案 1 一致）。
-    final faucetReplay = _FaucetFeedbackStore.get(widget.coin.key);
+    final faucetReplay = _FaucetFeedbackStore.get(_storeKey);
     if (faucetReplay != null) {
-      _faucetBusy = faucetReplay.busy;
+      // busy 超过 3 分钟按失效处理：请求在进程内挂死时，store 里的 busy
+      // 会一直回放成转圈，而按钮已被转圈替换、点不了，只能重启
+      final staleBusy = faucetReplay.busy &&
+          DateTime.now().difference(faucetReplay.at) >
+              const Duration(minutes: 3);
+      _faucetBusy = faucetReplay.busy && !staleBusy;
       _faucetMessage = faucetReplay.message;
       _faucetMessageFailed = faucetReplay.failed;
     }
+    // 恢复本币表单草稿（2026-12-14）：页面不再保活，翻走就被销毁，
+    // 填了一半的地址/金额/附言、标签页选择、费率档位、TON 版本都从
+    // CoinSheetDraftStore 读回来。
+    _toController.text = _draft.to ?? '';
+    _amountController.text = _draft.amount ?? '';
+    _commentController.text = _draft.comment ?? '';
+    _sheetTab = _draft.tab ?? _sheetTab;
+    _feeTier = _draft.feeTier ?? _feeTier;
+    _btcAddressType = _draft.btcAddressType ?? _btcAddressType;
     // TON 原生助记词账户默认展示 V4R2（wallet.ton.org 同源口径），
-    // 多链 BIP39 账户维持 V5R1 默认（Tonkeeper 风格）。
-    _tonContractVersion =
-        widget.account.mnemonicFormat == mnemonicFormatTonNative ? 1 : 0;
+    // 多链 BIP39 账户维持 V5R1 默认（Tonkeeper 风格）；用户切过版本
+    // 则以草稿为准。
+    _tonContractVersion = _draft.tonContractVersion ??
+        (widget.account.mnemonicFormat == mnemonicFormatTonNative ? 1 : 0);
     // 只有当前页才立刻查余额（2026-12-14 翻页）：PageView 在拖动时会预建
     // 相邻页，那些页先显示列表带过来的初值，等真正翻到再查。
     if (widget.active) _refreshBalance();
@@ -638,6 +684,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   @override
   void dispose() {
+    // 落草稿：页面被销毁（翻走/关弹层）后，下次进来能接着填
+    _draft
+      ..to = _toController.text
+      ..amount = _amountController.text
+      ..comment = _commentController.text
+      ..tab = _sheetTab
+      ..feeTier = _feeTier
+      ..btcAddressType = _btcAddressType
+      ..tonContractVersion = _tonContractVersion;
     _autoRefresh?.cancel();
     _activationDebounce?.cancel();
     // 转账 tab 表单控制器（老板 2026-12-13）：随弹层销毁统一释放
@@ -782,7 +837,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   @override
   Widget build(BuildContext context) {
-    super.build(context); // 保活：翻页离屏时保留本页 State
     final colors = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
     // 外框（高度/底色/圆角/关闭钮/更多菜单）在 _CoinSheetPager 里，翻页时
@@ -1148,7 +1202,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     // ── 收款 tab：二维码 + 地址行（原常驻块整体迁入）──
                     // CenterMinScroll（老板 2026-12-14）：内容纵向对齐顶部，
                     // 超出时可滚动。
-                    _centerMinScroll(
+                    _topMinScroll(
                       SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                         child: Column(
@@ -1225,10 +1279,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     ),
                     ),
                     // ── 转账 tab：表单迁入（原 _showSendDialog AlertDialog）──
-                    _centerMinScroll(_buildSendTab()),
+                    _topMinScroll(_buildSendTab()),
                     // ── 交易历史 tab：占位（老板 2026-12-13：内容标题 +
                     // 即将支持提示，与收款/转账标题同款层级）──
-                    _centerMinScroll(
+                    _topMinScroll(
                       Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.center,
@@ -1299,7 +1353,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 标签页内容布局（老板 2026-12-14）：内容纵向对齐顶部（原 2026-12-13 的
   /// 居中改为顶部），超出时可滚动。实现：LayoutBuilder 取标签区高度，
   /// 内容用 ConstrainedBox 限最小高度（撑满）+ SingleChildScrollView 兜滚动。
-  Widget _centerMinScroll(Widget child) {
+  Widget _topMinScroll(Widget child) {
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         child: ConstrainedBox(
@@ -1703,7 +1757,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     });
     // 方案 1：新交易覆盖同币种旧条目（覆盖语义）
     SendProgressStore.put(
-      widget.coin.key,
+      _storeKey,
       const SendProgress(busy: true, failed: false),
     );
     final l10n = AppLocalizations.of(context)!;
@@ -1753,7 +1807,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           _refreshBalance();
         }
         SendProgressStore.put(
-          widget.coin.key,
+          _storeKey,
           SendProgress(
             busy: false,
             failed: false,
@@ -1770,7 +1824,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           txid,
           testnet: testnet,
           l10n: l10n,
-          coinKey: widget.coin.key,
+          coinKey: _storeKey,
         ));
         return;
       }
@@ -1865,7 +1919,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         // sendBoc 拿不到哈希：用 seqnoBefore 充当本笔交易的写回校验标识
         // （同币种再发一笔 seqno 必然增大，旧轮询不会被误认）
         SendProgressStore.put(
-          widget.coin.key,
+          _storeKey,
           SendProgress(
             busy: false,
             failed: false,
@@ -1879,7 +1933,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           address: seqnoAddress,
           seqnoBefore: seqno,
           l10n: l10n,
-          coinKey: widget.coin.key,
+          coinKey: _storeKey,
         ));
         return;
       }
@@ -1909,7 +1963,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         _refreshBalance();
       }
       SendProgressStore.put(
-        widget.coin.key,
+        _storeKey,
         SendProgress(
           busy: false,
           failed: false,
@@ -1926,12 +1980,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       unawaited(_trackEvmConfirmation(
         hash,
         l10n: l10n,
-        coinKey: widget.coin.key,
+        coinKey: _storeKey,
       ));
     } catch (e) {
       // 广播失败是最终结果：弹层中途被关掉也要送达通知（方案 2）
       SendProgressStore.put(
-        widget.coin.key,
+        _storeKey,
         SendProgress(
           busy: false,
           failed: true,

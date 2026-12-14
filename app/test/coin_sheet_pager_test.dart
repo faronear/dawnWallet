@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dawn_wallet/l10n/app_localizations.dart';
 import 'package:dawn_wallet/wallet/coin_sheet.dart';
+import 'package:dawn_wallet/wallet/coin_sheet_draft_store.dart';
 import 'package:dawn_wallet/wallet/wallet_coin_store.dart';
 import 'package:dawn_wallet/wallet/wallet_store.dart';
 
@@ -28,6 +29,18 @@ const _polygon = WalletCoin(
   custom: false,
   sortOrder: 1,
 );
+
+/// 从弹层顶部（标题行一带，避开输入框）横向拖一整屏，往返用。
+Future<void> _swipe(WidgetTester tester, double dx) async {
+  final rect = tester.getRect(find.byType(PageView));
+  await tester.dragFrom(
+    Offset(rect.center.dx, rect.top + 40),
+    Offset(dx, 0),
+  );
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 600));
+  await tester.pump(const Duration(milliseconds: 600));
+}
 
 Future<void> _openSheet(
   WidgetTester tester, {
@@ -137,6 +150,43 @@ void main() {
 
     expect(toggled, isFalse, reason: '原本可见，点一下要回传 false');
     expect(find.byType(PageView), findsNothing, reason: '弹层应当自行关闭');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('翻走再翻回：转账表单草稿仍在（不依赖页面保活）', (tester) async {
+    // 2026-12-14：页面改成翻走即销毁（无限翻页 + 保活会让每页常驻），
+    // 表单草稿存 CoinSheetDraftStore，翻回/重开都能接着填。
+    const key = 'acc-1|ethereum';
+    CoinSheetDraftStore.clear(key);
+    addTearDown(() => CoinSheetDraftStore.clear(key));
+
+    await _openSheet(tester);
+    // 切到转账 tab（唯一有输入框的 tab）
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pump();
+    expect(find.byType(TextField), findsNWidgets(2));
+    await tester.enterText(find.byType(TextField).last, '12.5');
+    await tester.pump();
+    // 输入框有焦点时横向拖动会被文本选择吃掉，先失焦；起点也避开输入框
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+
+    // 左滑到第 2 枚：ETH 页被销毁（本次改动前会因为保活而常驻）
+    await _swipe(tester, -600);
+    expect(find.text('POL @ Polygon', findRichText: true), findsOneWidget);
+    // 页面确实被销毁了（dispose 落草稿），不是靠保活把状态留在内存里
+    expect(CoinSheetDraftStore.get(key)?.amount, '12.5');
+
+    // 翻回第 1 枚：重建后草稿恢复，仍停在转账 tab
+    await _swipe(tester, 600);
+
+    expect(find.byType(TextField), findsNWidgets(2), reason: '标签页选择也要恢复');
+    expect(
+      tester.widget<TextField>(find.byType(TextField).last).controller!.text,
+      '12.5',
+    );
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

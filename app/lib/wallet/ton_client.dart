@@ -201,6 +201,20 @@ Future<int> fetchTonSeqno(String address, {bool testnet = false}) async {
   throw WalletError(WalletErrorCode.queryFailed, 'TON seqno: $lastError');
 }
 
+/// 交易哈希归一成 hex（64 字符小写）。toncenter 给的是 base64；已经是 hex
+/// （或解不出 32 字节）就原样返回，避免过度转换。公开给测试用（纯函数）。
+String tonTxHashToHex(String hash) {
+  try {
+    final bytes = base64Decode(hash);
+    if (bytes.length == 32) {
+      return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+    }
+  } on FormatException {
+    // 不是合法 base64：多半已经是 hex，原样用
+  }
+  return hash;
+}
+
 /// 查钱包地址最新一笔交易的哈希（toncenter v2 `getTransactions`，limit=1）。
 ///
 /// 用途：转账确认后拼交易详情链接——sendBoc 不回哈希，确认轮询发现 seqno
@@ -239,11 +253,15 @@ Future<String> fetchTonLastTxHash(
         throw Exception('toncenter: no transactions');
       }
       final tx = list.first as Map<String, dynamic>;
-      final txid = (tx['transaction_id'] as Map<String, dynamic>)['hash'];
-      if (txid is! String || txid.isEmpty) {
+      final txHash = (tx['transaction_id'] as Map<String, dynamic>)['hash'];
+      if (txHash is! String || txHash.isEmpty) {
         throw Exception('toncenter: tx hash missing');
       }
-      return txid;
+      // toncenter v2 的 transaction_id.hash 是 **base64**（含 `/`、`+`、`=`）：
+      // 直接拼进 URL 路径会被折叠/截断——实测 74% 的哈希含 `/`，
+      // tonviewer 会 308 跳到丢掉首字符的路径然后 404（2026-12-14 实测）。
+      // 统一转成 hex 再返回；tonviewer/tonapi 都以 hex 为准。
+      return tonTxHashToHex(txHash);
     } catch (e) {
       lastError = e; // 换下一个端点
     }

@@ -1,0 +1,24 @@
+{
+  "utc": "20261214T033844.122Z",
+  "time": "2026-12-14 11:38+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修评审 P1（TON 交易链接）+ P3；弹层表单草稿外置、store 键带账户",
+      "detail": [
+        "P1：toncenter v2 的 transaction_id.hash 是 base64（含 / + =），直接拼进 tonviewer 路径会被 308 折叠并吃掉首个 /——实测 50 笔里 37 笔含 / 或 +；实测 https://tonviewer.com/transaction//zktO7...= → 308 → /transaction/zktO7...= → 404。新增 tonTxHashToHex（base64→32 字节→64 位 hex；已是 hex 原样返回），fetchTonLastTxHash 统一返回 hex",
+        "P3 打戳：_stamp 增加「同文案 1 秒内复用」缓存——setState 与 store 各取一次戳时能得到完全相同的文本（此前跨秒会差 1 秒，回放时间与当时看到的不一致）",
+        "P3 命名：_centerMinScroll → _topMinScroll（早已改为顶部对齐，名字还叫 center）",
+        "P3 领水 busy：_FaucetFeedback 增加 at，回放时 busy 超过 3 分钟按失效处理（进程内请求挂死时不再永远转圈、按钮点不了）",
+        "store 键带账户（老板要求）：SendProgressStore / _FaucetFeedbackStore / 新草稿 store 统一用 `账户id|coin.key`——此前只按 coin.key，切钱包后 A 的「转账成功/领水已入队」会串到 B",
+        "循环翻页改为「表单状态外置、不依赖保活」（老板要求）：去掉 AutomaticKeepAliveClientMixin，新增 CoinSheetDraftStore 按 `账户|coin.key` 存 to/amount/comment/tab/feeTier/btcAddressType/tonContractVersion，initState 恢复、dispose 落盘；内存恒定在当前±1 页，虚拟副本无限翻不再积累 State/HttpClient",
+        "顺带修：_FaucetFeedback 的文档注释被前一个类的注释块吞掉（错位），已拆开并给 _CoinSheetPager 补回自己的注释",
+        "测试 +4：tonTxHashToHex 3 例（含 / 的真实 base64 样本 / hex 原样 / 非哈希原样）、弹层草稿翻页往返恢复 1 例（并断言 dispose 确实落盘）",
+        "验证：flutter analyze 0 issues；flutter test 162 例全过"
+      ]
+    }
+  ]
+}

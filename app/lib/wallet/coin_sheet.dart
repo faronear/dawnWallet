@@ -137,8 +137,9 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
   // 币种列表可能在「打开弹层」到「点按」之间被后台重载，而 WalletCoin 未
   // 覆写 ==（indexOf 走 identity 比较）——过期实例会拿到 -1，导致没有任何
   // 页 active 的静默死弹层。钳进合法范围，越界回退 0（评审 P2）。
-  late final int _initialIndex =
-      widget.initialIndex.clamp(0, widget.coins.length - 1);
+  late final int _initialIndex = widget.coins.isEmpty
+      ? 0
+      : widget.initialIndex.clamp(0, widget.coins.length - 1);
 
   late final PageController _controller =
       PageController(initialPage: _initialIndex);
@@ -528,8 +529,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   void didUpdateWidget(covariant _CoinSheetBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.active == oldWidget.active) return;
-    // 翻到这一页：立刻查一次（离屏期间余额可能已变）并重新计时；
-    // 翻走：停表（多页同时 31s 轮询会把 RPC 额度浪费在没有人在看的币上）
+    // 翻到这一页：重新计时并去抖查一次（离屏期间余额可能已变）；
+    // 翻走：停表（多页同时 31s 轮询会把 RPC 额度浪费在没有人在看的币上）。
+    // 翻走**不** dispose 页级 EthRpcClient（2026-12-14 老板拍板）：一个
+    // http.Client 的连接池代价很小，而 EthRpcClient.dispose 等于
+    // HttpClient.close(force: true)——会把正在广播的转账请求掐断，用户
+    // 看到「广播失败」但链上可能已经发出。宁可每页留一个连接池。
     _startAutoRefresh();
     _activationDebounce?.cancel();
     if (widget.active) {
@@ -538,11 +543,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       _activationDebounce = Timer(const Duration(milliseconds: 600), () {
         if (mounted && widget.active) _refreshBalance();
       });
-    } else if (!_loading) {
-      // 顺手收掉页级 RPC 客户端（连接池），表单/余额状态保留，翻回按需
-      // 重建（评审 #5）；有在途请求时先不收，等下次翻走再收
-      _rpc?.dispose();
-      _rpc = null;
     }
   }
 

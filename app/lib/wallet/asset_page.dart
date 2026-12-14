@@ -1580,18 +1580,13 @@ class _AssetPageState extends State<AssetPage>
                                                       ),
                                                   // 弹层内切显示开关：立即持久化 + 重载列表
                                                   // + 顶部通知（回调内部已做，无需在此重复重载）
-                                                  onVisibilityChanged: (coin,
-                                                          visible) {
-                                                    // 开关切换后弹层快照过期
-                                                    // （隐藏帧/列表成员不再准确）：
-                                                    // 立刻关掉，重开即见新状态
-                                                    // （老板 2026-12-14 预期行为）
-                                                    Navigator.pop(context);
-                                                    _onCoinVisibilityChanged(
-                                                      coin,
-                                                      visible,
-                                                    );
-                                                  },
+                                                  // 开关切换后弹层自己会关（2026-12-12 起
+                                                  // 眼睛按钮里就有 Navigator.pop）：这里只
+                                                  // 持久化 + 重载列表，别再 pop 第二次——那会
+                                                  // 命中正在退场的同一条路由，一旦弹层那边改成
+                                                  // 异步/条件化就会把资产页本身弹掉。
+                                                  onVisibilityChanged:
+                                                      _onCoinVisibilityChanged,
                                                 );
                                               },
                                             ),
@@ -1654,8 +1649,11 @@ class _AssetPageState extends State<AssetPage>
                                               // 隐藏币也在弹层内左右滑动换币
                                               //（2026-12-14），列表就是托盘这一排
                                               coins: _hiddenCoins,
-                                              initialIndex:
-                                                  _hiddenCoins.indexOf(coin),
+                                              // 按 key 定位（WalletCoin 未覆写 ==，
+                                              // 后台重载后旧实例 indexOf 会是 -1）
+                                              initialIndex: _hiddenCoins.indexWhere(
+                                                (c) => c.key == coin.key,
+                                              ),
                                               hidden: true,
                                               // 与可见币同口径：初值带金额与失败色，
                                               // 弹层打开那一下就和列表一致（2026-12-13）
@@ -1675,16 +1673,9 @@ class _AssetPageState extends State<AssetPage>
                                               // 开关打开：从隐藏集合移除，该币按其在全局
                                               // _coins 里的固有位置回到可见列表（不一定是末尾）。
                                               // 与可见币入口共用统一回调（通知+重载）
-                                              onVisibilityChanged: (coin,
-                                                      visible) {
-                                                // 开关切换后弹层快照过期：
-                                                // 立刻关掉，重开即见新状态
-                                                Navigator.pop(context);
-                                                _onCoinVisibilityChanged(
-                                                  coin,
-                                                  visible,
-                                                );
-                                              },
+                                              // 同可见币入口：弹层自己关，这里别重复 pop
+                                              onVisibilityChanged:
+                                                  _onCoinVisibilityChanged,
                                             ),
                                             onReorder: _onHiddenReorder,
                                           ),

@@ -1,0 +1,21 @@
+{
+  "utc": "20261214T005929.017003Z",
+  "time": "2026-12-14 08:59+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "按老板裁决收尾 7e7c1d0：保留每币 http.Client 连接池、去掉重复 pop",
+      "detail": [
+        "老板拍板（2026-12-14）：每个币种保留一个 http.Client 连接池，代价很小。于是撤销 #5 的「翻走 dispose 页级 EthRpcClient」——EthRpcClient.dispose 里是 _http.close()，package:http 的 IOClient.close 是 HttpClient.close(force: true)，会把正在广播的转账请求掐断（用户看到广播失败但链上可能已发出）",
+        "去掉资产页回调里的 Navigator.pop：探针证实弹层眼睛按钮自己就 pop（回调传空函数时点眼睛弹层仍关闭，sheetStillOpen=false），新增的第二次 pop 只是「命中正在退场的同一条路由」而被忽略；一旦弹层那边改成异步/条件化就会把资产页本身弹掉",
+        "hidden 入口 initialIndex 改 indexWhere(c.key == coin.key)（WalletCoin 未覆写 ==，重载后旧实例 indexOf 得 -1）；pager 的 clamp 补 coins.isEmpty 兜底（clamp(0,-1) 会抛 ArgumentError）",
+        "新增测试：眼睛开关由弹层自己关（调用方只回传状态），锁住单 pop 语义",
+        "顺手把 atomcode 那条 worklog 的 time 规范成 2026-12-14 08:45+08:00 并补末尾换行",
+        "验证：flutter analyze 0 issues；flutter test 154 例全过"
+      ]
+    }
+  ]
+}

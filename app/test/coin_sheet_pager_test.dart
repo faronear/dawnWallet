@@ -29,7 +29,10 @@ const _polygon = WalletCoin(
   sortOrder: 1,
 );
 
-Future<void> _openSheet(WidgetTester tester) async {
+Future<void> _openSheet(
+  WidgetTester tester, {
+  void Function(WalletCoin coin, bool visible)? onVisibilityChanged,
+}) async {
   final account = WalletAccount(
     id: 'acc-1',
     name: 'T',
@@ -51,6 +54,7 @@ Future<void> _openSheet(WidgetTester tester) async {
                 account: account,
                 coins: const [_eth, _polygon],
                 initialIndex: 0,
+                onVisibilityChanged: onVisibilityChanged,
               ),
               child: const Text('open'),
             ),
@@ -112,6 +116,28 @@ void main() {
     expect(find.text('ETH @ Ethereum', findRichText: true), findsOneWidget);
 
     // 收尾：把弹层连同 31s 自动刷新定时器一起销毁
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('眼睛开关由弹层自己关：调用方只回传状态，不必再 pop', (tester) async {
+    // 2026-12-14：曾一度在资产页回调里再加一次 Navigator.pop，靠「命中正在
+    // 退场的同一条路由」才没出事——这里锁住「弹层自己关」，两边都 pop 的写法
+    // 一旦时序变化就会把资产页弹掉。
+    bool? toggled;
+    await _openSheet(
+      tester,
+      onVisibilityChanged: (coin, visible) => toggled = visible,
+    );
+    expect(find.byIcon(Icons.visibility), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.visibility));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+
+    expect(toggled, isFalse, reason: '原本可见，点一下要回传 false');
+    expect(find.byType(PageView), findsNothing, reason: '弹层应当自行关闭');
+
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

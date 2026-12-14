@@ -711,8 +711,10 @@ class _AssetPageState extends State<AssetPage>
   /// 卡片跟随用户所选的抽屉）。
   ///
   /// 默认值必须与弹层一致（[CoinSheetDraftStore.tonVersionFor]）：原生 TON
-  /// 助记词账户的默认抽屉是 V4R2，硬编码 0 会让这类账户的卡片去查 V5
-  /// 而钱都在 V4，恒显示 0（2026-12-14 评审）。
+  /// 助记词账户的默认抽屉是 V4R2，硬编码 0 会让这类账户在**还没落过选择器**
+  /// 时去查 V5，而弹层/领水的默认落点是 V4——首笔收款进 V4 后卡片恒显示 0
+  /// （2026-12-14 评审）。选择器一旦落盘（含用户主动改选 V5），两边都以
+  /// 草稿为准，不再回落到助记词格式的默认值。
   String _tonAddressFor(
     WalletAccount account,
     String coinKey,

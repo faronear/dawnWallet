@@ -432,10 +432,32 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 转账广播进行中：发送钮转圈禁用、进度行显示实时状态。
   bool _sendBusy = false;
 
-  /// 必填项（收款地址/金额）都非空才允许发送（2026-12-14 老板拍板）。
+  /// 必填项（收款地址/金额）都非空、且金额能解析出正数才允许发送
+  /// （2026-12-14 老板拍板：只判空挡不住 "."、"1..3"、"0" 这类半成品，
+  /// 点下去只能等发送时再报错）。
   bool get _canSend =>
-      _toController.text.trim().isNotEmpty &&
-      _amountController.text.trim().isNotEmpty;
+      _toController.text.trim().isNotEmpty && _parsesPositiveAmount();
+
+  /// 金额能否解析成「> 0」的最小单位：解析器与真正发送时用的是同一套
+  /// （BTC satoshi / TON nanoton / 代币按 decimals / EVM wei），解析失败或
+  /// 结果为 0 一律不可发送。小数位超出币种精度（如 BTC 写 9 位）也归入
+  /// 解析失败——真正的错误文案仍由发送流程给出，这里只决定按钮可用态。
+  bool _parsesPositiveAmount() {
+    final text = _amountController.text.trim();
+    if (text.isEmpty) return false;
+    try {
+      if (_isBtc) return parseBtcAmountToSats(text) > 0;
+      if (_isTon) return parseTonAmountToNanoton(text) > BigInt.zero;
+      if (_isToken) {
+        return _parseAmount(text, widget.coin.decimals) > BigInt.zero;
+      }
+      return WeiFormatting.fromEtherString(text) > BigInt.zero;
+    } catch (_) {
+      // 非数字/多个小数点/超出精度：解析器抛 FormatException（BTC 的超大
+      // 整数还可能落在 toInt 上），一律按不可发送处理。
+      return false;
+    }
+  }
 
   /// 必填项变化时刷新发送钮可用态。
   void _onRequiredChanged() {

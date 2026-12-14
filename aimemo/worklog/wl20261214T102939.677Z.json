@@ -1,0 +1,27 @@
+{
+  "utc": "20261214T102939.677Z",
+  "time": "2026-12-14 18:29+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "发送钮改成「金额能解析出 > 0」才可点（老板拍板）",
+      "detail": [
+        "_canSend 从「地址/金额非空」收紧为「地址非空 + 金额解析出正数」：新增 _parsesPositiveAmount()，用的解析器与真正发送时同一套（BTC satoshi / TON nanoton / 代币按 decimals / EVM wei），解析失败或结果 0 一律不可发送；\".\"、\"1..3\"、\"0\"、超精度（BTC 第 9 位小数）不再点得动，只有解析失败才会看到的错误文案仍保留在发送流程里",
+        "新增 coin_sheet_send_enabled_test：直读 BusyFilledButton.onPressed 判可用态；ETH 用例覆盖空/半成品/0/0.000/.5，BTC 用例覆盖精度边界（0.000000001 禁用、0.00000001 可用）",
+        "验证：flutter analyze 0 issues；flutter test 183 例全过"
+      ]
+    },
+    {
+      "brief": "TON 抽屉默认值的口径澄清（老板质疑后修正）",
+      "detail": [
+        "老板指正：「原生账户钱都在 V4」是过度概括——原生账户同样可以改成 V5 优先并持久化，此后一律走 V5",
+        "代码本来就对：tonVersionFor = 草稿值 ?? 按助记词格式的默认值，草稿里的 0(V5) 不是 null，会压过默认值；switch handler 里 _draft.tonContractVersion = s.first + persistSelector 立即落盘，dispose 也再落一次",
+        "口径定稿：新装默认值 多链 V5 / 原生 V4（可改），用户改选后一切以草稿为准。修正 coin_sheet_draft_store 与 asset_page 两处注释里「钱都在 V4」的说法，补一句「别把 0 当成未设置」",
+        "上一轮 worklog(102551) 同句也偏松，以本条为准"
+      ]
+    }
+  ]
+}

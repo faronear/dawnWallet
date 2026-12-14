@@ -1,0 +1,19 @@
+{
+  "utc": "20261214T091824.974Z",
+  "time": "2026-12-14 17:18+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "补上 bitcoin-testnet 收款地址的区块浏览器链接",
+      "detail": [
+        "老板实测：BTC testnet 弹层收款地址点击无跳转",
+        "根因：explorerAddressUrl 的链→浏览器映射表漏了 bitcoin-testnet（主网 bitcoin 接了 mempool.space，测试网没接）",
+        "修复：映射表补 bitcoin-testnet → mempool.space/testnet/address/，与确认轮询里交易链接的 /testnet 前缀口径一致",
+        "测试：全量 172 通过，analyze 零问题"
+      ]
+    }
+  ]
+}

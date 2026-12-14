@@ -50,6 +50,7 @@ String? explorerAddressUrl(String chain, String address) {
     'ethereum': 'https://etherscan.io/address/',
     'sepolia': 'https://sepolia.etherscan.io/address/',
     'bitcoin': 'https://mempool.space/address/',
+    'bitcoin-testnet': 'https://mempool.space/testnet/address/',
     'polygon': 'https://polygonscan.com/address/',
     'polygon-amoy': 'https://amoy.polygonscan.com/address/',
     'ton': 'https://tonviewer.com/',

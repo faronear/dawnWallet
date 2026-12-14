@@ -1,0 +1,22 @@
+{
+  "utc": "20261214T030155.012Z",
+  "time": "2026-12-14 11:01+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "TON 转账确认后链接指向本次交易",
+      "detail": "老板反馈 GRAM 转账成功后 tonviewer 链接是发送者钱包地址页。ton_client.dart 新增 fetchTonLastTxHash（toncenter v2 getTransactions limit=1，走 TonApiGate 节流、端点回退）；_trackTonConfirmation 发现 seqno 前进后拉最新一笔交易哈希，链接改指向 tonviewer.com/transaction/<hash>，哈希拿不到时回退原地址页；explorerText 同步用交易哈希（回退时用地址）。"
+    },
+    {
+      "brief": "领水按钮与反馈间距收紧",
+      "detail": "申请测试币按钮与反馈信息视觉一体化：按钮上方间距 8→12（与余额拉开），TextButton 加 VisualDensity.compact + vertical padding 2（默认垂直 padding 使间距虚大），按钮-反馈间距 4→2。与下方内容标题的分离靠 ScrollView 底部 12 留白。"
+    },
+    {
+      "brief": "验证与状态",
+      "detail": "flutter analyze 无问题；已 LEVEL=2 热重启到老板的 flutter run 会话。未 commit，待验收（领水反馈留存与时间戳两笔已提交 d6778af）。"
+    }
+  ]
+}

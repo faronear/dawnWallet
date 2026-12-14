@@ -1077,7 +1077,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     // TON 测试网领水入口（2026-12-13）：余额下方文字按钮，
                     // 一键走 Acton faucet PoW 申请（详见 ton_faucet.dart）。
                     if (_isFaucetAvailable) ...[
-                      const SizedBox(height: 8),
+                      // 上 12：与上方余额拉开距离（老板 2026-12-14：按钮 +
+                      // 反馈视觉上一体，和余额/下方标题的归属要分清）
+                      const SizedBox(height: 12),
                       Center(
                         child: _faucetBusy
                             ? Row(
@@ -1102,13 +1104,23 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                               )
                             : TextButton(
                                 onPressed: _requestFaucet,
+                                // 收紧纵向内边距：TextButton 默认垂直 padding
+                                // 让按钮-反馈间距虚大，压到 2 与反馈贴成一组
+                                style: TextButton.styleFrom(
+                                  visualDensity: VisualDensity.compact,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 2,
+                                  ),
+                                ),
                                 child: Text(l10n.coinSheetFaucetRequest),
                               ),
                       ),
                       // 领水结果直接显示在按钮下方（老板 2026-12-13）：成功
-                      // 青绿（app 主色系金-青-蓝）、失败染红，替代原顶部通知条
+                      // 青绿（app 主色系金-青-蓝）、失败染红，替代原顶部通知条。
+                      // 间距 2（老板 2026-12-14）：与按钮贴成一体
                       if (_faucetMessage != null) ...[
-                        const SizedBox(height: 4),
+                        const SizedBox(height: 2),
                         Text(
                           _faucetMessage!,
                           textAlign: TextAlign.center,
@@ -1477,14 +1489,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       try {
         final seqno = await fetchTonSeqno(address, testnet: testnet);
         if (seqno > seqnoBefore) {
+          // 链接指向本次转账交易本身（老板 2026-12-14）：seqno 前进后拉
+          // 钱包最新一笔交易的哈希；拿不到（端点抖动等）回退地址页。
+          String txHash = '';
+          try {
+            txHash = await fetchTonLastTxHash(address, testnet: testnet);
+          } catch (_) {}
+          final txLink = txHash.isEmpty
+              ? 'https://${testnet ? 'testnet.' : ''}tonviewer.com/$address'
+              : 'https://${testnet ? 'testnet.' : ''}tonviewer.com/transaction/$txHash';
           // 弹层已被关掉也照发通知（方案 2，老板 2026-12-14）
           if (mounted) {
             setState(() {
               _sendProgress = _stamp(l10n.assetPageProgressConfirmed);
-              // sendBoc 拿不到交易哈希：tonviewer 的地址页最新一笔即本次转账
-              _txExplorerUrl =
-                  'https://${testnet ? 'testnet.' : ''}tonviewer.com/$address';
-              _txExplorerText = address;
+              _txExplorerUrl = txLink;
+              _txExplorerText = txHash.isEmpty ? address : txHash;
             });
           }
           SendProgressStore.putForTx(
@@ -1495,9 +1514,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               failed: false,
               text: _stamp(l10n.assetPageProgressConfirmed),
               txid: myTxid,
-              explorerUrl:
-                  'https://${testnet ? 'testnet.' : ''}tonviewer.com/$address',
-              explorerText: address,
+              explorerUrl: txLink,
+              explorerText: txHash.isEmpty ? address : txHash,
             ),
           );
           showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressConfirmed}');

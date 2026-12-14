@@ -200,3 +200,54 @@ Future<int> fetchTonSeqno(String address, {bool testnet = false}) async {
   }
   throw WalletError(WalletErrorCode.queryFailed, 'TON seqno: $lastError');
 }
+
+/// 查钱包地址最新一笔交易的哈希（toncenter v2 `getTransactions`，limit=1）。
+///
+/// 用途：转账确认后拼交易详情链接——sendBoc 不回哈希，确认轮询发现 seqno
+/// 前进后调本函数，最新一笔即触发 seqno 变化的那笔（本次转账）。同一钱包
+/// 数秒内并发再发一笔才可能错位，弹层轮询场景可忽略。
+Future<String> fetchTonLastTxHash(
+  String address, {
+  bool testnet = false,
+}) async {
+  final bases = testnet ? tonTestnetApis : tonMainnetApis;
+  Object? lastError;
+  for (final base in bases) {
+    final uri =
+        Uri.parse('$base/getTransactions?address=$address&limit=1');
+    try {
+      // 走 toncenter 节流闸：与余额/seqno 同一 host 串行队列（1 req/s）
+      final res = await TonApiGate.instance.run(
+        uri.host,
+        () => http
+            .get(uri, headers: TonApiGate.headersFor(uri.host))
+            .timeout(_tonHttpTimeout),
+        rateLimited: (response) => response.statusCode == 429,
+        authRejected: (response) =>
+            response.statusCode == 401 || response.statusCode == 403,
+        markBadKeyOn: (response) => response.statusCode == 401,
+      );
+      if (res.statusCode != 200) {
+        throw Exception('HTTP ${res.statusCode}');
+      }
+      final json = jsonDecode(res.body) as Map<String, dynamic>;
+      if (json['ok'] != true) {
+        throw Exception('toncenter: ${json['error']}');
+      }
+      final list = json['result'] as List;
+      if (list.isEmpty) {
+        throw Exception('toncenter: no transactions');
+      }
+      final tx = list.first as Map<String, dynamic>;
+      final txid = (tx['transaction_id'] as Map<String, dynamic>)['hash'];
+      if (txid is! String || txid.isEmpty) {
+        throw Exception('toncenter: tx hash missing');
+      }
+      return txid;
+    } catch (e) {
+      lastError = e; // 换下一个端点
+    }
+  }
+  throw WalletError(
+      WalletErrorCode.queryFailed, 'TON last tx hash: $lastError');
+}

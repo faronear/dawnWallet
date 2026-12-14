@@ -429,12 +429,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     if (mounted) setState(() {});
   }
 
-  /// 必填项 label：标签后带红色星号。
+  /// 必填项 label：红色星号在最前（中文表单惯例，2026-12-14 老板确认）。
   Widget _requiredLabel(String text) => Text.rich(
         TextSpan(
-          text: text,
-          children: const [
-            TextSpan(text: ' *', style: TextStyle(color: Colors.red)),
+          children: [
+            const TextSpan(text: '* ', style: TextStyle(color: Colors.red)),
+            TextSpan(text: text),
           ],
         ),
       );
@@ -1866,6 +1866,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           TextField(
             controller: _amountController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            // 只允许数字和小数点（2026-12-14 老板拍板）
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+            ],
             decoration: InputDecoration(
               // 必填项（2026-12-14 老板拍板）：标签带红色星号
               label: _requiredLabel(l10n.assetPageAmountLabel),
@@ -1941,9 +1945,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// [_sendProgress]，成功后 tab 内显示结果并刷新余额，同时弹顶部通知条。
   Future<void> _sendTransfer() async {
     if (_sendBusy) return;
-    // 金额已空：上一轮成功后只清金额挡误发（2026-12-14 老板拍板），此时
-    // 再按发送属于误触——静默返回，别启动新一轮把上一轮的反馈史冲掉。
-    if (_amountController.text.trim().isEmpty) return;
+    // 误触保护（2026-12-14 老板拍板）：发送成功后地址/金额一起清空，必填
+    // 任一为空就属于误触——静默返回，别启动新一轮把上一轮的反馈史冲掉。
+    // （正常路径发送钮此时也已禁用，这里是双保险。）
+    if (_toController.text.trim().isEmpty ||
+        _amountController.text.trim().isEmpty) {
+      return;
+    }
     // 同步捕获根 Overlay：弹层中途被关掉也不丢最终结果通知
     _rootOverlay = Overlay.of(context, rootOverlay: true);
     // 整轮写回钉在发起时的地址：广播途中切 V5/V4、SegWit/Legacy，进度也

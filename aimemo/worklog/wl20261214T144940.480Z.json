@@ -1,0 +1,20 @@
+{
+  "utc": "20261214T144940.480Z",
+  "time": "2026-12-14 22:49+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "测试改动已提交 + GitHub Actions CI 验证",
+      "detail": [
+        "两个测试改动随 f1cdbfd 提交（send_enabled 按 !readOnly 找可编辑输入框、pager 输入框计数 2→3，外加新端到端 coin_sheet_order_test）",
+        "推临时分支 github/test/coin-sheet-order 触发 Test All（workflow_dispatch/push 非 main 才跑它；main 推的是 Multi Platform Build，太重）→ run 49313042920",
+        "CI 结果：app（analyze + 全量 widget 测试）✅ 2m22s、shared ✅ 44s；日志确认新用例「弹层左右滑动顺序与资产页卡片顺序一致」与 pager 的「跨主网/测试币边界翻页，顺序与列表一致」都在 CI 里跑过且通过",
+        "cli / server 两个 job ❌（exit 2）——历史遗留：testAll.yml 仍是 einz 时代的四件套，dawnWallet 裁掉了 server/cli 目录，testAll.sh 只认 all|app|shared，未知参数直接 exit 2。不是本次改动引起，但会让 Test All 永远红",
+        "待老板拍板：要不要清理 testAll.yml（去掉 cli/server job 或改 no-op）；临时分支 github/test/coin-sheet-order 留还是删"
+      ]
+    }
+  ]
+}

@@ -726,8 +726,8 @@ class _AssetPageState extends State<AssetPage>
     return testnet ? set.testnetAddress : set.mainnetAddress;
   }
 
-  /// 按该币持久化的抽屉选择器取 BTC 地址：0=SegWit 1=Legacy，未选过用
-  /// SegWit（原默认）。
+  /// 按该币持久化的抽屉选择器取 BTC 地址：0=SegWit 1=Legacy 2=P2SH
+  /// 3=Taproot，未选过用 SegWit（原默认）。
   String _btcAddressFor(
     WalletAccount account,
     String coinKey,
@@ -741,12 +741,14 @@ class _AssetPageState extends State<AssetPage>
       return switch (type) {
         1 => derived.btcTestnetLegacy,
         2 => derived.btcTestnetP2sh,
+        3 => derived.btcTestnetTaproot,
         _ => derived.btcTestnetSegwit,
       };
     }
     return switch (type) {
       1 => derived.btcLegacy,
       2 => derived.btcP2sh,
+      3 => derived.btcTaproot,
       _ => derived.btcSegwit,
     };
   }

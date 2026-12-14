@@ -390,6 +390,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageBtcP2shLabel => 'P2SH';
 
   @override
+  String get assetPageBtcTaprootLabel => 'Taproot';
+
+  @override
   String get btcSendInvalidAmount => 'Enter a valid BTC amount';
 
   @override

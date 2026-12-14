@@ -372,6 +372,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageBtcP2shLabel => 'P2SH';
 
   @override
+  String get assetPageBtcTaprootLabel => 'Taproot';
+
+  @override
   String get btcSendInvalidAmount => '请输入有效的 BTC 金额';
 
   @override

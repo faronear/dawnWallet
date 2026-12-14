@@ -1,0 +1,22 @@
+{
+  "utc": "20261214T101646.226Z",
+  "time": "2026-12-14 18:16+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "BTC 抽屉加第四档 Taproot（BIP86 key-path，bc1p/tb1p 前缀）",
+      "detail": [
+        "二期范围（老板拍板）：Taproot 先做收款+余额展示，花费签名（BIP341 Schnorr）后续单独验证——UTXO 拉取刻意不含 Taproot，并留注释说明",
+        "派生：wallet_core 新增 _btcTaprootAddresses（ECPublic.toTaprootAddress，bech32m 编码），BtcWallet 加 taprootAddress/testnetTaprootAddress",
+        "DerivedAddressSet 加 btcTaproot/btcTestnetTaproot（可选字段默认空串，沿 tonV4 模式），toJson/fromJson/warmAddressCache 同步，schema 升 v4（老缓存作废重算一次）",
+        "coin_sheet：_btcTaprootAddress getter、_btcAddress switch 加 3 档、抽屉 UI 第四段 Taproot（assetPageBtcTaprootLabel）",
+        "asset_page：_btcAddressFor switch 加 3 档（btcTaproot/btcTestnetTaproot），卡片余额跟随所选抽屉",
+        "过程教训：抽屉 UI 编辑曾把 SegmentedButton 的 segments 列表弄丢（P2SH 段编辑与第四段编辑重叠），analyze 报连锁语法错误后定位修复",
+        "测试：全量 172 通过，analyze 零问题；LEVEL=2 热重启送达"
+      ]
+    }
+  ]
+}

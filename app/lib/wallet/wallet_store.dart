@@ -44,8 +44,8 @@ class WalletStore {
   /// 地址缓存结构版本：结构变了（字段增删/语义变）就 +1，让老缓存自动作废
   /// 重算一次，不用给每个调用方加「字段缺失」判断（2026-12-13 加 TON 两版
   /// 地址写法时碰到过：加字段后老缓存缺值，弹层会一直走现算）。v3 = 2026-
-  /// 12-14 加 BTC P2SH-P2WPKH 地址。
-  static const String derivedSchemaVersion = 'v3';
+  /// 12-14 加 BTC P2SH-P2WPKH 地址；v4 = 2026-12-14 加 Taproot 地址。
+  static const String derivedSchemaVersion = 'v4';
 
   static String derivedFingerprint(String mnemonic, String passphrase) =>
       sha256

@@ -95,9 +95,11 @@ class BtcWallet {
     required this.legacyAddress,
     required this.segwitAddress,
     required this.p2shAddress,
+    required this.taprootAddress,
     required this.testnetLegacyAddress,
     required this.testnetSegwitAddress,
     required this.testnetP2shAddress,
+    required this.testnetTaprootAddress,
     required this.index,
   });
 
@@ -110,6 +112,9 @@ class BtcWallet {
   /// P2SH-P2WPKH 地址（`3...` 开头，BIP49 兼容格式；交易所常用提币格式）。
   final String p2shAddress;
 
+  /// Taproot 地址（`bc1p...` 开头，BIP86 key-path；费率更低、隐私更好）。
+  final String taprootAddress;
+
   /// 测试网 Legacy 地址（`m...`/`n...`，Base58Check 版本字节 0x6f）。
   /// 同一把公钥按网络参数重新编码，不能靠拼字符串从主网地址改出来。
   final String testnetLegacyAddress;
@@ -119,6 +124,9 @@ class BtcWallet {
 
   /// 测试网 P2SH-P2WPKH 地址（`2...` 开头，Base58Check 版本字节 0xc4）。
   final String testnetP2shAddress;
+
+  /// 测试网 Taproot 地址（`tb1p...`，bech32m）。
+  final String testnetTaprootAddress;
 
   final int index;
 }
@@ -136,13 +144,16 @@ BtcWallet deriveBtcAddress(String mnemonic, {int index = 0}) {
   final segwit = _coinAddress(const wallet.BitcoinBech32(), pkBytes);
   final testnet = _btcTestnetAddresses(pkBytes);
   final p2sh = _btcP2shAddresses(pkBytes);
+  final taproot = _btcTaprootAddresses(pkBytes);
   return BtcWallet(
     legacyAddress: legacy,
     segwitAddress: segwit,
     p2shAddress: p2sh.mainnet,
+    taprootAddress: taproot.mainnet,
     testnetLegacyAddress: testnet.legacy,
     testnetSegwitAddress: testnet.segwit,
     testnetP2shAddress: p2sh.testnet,
+    testnetTaprootAddress: taproot.testnet,
     index: index,
   );
 }
@@ -182,6 +193,20 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
   return (
     mainnet: ecPublic.toP2wpkhInP2sh().toAddress(btc.BitcoinNetwork.mainnet),
     testnet: ecPublic.toP2wpkhInP2sh().toAddress(btc.BitcoinNetwork.testnet),
+  );
+}
+
+/// 同一把压缩公钥的 Taproot 地址（BIP86 key-path）：bech32m 编码，
+/// 主网 `bc1p` 前缀、测试网 `tb1p` 前缀。
+({String mainnet, String testnet}) _btcTaprootAddresses(
+  Uint8List privateKeyBytes,
+) {
+  const coin = wallet.Bitcoin();
+  final publicKey = coin.createPublicKey(coin.createPrivateKey(privateKeyBytes));
+  final ecPublic = btc.ECPublic.fromBytes(publicKey.value);
+  return (
+    mainnet: ecPublic.toTaprootAddress().toAddress(btc.BitcoinNetwork.mainnet),
+    testnet: ecPublic.toTaprootAddress().toAddress(btc.BitcoinNetwork.testnet),
   );
 }
 
@@ -253,9 +278,11 @@ void warmAddressCache(
         legacyAddress: set.btcLegacy,
         segwitAddress: set.btcSegwit,
         p2shAddress: set.btcP2sh,
+        taprootAddress: set.btcTaproot,
         testnetLegacyAddress: set.btcTestnetLegacy,
         testnetSegwitAddress: set.btcTestnetSegwit,
         testnetP2shAddress: set.btcTestnetP2sh,
+        testnetTaprootAddress: set.btcTestnetTaproot,
         index: index,
       ),
     );
@@ -448,6 +475,8 @@ class DerivedAddressSet {
     required this.btcTestnetSegwit,
     this.btcP2sh = '',
     this.btcTestnetP2sh = '',
+    this.btcTaproot = '',
+    this.btcTestnetTaproot = '',
     required this.tonRaw,
     required this.tonTestnetRaw,
     required this.tonMainnetFriendly,
@@ -483,6 +512,12 @@ class DerivedAddressSet {
 
   /// BTC 测试网 P2SH-P2WPKH（`2...`）。
   final String btcTestnetP2sh;
+
+  /// BTC Taproot（`bc1p...`，BIP86 key-path；2026-12-14 新增，老缓存空串）。
+  final String btcTaproot;
+
+  /// BTC 测试网 Taproot（`tb1p...`）。
+  final String btcTestnetTaproot;
 
   /// TON V5R1 主网 raw（`0:<hex>`）。
   final String tonRaw;
@@ -572,6 +607,8 @@ class DerivedAddressSet {
         'btcTestnetSegwit': btcTestnetSegwit,
         if (btcP2sh.isNotEmpty) 'btcP2sh': btcP2sh,
         if (btcTestnetP2sh.isNotEmpty) 'btcTestnetP2sh': btcTestnetP2sh,
+        if (btcTaproot.isNotEmpty) 'btcTaproot': btcTaproot,
+        if (btcTestnetTaproot.isNotEmpty) 'btcTestnetTaproot': btcTestnetTaproot,
         'tonRaw': tonRaw,
         'tonTestnetRaw': tonTestnetRaw,
         'tonMainnetFriendly': tonMainnetFriendly,
@@ -598,6 +635,9 @@ class DerivedAddressSet {
         // 2026-12-14 新增：老缓存没有 → 空串（P2SH 槽位）
         btcP2sh: json['btcP2sh'] as String? ?? '',
         btcTestnetP2sh: json['btcTestnetP2sh'] as String? ?? '',
+        // 2026-12-14 二期：老缓存没有 → 空串（Taproot 槽位）
+        btcTaproot: json['btcTaproot'] as String? ?? '',
+        btcTestnetTaproot: json['btcTestnetTaproot'] as String? ?? '',
         tonRaw: json['tonRaw'] as String,
         tonTestnetRaw: json['tonTestnetRaw'] as String,
         tonMainnetFriendly: json['tonMainnetFriendly'] as String,
@@ -696,6 +736,8 @@ DerivedAddressSet deriveAllAddresses(String mnemonic,
     btcTestnetSegwit: btc.testnetSegwitAddress,
     btcP2sh: btc.p2shAddress,
     btcTestnetP2sh: btc.testnetP2shAddress,
+    btcTaproot: btc.taprootAddress,
+    btcTestnetTaproot: btc.testnetTaprootAddress,
     tonRaw: ton.v5.rawAddress,
     tonTestnetRaw: ton.v5.testnetRawAddress,
     tonMainnetFriendly: ton.v5.mainnetAddress,

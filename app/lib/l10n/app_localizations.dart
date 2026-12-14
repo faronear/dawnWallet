@@ -764,6 +764,12 @@ abstract class AppLocalizations {
   /// **'P2SH'**
   String get assetPageBtcP2shLabel;
 
+  /// No description provided for @assetPageBtcTaprootLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Taproot'**
+  String get assetPageBtcTaprootLabel;
+
   /// No description provided for @btcSendInvalidAmount.
   ///
   /// In en, this message translates to:

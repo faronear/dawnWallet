@@ -391,11 +391,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   String get _btcP2shAddress =>
       _isBtcTestnet ? _btc.testnetP2shAddress : _btc.p2shAddress;
 
+  /// 当前链的 BTC Taproot 地址（主网 `bc1p...` / 测试网 `tb1p...`）。
+  String get _btcTaprootAddress =>
+      _isBtcTestnet ? _btc.testnetTaprootAddress : _btc.taprootAddress;
+
   /// 当前展示的 BTC 收款地址（按 [_btcAddressType] 选格式）。
   String get _btcAddress => switch (_btcAddressType) {
         0 => _btcSegwitAddress,
         1 => _btcLegacyAddress,
-        _ => _btcP2shAddress,
+        2 => _btcP2shAddress,
+        _ => _btcTaprootAddress,
       };
 
   /// TON 合约版本标签：0 = V5R1（默认，Tonkeeper 同款），1 = V4R2（老合约，
@@ -1192,6 +1197,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                             ButtonSegment(
                               value: 2,
                               label: Text(l10n.assetPageBtcP2shLabel),
+                            ),
+                            ButtonSegment(
+                              value: 3,
+                              label: Text(l10n.assetPageBtcTaprootLabel),
                             ),
                           ],
                           selected: {_btcAddressType},
@@ -2039,6 +2048,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             fetchBtcUtxos(_btcLegacyAddress, testnet: testnet),
             fetchBtcUtxos(_btcSegwitAddress, testnet: testnet),
             fetchBtcUtxos(_btcP2shAddress, testnet: testnet),
+            // Taproot UTXO 刻意不拉（2026-12-14 二期）：P2TR 花费需 BIP341
+            // Schnorr 签名，待二期实现；Taproot 抽屉当前仅收款+余额展示。
           ]);
         } catch (e) {
           // 公共 API 查不到 UTXO：归为网络问题，别把底层中文异常丢给用户

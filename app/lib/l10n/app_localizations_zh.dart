@@ -423,6 +423,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageTonCommentLabel => '附言或 hex 载荷（0x 开头，可选）';
 
   @override
+  String get assetPageTonV5Label => 'V5';
+
+  @override
+  String get assetPageTonV4Label => 'V4';
+
+  @override
   String get assetPageReceive => '收款';
 
   @override

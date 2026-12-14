@@ -445,6 +445,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Comment or hex payload (0x..., optional)';
 
   @override
+  String get assetPageTonV5Label => 'V5';
+
+  @override
+  String get assetPageTonV4Label => 'V4';
+
+  @override
   String get assetPageReceive => 'Receive';
 
   @override

@@ -222,6 +222,8 @@
   "walletErrorBadAmount": "金额无效",
   "assetPageTonBroadcastOk": "TON 转账已广播，余额确认后自动更新",
   "assetPageTonCommentLabel": "附言或 hex 载荷（0x 开头，可选）",
+  "assetPageTonV5Label": "V5",
+  "assetPageTonV4Label": "V4",
   "assetPageReceive": "收款",
   "assetPageTransfer": "转账",
   "assetPageHistory": "交易历史",

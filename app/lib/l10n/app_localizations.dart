@@ -866,6 +866,18 @@ abstract class AppLocalizations {
   /// **'Comment or hex payload (0x..., optional)'**
   String get assetPageTonCommentLabel;
 
+  /// No description provided for @assetPageTonV5Label.
+  ///
+  /// In en, this message translates to:
+  /// **'V5'**
+  String get assetPageTonV5Label;
+
+  /// No description provided for @assetPageTonV4Label.
+  ///
+  /// In en, this message translates to:
+  /// **'V4'**
+  String get assetPageTonV4Label;
+
   /// No description provided for @assetPageReceive.
   ///
   /// In en, this message translates to:

@@ -222,6 +222,8 @@
   "walletErrorBadAmount": "Invalid amount",
   "assetPageTonBroadcastOk": "TON transfer broadcast; balance updates after confirmation",
   "assetPageTonCommentLabel": "Comment or hex payload (0x..., optional)",
+  "assetPageTonV5Label": "V5",
+  "assetPageTonV4Label": "V4",
   "assetPageReceive": "Receive",
   "assetPageTransfer": "Transfer",
   "assetPageHistory": "History",

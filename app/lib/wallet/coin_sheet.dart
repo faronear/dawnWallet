@@ -1848,17 +1848,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           // 实时进度行（老板 2026-12-13）：广播各阶段在此即时反馈——
           // 进行中蓝色 / 失败红色；同时弹顶部通知条双通道。
           // 显示在发送按钮下方（老板 2026-12-13，原在按钮上方）。
-          // 进度行累积显示（2026-12-14）：新行加在开头，多行完整展开。
-          if (_sendProgress != null) const SizedBox(height: 12),
-          if (_sendProgress != null)
-            Text(
-              _sendProgress!,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.5,
-                color: _sendFailed ? Colors.red : const Color(0xFF00C2D1),
-              ),
-            ),
+          // 进度行累积显示（2026-12-14）：新行加在开头，多行完整展开；
+          // 确认后的查看链接也附在最前（老板 2026-12-14）。
+          if (_sendProgress != null || _txExplorerUrl != null)
+            const SizedBox(height: 12),
           if (_txExplorerUrl != null)
             InkWell(
               onTap: () => launchUrl(
@@ -1875,6 +1868,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                 ),
               ),
             ),
+          if (_sendProgress != null)
+            Text(
+              _sendProgress!,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.5,
+                color: _sendFailed ? Colors.red : const Color(0xFF00C2D1),
+              ),
+            ),
         ],
       ),
     );
@@ -1884,6 +1886,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// [_sendProgress]，成功后 tab 内显示结果并刷新余额，同时弹顶部通知条。
   Future<void> _sendTransfer() async {
     if (_sendBusy) return;
+    // 金额已空：上一轮成功后只清金额挡误发（2026-12-14 老板拍板），此时
+    // 再按发送属于误触——静默返回，别启动新一轮把上一轮的反馈史冲掉。
+    if (_amountController.text.trim().isEmpty) return;
     // 同步捕获根 Overlay：弹层中途被关掉也不丢最终结果通知
     _rootOverlay = Overlay.of(context, rootOverlay: true);
     // 整轮写回钉在发起时的地址：广播途中切 V5/V4、SegWit/Legacy，进度也
@@ -1910,14 +1915,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       }
     }
 
-    // 发送成功后清掉该地址的转账表单（2026-12-14 老板拍板：失败才保留）。
-    // 人若已切到别的地址类型，清的只是发起地址的草稿，不碰当前表单。
-    void clearFormOnSuccess() {
-      CoinSheetFormDraftStore.clear(targetKey);
+    // 发送成功：只清金额（2026-12-14 老板拍板）——挡住误触重发，又保留
+    // 收款地址/附言让下面的反馈记录对得上是哪一笔。人若已切到别的地址
+    // 类型，清的只是发起地址的草稿，不碰当前表单。
+    void clearAmountOnSuccess() {
+      CoinSheetFormDraftStore.get(targetKey)?.amount = null;
       if (_feedbackKey == targetKey) {
-        _toController.clear();
         _amountController.clear();
-        _commentController.clear();
       }
     }
 
@@ -1967,7 +1971,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           rates: _btcFeeRates,
         );
         // 弹层关掉也继续：确认追踪必须启动，终态走根 Overlay 通知（方案 2）
-        // 广播成功：进度行追加（累积显示），并清掉转账表单（失败才保留，
+        // 广播成功：进度行追加（累积显示），并只清金额挡误发（失败才保留，
         // 2026-12-14 老板拍板）
         SendProgressStore.appendForRound(
           targetKey,
@@ -1984,7 +1988,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           });
           _refreshBalance();
         }
-        clearFormOnSuccess();
+        clearAmountOnSuccess();
         // 通知统一走根 Overlay：与弹层生死无关，关闭前后通知序列一致
         showTopNoticeOn(
           _rootOverlay!,
@@ -2093,7 +2097,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           });
           _refreshBalance();
         }
-        clearFormOnSuccess();
+        clearAmountOnSuccess();
         showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageTonBroadcastOk}');
         unawaited(_trackTonConfirmation(
           testnet: testnet,
@@ -2123,7 +2127,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
               amountWei: WeiFormatting.fromEtherString(_amountController.text),
             );
       // 弹层关掉也继续：确认追踪必须启动，终态走根 Overlay 通知（方案 2）
-      // 广播成功：进度行追加（累积显示），并清掉转账表单（失败才保留）
+      // 广播成功：进度行追加（累积显示），并只清金额挡误发（失败才保留）
       SendProgressStore.appendForRound(
         targetKey,
         round,
@@ -2139,7 +2143,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         });
         _refreshBalance();
       }
-      clearFormOnSuccess();
+      clearAmountOnSuccess();
       // 通知统一走根 Overlay：与弹层生死无关，关闭前后通知序列一致
       showTopNoticeOn(
         _rootOverlay!,

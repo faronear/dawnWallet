@@ -70,6 +70,9 @@ class CoinSheetFormDraftStore {
 
   static CoinSheetFormDraft? get(String key) => _records[key];
 
+  /// 清掉某地址的表单草稿（发送成功后清空表单用）。
+  static void clear(String key) => _records.remove(key);
+
   /// 测试用：全部条目（键里的地址由派生决定，测试拿不到字面值）。
   static Map<String, CoinSheetFormDraft> get recordsForTest => _records;
 

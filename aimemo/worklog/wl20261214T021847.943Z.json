@@ -1,0 +1,22 @@
+{
+  "utc": "20261214T021847.943Z",
+  "time": "2026-12-14 10:18+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "币种弹层中间段改为顶部对齐",
+      "detail": "coin_sheet.dart 的 _centerMinScroll：Center 改为 Align(topCenter)，三个标签页（收款/转账/历史）内容纵向对齐开头而非居中；注释同步更新（2026-12-13 的居中方案作废）。"
+    },
+    {
+      "brief": "新安装预置币按字母排序",
+      "detail": "wallet_coin_store.dart loadCoins 无持久化记录分支：返回 builtinCoins 前按 symbol 小写字母序排序，同 symbol（主网/测试网成对）按 name 次级排序；用户拖拽后经 saveOrder 持久化覆盖初始序。"
+    },
+    {
+      "brief": "验证与状态",
+      "detail": "flutter analyze 无问题；已 LEVEL=2 热重启到老板的 flutter run 会话。属 UI/小改动，未 commit，待验收。"
+    }
+  ]
+}

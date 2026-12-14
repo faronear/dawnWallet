@@ -1,0 +1,18 @@
+{
+  "utc": "20261214T022245.215Z",
+  "time": "2026-12-14 10:22+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "币种弹层左右滑动换币加无限循环",
+      "detail": "coin_sheet.dart _CoinSheetPager：PageView 改为 20001 份虚拟副本 + 取模映射（itemBuilder 与 onPageChanged 都按 page % coins.length 取真实下标），起点放正中副本的 initialIndex——两头翻不出去，转一圈回到同一枚币。虚拟页只按需构建无额外开销；相邻翻走再翻回命中同一虚拟页，页面保活（填一半的转账表单等）不受影响。active 判断同步改为取模后的下标比较。"
+    },
+    {
+      "brief": "验证与状态",
+      "detail": "flutter analyze 无问题；已 LEVEL=2 热重启到老板的 flutter run 会话。属 UI 小改动，未 commit，待验收（与上一条 wl20261214T021847.943Z 的两处改动一并验收后一起提交）。"
+    }
+  ]
+}

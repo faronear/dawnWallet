@@ -247,7 +247,16 @@ class WalletCoinStore {
           ..where((s) => s.key.equals(_key)))
         .getSingleOrNull();
     final raw = row?.value;
-    if (raw == null || raw.isEmpty) return _cache = [...builtinCoins];
+    // 新安装（无持久化记录）：预置币按字母顺序作为初始排序（老板
+    // 2026-12-14）；同 symbol（主网/测试网成对）按全名次级排序。
+    // 用户此后拖拽排序经 saveOrder 持久化，覆盖此初始序。
+    if (raw == null || raw.isEmpty) {
+      return _cache = [...builtinCoins]..sort((a, b) {
+        final bySymbol = a.symbol.toLowerCase().compareTo(b.symbol.toLowerCase());
+        if (bySymbol != 0) return bySymbol;
+        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+      });
+    }
     final persisted = (jsonDecode(raw) as List)
         .map((e) => WalletCoin.fromJson(e as Map<String, dynamic>))
         .toList();

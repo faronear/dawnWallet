@@ -141,10 +141,19 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
       ? 0
       : widget.initialIndex.clamp(0, widget.coins.length - 1);
 
-  late final PageController _controller =
-      PageController(initialPage: _initialIndex);
+  /// 无限循环翻页（老板 2026-12-14）：PageView 摆 [copies] 份列表的虚拟页，
+  /// 起点放正中那份，itemBuilder/onPageChanged 按取模映射回真实币种——
+  /// 两头都翻不出去，转一整圈回到同一枚币。虚拟页只按需构建，无额外开销；
+  /// 相邻翻走再翻回仍命中同一虚拟页，页面保活（填一半的表单）不受影响。
+  static const int _copies = 20001;
+  late final int _startPage =
+      (_copies ~/ 2) * widget.coins.length + _initialIndex;
 
-  /// 当前停在第几页：只有这一页算「活跃」（呼吸/自动刷新/定时器按它开关）。
+  late final PageController _controller =
+      PageController(initialPage: _startPage);
+
+  /// 当前停在第几页（真实币种下标，已取模）：只有这一页算「活跃」
+  /// （呼吸/自动刷新/定时器按它开关）。
   late int _index = _initialIndex;
 
   @override
@@ -208,9 +217,11 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
           ),
           child: PageView.builder(
             controller: _controller,
-            itemCount: widget.coins.length,
-            onPageChanged: (index) => setState(() => _index = index),
-            itemBuilder: (context, index) {
+            itemCount: widget.coins.length * _copies,
+            onPageChanged: (page) =>
+                setState(() => _index = page % widget.coins.length),
+            itemBuilder: (context, page) {
+            final index = page % widget.coins.length;
             final coin = widget.coins[index];
             return _CoinSheetBody(
               account: widget.account,
@@ -1055,8 +1066,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                   index: _sheetTab,
                   children: [
                     // ── 收款 tab：二维码 + 地址行（原常驻块整体迁入）──
-                    // CenterMinScroll（老板 2026-12-13）：标签与余额之间空间
-                    // 富余时内容纵向居中，超出时可滚动。
+                    // CenterMinScroll（老板 2026-12-14）：内容纵向对齐顶部，
+                    // 超出时可滚动。
                     _centerMinScroll(
                       SingleChildScrollView(
                         padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -1205,15 +1216,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   String get _selectedAddress =>
       _isBtc ? _btcAddress : (_isTon ? _tonSelectedAddress : _address);
 
-  /// 标签页内容布局（老板 2026-12-13）：空间富余时内容纵向居中，超出时
-  /// 可滚动。实现：LayoutBuilder 取标签区高度，内容用 ConstrainedBox 限
-  /// 最小高度（撑满→Center 生效）+ SingleChildScrollView 兜滚动。
+  /// 标签页内容布局（老板 2026-12-14）：内容纵向对齐顶部（原 2026-12-13 的
+  /// 居中改为顶部），超出时可滚动。实现：LayoutBuilder 取标签区高度，
+  /// 内容用 ConstrainedBox 限最小高度（撑满）+ SingleChildScrollView 兜滚动。
   Widget _centerMinScroll(Widget child) {
     return LayoutBuilder(
       builder: (context, constraints) => SingleChildScrollView(
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Center(child: child),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: child,
+          ),
         ),
       ),
     );

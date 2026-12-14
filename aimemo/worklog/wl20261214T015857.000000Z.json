@@ -1,0 +1,18 @@
+{
+  "utc": "20261214T015857.000000Z",
+  "time": "2026-12-14 09:58:57 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "3755dda9 评审落地：key 掩码统一 + 核心路径测试补强",
+      "detail": [
+        "掩码抽成 _maskApiKey 静态 helper：assert 日志与 WalletError.detail 两处统一调用——此前 ClientException.toString() 里的 /v2/<key> 完整 URI 会随错误详情泄露（评审 #3/#4/#5）",
+        "补测试：markBadKeyOn 认可的 401 → 拉黑 + 免 key 重试（生产主路径此前无回归防护，评审 #1）",
+        "analyze 0 issues，全量 157/157 过；LEVEL=2 热重启已送"
+      ]
+    }
+  ]
+}

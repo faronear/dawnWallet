@@ -136,6 +136,37 @@ void main() {
           const Duration(milliseconds: 1200));
     });
 
+    test('markBadKeyOn 认可的 401：同样拉黑 + 免 key 重试（生产主路径）', () async {
+      // 生产侧（ton_client/jetton_client）都传 markBadKeyOn 只认 401——
+      // 这条「认可 → 拉黑 + 免 key 重试」的核心分支必须有回归防护
+      TonApiGate.keyOverridesForTest['auth2.example'] = 'bogus';
+
+      var calls = 0;
+      final headersPerCall = <Map<String, String>>[];
+      final result = await TonApiGate.instance.run<http.Response>(
+        'auth2.example',
+        () async {
+          calls++;
+          headersPerCall.add(TonApiGate.headersFor('auth2.example'));
+          return calls == 1
+              ? http.Response(
+                  '{"ok":false,"error":"API key does not exist","code":401}',
+                  401,
+                )
+              : http.Response('{"ok":true}', 200);
+        },
+        authRejected: (response) =>
+            response.statusCode == 401 || response.statusCode == 403,
+        markBadKeyOn: (response) => response.statusCode == 401,
+      );
+
+      expect(result.statusCode, 200);
+      expect(calls, 2);
+      expect(headersPerCall.first, {'X-API-Key': 'bogus'});
+      expect(headersPerCall.last, isEmpty, reason: '重试必须已经不带 key');
+      expect(TonApiGate.headersFor('auth2.example'), isEmpty);
+    });
+
     test('403 不认定为坏 key：不重试、不拉黑、请求头不变', () async {
       // 403 可能是 CDN/WAF 封禁而非 key 无效。不拉黑时不重试——没标记时
       // headersFor 还是同一把 key，重试只是原样再打一次（2026-12-14 评审）。

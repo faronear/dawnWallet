@@ -190,6 +190,12 @@ class EthRpcClient {
     return text.contains('401') && text.contains('unauthorized');
   }
 
+  /// 日志/错误详情里掩掉 URL 路径中的 API key（`/v2/<key>` → `/v2/***`）。
+  /// 同一失败链路的两个出口（assert 日志、WalletError.detail）都要过这里，
+  /// 别只掩一半（2026-12-14 评审 #3/#4/#5）。
+  static String _maskApiKey(String text) =>
+      text.replaceAll(RegExp(r'/v2/.*'), '/v2/***');
+
   /// 按 URL 懒建 Web3Client（共用同一个 http.Client）。
   eth.Web3Client _clientFor(String url) =>
       _clients.putIfAbsent(url, () => eth.Web3Client(url, _http));
@@ -234,18 +240,20 @@ class EthRpcClient {
           assert(() {
             // 剔除是静默降级，debug 下留一条痕便于误杀排查；URL 里带着
             // API key（/v2/<key>），打日志前必须掩掉
-            final masked = url.replaceAll(RegExp(r'/v2/.*'), '/v2/***');
             // ignore: avoid_print
-            print('EthRpcClient: alchemy 端点因认证失败被剔除: $masked');
+            print('EthRpcClient: alchemy 端点因认证失败被剔除: '
+                '${_maskApiKey(url)}');
             return true;
           }());
         }
       }
     }
+    // WalletError.detail 会上传到日志/错误展示：lastError 的 toString 里
+    // 也可能带着 /v2/<key> 的完整 URI（如 ClientException），同样要掩
     Error.throwWithStackTrace(
       WalletError(
         sawNodeReply ? nodeError : WalletErrorCode.network,
-        '$lastError',
+        _maskApiKey('$lastError'),
       ),
       lastStack!,
     );

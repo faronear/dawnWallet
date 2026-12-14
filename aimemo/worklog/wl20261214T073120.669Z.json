@@ -1,0 +1,20 @@
+{
+  "utc": "20261214T073120.669Z",
+  "time": "2026-12-14 15:31+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "转账反馈改累积显示：新行加开头，点发送清零；成功清表单、失败保留",
+      "detail": [
+        "SendProgressStore 改轮次累积模型：startRound（新一轮无条件认领并清空累积）+ appendForRound（轮内追加，新行加在反馈内容开头；旧挂死轮晚到被拒）。put/putForTx 删除",
+        "SendProgress.text 变为累积多行文案（新在前），SendProgress 加 round 代次",
+        "发送流程：签名/seqno/广播中 等中间态也写进 store（原只 setState），轮询确认/超时/revert 全部追加；EVM/BTC/TON 广播成功后 clearFormOnSuccess 清转账表单（收款地址/金额/附言），失败保留——人已切到别的地址类型时只清发起地址的草稿",
+        "进度行 UI 多行完整展开（height 1.5），颜色随最新一条失败态",
+        "测试：全量 172 通过，analyze 零问题；LEVEL=2 热重启送达"
+      ]
+    }
+  ]
+}

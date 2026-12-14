@@ -4,45 +4,19 @@
 /// 这里（按 `账户id|coin.key|地址` 分键，见 [buildProgressKey]），重开详情
 /// 弹层时回放，关掉也能看到结果。
 ///
-/// 并发约定：
+/// 并发约定（2026-12-14 重构为「轮次累积」）：
 /// - 不同币种/地址各自独立条目，互不干扰；
-/// - 同一地址重复发送是**覆盖语义**：新交易开始时无条件覆盖旧条目；
-/// - 确认轮询写回前必须核对 [SendProgress.txid] 与自己的一致——旧轮询
-///   晚到不得覆盖新交易的状态（同 asset_page 余额刷新的代数机制）。
+/// - 同一轮发送内的进度行**累积显示**（新行加在开头，[SendProgress.text]），
+///   直到下一次点击「发送」时 [SendProgressStore.startRound] 清掉重新开始；
+/// - 轮内写回走 [SendProgressStore.appendForRound]：旧挂死轮晚到不得覆盖
+///   新一轮（同 faucet 反馈的轮次单调语义）。
 library;
-
-/// 单个币种的发送进度快照。
-class SendProgress {
-  const SendProgress({
-    required this.busy,
-    required this.failed,
-    this.text,
-    this.txid,
-    this.explorerUrl,
-    this.explorerText,
-  });
-
-  /// 该币种是否仍有发送流程在跑（弹层重开时据此禁用发送钮）。
-  final bool busy;
-
-  /// 进度/错误文案（本地化后的）。
-  final String? text;
-
-  /// 进度行是否失败色。
-  final bool failed;
-
-  /// 本条目对应的交易标识（写回校验：与正在轮询的 txid 一致才允许覆盖）。
-  final String? txid;
-
-  /// 区块浏览器链接与显示文本（确认成功后可点）。
-  final String? explorerUrl;
-  final String? explorerText;
-}
 
 /// 进程级 store 的键：账户 + 币种 + （可选）具体地址。
 ///
 /// 原生币的 `coin.key` 只是链名，而同一条链上可能有多个互不相同的账户：
 /// BTC 的 SegWit / Legacy 是两套独立 UTXO，TON 的 V5 / V4 是两个不同合约
+/// 地址。领水/转账反馈必须按具体地址隔离，否则在 SegWit 下领的水会同时
 /// 出现在 Legacy 标签下（2026-12-14）。表单草稿的选择器（地址格式/合约
 /// 版本）是币种级状态，传 [address] = null 保持按账户+币种共享；余额与
 /// 失败色按地址槽位细分（在 CoinSheetRuntimeStore 里），不共用这一层键。
@@ -51,30 +25,82 @@ String buildProgressKey(String accountId, String coinKey, [String? address]) =>
         ? '$accountId|$coinKey'
         : '$accountId|$coinKey|$address';
 
+/// 单个地址的发送进度快照。
+class SendProgress {
+  const SendProgress({
+    required this.busy,
+    required this.failed,
+    this.text,
+    this.round,
+    this.txid,
+    this.explorerUrl,
+    this.explorerText,
+  });
+
+  /// 该地址是否仍有发送流程在跑（弹层重开时据此禁用发送钮）。
+  final bool busy;
+
+  /// 最新一条进度是否失败色。
+  final bool failed;
+
+  /// 累积的进度文案，新的在前，多行显示（2026-12-14 老板拍板：进度行
+  /// 累积而不是覆盖，直到下一次点击「发送」时清掉重新开始）。
+  final String? text;
+
+  /// 本轮发送的代次标识（写回校验：只接受同轮的追加，旧挂死轮被拒）。
+  final DateTime? round;
+
+  /// 最新一笔交易的标识（浏览器链接等）。
+  final String? txid;
+
+  /// 区块浏览器链接与显示文本（确认成功后可点）。
+  final String? explorerUrl;
+  final String? explorerText;
+}
+
 class SendProgressStore {
   SendProgressStore._();
 
-  /// key：`账户id|coin.key`（2026-12-14 起带账户——只按 `coin.key` 会把 A
-  /// 钱包的转账提示串到 B 钱包，原生币的 coin.key 就是链名）。
+  /// key：`账户id|coin.key|地址`（2026-12-14 起带账户与地址——只按
+  /// `coin.key` 会把 A 钱包/另一个地址格式的转账提示串过来）。
   static final Map<String, SendProgress> _records = {};
 
   static SendProgress? get(String coinKey) => _records[coinKey];
 
-  /// 无条件写入（发送开始/进度推进时用）：新一轮发送认领条目，不被上一轮
-  /// 的 txid 校验拒绝——否则同一地址第二笔交易永远写不进 store。
-  static void put(String coinKey, SendProgress record) =>
-      _records[coinKey] = record;
+  /// 新一轮发送：无条件认领并清空累积（2026-12-14 老板拍板：下一次点击
+  /// 「发送」时立刻清掉，重新开始）。上一轮是否成功不影响本轮开新。
+  static void startRound(String coinKey, DateTime round) =>
+      _records[coinKey] =
+          SendProgress(busy: true, failed: false, round: round);
 
-  /// 带写回校验：仅当条目仍是 [expectedTxid] 对应的那笔交易时才写入，
-  /// 防止旧轮询覆盖新交易的状态。`expectedTxid` 为 null 时跳过校验。
-  static void putForTx(
+  /// 轮内追加：新进度行加在反馈内容开头；仅当条目仍是 [round] 那一轮时
+  /// 才写入——旧挂死轮晚到不得覆盖新一轮。[txid]/浏览器链接取新值，
+  /// 缺省沿用旧值（链接始终指向最新一笔交易）。
+  static void appendForRound(
     String coinKey,
-    String? expectedTxid,
-    SendProgress record,
-  ) {
+    DateTime round, {
+    required bool busy,
+    required bool failed,
+    String? line,
+    String? txid,
+    String? explorerUrl,
+    String? explorerText,
+  }) {
     final current = _records[coinKey];
-    if (current?.txid != expectedTxid) return;
-    _records[coinKey] = record;
+    if (current == null || current.round != round) return;
+    _records[coinKey] = SendProgress(
+      busy: busy,
+      failed: failed,
+      text: line == null
+          ? current.text
+          : (current.text == null || current.text!.isEmpty
+              ? line
+              : '$line\n${current.text}'),
+      round: round,
+      txid: txid ?? current.txid,
+      explorerUrl: explorerUrl ?? current.explorerUrl,
+      explorerText: explorerText ?? current.explorerText,
+    );
   }
 
   static void clear(String coinKey) => _records.remove(coinKey);

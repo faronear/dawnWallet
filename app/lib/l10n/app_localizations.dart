@@ -536,6 +536,18 @@ abstract class AppLocalizations {
   /// **'Request submitted, check balance to confirm arrival'**
   String get coinSheetFaucetQueued;
 
+  /// No description provided for @coinSheetFaucetOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open faucet page'**
+  String get coinSheetFaucetOpen;
+
+  /// No description provided for @coinSheetFaucetCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Address copied — paste it into the faucet page'**
+  String get coinSheetFaucetCopied;
+
   /// No description provided for @backupTonNativeNote.
   ///
   /// In en, this message translates to:

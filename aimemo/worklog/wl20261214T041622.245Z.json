@@ -1,0 +1,24 @@
+{
+  "utc": "20261214T041622.245Z",
+  "time": "2026-12-14 12:16+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "测试网领水扩展到 BTC（应用内自动）/ EVM（打开水龙头网页）",
+      "detail": [
+        "老板选定方案：BTC 做应用内自动领取，EVM 两条做跳转链接",
+        "调研结论：BTC testnet3 有 Satloot faucet（开源、免 key、免登录）的 HTTP API——GET /api/challenge → 解 17 位 PoW（约 1~3 秒）→ POST /api/claim（form），每次 10000 sat，24h/IP+地址；实测 /api/status 池子余额约 7.9 tBTC。EVM 没有合适的免登录 API：Alchemy/RPC Gateway 要求地址主网有 0.001 ETH 且有活动（新派生地址不满足），pk910 是浏览器挖矿协议，Google Cloud 要登录；Amoy 更只有网页 captcha/token",
+        "新增 lib/wallet/btc_faucet.dart：与 ton_faucet 同构（challenge → isolate 解 PoW → claim），client 可注入；非 2xx 与 ok:false 都带服务端原因（如 cooldown active）抛 WalletError(requestFailed)",
+        "coin_sheet：_isFaucetAvailable 从仅 TON 测试网扩展到所有测试网原生币；BTC 走应用内领取；EVM（sepolia / polygon-amoy）复制收款地址到剪贴板 + launchUrl 打开 Alchemy 对应水龙头页，按钮文案改「打开水龙头网页」，反馈文案提示已复制地址请粘贴",
+        "EVM 走网页后不做 5s/20s 自动余额刷新（领取动作在网页，时机未知）；TON/BTC 保持原样",
+        "l10n 加 coinSheetFaucetOpen / coinSheetFaucetCopied 两键（中英）",
+        "测试 +2（完整领水表单字段与 txid、429 限流错误映射）",
+        "验证：flutter analyze 0 issues；flutter test 164 例全过",
+        "另：老板问「若砍掉弹层无限循环，前面的状态缓存优化是否还有价值」——答复：地址派生缓存与 store 键带账户仍必要；草稿/runtime store 是为「翻走即销毁」补的，而销毁只为无限循环的内存问题。若改回有限 N 页 + keepAlive，这两个 store 可删，是更简结构。本轮水龙头改动与翻页无关，未动"
+      ]
+    }
+  ]
+}

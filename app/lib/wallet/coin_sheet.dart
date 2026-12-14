@@ -26,6 +26,7 @@ import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/sheet_close_button.dart';
 import '../widgets/top_notice.dart';
 import 'btc_client.dart';
+import 'btc_faucet.dart';
 import 'coin_sheet_draft_store.dart';
 import 'coin_sheet_runtime_store.dart';
 import 'fee_tier.dart';
@@ -487,11 +488,24 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
 
   bool get _isTon => widget.coin.chain.startsWith('ton');
 
-  /// 领水按钮可见条件（2026-12-13）：仅 TON 测试网原生币（ton-testnet）。
-  /// Acton faucet 只发测试网 tGRAM；主网/合约代币（jetton）不适用。
-  /// 领水只对 TON 测试网原生币开放（测试标记的唯一来源见 isTestnetChain）。
+  /// 领水按钮可见条件：所有测试网**原生币**（2026-12-14 扩展到 EVM/BTC）：
+  /// - TON / BTC：应用内免 key PoW 自动领取（ton_faucet / btc_faucet）；
+  /// - Sepolia / Amoy：没有合适的免登录 API，复制地址并打开水龙头网页。
+  /// 主网币与合约代币不适用（测试标记的唯一来源见 isTestnetChain）。
   bool get _isFaucetAvailable =>
-      _isTon && isTestnetChain(widget.coin.chain) && !_isToken;
+      isTestnetChain(widget.coin.chain) && !_isToken;
+
+  /// EVM 测试网走「复制地址 + 打开网页」而不是应用内领取。
+  bool get _isEvmFaucetLink =>
+      widget.coin.chain == 'sepolia' || widget.coin.chain == 'polygon-amoy';
+
+  /// EVM 测试网水龙头网页（Alchemy 免登录、每地址 24h 一次；页面有
+  /// eligibility/captcha，所以只能开网页让人自己点，地址由我们复制好）。
+  String? _faucetUrlFor(String chain) => switch (chain) {
+        'sepolia' => 'https://www.alchemy.com/faucets/ethereum-sepolia',
+        'polygon-amoy' => 'https://www.alchemy.com/faucets/polygon-amoy',
+        _ => null,
+      };
 
   /// 领水进行中：按钮替换为转圈 + 进度文案，防重复提交。初始值由
   /// initState 从 _FaucetFeedbackStore 回放（跨关-开留存，2026-12-14）。
@@ -548,26 +562,53 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       _faucetMessageFailed = false;
     });
     try {
-      await requestTonTestnetFaucet(
-        _tonSelectedAddress,
-        deviceId: _faucetDeviceId,
-      );
-      store(busy: false, message: _stamp(l10n.coinSheetFaucetQueued), failed: false);
+      final String successMessage;
+      if (_isTon) {
+        await requestTonTestnetFaucet(
+          _tonSelectedAddress,
+          deviceId: _faucetDeviceId,
+        );
+        successMessage = l10n.coinSheetFaucetQueued;
+      } else if (_isBtc) {
+        // BTC testnet3：Satloot 免 key PoW，应用内直接领（与 TON 同款体验）
+        await requestBtcTestnetFaucet(_btcAddress);
+        successMessage = l10n.coinSheetFaucetQueued;
+      } else {
+        // EVM 测试网没有合适的免登录 API（Alchemy 要主网余额、Google 要登录），
+        // 退化为「复制地址 + 打开水龙头网页」，用户在网页自己点（2026-12-14）
+        final url = _faucetUrlFor(widget.coin.chain);
+        if (url == null) {
+          throw WalletError(
+            WalletErrorCode.requestFailed,
+            'no faucet for ${widget.coin.chain}',
+          );
+        }
+        await Clipboard.setData(ClipboardData(text: _address));
+        await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+        successMessage = l10n.coinSheetFaucetCopied;
+      }
+      final stamped = _stamp(successMessage);
+      store(busy: false, message: stamped, failed: false);
       if (mounted) {
         setState(() {
-          _faucetMessage = _stamp(l10n.coinSheetFaucetQueued);
+          _faucetMessage = stamped;
           _faucetMessageFailed = false;
         });
       }
-      // 入队即通知（入队≠到账，到账以余额刷新为准）；关掉弹层也送达
-      showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.coinSheetFaucetQueued}');
-      // 到账跟踪：5s / 20s 各刷新一次余额（不阻塞弹层交互）
-      unawaited(Future<void>(() async {
-        await Future<void>.delayed(const Duration(seconds: 5));
-        if (mounted) _refreshBalance();
-        await Future<void>.delayed(const Duration(seconds: 15));
-        if (mounted) _refreshBalance();
-      }));
+      // 关掉弹层也送达的顶部通知（EVM 那条文案本身就说了「已复制」）
+      showTopNoticeOn(
+        _rootOverlay!,
+        '[${widget.coin.symbol}] $successMessage',
+      );
+      // 到账跟踪：仅应用内领取的两条链需要（EVM 是用户自己在网页点）
+      if (!_isEvmFaucetLink) {
+        unawaited(Future<void>(() async {
+          await Future<void>.delayed(const Duration(seconds: 5));
+          if (mounted) _refreshBalance();
+          await Future<void>.delayed(const Duration(seconds: 15));
+          if (mounted) _refreshBalance();
+        }));
+      }
     } catch (e) {
       showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${_errorText(l10n, e)}');
       store(busy: false, message: _stamp(_errorText(l10n, e)), failed: true);
@@ -1164,8 +1205,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                     // 31s 自动刷新 + 点击余额强制刷新；刷新反馈 = 呼吸变色。
                     // 失败反馈（2026-12-13 拍板）：余额文字染红，不再单独
                     // 显示红字行。
-                    // TON 测试网领水入口（2026-12-13）：余额下方文字按钮，
-                    // 一键走 Acton faucet PoW 申请（详见 ton_faucet.dart）。
+                    // 测试网领水入口（2026-12-13 起，2026-12-14 扩展到
+                    // BTC/EVM）：TON/BTC 应用内 PoW 自动领取；EVM 复制地址
+                    // 并打开水龙头网页。余额下方文字按钮。
                     if (_isFaucetAvailable) ...[
                       // 上 12：与上方余额拉开距离（老板 2026-12-14：按钮 +
                       // 反馈视觉上一体，和余额/下方标题的归属要分清）
@@ -1203,7 +1245,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                                     vertical: 2,
                                   ),
                                 ),
-                                child: Text(l10n.coinSheetFaucetRequest),
+                                child: Text(
+                                  _isEvmFaucetLink
+                                      ? l10n.coinSheetFaucetOpen
+                                      : l10n.coinSheetFaucetRequest,
+                                ),
                               ),
                       ),
                       // 领水结果直接显示在按钮下方（老板 2026-12-13）：成功

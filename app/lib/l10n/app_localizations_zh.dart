@@ -253,6 +253,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coinSheetFaucetQueued => '已提交申请，到账以余额刷新为准';
 
   @override
+  String get coinSheetFaucetOpen => '打开水龙头网页';
+
+  @override
+  String get coinSheetFaucetCopied => '收款地址已复制，请粘贴到水龙头页面';
+
+  @override
   String get backupTonNativeNote => '此助记词仅恢复 TON 链资产。';
 
   @override

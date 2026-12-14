@@ -10,7 +10,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dawn_wallet/l10n/app_localizations.dart';
 import 'package:dawn_wallet/wallet/coin_sheet.dart';
 import 'package:dawn_wallet/wallet/coin_sheet_draft_store.dart';
+import 'package:dawn_wallet/wallet/send_progress_store.dart';
 import 'package:dawn_wallet/wallet/wallet_coin_store.dart';
+import 'package:dawn_wallet/wallet/wallet_core.dart';
 import 'package:dawn_wallet/wallet/wallet_store.dart';
 
 const _mnemonic =
@@ -182,12 +184,14 @@ void main() {
     await _swipe(tester, -600);
     expect(find.text('POL @ Polygon', findRichText: true), findsOneWidget);
     // 页面确实被销毁了（dispose 落草稿），不是靠保活把状态留在内存里。
-    // 表单内容按地址存（键含派生地址，测试拿不到字面值），查全部条目。
-    expect(
-      CoinSheetFormDraftStore.recordsForTest.values
-          .any((d) => d.amount == '12.5'),
-      isTrue,
+    // 表单内容按地址存：断言必须落在「ETH 这个地址」的槽上，别用
+    // values.any(...)——两枚币都在时那样抓不到串地址（2026-12-14 评审）。
+    final ethKey = buildProgressKey(
+      'acc-1',
+      'ethereum',
+      deriveEthereumAddress(_mnemonic),
     );
+    expect(CoinSheetFormDraftStore.get(ethKey)?.amount, '12.5');
 
     // 翻回第 1 枚：重建后草稿恢复，仍停在转账 tab
     await _swipe(tester, 600);

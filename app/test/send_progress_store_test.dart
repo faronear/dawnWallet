@@ -31,4 +31,29 @@ void main() {
       isNot(buildProgressKey('acc-2', 'bitcoin-testnet', 'tb1qsame')),
     );
   });
+
+  // busy 失效兜底（2026-12-14 评审）：广播 future 挂死时 busy 会留在 store
+  // 里，重开弹层若不判失效，发送钮会永久禁用、只能重启进程。
+  group('busy 超时按失效处理', () {
+    test('刚发起的 busy 仍有效', () {
+      expect(
+        isStaleBusy(SendProgress(busy: true, failed: false, round: DateTime.now())),
+        isFalse,
+      );
+    });
+
+    test('超过阈值即失效', () {
+      final round =
+          DateTime.now().subtract(staleBusyAfter + const Duration(seconds: 1));
+      expect(
+        isStaleBusy(SendProgress(busy: true, failed: false, round: round)),
+        isTrue,
+      );
+    });
+
+    test('无条目/已终结的条目都不算失效', () {
+      expect(isStaleBusy(null), isFalse);
+      expect(isStaleBusy(const SendProgress(busy: false, failed: true)), isFalse);
+    });
+  });
 }

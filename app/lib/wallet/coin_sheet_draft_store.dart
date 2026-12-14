@@ -80,23 +80,58 @@ class CoinSheetDraftStore {
     });
   }
 
-  /// 把 [key] 的选择器写进持久化层（抽屉切换/弹层销毁时调用；
-  /// fire-and-forget）。
-  static Future<void> persistSelector(String key) async {
-    final draft = _records[key];
-    final map = await _loadPersisted();
-    if (draft == null) {
-      map.remove(key);
-    } else {
-      map[key] = {
-        if (draft.btcAddressType != null) 'btc': draft.btcAddressType,
-        if (draft.tonContractVersion != null) 'ton': draft.tonContractVersion,
-      };
-    }
-    await _db.into(_db.appState).insertOnConflictUpdate(
-          AppStateCompanion.insert(key: _persistKey, value: jsonEncode(map)),
-        );
+  /// 该币生效的 TON 合约版本（0=V5 1=V4）：草稿优先，没存过按账户助记词
+  /// 格式取默认值——原生 TON 助记词账户默认 V4R2（wallet.ton.org 同源口径，
+  /// 派生层的友好地址也取 V4），多链 BIP39 账户默认 V5R1（Tonkeeper 风格）。
+  ///
+  /// 弹层（[ensure] 之后的 initState）与资产页共用这一处判断（2026-12-14
+  /// 评审）：此前资产页恒默认 0，原生账户的钱落在 V4 而列表去查 V5，卡片
+  /// 一直显示 0，直到用户打开一次弹层把 1 写进草稿才自愈。
+  static int tonVersionFor(String key, {required bool tonNative}) =>
+      _records[key]?.tonContractVersion ?? (tonNative ? 1 : 0);
+
+  /// 持久化写回串行化（2026-12-14 评审）：[persistSelector] 是「读整表 →
+  /// 改自己那份 → 写回整表」，弹层翻走时相邻页接连 dispose、切抽屉也会
+  /// 连写，两笔交错就会互相覆盖丢写。全部写回排成一条队列。
+  static Future<void> _writeQueue = Future<void>.value();
+
+  /// 队列代次：硬重置后自增，把重置前排队、尚未执行的写回作废（否则它们
+  /// 会带着旧账户键写进新的持久化层）。
+  static int _generation = 0;
+
+  static Future<void> _enqueue(void Function(Map<String, dynamic> map) mutate) {
+    final generation = _generation;
+    final next = _writeQueue.then((_) async {
+      if (generation != _generation) return;
+      final map = await _loadPersisted();
+      mutate(map);
+      await _db.into(_db.appState).insertOnConflictUpdate(
+            AppStateCompanion.insert(key: _persistKey, value: jsonEncode(map)),
+          );
+    });
+    // 写失败不抛给调用方（纯 UI 元数据，dispose 里是 fire-and-forget，
+    // 异常逃成未捕获异步错误只会污染日志与测试），但队列要继续可用。
+    _writeQueue = next.catchError((_) {});
+    return next;
   }
+
+  /// 把 [key] 的选择器写进持久化层（抽屉切换/弹层销毁时调用；
+  /// fire-and-forget）。写回时重读当前草稿——排队期间用户可能又切了，落盘
+  /// 要最新值。选择器都为空的币（EVM 等）删掉条目，别让持久化表为每个
+  /// 打开过的币留一条空记录（2026-12-14 评审）。
+  static Future<void> persistSelector(String key) => _enqueue((map) {
+        final draft = _records[key];
+        if (draft == null ||
+            (draft.btcAddressType == null &&
+                draft.tonContractVersion == null)) {
+          map.remove(key);
+          return;
+        }
+        map[key] = {
+          if (draft.btcAddressType != null) 'btc': draft.btcAddressType,
+          if (draft.tonContractVersion != null) 'ton': draft.tonContractVersion,
+        };
+      });
 
   /// 读出持久化的选择器表（整包 JSON）。
   static Future<Map<String, dynamic>> _loadPersisted() async {
@@ -108,13 +143,18 @@ class CoinSheetDraftStore {
   }
 
   /// 清掉某账户的全部草稿（账户删除/登出处调用）；持久化层同步清理。
-  static Future<void> clearAccount(String accountId) async {
+  static Future<void> clearAccount(String accountId) {
     _records.removeWhere((key, _) => key.startsWith('$accountId|'));
-    final map = await _loadPersisted();
-    map.removeWhere((key, _) => key.startsWith('$accountId|'));
-    await _db.into(_db.appState).insertOnConflictUpdate(
-          AppStateCompanion.insert(key: _persistKey, value: jsonEncode(map)),
-        );
+    return _enqueue(
+      (map) => map.removeWhere((key, _) => key.startsWith('$accountId|')),
+    );
+  }
+
+  /// 清空全部草稿（硬重置本地数据时调用，2026-12-14 评审）：持久化层随删库
+  /// 一起没了，这里清内存并把排队中的写回作废。
+  static void clearAll() {
+    _records.clear();
+    _generation++;
   }
 }
 
@@ -132,11 +172,11 @@ class CoinSheetFormDraftStore {
   /// 清掉某地址的表单草稿（发送成功后清空表单用）。
   static void clear(String key) => _records.remove(key);
 
-  /// 测试用：全部条目（键里的地址由派生决定，测试拿不到字面值）。
-  static Map<String, CoinSheetFormDraft> get recordsForTest => _records;
-
   /// 清掉某账户的全部表单草稿（账户删除/登出处调用）。
   static void clearAccount(String accountId) {
     _records.removeWhere((key, _) => key.startsWith('$accountId|'));
   }
+
+  /// 清空全部表单草稿（硬重置本地数据时调用，2026-12-14 评审）。
+  static void clearAll() => _records.clear();
 }

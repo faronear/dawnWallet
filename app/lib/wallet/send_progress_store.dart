@@ -58,6 +58,19 @@ class SendProgress {
   final String? explorerText;
 }
 
+/// [SendProgress.busy] 的失效阈值（2026-12-14 评审）：广播 future 若挂死
+/// （网络层永不返回），busy 会一直留在 store 里，重开弹层发送钮永久禁用、
+/// 只能重启进程。与领水反馈的 3 分钟同口径。
+const Duration staleBusyAfter = Duration(minutes: 3);
+
+/// 该条目是否还处在有效的「发送中」：能判断为失效时不再拿它禁发送钮
+/// （[SendProgress.busy] 之外的兜底，2026-12-14 评审）。
+bool isStaleBusy(SendProgress? progress, {DateTime? now}) {
+  final round = progress?.round;
+  if (progress == null || !progress.busy || round == null) return false;
+  return (now ?? DateTime.now()).difference(round) > staleBusyAfter;
+}
+
 class SendProgressStore {
   SendProgressStore._();
 
@@ -103,10 +116,13 @@ class SendProgressStore {
     );
   }
 
-  static void clear(String coinKey) => _records.remove(coinKey);
-
   /// 清掉某账户的全部条目（账户删除/登出处调用）。
   static void clearAccount(String accountId) {
     _records.removeWhere((key, _) => key.startsWith('$accountId|'));
   }
+
+  /// 清空全部条目（硬重置本地数据时调用，2026-12-14 评审）：重置删掉了
+  /// 账户但不留任何可达的键，旧条目必须一起清，否则下次弹层 dispose 会把
+  /// 它们重新写回新的持久化层。
+  static void clearAll() => _records.clear();
 }

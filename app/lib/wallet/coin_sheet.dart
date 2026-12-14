@@ -708,12 +708,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
 
   /// 反馈区摘要行：发起地址/目标地址/金额（备注有则附上）。发送成功会
   /// 清空全部输入，反馈区靠它保持自包含自解释（2026-12-14 老板拍板）。
-  String _transferSummary(AppLocalizations l10n) {
-    final comment = _commentController.text.trim();
+  ///
+  /// 收发地址/金额/备注一律由调用方传入发起瞬间的快照，不读控制器——
+  /// 弹层中途关掉时控制器已被 dispose（2026-12-14 评审）。
+  String _transferSummary(
+    AppLocalizations l10n, {
+    required String to,
+    required String amount,
+    required String comment,
+  }) {
     var summary = l10n.assetPageTransferSummary(
       _currentAddress,
-      _toController.text.trim(),
-      '${_amountController.text.trim()} ${widget.coin.symbol}',
+      to,
+      '$amount ${widget.coin.symbol}',
     );
     if (comment.isNotEmpty) {
       summary += ' ${l10n.assetPageTransferSummaryNote(comment)}';
@@ -726,7 +733,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 换成对应地址的那份，不能沿用上一个地址的提示。
   void _replayFeedback() {
     final replay = SendProgressStore.get(_feedbackKey);
-    _sendBusy = replay?.busy ?? false;
+    // busy 超时按失效处理（2026-12-14 评审）：广播 future 若挂死，死认 store
+    // 里的 busy 会让重开的弹层发送钮永久禁用，只能重启进程。
+    _sendBusy = (replay?.busy ?? false) && !isStaleBusy(replay);
     _sendProgress = replay?.text;
     _sendFailed = replay?.failed ?? false;
     _txExplorerUrl = replay?.explorerUrl;
@@ -750,11 +759,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     _sheetTab = _draft.tab ?? _sheetTab;
     _feeTier = _draft.feeTier ?? _feeTier;
     _btcAddressType = _draft.btcAddressType ?? _btcAddressType;
-    // TON 原生助记词账户默认展示 V4R2（wallet.ton.org 同源口径），
-    // 多链 BIP39 账户维持 V5R1 默认（Tonkeeper 风格）；用户切过版本
-    // 则以草稿为准。
-    _tonContractVersion = _draft.tonContractVersion ??
-        (widget.account.mnemonicFormat == mnemonicFormatTonNative ? 1 : 0);
+    // 默认版本与资产页共用 [CoinSheetDraftStore.tonVersionFor]（2026-12-14
+    // 评审，此前两处各自写死默认值，原生账户列表查 V5、弹层走 V4 而错位）：
+    // TON 原生助记词账户默认 V4R2（wallet.ton.org 同源口径），多链 BIP39
+    // 账户维持 V5R1（Tonkeeper 风格）；用户切过版本则以草稿为准。
+    _tonContractVersion = CoinSheetDraftStore.tonVersionFor(
+      _storeKey,
+      tonNative: widget.account.mnemonicFormat == mnemonicFormatTonNative,
+    );
     _loadFormDraft();
     // 失败色与余额按当前地址槽位取：BTC SegWit/Legacy、TON V5/V4 各看各的
     _balanceFailed = _storedFailedForCurrentAddress ?? widget.initialFailed;
@@ -1966,11 +1978,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// [_sendProgress]，成功后 tab 内显示结果并刷新余额，同时弹顶部通知条。
   Future<void> _sendTransfer() async {
     if (_sendBusy) return;
+    // 发起瞬间的表单快照（2026-12-14 评审）：本流程刻意在弹层关掉后继续跑，
+    // 而关弹层会 dispose 掉三个 TextEditingController——后续任何 clear/写回
+    // 都会踩「used after being disposed」（debug 断言 → 被下面的 catch 当成
+    // 广播失败报出去，可钱其实已经发出去了）。所以值只在这里抓一次。
+    final toText = _toController.text.trim();
+    final amountText = _amountController.text.trim();
+    final commentText = _commentController.text.trim();
     // 误触保护（2026-12-14 老板拍板）：发送成功后地址/金额一起清空，必填
     // 任一为空就属于误触——静默返回，别启动新一轮把上一轮的反馈史冲掉。
     // （正常路径发送钮此时也已禁用，这里是双保险。）
-    if (_toController.text.trim().isEmpty ||
-        _amountController.text.trim().isEmpty) {
+    if (toText.isEmpty || amountText.isEmpty) {
       return;
     }
     // 同步捕获根 Overlay：弹层中途被关掉也不丢最终结果通知
@@ -1990,7 +2008,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       round,
       busy: true,
       failed: false,
-      line: _stamp(_transferSummary(l10n)),
+      line: _stamp(_transferSummary(
+        l10n,
+        to: toText,
+        amount: amountText,
+        comment: commentText,
+      )),
     );
     // 轮内进度：追加进 store 的累积文案并同步本页 UI（弹层销毁后重开，
     // 也能看到完整进度史）。
@@ -2014,6 +2037,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     // 发送地址的草稿，不碰当前表单。
     void clearFormOnSuccess() {
       CoinSheetFormDraftStore.clear(targetKey);
+      // 弹层已关掉（发送途中被关）：控制器随 dispose 一起销毁了，只清草稿，
+      // 别去碰控制器——debug 下会抛 used-after-disposed，被外层 catch 误判成
+      // 广播失败（2026-12-14 评审）。
+      if (!mounted) return;
       if (_feedbackKey == targetKey) {
         _toController.clear();
         _amountController.clear();
@@ -2035,7 +2062,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         final testnet = _isBtcTestnet;
         final int sats;
         try {
-          sats = parseBtcAmountToSats(_amountController.text);
+          sats = parseBtcAmountToSats(amountText);
         } on FormatException {
           throw const BtcTransferError(BtcTransferErrorCode.invalidAmount);
         }
@@ -2061,7 +2088,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             ...utxosByAddress[1],
             ...utxosByAddress[2],
           ],
-          toAddress: _toController.text.trim(),
+          toAddress: toText,
           amountSats: sats,
           fromLegacy: _btcLegacyAddress,
           fromSegwit: _btcSegwitAddress,
@@ -2134,11 +2161,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         progress(_stamp(l10n.assetPageProgressSigning));
         // 附言/载荷（老板 2026-12-11）：0x 开头 = 原始 hex body（合约 op
         // 调用，如 oddsgame 回收 0x56360006）；否则按纯文本附言（comment
-        // op 0x00000000）。留空 = 无 body。
-        final commentText = _commentController.text.trim();
+        // op 0x00000000）。留空 = 无 body。附言取发起瞬间的快照（见方法开头）。
         // 金额纯 BigInt 解析（老板 2026-12-11 评审：double 精度不够），
         // 解析失败直接抛给外层 catch 显示。
-        final amountNanoton = parseTonAmountToNanoton(_amountController.text);
+        final amountNanoton = parseTonAmountToNanoton(amountText);
         final TonTransfer transfer;
         if (commentText.startsWith('0x')) {
           final hex = commentText.substring(2);
@@ -2147,19 +2173,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
             bytes.add(int.parse(hex.substring(i, i + 2), radix: 16));
           }
           transfer = TonTransfer(
-            destAddress: _toController.text.trim(),
+            destAddress: toText,
             amountNanoton: amountNanoton,
             body: beginCell().storeBuffer(bytes).endCell().toBase64(),
           );
         } else if (commentText.isNotEmpty) {
           transfer = TonTransfer.comment(
-            _toController.text.trim(),
+            toText,
             amountNanoton,
             commentText,
           );
         } else {
           transfer = TonTransfer(
-            destAddress: _toController.text.trim(),
+            destAddress: toText,
             amountNanoton: amountNanoton,
           );
         }
@@ -2212,21 +2238,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         return;
       }
       progress(_stamp(l10n.assetPageProgressSigning));
-      final toHex = _toController.text.trim();
+      final toHex = toText;
       final hash = _isToken
           ? await _client.sendTokenTransfer(
               wallet: deriveEthereumCredentials(widget.account.mnemonic),
               contractHex: widget.coin.contractAddress!,
               toHex: toHex,
               amount: _parseAmount(
-                _amountController.text,
+                amountText,
                 widget.coin.decimals,
               ),
             )
           : await _client.sendTransfer(
               wallet: deriveEthereumCredentials(widget.account.mnemonic),
               toHex: toHex,
-              amountWei: WeiFormatting.fromEtherString(_amountController.text),
+              amountWei: WeiFormatting.fromEtherString(amountText),
             );
       // 弹层关掉也继续：确认追踪必须启动，终态走根 Overlay 通知（方案 2）
       // 广播成功：进度行追加（累积显示），并只清金额挡误发（失败才保留）

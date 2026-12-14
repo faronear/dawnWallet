@@ -37,6 +37,18 @@ class WalletStore {
   /// 清内存缓存（整机清空后调用；Keychain 条目由调用方负责删除）。
   static void clearInMemory() => _cache = null;
 
+  /// 清掉全部进程级会话缓存（硬重置本地数据后调用，2026-12-14 评审）：
+  /// 弹层草稿/余额槽/转账与领水反馈都是按「账户id|」前缀分键的静态 store，
+  /// 重置删掉了账户却没人清它们，旧键会留在内存里，下一次弹层 dispose 还会
+  /// 把旧草稿写回新库。[clearInMemory] 只管账户缓存，这里补齐其余四个。
+  static void clearSessionCaches() {
+    CoinSheetDraftStore.clearAll();
+    CoinSheetFormDraftStore.clearAll();
+    CoinSheetRuntimeStore.clearAll();
+    SendProgressStore.clearAll();
+    FaucetFeedbackStore.clearAll();
+  }
+
   /// 派生地址缓存的指纹：只取能改变派生结果的两个输入。
   /// 当前 [deriveAllAddresses] 只用 mnemonic（index 固定 0），但把 passphrase
   /// 一并纳入，将来若接入第 25 词也能自动让旧缓存失效、不会读到错地址。

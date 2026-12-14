@@ -1,0 +1,25 @@
+{
+  "utc": "20261214T102551.148Z",
+  "time": "2026-12-14 18:25+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "评审 1be9139..b0b5230 后落地修复（10 + 隔壁 2 个 commit 之上）",
+      "detail": [
+        "P1 弹层中途关掉后发送成功被误判失败：_sendTransfer 在 await 之后仍读/写三个 TextEditingController，而关弹层会 dispose 它们——clear() 触发 ChangeNotifier 的 used-after-disposed 断言（debug），被外层 catch 当成广播失败：误报「转账失败」+ BTC/TON/EVM 确认追踪被跳过（钱其实已发出，可能诱发重复转账）。修法：方法开头把 to/amount/comment 抓成快照，全流程只用快照；clearFormOnSuccess 加 if (!mounted) return（草稿照清）",
+        "P2 资产页 TON 默认抽屉与弹层不一致：asset_page 硬编码 0(V5)，原生 TON 助记词账户的默认抽屉是 V4R2 → 新装/没开过弹层时卡片查 V5、钱在 V4，恒显示 0。新增 CoinSheetDraftStore.tonVersionFor(key, tonNative:)，弹层 initState 与资产页共用",
+        "P2 main 的 await CoinSheetDraftStore.load() 无 try/catch：在 runApp 之前，异常就是卡死启动画面（进不了启动门的重试入口）。改为吞掉（纯 UI 元数据）",
+        "P3 persistSelector 读整表-改-写整表且 fire-and-forget → 相邻页 dispose/连点切抽屉会互相覆盖丢写。改为 _writeQueue 串行队列 + 每次写回重读当前草稿；选择器为空的币删条目（不再为每个打开过的币留空记录）；写失败不外抛（避免未捕获异步错误）",
+        "P3 硬重置没清四个进程级 store：各 store 新增 clearAll（草稿那层还用 _generation 把排队中的旧写回作废），统一走 WalletStore.clearSessionCaches()，接进 resetLocalData 与 hardResetLocalData",
+        "P3 转账 busy 无失效兜底：SendProgressStore 新增 staleBusyAfter(3min) + isStaleBusy()，_replayFeedback 据此不再永久禁用发送钮（与领水 3 分钟同口径）",
+        "顺手清死代码：SendProgressStore.clear（无调用方）、CoinSheetFormDraftStore.recordsForTest（pager 测试改用精确地址键后无人用）",
+        "测试 +9：coin_sheet_draft_store_test（tonVersionFor 默认值 2 例 + 持久化 4 例：往返、并发写回不互相覆盖、空选择器不留条目、clearAccount 双清）、send_progress_store_test（busy 失效 3 例）；coin_sheet_pager_test 的草稿断言从 values.any 改为「ETH 那个地址的槽」，两枚币都在时也能抓串地址",
+        "评审里刻意没动的：金额输入允许 “.” 这类半成品（仍被金额解析拦下并报错）、tracker 进度行没有去重——都不是缺陷，留给老板决定",
+        "验证：flutter analyze 0 issues；flutter test 181 例全过（172 + 9）"
+      ]
+    }
+  ]
+}

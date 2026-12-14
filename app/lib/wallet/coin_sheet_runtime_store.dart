@@ -33,4 +33,7 @@ class CoinSheetRuntimeStore {
   static void clearAccount(String accountId) {
     _records.removeWhere((key, _) => key.startsWith('$accountId|'));
   }
+
+  /// 清空全部槽位（硬重置本地数据时调用，2026-12-14 评审）。
+  static void clearAll() => _records.clear();
 }

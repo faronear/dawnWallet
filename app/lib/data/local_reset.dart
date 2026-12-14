@@ -21,6 +21,7 @@ Future<void> resetLocalData(LocalDatabase db) async {
   // 钱包账户（含助记词）一并清空——整机清空不留任何密钥材料
   await SecureStore.deleteAll(['accounts']);
   wallet.WalletStore.clearInMemory();
+  wallet.WalletStore.clearSessionCaches();
 }
 
 /// **兜底清空**（当 [resetLocalData] 本身失败时用——本地库**打不开**：迁移抛错 / 文件
@@ -57,4 +58,5 @@ Future<void> hardResetLocalData(LocalDatabase db) async {
     await SecureStore.deleteAll(['accounts']);
   } catch (_) {}
   wallet.WalletStore.clearInMemory();
+  wallet.WalletStore.clearSessionCaches();
 }

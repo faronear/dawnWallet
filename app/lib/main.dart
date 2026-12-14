@@ -35,7 +35,12 @@ Future<void> main() async {
   pwhashRunsInIsolate = true;
   // 恢复上次的币种弹层抽屉选择（纯 UI 元数据）：await 是为了资产页首轮
   // 余额查询就能拿到选择器，别用 unawaited 留竞态（2026-12-14 老板拍板）。
-  await CoinSheetDraftStore.load();
+  // 失败一律吞掉（2026-12-14 评审）：这一步在 runApp 之前，异常抛出去就是
+  // 卡死在启动画面——连启动门那个「初始化失败/重试」入口都进不去。纯 UI
+  // 偏好丢了重来即可，用户不会察觉。
+  try {
+    await CoinSheetDraftStore.load();
+  } catch (_) {}
   runApp(const DawnApp());
 }
 

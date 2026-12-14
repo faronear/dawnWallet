@@ -709,15 +709,20 @@ class _AssetPageState extends State<AssetPage>
   /// 按该币持久化的抽屉选择器取 TON 地址：0=V5 1=V4，未选过或老缓存缺
   /// V4 字段时回退派生集的默认 friendly 地址（2026-12-14 老板拍板：列表
   /// 卡片跟随用户所选的抽屉）。
+  ///
+  /// 默认值必须与弹层一致（[CoinSheetDraftStore.tonVersionFor]）：原生 TON
+  /// 助记词账户的默认抽屉是 V4R2，硬编码 0 会让这类账户的卡片去查 V5
+  /// 而钱都在 V4，恒显示 0（2026-12-14 评审）。
   String _tonAddressFor(
     WalletAccount account,
     String coinKey,
     bool testnet,
     DerivedAddressSet derived,
   ) {
-    final version = CoinSheetDraftStore.get(
-            buildProgressKey(account.id, coinKey))?.tonContractVersion ??
-        0;
+    final version = CoinSheetDraftStore.tonVersionFor(
+      buildProgressKey(account.id, coinKey),
+      tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+    );
     final ton = tonWalletFromDerived(derived);
     if (ton == null) {
       return testnet ? derived.tonTestnetFriendly : derived.tonMainnetFriendly;

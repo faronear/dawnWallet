@@ -13,9 +13,11 @@
 #   - pull_request
 #   - workflow_dispatch
 #
-# 四个 job 直接复用 `scripts/testAll.sh <target>`——**本地怎么跑、CI 就怎么跑**，
-# 不维护第二套命令（这条是刻意的：之前"我说的测试全过"其实只覆盖 analyze + server，
-# app 那 250 条 widget 测试没人跑、静默红了一片）。
+# 两个 job（app / shared）直接复用 `scripts/testAll.sh <target>`——**本地怎么跑、
+# CI 就怎么跑**，不维护第二套命令（这条是刻意的：之前"我说的测试全过"其实只覆盖
+# analyze + server，app 那 250 条 widget 测试没人跑、静默红了一片）。
+# 2026-12-14：dawnWallet 裁剪后只剩 app + shared（cli/ 与 server/ 目录已移除，
+# testAll.sh 也只认 all|app|shared），原 einz 时代的 cli / server 两个 job 删掉。
 #
 # ⚠️ 只在 **GitHub**（github remote）上生效。push 到 origin（git.tic.cc）不会触发。
 name: Test All
@@ -80,40 +82,13 @@ jobs:
       - name: 跑测试
         run: scripts/testAll.sh shared
 
-  cli:
-    name: cli（analyze + dart test）
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dart-lang/setup-dart@v1
-        with:
-          sdk: stable
-      # cli/test 里 send_optimistic / attach_optimistic 的 setUpAll 会 await sodium()，
-      # 同样走 DynamicLibrary.open 找系统 libsodium——与 app / shared job 同一原因。
-      # （缺这一步时这两个用例 setUpAll 直接红，其余 19 条仍绿。）
-      - name: 装 libsodium（测试要动态加载）
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libsodium-dev
-      - name: 跑测试
-        run: scripts/testAll.sh cli
-
-  server:
-    name: server（build + 全部测试）
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: 跑测试
-        run: scripts/testAll.sh server
-
   # Bark 通知（同 buildMultiPlatform.yml 的 notify job，2026-11-23）：
   # 特性分支测试红没红也直接弹手机。secrets 共用 BARK_URL / BARK_SOUND。
   notify:
     name: bark 通知（成功/失败）
     runs-on: ubuntu-latest
     if: always()
-    needs: [app, shared, cli, server]
+    needs: [app, shared]
     steps:
       - name: 汇总结果并推 Bark
         env:
@@ -121,8 +96,6 @@ jobs:
           BARK_SOUND: ${{ secrets.BARK_SOUND }}
           R_APP: ${{ needs.app.result }}
           R_SHARED: ${{ needs.shared.result }}
-          R_CLI: ${{ needs.cli.result }}
-          R_SERVER: ${{ needs.server.result }}
           REF: ${{ github.head_ref || github.ref_name }}
           EVENT: ${{ github.event_name }}
         run: |
@@ -131,7 +104,7 @@ jobs:
             exit 0
           fi
           FAILED=""
-          for entry in "app|$R_APP" "shared|$R_SHARED" "cli|$R_CLI" "server|$R_SERVER"; do
+          for entry in "app|$R_APP" "shared|$R_SHARED"; do
             job="${entry%%|*}"; result="${entry##*|}"
             if [ "$result" != "success" ] && [ "$result" != "skipped" ]; then
               FAILED="$FAILED $job($result)"
@@ -139,7 +112,7 @@ jobs:
           done
           if [ -z "$FAILED" ]; then
             TITLE="Einz 测试成功"
-            BODY="app/shared/cli/server 全过 @ $REF ($EVENT)"
+            BODY="app/shared 全过 @ $REF ($EVENT)"
           else
             TITLE="Einz 测试失败"
             BODY="失败:$FAILED @ $REF ($EVENT)"

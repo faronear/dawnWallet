@@ -1,0 +1,19 @@
+{
+  "utc": "20261214T145111.917Z",
+  "time": "2026-12-14 22:51+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "清理 testAll.yml：删掉 cli / server 两个历史 job，notify 依赖同步收窄",
+      "detail": [
+        "老板拍板：einz 时代遗留的 cli / server 两个 job 在 dawnWallet 里引用了已删除的目录且 testAll.sh 不认这两个参数（exit 2），让 Test All 永远红",
+        "改动：jobs 只剩 app / shared / notify；notify.needs [app, shared]；去掉 R_CLI / R_SERVER 环境变量与汇总循环里的两项；成功通知正文改 app/shared 全过；头注释注明 2026-12-14 裁剪",
+        "YAML 用 ruby YAML.load_file 校验通过：jobs=[app, shared, notify]，notify.needs=[app, shared]",
+        "临时分支 github/test/coin-sheet-order 已按老板要求删除"
+      ]
+    }
+  ]
+}

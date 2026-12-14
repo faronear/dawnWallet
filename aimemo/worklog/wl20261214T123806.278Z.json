@@ -1,0 +1,8 @@
+{ "utc": "20261214T123806.278Z", "time": "2026-12-14 20:38+08:00", "host": "DoomBase", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "币种弹层眼睛开关行为分化", "detail": "coin_sheet.dart：可见性状态收进 _CoinSheetPager（_hidden），设为隐藏→回调持久化后立即关弹层；设为开启→留在弹层内状态翻面，当前页当场展开完整 UI（白底、去删除线）。_CoinSheetBody 只回调，关/留由外层统一决定" },
+    { "brief": "测试币卡片描边", "detail": "asset_page.dart：测试网可见卡加外边框（side 画在 shape 边界内卡片不变大），非测试网保持 1px outlineVariant 灰边；测试网灰底取消，改回主题白卡，身份靠绿描边+测试徽标" },
+    { "brief": "描边颜色与粗细迭代", "detail": "green.shade700 → teal #00BFA5 → 亮薄荷春绿 #00E676（老板反馈深绿接近黑色不明显，要显眼不靠鲜艳）→ 最终 #00E676 且 1.6px→2.6px。隐藏币圆卡灰底未动（老板未拍板）" },
+    { "brief": "币种详情弹层同色描边", "detail": "coin_sheet.dart：弹层外框 ShapeDecoration 加 side，按当前翻到的币种 isTestnet 实时切换 #00E676 2.6px，主网币无边框，翻页跟随" },
+    { "brief": "转账反馈摘要改多行无时间戳", "detail": "coin_sheet.dart：_transferSummary 改为 [From]/[To]/[Amount]/[Notes] 四行格式（备注有才显），调用点去掉 _stamp 包裹，l10n 模板 assetPageTransferSummary 不再使用（键保留）；进度 Text 本身支持多行" }
+  ] }

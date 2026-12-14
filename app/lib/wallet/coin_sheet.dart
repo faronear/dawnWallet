@@ -198,6 +198,10 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
     final bg = _hidden
         ? const Color(0xFF8A7E78).withValues(alpha: 0.18)
         : Colors.white;
+    // 测试币的详情弹层加同色（亮青绿 #00BFA5）外边框（老板 2026-12-14），
+    // 与资产页测试币卡片描边呼应；按当前翻到的币种实时切换。
+    final borderColor =
+        widget.coins[_index].isTestnet ? const Color(0xFF00E676) : null;
     return Container(
       // 撑满遮住整个列表（老板 2026-12-13）：留出状态栏 + 顶栏标题条 +
       // 钱包名称条（Logo/账户名所在行），用户随时能看到在哪个钱包操作，
@@ -211,6 +215,9 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
         color: bg,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          side: borderColor == null
+              ? BorderSide.none
+              : BorderSide(color: borderColor, width: 2.6),
         ),
       ),
       child: SheetFrame(
@@ -741,26 +748,23 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     _commentController.text = _formDraft.comment ?? '';
   }
 
-  /// 反馈区摘要行：发起地址/目标地址/金额（备注有则附上）。发送成功会
-  /// 清空全部输入，反馈区靠它保持自包含自解释（2026-12-14 老板拍板）。
+  /// 反馈区摘要块（老板 2026-12-14）：改成多行无时间戳格式——
+  /// [From] 发起地址 / [To] 目标地址 / [Amount] 金额 / [Notes] 备注（有则附）。
+  /// 发送成功会清空全部输入，反馈区靠它保持自包含自解释。
   ///
   /// 收发地址/金额/备注一律由调用方传入发起瞬间的快照，不读控制器——
   /// 弹层中途关掉时控制器已被 dispose（2026-12-14 评审）。
-  String _transferSummary(
-    AppLocalizations l10n, {
+  String _transferSummary({
     required String to,
     required String amount,
     required String comment,
   }) {
-    var summary = l10n.assetPageTransferSummary(
-      _currentAddress,
-      to,
-      '$amount ${widget.coin.symbol}',
-    );
-    if (comment.isNotEmpty) {
-      summary += ' ${l10n.assetPageTransferSummaryNote(comment)}';
-    }
-    return summary;
+    return [
+      '[From] $_currentAddress',
+      '[To] $to',
+      '[Amount] $amount ${widget.coin.symbol}',
+      if (comment.isNotEmpty) '[Notes] $comment',
+    ].join('\n');
   }
 
   /// 按当前地址（[_feedbackKey]）回传转账进度与领水反馈到 UI（2026-12-14）：
@@ -1186,9 +1190,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                           style: SegmentedButton.styleFrom(
                             visualDensity: VisualDensity.compact,
                           ),
-                          segments: const [
-                            ButtonSegment(value: 0, label: Text('V5')),
-                            ButtonSegment(value: 1, label: Text('V4')),
+                          segments: [
+                            ButtonSegment(
+                              value: 0,
+                              label: Text(l10n.assetPageTonV5Label),
+                            ),
+                            ButtonSegment(
+                              value: 1,
+                              label: Text(l10n.assetPageTonV4Label),
+                            ),
                           ],
                           selected: {_tonContractVersion},
                           onSelectionChanged: (s) {
@@ -2033,19 +2043,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     final round = DateTime.now();
     SendProgressStore.startRound(targetKey, round);
     final l10n = AppLocalizations.of(context)!;
-    // 摘要行（2026-12-14 老板拍板）：发起/目标/金额/备注先落进反馈区，
-    // 发送成功清空全部输入后，反馈记录仍然自包含自解释。
+    // 摘要块（2026-12-14 老板拍板）：[From]/[To]/[Amount]/[Notes] 多行无
+    // 时间戳——发送成功清空全部输入后，反馈记录仍然自包含自解释。
     SendProgressStore.appendForRound(
       targetKey,
       round,
       busy: true,
       failed: false,
-      line: _stamp(_transferSummary(
-        l10n,
+      line: _transferSummary(
         to: toText,
         amount: amountText,
         comment: commentText,
-      )),
+      ),
     );
     // 轮内进度：追加进 store 的累积文案并同步本页 UI（弹层销毁后重开，
     // 也能看到完整进度史）。

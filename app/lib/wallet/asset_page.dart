@@ -2157,14 +2157,20 @@ class _CoinCard extends StatelessWidget {
     final balanceColor = failed ? Colors.red : const Color(0xFF2271F7);
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
-      // 底色优先级：自添代币浅黄底（含测试网自添）> 测试网灰底 >
-      // 预置主网币 null（主题白卡）。
-      color: customToken
-          ? customBg
-          : (testnet ? const Color(0xFFD6DBE6) : null),
+      // 底色（老板 2026-12-14：测试网灰底取消，与正式币一样用主题白卡；
+      // 身份靠绿描边 +「测试」徽标区分）：自添代币浅黄底（含测试网自添）>
+      // 其余 null（主题白卡）。
+      color: customToken ? customBg : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: colors.outlineVariant.withValues(alpha: 0.6)),
+        // 测试币卡加一圈更明显的外边框（老板 2026-12-14）：亮青绿与「测试」
+        // 徽标呼应。side 画在 shape 边界内，卡片总尺寸不变，不会比别的卡大一圈。
+        side: BorderSide(
+          color: testnet
+              ? const Color(0xFF00E676)
+              : colors.outlineVariant.withValues(alpha: 0.6),
+          width: testnet ? 2.6 : 1.0,
+        ),
       ),
       child: InkWell(
         mouseCursor: SystemMouseCursors.click,

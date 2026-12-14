@@ -66,8 +66,12 @@ const Duration staleBusyAfter = Duration(minutes: 3);
 /// 该条目是否还处在有效的「发送中」：能判断为失效时不再拿它禁发送钮
 /// （[SendProgress.busy] 之外的兜底，2026-12-14 评审）。
 bool isStaleBusy(SendProgress? progress, {DateTime? now}) {
+  // round == null 且 busy：正常写入路径（startRound）恒带 round，走到这里
+  // 说明数据形状异常——保守按失效处理，宁可放开发送钮也不能让它永久禁用
+  // （2026-12-14 评审）。
   final round = progress?.round;
-  if (progress == null || !progress.busy || round == null) return false;
+  if (progress == null || !progress.busy) return false;
+  if (round == null) return true;
   return (now ?? DateTime.now()).difference(round) > staleBusyAfter;
 }
 

@@ -116,8 +116,10 @@ class CoinSheetDraftStore {
     });
     // 写失败不抛给调用方（纯 UI 元数据，dispose 里是 fire-and-forget，
     // 异常逃成未捕获异步错误只会污染日志与测试），但队列要继续可用。
+    // 返回同样被兜住的 future：即便未来有调用方 await，也不会收到原始异常
+    // （2026-12-14 评审）。
     _writeQueue = next.catchError((_) {});
-    return next;
+    return _writeQueue;
   }
 
   /// 把 [key] 的选择器写进持久化层（抽屉切换/弹层销毁时调用；

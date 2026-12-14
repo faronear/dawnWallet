@@ -1,0 +1,20 @@
+{
+  "utc": "20261214T120437.001Z",
+  "time": "2026-12-14 20:04+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "审查隔壁 4 个提交（205820c..cc8cbb2），落实两条评审意见",
+      "detail": [
+        "审查范围 b0b5230..cc8cbb2（codebuddy 的状态隔离修复、发送钮启用条件、TON 抽屉默认值/jetton 余额跟随、P2SH 计费与 Taproot 发送禁用），深度评审跑了 1/2 批次",
+        "发现一（落实）：persistSelector 返回未捕获的 next，与「写失败不抛给调用方」的注释承诺不符——改为返回 _writeQueue（已兜住的 future）",
+        "发现二（落实）：isStaleBusy 对 round==null 且 busy 的条目判为非失效（隐含假设 startRound 恒带 round）——保守改为按失效处理，宁放按钮不永久禁用",
+        "两个都是 P3 健壮性改进，codebuddy 的修复方向本身准确",
+        "测试：全量 189 通过（新增测试含 codebuddy 的 send_enabled/draft_store 用例），analyze 零问题"
+      ]
+    }
+  ]
+}

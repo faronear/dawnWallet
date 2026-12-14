@@ -341,7 +341,8 @@ class _CoinSheetBody extends StatefulWidget {
   State<_CoinSheetBody> createState() => _CoinSheetBodyState();
 }
 
-class _CoinSheetBodyState extends State<_CoinSheetBody> {
+class _CoinSheetBodyState extends State<_CoinSheetBody>
+    with SingleTickerProviderStateMixin {
   /// 币种级草稿（2026-12-14）：地址格式/合约版本**选择器**、tab、费率档位。
   /// 页面翻走即销毁（虚拟副本可以无限翻，保活会让访问过的每一页常驻）。
   /// 选择器必须在币种级——读草稿时还不知道地址，键里带地址就查不到它。
@@ -576,22 +577,81 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   String? _txExplorerUrl;
   String? _txExplorerText;
 
-  /// 交易历史（老板 2026-12-15，先做 BTC）：按地址缓存 future，切地址
-  /// （SegWit/Legacy）自动重拉；切出 history tab 再回来不重复请求。
-  Future<List<BtcAddressTx>>? _historyFuture;
+  /// 交易历史（老板 2026-12-15，先做 BTC）：stale-while-revalidate——旧列表
+  /// 先显示，静默重拉后原地替换。刷新触发不走定时轮询（历史是低频数据）：
+  /// ① 余额刷新探测到数值变化（历史变动几乎必伴随确认余额变动）；
+  /// ② 发送广播成功 / 确认追踪到状态变化（未确认阶段余额不变，事件兜底）；
+  /// ③ 切进 history 标签时数据为空或已标记过期。
   String? _historyAddress;
+  List<BtcAddressTx>? _historyTxs;
+  String? _historyTxsAddress;
+  bool _historyFailed = false;
+  bool _historyRefreshing = false;
+  bool _historyStale = false;
 
-  /// 拉当前地址的交易历史（懒加载 + 按地址缓存）。
-  Future<List<BtcAddressTx>> _loadHistory() {
+  /// 上一轮余额查询的 BTC 数值（satoshi）：余额 tick 用它探测变化，变化即
+  /// 历史过期（见 _onBalanceSatsMaybeChanged）。
+  int? _lastBalanceSats;
+
+  /// 静默重拉期间的呼吸动画：列表半透明脉动，与余额卡刷新同款语义。
+  /// 只在重拉期间 repeat（老板 2026-12-15 实测：永久循环会让列表逐帧
+  /// 重建，指针事件处理期间打断 MouseRegion 触发 mouse_tracker 断言）。
+  late final AnimationController _historyPulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  /// 余额数值变化 → 历史过期（老板 2026-12-15 的构想）：历史变动几乎必
+  /// 伴随确认余额变动，余额 31s tick 顺带当历史的变更探测器。BTC 专用的
+  /// 历史也只对 BTC 有意义，其他币种不进这个分支。
+  void _onBalanceSatsMaybeChanged(int sats) {
+    if (!_isBtc) return;
+    if (_lastBalanceSats == null || _lastBalanceSats == sats) return;
+    _lastBalanceSats = sats;
+    _historyStale = true;
+    // 正看着 history 标签就立刻静默重拉；否则等切进去再拉
+    if (_sheetTab == 2 && widget.active) _refreshHistory();
+  }
+
+  /// 静默重拉当前地址的交易历史：旧数据保留显示，只有失败才置错误态
+  /// （首次拉取除外——没有旧数据可保时按加载态转圈）。
+  Future<void> _refreshHistory({bool force = false}) async {
+    if (_historyRefreshing) return;
     final addr = _selectedAddress;
-    if (_historyAddress != addr || _historyFuture == null) {
-      _historyAddress = addr;
-      _historyFuture = fetchBtcAddressTxs(
+    if (!force && _historyTxsAddress == addr && !_historyStale) return;
+    _historyAddress = addr;
+    _historyStale = false;
+    setState(() {
+      _historyRefreshing = true;
+      _historyFailed = false;
+    });
+    // 呼吸只在重拉期间转，结束即停（避免永久逐帧重建，见字段注释）
+    _historyPulse
+      ..value = 0
+      ..repeat(reverse: true);
+    try {
+      final txs = await fetchBtcAddressTxs(
         addr,
         testnet: isTestnetChain(widget.coin.chain),
       );
+      if (!mounted || _historyAddress != addr) return;
+      setState(() {
+        _historyTxs = txs;
+        _historyTxsAddress = addr;
+        _historyRefreshing = false;
+      });
+      _historyPulse.stop();
+      _historyPulse.value = 1.0;
+    } catch (_) {
+      if (!mounted || _historyAddress != addr) return;
+      setState(() {
+        _historyRefreshing = false;
+        // 旧数据保留显示：有数据只标记失败不覆盖；没数据才走错误重试态
+        _historyFailed = _historyTxsAddress != addr || _historyTxs == null;
+      });
+      _historyPulse.stop();
+      _historyPulse.value = 1.0;
     }
-    return _historyFuture!;
   }
 
   /// 发送开始时同步捕获的根 Overlay（2026-12-14）：弹层关闭后确认轮询
@@ -945,6 +1005,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     _toController.dispose();
     _amountController.dispose();
     _commentController.dispose();
+    _historyPulse.dispose();
     super.dispose();
   }
 
@@ -1007,6 +1068,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           _btcAddress,
           testnet: _isBtcTestnet,
         );
+        // 余额变化即历史过期（老板 2026-12-15 构想）：余额 31s tick 顺带
+        // 探测，历史不再自己轮询
+        _onBalanceSatsMaybeChanged(sats);
         display = satoshiToBtcString(sats);
       } else if (_isTon) {
         final testnet = isTestnetChain(widget.coin.chain);
@@ -1676,8 +1740,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                     ),
                   ],
                   selected: {_sheetTab},
-                  onSelectionChanged: (s) =>
-                      setState(() => _sheetTab = s.first),
+                  onSelectionChanged: (s) {
+                    setState(() => _sheetTab = s.first);
+                    // 切进 history 且数据已过期（发送过/标记过期）时补拉
+                    //（老板 2026-12-15：无定时轮询，靠事件 + 入场检查）
+                    if (s.first == 2 && _isBtc) _refreshHistory();
+                  },
                 ),
               ),
             ],
@@ -1963,23 +2031,35 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     );
   }
 
-  /// 交易历史 tab（老板 2026-12-15，BTC 先行）：按当前地址拉交易列表，
-  /// 每笔一行——方向图标（↓收/↑支）+ 净变动金额 + 对方地址 + 时间/待确认；
-  /// 点行跳区块链浏览器。加载失败整块可点重试。
+  /// 交易历史 tab（老板 2026-12-15，BTC 先行）：按当前地址展示交易列表，
+  /// 每笔两行——From/To 对方地址 + 净变动金额；时间/待确认 + 手续费。点行
+  /// 跳区块链浏览器。刷新策略：无定时轮询，余额 tick 探测到余额变化 /
+  /// 发送广播 / 标签切入时数据过期才静默重拉，旧数据先显示（呼吸提示）。
   Widget _buildBtcHistoryTab(ColorScheme colors) {
     final l10n = AppLocalizations.of(context)!;
-    return FutureBuilder<List<BtcAddressTx>>(
-      future: _loadHistory(),
-      builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.done) {
-          return const Padding(
+    final addr = _selectedAddress;
+    // 首次进入 / 地址切换 / 已标记过期：补拉一次（post-frame，避免 build
+    // 期间 setState）。_refreshHistory 内部有过期判断与防重入。
+    if ((_historyTxsAddress != addr || _historyStale) && !_historyRefreshing) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _refreshHistory();
+      });
+    }
+    final loading = _historyTxsAddress != addr && _historyRefreshing;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (loading)
+          const Padding(
             padding: EdgeInsets.all(24),
             child: Center(child: CircularProgressIndicator()),
-          );
-        }
-        if (snap.hasError) {
-          return InkWell(
-            onTap: () => setState(() => _historyAddress = null),
+          )
+        else if (_historyFailed)
+          InkWell(
+            onTap: () => setState(() {
+              _historyStale = true;
+              _historyFailed = false;
+            }),
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Text(
@@ -1988,114 +2068,113 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                 style: TextStyle(color: colors.onSurfaceVariant),
               ),
             ),
-          );
-        }
-        final txs = snap.data ?? const [];
-        if (txs.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              l10n.assetPageHistorySoon,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: colors.onSurfaceVariant),
+          )
+        else ...[
+          // 静默重拉期间呼吸：列表半透明脉动，完成后恢复不透明。
+          // 注意不能用 Expanded + 内层滚动（老板 2026-12-15 实测）：本 tab
+          // 已在 _topMinScroll 的滚动视图里，垂直方向无界，Expanded 直接报
+          // unbounded 渲染错误；滚动交给外层，这里自然收缩即可。
+          AnimatedBuilder(
+            animation: _historyPulse,
+            builder: (context, child) => Opacity(
+              opacity:
+                  _historyRefreshing ? 0.4 + 0.6 * _historyPulse.value : 1.0,
+              child: child,
             ),
-          );
-        }
-        return Padding(
-          // 与收款/转账 tab 同款水平内边距（老板 2026-12-15：列表不贴弹层边）
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (final tx in txs)
-                InkWell(
-                  onTap: () => launchUrl(
-                    Uri.parse(explorerTxUrl(widget.coin.chain, tx.txid) ?? ''),
-                    mode: LaunchMode.externalApplication,
-                  ),
-                  mouseCursor: SystemMouseCursors.click,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // 第一行：From/To 对方地址 + 净变动金额（右侧）
-                        Row(
-                          children: [
-                            Icon(
-                              tx.isSent
-                                  ? Icons.arrow_upward
-                                  : Icons.arrow_downward,
-                              size: 16,
-                              color: tx.isSent
-                                  ? const Color(0xFF2271F7)
-                                  : Colors.green.shade700,
-                            ),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: MiddleEllipsisText(
-                                // 支出 = 对方是接收方（To），收入 = 对方是
-                                // 发送方（From）——与反馈区摘要的 [From]/[To]
-                                // 同一口径
-                                '${tx.isSent ? 'To' : 'From'}: '
-                                '${tx.peerAddress}',
-                                style: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '${tx.isSent ? '-' : '+'}'
-                              '${satoshiToBtcString(tx.amountSats)}'
-                              ' ${widget.coin.symbol}',
-                              style: TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w700,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (final tx in _historyTxs ?? const [])
+                  InkWell(
+                    onTap: () => launchUrl(
+                      Uri.parse(
+                          explorerTxUrl(widget.coin.chain, tx.txid) ?? ''),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    mouseCursor: SystemMouseCursors.click,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // 第一行：From/To 对方地址 + 净变动金额（右侧）
+                          Row(
+                            children: [
+                              Icon(
+                                tx.isSent
+                                    ? Icons.arrow_upward
+                                    : Icons.arrow_downward,
+                                size: 16,
                                 color: tx.isSent
                                     ? const Color(0xFF2271F7)
                                     : Colors.green.shade700,
                               ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 3),
-                        // 第二行：时间（未确认显示橙字「待确认」）+ 手续费
-                        Row(
-                          children: [
-                            Text(
-                              tx.confirmed
-                                  ? _formatHistoryTime(tx.blockTime)
-                                  : l10n.coinSheetHistoryUnconfirmed,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: tx.confirmed
-                                    ? colors.onSurfaceVariant
-                                    : Colors.orange,
-                              ),
-                            ),
-                            const Spacer(),
-                            if (tx.feeSats != null)
-                              Text(
-                                '${l10n.coinSheetHistoryFee}: '
-                                '${satoshiToBtcString(tx.feeSats!)}'
-                                ' ${widget.coin.symbol}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: colors.onSurfaceVariant,
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: MiddleEllipsisText(
+                                  // 支出 = 对方是接收方（To），收入 = 对方是
+                                  // 发送方（From）——与反馈区摘要的
+                                  // [From]/[To] 同一口径
+                                  '${tx.isSent ? 'To' : 'From'}: '
+                                  '${tx.peerAddress}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
-                          ],
-                        ),
-                      ],
+                              const SizedBox(width: 8),
+                              Text(
+                                '${tx.isSent ? '-' : '+'}'
+                                '${satoshiToBtcString(tx.amountSats)}'
+                                ' ${widget.coin.symbol}',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w700,
+                                  color: tx.isSent
+                                      ? const Color(0xFF2271F7)
+                                      : Colors.green.shade700,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          // 第二行：时间（未确认显示橙字「待确认」）+ 手续费
+                          Row(
+                            children: [
+                              Text(
+                                tx.confirmed
+                                    ? _formatHistoryTime(tx.blockTime)
+                                    : l10n.coinSheetHistoryUnconfirmed,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: tx.confirmed
+                                      ? colors.onSurfaceVariant
+                                      : Colors.orange,
+                                ),
+                              ),
+                              const Spacer(),
+                              if (tx.feeSats != null)
+                                Text(
+                                  '${l10n.coinSheetHistoryFee}: '
+                                  '${satoshiToBtcString(tx.feeSats!)}'
+                                  ' ${widget.coin.symbol}',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
-        );
-      },
+        ],
+      ],
     );
   }
 
@@ -2404,6 +2483,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         // 弹层关掉也继续：确认追踪必须启动，终态走根 Overlay 通知（方案 2）
         // 广播成功：进度行追加（累积显示），并只清金额挡误发（失败才保留，
         // 2026-12-14 老板拍板）
+        // 广播成功即标记历史过期（老板 2026-12-15）：未确认阶段确认余额
+        // 不变，余额探测探不到，靠这里显式失效，重进 history 标签即重拉
+        _historyStale = true;
         SendProgressStore.appendForRound(
           targetKey,
           round,

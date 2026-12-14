@@ -1,0 +1,7 @@
+{ "utc": "20261214T232908.325Z", "time": "2026-12-15 07:29+08:00", "host": "DoomBase", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "历史行两行布局", "detail": "coin_sheet.dart：每卡两行——第一行 From/To 对方地址 + 带符号净变动金额（收绿支蓝），第二行 时间或橙色「待确认」+ 手续费（BtcAddressTx 补解析 Esplora fee 字段）" },
+    { "brief": "转账表单标注按钮", "detail": "Copy/Paste/Scan 三钮改「图标+图标下小字标注」（_LabeledIconAction，tooltip 全移除）；Paste 钮新增：读剪贴板整串写入对方地址框；新增 l10n 键 assetPagePasteAction/assetPageScanAction" },
+    { "brief": "历史刷新策略（事件驱动，无轮询）", "detail": "stale-while-revalidate：旧列表先显示，静默重拉后原地替换（重拉期间列表 0.4→1.0 呼吸脉动）。触发：① 余额 31s tick 探测到数值变化（余额变化≈历史变化）② 发送广播成功显式标记过期 ③ 切进 history 标签时数据为空/已过期。无定时轮询；失败保留旧数据" },
+    { "brief": "两处渲染崩溃修复", "detail": "① Expanded+内层滚动放在 _topMinScroll 的无界滚动视图里报 unbounded 渲染错误，连锁触发 mouse_tracker 断言每帧刷屏——改为列表自然收缩、滚动交给外层；② 呼吸控制器原创建即永久循环致逐帧重建，改为仅重拉期间 repeat、结束 stop 并定格全不透明" }
+  ] }

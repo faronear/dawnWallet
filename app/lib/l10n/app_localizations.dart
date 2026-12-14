@@ -599,7 +599,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardBackupHint.
   ///
   /// In en, this message translates to:
-  /// **'Keep these words safe and secret! Write down them in order, store at places only you can access.'**
+  /// **'Keep these words safe and secret! Never lose or leak them!'**
   String get wizardBackupHint;
 
   /// No description provided for @wizardBackupAck.
@@ -1217,7 +1217,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupRiskHint.
   ///
   /// In en, this message translates to:
-  /// **'Keep these words safe and secret! Anyone with them can take all assets in this wallet.'**
+  /// **'Keep these words safe and secret! Never lose or leak them.'**
   String get walletBackupRiskHint;
 
   /// No description provided for @walletBackupShowHint.

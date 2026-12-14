@@ -588,7 +588,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walletBackupNoPinWarning =>
-      '不设锁屏码时，任何拿到手机的人都可以自行设置一个新锁屏码后查看助记词——这一层挡不住攻击者。是否设置，由你根据环境安全自行决定。';
+      '强烈推荐您设置本机锁屏码，否则任何人拿到您的设备就能偷走您的助记词。如不设置，请确保本机永远存放在机密环境里。';
 
   @override
   String get walletBackupSetupPin => '设置锁屏码';

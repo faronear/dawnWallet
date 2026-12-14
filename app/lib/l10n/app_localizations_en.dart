@@ -299,7 +299,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardBackupHint =>
-      'Keep these words safe and secret! Write down them in order, store at places only you can access.';
+      'Keep these words safe and secret! Never lose or leak them!';
 
   @override
   String get wizardBackupAck => 'I have kept them safe and secret';
@@ -637,7 +637,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletBackupRiskHint =>
-      'Keep these words safe and secret! Anyone with them can take all assets in this wallet.';
+      'Keep these words safe and secret! Never lose or leak them.';
 
   @override
   String get walletBackupShowHint => 'Long-press to reveal your mnemonic';

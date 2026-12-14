@@ -1,0 +1,28 @@
+{
+  "utc": "20261214T042913.081Z",
+  "time": "2026-12-14 12:29+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "评审最近 3 个 commit 的 5 个 P3 发现，修复了 4 个",
+      "detail": [
+        "#1 send_progress_store.dart 类头注释仍写旧键格式 coin.key，改为 账户id|coin.key 口径，与字段级注释一致",
+        "#2 coin_sheet.dart dispose 忙态跳过收 RPC 后无人补收的泄漏：新增 _disposeRpcIfIdle()，在余额查询 finally（未挂载分支）、发送函数 finally（_sendBusy 无条件清掉）、EVM 轮询 whenComplete 三处补收",
+        "#3 删除无调用点的 CoinSheetRuntimeStore.get（只保留 ensure）",
+        "#5 领水反馈加代次校验：_FaucetFeedback 加 round 字段（发起时刻），_FaucetFeedbackStore.put 改为 putForRound（current.round != round 拒写），防挂死旧轮返回时覆盖新一轮 busy",
+        "#4（三个进程级 store 无淘汰路径）为可选优化，本轮未动"
+      ]
+    },
+    {
+      "brief": "验证与热重启",
+      "detail": "flutter analyze 零问题；Dart 层逻辑改动，LEVEL=2 热重启送达 /tmp/dawnWallet_flutter_macos.pid"
+    },
+    {
+      "brief": "注意到未跟踪文件 app/test/send_progress_store_test.dart",
+      "detail": "非本次 agent 创建，疑似老板在写测试，未提交未改动，等确认归属"
+    }
+  ]
+}

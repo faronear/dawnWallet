@@ -30,6 +30,4 @@ class CoinSheetRuntimeStore {
 
   static CoinSheetRuntime ensure(String key) =>
       _records.putIfAbsent(key, CoinSheetRuntime.new);
-
-  static CoinSheetRuntime? get(String key) => _records[key];
 }

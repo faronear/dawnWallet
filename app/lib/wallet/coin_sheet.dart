@@ -107,18 +107,22 @@ Future<void> showCoinSheet(
 
 /// 单币种领水反馈快照（busy / 成功失败与文案）。[at] 是写入时刻：回放时
 /// busy 超过 3 分钟按失效处理，避免进程内请求挂死后永远转圈（2026-12-14）。
+/// [round] 是发起那一轮领水的时刻：旧轮挂死请求晚到写回时据此识别自己，
+/// 不再属于当前条目就拒绝覆盖（评审 2026-12-14）。
 class _FaucetFeedback {
   const _FaucetFeedback({
     this.busy = false,
     this.message,
     this.failed = false,
     required this.at,
+    this.round,
   });
 
   final bool busy;
   final String? message;
   final bool failed;
   final DateTime at;
+  final DateTime? round;
 }
 
 /// 领水进度/结果的跨弹层留存（2026-12-14，与 SendProgressStore 同款）：
@@ -132,8 +136,18 @@ class _FaucetFeedbackStore {
 
   static _FaucetFeedback? get(String coinKey) => _records[coinKey];
 
-  static void put(String coinKey, _FaucetFeedback record) =>
-      _records[coinKey] = record;
+  /// 带代次校验的写入：仅当条目仍是 [round] 那一轮时才允许覆盖。旧轮
+  /// 请求挂死后最终返回时，不得覆盖新一轮已写入的 busy 状态（同
+  /// SendProgressStore.putForTx 的写回校验，评审 2026-12-14）。
+  static void putForRound(
+    String coinKey,
+    DateTime? round,
+    _FaucetFeedback record,
+  ) {
+    final current = _records[coinKey];
+    if (current?.round != round) return;
+    _records[coinKey] = record;
+  }
 }
 
 /// 弹层外框 + 横向翻页（2026-12-14）：外框（高度/底色/圆角/关闭钮/更多
@@ -542,15 +556,20 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     _rootOverlay = Overlay.of(context, rootOverlay: true);
     // 反馈写进程级 store（与 SendProgressStore 同款）：弹层中途关掉，
     // 完成时人已不挂在树上（mounted=false）也照写，重开即回放。
+    // 本轮领水的代次标识：后续所有写回都带 round，putForRound 校验
+    // 不匹配就拒绝——防旧挂死轮覆盖新一轮状态（评审 2026-12-14）。
+    final round = DateTime.now();
     void store({bool? busy, String? message, bool? failed}) {
       final current = _FaucetFeedbackStore.get(_storeKey);
-      _FaucetFeedbackStore.put(
+      _FaucetFeedbackStore.putForRound(
         _storeKey,
+        round,
         _FaucetFeedback(
           busy: busy ?? current?.busy ?? false,
           message: message ?? current?.message,
           failed: failed ?? current?.failed ?? false,
           at: DateTime.now(),
+          round: round,
         ),
       );
     }
@@ -756,11 +775,23 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       _rpc?.dispose();
       _rpc = null;
     }
+    // 忙着收不了的情况，由 _disposeRpcIfIdle 在忙态结束时补收。
     // 转账 tab 表单控制器（老板 2026-12-13）：随弹层销毁统一释放
     _toController.dispose();
     _amountController.dispose();
     _commentController.dispose();
     super.dispose();
+  }
+
+  /// 忙态结束后的延迟回收（2026-12-14 评审）：dispose 时若正处于发送/查询/
+  /// 确认轮询，页级 EthRpcClient 不能当场收（会掐断广播、制造伪失败）；
+  /// 但页面已销毁后不再有 dispose 兜底，每处忙态结束时调这里补收一次，
+  /// 否则每次「带忙关弹层」都会漏一个持 socket 的 http.Client。
+  void _disposeRpcIfIdle() {
+    if (mounted || _rpc == null) return;
+    if (_sendBusy || _loading || _evmTracking) return;
+    _rpc!.dispose();
+    _rpc = null;
   }
 
   /// 刷新余额。
@@ -779,7 +810,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     try {
       await _runBalanceQuery();
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() => _loading = false);
+      } else {
+        // 页面已销毁：字段无人 setState，但忙态标志必须落回去，
+        // 让 _disposeRpcIfIdle 有机会收掉页级 RPC（评审 2026-12-14）。
+        _loading = false;
+        _disposeRpcIfIdle();
+      }
     }
   }
 
@@ -2065,7 +2103,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           hash,
           l10n: l10n,
           coinKey: _storeKey,
-        ).whenComplete(() => _evmTracking = false),
+        ).whenComplete(() {
+          _evmTracking = false;
+          _disposeRpcIfIdle();
+        }),
       );
     } catch (e) {
       // 广播失败是最终结果：弹层中途被关掉也要送达通知（方案 2）
@@ -2086,6 +2127,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         _sendFailed = true;
         _sendProgress = _stamp(_errorText(l10n, e));
       });
+    } finally {
+      // 发送流程已终结（成功或失败）：busy 无论页面是否还挂载都要清掉，
+      // 否则 dispose 的「忙不收」判断永远不满足，页级 RPC 漏一个
+      // （评审 2026-12-14）。确认轮询由 _evmTracking 单独守护。
+      _sendBusy = false;
+      _disposeRpcIfIdle();
     }
   }
 

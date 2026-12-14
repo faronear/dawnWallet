@@ -30,7 +30,7 @@ class CoinSheetDraft {
   /// BTC 费率档位。
   FeeTier? feeTier;
 
-  /// BTC 收款地址格式 0=SegWit 1=Legacy。
+  /// BTC 收款地址格式 0=SegWit 1=Legacy 2=P2SH。
   int? btcAddressType;
 
   /// TON 合约版本 0=V5 1=V4。

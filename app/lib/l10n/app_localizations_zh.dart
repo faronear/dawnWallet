@@ -369,6 +369,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageBtcLegacyLabel => 'Legacy';
 
   @override
+  String get assetPageBtcP2shLabel => 'P2SH';
+
+  @override
   String get btcSendInvalidAmount => '请输入有效的 BTC 金额';
 
   @override

@@ -204,6 +204,7 @@
   "wizardMnemonicFormatTon": "TON native (TON only)",
   "assetPageBtcSegwitLabel": "Native SegWit",
   "assetPageBtcLegacyLabel": "Legacy",
+  "assetPageBtcP2shLabel": "P2SH",
   "btcSendInvalidAmount": "Enter a valid BTC amount",
   "btcSendInvalidRecipient": "Invalid Bitcoin address",
   "btcSendWrongNetwork": "This address belongs to a different network (mainnet/testnet)",

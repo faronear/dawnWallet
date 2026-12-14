@@ -758,6 +758,12 @@ abstract class AppLocalizations {
   /// **'Legacy'**
   String get assetPageBtcLegacyLabel;
 
+  /// No description provided for @assetPageBtcP2shLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'P2SH'**
+  String get assetPageBtcP2shLabel;
+
   /// No description provided for @btcSendInvalidAmount.
   ///
   /// In en, this message translates to:

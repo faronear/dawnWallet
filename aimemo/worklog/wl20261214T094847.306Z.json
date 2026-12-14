@@ -1,0 +1,21 @@
+{
+  "utc": "20261214T094847.306Z",
+  "time": "2026-12-14 17:48+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "BTC 抽屉加 P2SH-P2WPKH 档（BIP49，3/2 前缀）",
+      "detail": [
+        "老板拍板第一期加 P2SH：派生与签名成本低（redeem script 为 OP_0 <HASH160(pubkey)>，与 SegWit 同一把公钥），交易所兼容收益明确；Taproot 二期再做",
+        "wallet_core：_btcP2shAddresses 新增（ECPublic.toP2wpkhInP2sh，主网 3/测试网 2 前缀），BtcWallet 加 p2shAddress/testnetP2shAddress，DerivedAddressSet 加 btcP2sh/btcTestnetP2sh（可选字段默认空串，沿 tonV4 模式），warmAddressCache 同步",
+        "coin_sheet：抽屉 UI 第三段 P2SH（assetPageBtcP2shLabel），_btcAddress switch 加 P2SH 分支，UTXO 拉取加第三地址",
+        "btc_client：buildUtxos 按 3/2 前缀识别 P2SH 输入（scriptType = p2wpkhInP2sh），交易构建器原生支持该类型签名（witness = [签名, 公钥]，redeem script 从公钥内部重建），无需改签名参数",
+        "选择器持久化自动覆盖（btcAddressType = 2，draft + LocalDatabase），资产页 _btcAddressFor 同步支持第三档",
+        "测试：全量 172 通过，analyze 零问题；LEVEL=2 热重启送达"
+      ]
+    }
+  ]
+}

@@ -734,13 +734,21 @@ class _AssetPageState extends State<AssetPage>
     bool testnet,
     DerivedAddressSet derived,
   ) {
-    final isLegacy = CoinSheetDraftStore.get(
-            buildProgressKey(account.id, coinKey))?.btcAddressType ==
-        1;
+    final type = CoinSheetDraftStore.get(
+            buildProgressKey(account.id, coinKey))?.btcAddressType ??
+        0;
     if (testnet) {
-      return isLegacy ? derived.btcTestnetLegacy : derived.btcTestnetSegwit;
+      return switch (type) {
+        1 => derived.btcTestnetLegacy,
+        2 => derived.btcTestnetP2sh,
+        _ => derived.btcTestnetSegwit,
+      };
     }
-    return isLegacy ? derived.btcLegacy : derived.btcSegwit;
+    return switch (type) {
+      1 => derived.btcLegacy,
+      2 => derived.btcP2sh,
+      _ => derived.btcSegwit,
+    };
   }
 
   /// TON 主网 + 测试网余额（SLIP-0010 派生地址，toncenter v2 查 balance）。

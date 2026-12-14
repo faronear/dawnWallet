@@ -528,6 +528,11 @@ Future<String> sendBtcTransfer({
       if (u.address.startsWith('bc1') || u.address.startsWith('tb1')) {
         addr = P2wpkhAddress.fromAddress(address: u.address, network: network);
         type = SegwitAddressType.p2wpkh;
+      } else if (u.address.startsWith('3') || u.address.startsWith('2')) {
+        // P2SH-P2WPKH（BIP49，`3`/`2` 前缀）：构建器会从公钥重建 redeem
+        // script，witness = [签名, 公钥]（2026-12-14 加抽屉）
+        addr = P2shAddress.fromAddress(address: u.address, network: network);
+        type = P2shAddressType.p2wpkhInP2sh;
       } else {
         addr = P2pkhAddress.fromAddress(address: u.address, network: network);
         type = P2pkhAddressType.p2pkh;

@@ -387,9 +387,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   String get _btcSegwitAddress =>
       _isBtcTestnet ? _btc.testnetSegwitAddress : _btc.segwitAddress;
 
+  /// 当前链的 BTC P2SH-P2WPKH 地址（主网 `3...` / 测试网 `2...`）。
+  String get _btcP2shAddress =>
+      _isBtcTestnet ? _btc.testnetP2shAddress : _btc.p2shAddress;
+
   /// 当前展示的 BTC 收款地址（按 [_btcAddressType] 选格式）。
-  String get _btcAddress =>
-      _btcAddressType == 0 ? _btcSegwitAddress : _btcLegacyAddress;
+  String get _btcAddress => switch (_btcAddressType) {
+        0 => _btcSegwitAddress,
+        1 => _btcLegacyAddress,
+        _ => _btcP2shAddress,
+      };
 
   /// TON 合约版本标签：0 = V5R1（默认，Tonkeeper 同款），1 = V4R2（老合约，
   /// 部分交易所/老服务仍只认）。两者是不同账户哈希，均有效（老板 2026-12-07：
@@ -1181,6 +1188,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                             ButtonSegment(
                               value: 1,
                               label: Text(l10n.assetPageBtcLegacyLabel),
+                            ),
+                            ButtonSegment(
+                              value: 2,
+                              label: Text(l10n.assetPageBtcP2shLabel),
                             ),
                           ],
                           selected: {_btcAddressType},
@@ -2027,13 +2038,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
           utxosByAddress = await Future.wait([
             fetchBtcUtxos(_btcLegacyAddress, testnet: testnet),
             fetchBtcUtxos(_btcSegwitAddress, testnet: testnet),
+            fetchBtcUtxos(_btcP2shAddress, testnet: testnet),
           ]);
         } catch (e) {
           // 公共 API 查不到 UTXO：归为网络问题，别把底层中文异常丢给用户
           throw BtcTransferError(BtcTransferErrorCode.networkError, '$e');
         }
         final txid = await sendBtcTransfer(
-          utxos: [...utxosByAddress[0], ...utxosByAddress[1]],
+          utxos: [
+            ...utxosByAddress[0],
+            ...utxosByAddress[1],
+            ...utxosByAddress[2],
+          ],
           toAddress: _toController.text.trim(),
           amountSats: sats,
           fromLegacy: _btcLegacyAddress,

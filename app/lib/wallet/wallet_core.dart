@@ -94,8 +94,10 @@ class BtcWallet {
   const BtcWallet({
     required this.legacyAddress,
     required this.segwitAddress,
+    required this.p2shAddress,
     required this.testnetLegacyAddress,
     required this.testnetSegwitAddress,
+    required this.testnetP2shAddress,
     required this.index,
   });
 
@@ -105,12 +107,18 @@ class BtcWallet {
   /// Native SegWit 地址（`bc1...` 开头，Bech32；当前主流，费率低）。
   final String segwitAddress;
 
+  /// P2SH-P2WPKH 地址（`3...` 开头，BIP49 兼容格式；交易所常用提币格式）。
+  final String p2shAddress;
+
   /// 测试网 Legacy 地址（`m...`/`n...`，Base58Check 版本字节 0x6f）。
   /// 同一把公钥按网络参数重新编码，不能靠拼字符串从主网地址改出来。
   final String testnetLegacyAddress;
 
   /// 测试网 Native SegWit 地址（`tb1...`，bech32 hrp `tb`）。
   final String testnetSegwitAddress;
+
+  /// 测试网 P2SH-P2WPKH 地址（`2...` 开头，Base58Check 版本字节 0xc4）。
+  final String testnetP2shAddress;
 
   final int index;
 }
@@ -127,11 +135,14 @@ BtcWallet deriveBtcAddress(String mnemonic, {int index = 0}) {
   final legacy = _coinAddress(const wallet.Bitcoin(), pkBytes);
   final segwit = _coinAddress(const wallet.BitcoinBech32(), pkBytes);
   final testnet = _btcTestnetAddresses(pkBytes);
+  final p2sh = _btcP2shAddresses(pkBytes);
   return BtcWallet(
     legacyAddress: legacy,
     segwitAddress: segwit,
+    p2shAddress: p2sh.mainnet,
     testnetLegacyAddress: testnet.legacy,
     testnetSegwitAddress: testnet.segwit,
+    testnetP2shAddress: p2sh.testnet,
     index: index,
   );
 }
@@ -157,6 +168,20 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
   return (
     legacy: ecPublic.toAddress().toAddress(btc.BitcoinNetwork.testnet),
     segwit: ecPublic.toSegwitAddress().toAddress(btc.BitcoinNetwork.testnet),
+  );
+}
+
+/// 同一把压缩公钥的 P2SH-P2WPKH 地址（BIP49）：redeem script 为
+/// `OP_0 <HASH160(pubkey)>`，主网 `3` 前缀、测试网 `2` 前缀。
+({String mainnet, String testnet}) _btcP2shAddresses(
+  Uint8List privateKeyBytes,
+) {
+  const coin = wallet.Bitcoin();
+  final publicKey = coin.createPublicKey(coin.createPrivateKey(privateKeyBytes));
+  final ecPublic = btc.ECPublic.fromBytes(publicKey.value);
+  return (
+    mainnet: ecPublic.toP2wpkhInP2sh().toAddress(btc.BitcoinNetwork.mainnet),
+    testnet: ecPublic.toP2wpkhInP2sh().toAddress(btc.BitcoinNetwork.testnet),
   );
 }
 
@@ -227,8 +252,10 @@ void warmAddressCache(
       () => BtcWallet(
         legacyAddress: set.btcLegacy,
         segwitAddress: set.btcSegwit,
+        p2shAddress: set.btcP2sh,
         testnetLegacyAddress: set.btcTestnetLegacy,
         testnetSegwitAddress: set.btcTestnetSegwit,
+        testnetP2shAddress: set.btcTestnetP2sh,
         index: index,
       ),
     );
@@ -419,6 +446,8 @@ class DerivedAddressSet {
     required this.btcSegwit,
     required this.btcTestnetLegacy,
     required this.btcTestnetSegwit,
+    this.btcP2sh = '',
+    this.btcTestnetP2sh = '',
     required this.tonRaw,
     required this.tonTestnetRaw,
     required this.tonMainnetFriendly,
@@ -448,6 +477,12 @@ class DerivedAddressSet {
 
   /// BTC 测试网 native segwit（`tb1...`，测试网余额查询用）。
   final String btcTestnetSegwit;
+
+  /// BTC P2SH-P2WPKH（`3...`，BIP49；2026-12-14 新增，老缓存空串）。
+  final String btcP2sh;
+
+  /// BTC 测试网 P2SH-P2WPKH（`2...`）。
+  final String btcTestnetP2sh;
 
   /// TON V5R1 主网 raw（`0:<hex>`）。
   final String tonRaw;
@@ -535,6 +570,8 @@ class DerivedAddressSet {
         'btcSegwit': btcSegwit,
         'btcTestnetLegacy': btcTestnetLegacy,
         'btcTestnetSegwit': btcTestnetSegwit,
+        if (btcP2sh.isNotEmpty) 'btcP2sh': btcP2sh,
+        if (btcTestnetP2sh.isNotEmpty) 'btcTestnetP2sh': btcTestnetP2sh,
         'tonRaw': tonRaw,
         'tonTestnetRaw': tonTestnetRaw,
         'tonMainnetFriendly': tonMainnetFriendly,
@@ -558,6 +595,9 @@ class DerivedAddressSet {
         // 2026-12-13 新增字段：老缓存没有，留空串由 _readyDerived 判定重算
         btcTestnetLegacy: json['btcTestnetLegacy'] as String? ?? '',
         btcTestnetSegwit: json['btcTestnetSegwit'] as String? ?? '',
+        // 2026-12-14 新增：老缓存没有 → 空串（P2SH 槽位）
+        btcP2sh: json['btcP2sh'] as String? ?? '',
+        btcTestnetP2sh: json['btcTestnetP2sh'] as String? ?? '',
         tonRaw: json['tonRaw'] as String,
         tonTestnetRaw: json['tonTestnetRaw'] as String,
         tonMainnetFriendly: json['tonMainnetFriendly'] as String,
@@ -654,6 +694,8 @@ DerivedAddressSet deriveAllAddresses(String mnemonic,
     btcSegwit: btc.segwitAddress,
     btcTestnetLegacy: btc.testnetLegacyAddress,
     btcTestnetSegwit: btc.testnetSegwitAddress,
+    btcP2sh: btc.p2shAddress,
+    btcTestnetP2sh: btc.testnetP2shAddress,
     tonRaw: ton.v5.rawAddress,
     tonTestnetRaw: ton.v5.testnetRawAddress,
     tonMainnetFriendly: ton.v5.mainnetAddress,

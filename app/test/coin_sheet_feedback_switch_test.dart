@@ -90,6 +90,8 @@ void main() {
     expect(find.text(_message), findsOneWidget, reason: '切回 V5 反馈不该丢');
 
     await tester.pumpWidget(const SizedBox());
-    await tester.pump(const Duration(seconds: 1));
+    // 冲刷 TonApiGate 的 1 req/s 节流延迟（无 key 档间隔 1200ms，两个查询
+    // 串行排队约 2.4s），否则测试结束时有 Timer 挂起
+    await tester.pump(const Duration(seconds: 5));
   });
 }

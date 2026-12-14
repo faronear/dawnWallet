@@ -1,0 +1,20 @@
+{
+  "utc": "20261214T064320.600Z",
+  "time": "2026-12-14 14:43+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "余额查询按地址类型区分在途，修 SegWit/V5 查询未结束切走时覆盖新类型显示",
+      "detail": [
+        "老板实测根因：切版本触发的新查询被 _refreshBalance 的 if (_loading) return 一刀切拒绝（SegWit 查询在途时 Legacy 的刷新直接被丢弃），晚到的 SegWit 结果把 _balance/_balanceFailed 一起覆盖",
+        "修复一：在途查询按地址类型（_loadingTypeKey = ton:0 / btc:1 / evm）区分，只拦同一类型的重复查询；切换类型立即发起新查询",
+        "修复二：_runBalanceQuery 的币种级写回（lastText/lastFailed、onBalanceResult、_balance/_balanceFailed）加 stillOnType 守卫——地址槽位写回永远安全，显示覆盖必须仍选中该类型；失败色同守卫（老板提醒）",
+        "修复三：initState 余额初值按当前槽位取（_storedBalanceForCurrentAddress），不再用可能属于另一版本的币种级 lastText",
+        "测试：TonApiGate 1 req/s 节流（无 key 间隔 1200ms）的 Future.delayed 会在测试结束时挂起，回归测试冲刷时间加到 5s；全量 172 测试通过，analyze 零问题"
+      ]
+    }
+  ]
+}

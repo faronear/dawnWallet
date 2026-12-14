@@ -1,0 +1,21 @@
+{
+  "utc": "20261214T071120.055Z",
+  "time": "2026-12-14 15:11+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "状态键一揽子重构：余额槽与表单草稿全部下沉到地址级",
+      "detail": [
+        "老板拍板把混合层消掉，统一两层键：币种级（账户|币种）只留选择器类（草稿选择器/排序/可见性），其余全部地址级（账户|币种|地址）",
+        "CoinSheetRuntimeStore 重写为纯地址槽 CoinSheetRuntimeSlot{lastText,lastFailed,balanceQuerySeq}，删掉 tonVersionBalances/btcTypeBalances 等内部 Map 与 stillOnType/_addressTypeKey 类型特判——键本身就是身份",
+        "草稿拆两层：CoinSheetDraft（选择器/tab/费率档，币种级）+ CoinSheetFormDraft（to/amount/comment，地址级 CoinSheetFormDraftStore）；切换版本时旧地址表单先 _saveFormDraft 落回自己的槽，再 _loadFormDraft 装新地址的表单（老板确认：转账地址/金额随地址类别走）",
+        "EVM 反馈键从 币种级 统一为地址级（单地址一个槽，行为等价更一致）",
+        "四个 store 封装 clearAccount（按 账户id| 前缀清理），接入 WalletStore.deleteAccount——该方法此前无调用方，将来接 UI 不会漏清理",
+        "测试：coin_sheet_pager_test 表单草稿断言改用 CoinSheetFormDraftStore.recordsForTest（地址键含派生地址，测试拿不到字面值）；全量 172 测试通过，analyze 零问题"
+      ]
+    }
+  ]
+}

@@ -36,6 +36,11 @@ class FaucetFeedbackStore {
   /// 清空某条记录（测试隔离用）。
   static void clearForTest(String coinKey) => _records.remove(coinKey);
 
+  /// 清掉某账户的全部条目（账户删除/登出处调用）。
+  static void clearAccount(String accountId) {
+    _records.removeWhere((key, _) => key.startsWith('$accountId|'));
+  }
+
   /// 轮次认领：新一轮发起时无条件覆盖旧条目（2026-12-14）。同一地址上一轮
   /// 已完成时 current.round 是旧轮的，若新轮也走校验会被拒——第二轮的进度
   /// 永远写不进 store。认领之后的同轮写回才走 [putForRound] 校验。

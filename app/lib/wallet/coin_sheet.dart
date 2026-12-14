@@ -289,49 +289,49 @@ class _CoinSheetBody extends StatefulWidget {
 }
 
 class _CoinSheetBodyState extends State<_CoinSheetBody> {
-  /// 本页表单草稿（2026-12-14）：不再靠 keepAlive 保状态——翻走时页面会被
-  /// 销毁（虚拟副本可以无限翻，保活会让访问过的每一页常驻），填了一半的
-  /// 转账表单/标签页/费率档位按 `账户|coin.key` 存在 [CoinSheetDraftStore]，
-  /// 翻回或重开时恢复。内存恒定为「当前±1 页」。
+  /// 币种级草稿（2026-12-14）：地址格式/合约版本**选择器**、tab、费率档位。
+  /// 页面翻走即销毁（虚拟副本可以无限翻，保活会让访问过的每一页常驻）。
+  /// 选择器必须在币种级——读草稿时还不知道地址，键里带地址就查不到它。
   late final CoinSheetDraft _draft = CoinSheetDraftStore.ensure(_storeKey);
 
-  /// 币种级键（账户|coin.key）：表单草稿、余额缓存共用。必须带账户——
-  /// 原生币的 `coin.key` 就是链名，只按它存会把 A 钱包的状态串到 B 钱包。
-  /// 注意 BTC/TON 的余额与失败色并不在这里共用：它们在 CoinSheetRuntime
-  /// 里按地址格式/合约版本再细分（2026-12-14）。
+  /// 转账表单内容（收款地址/金额/附言）：地址级草稿，随 SegWit/Legacy、
+  /// V5/V4 各存各的（2026-12-14 老板拍板：表单也跟随地址类别）。
+  CoinSheetFormDraft get _formDraft =>
+      CoinSheetFormDraftStore.ensure(_feedbackKey);
+
+  /// 币种级键（账户|coin.key）：仅选择器类状态（草稿选择器/排序）用。
+  /// 必须带账户——原生币的 `coin.key` 就是链名，只按它存会把 A 钱包的
+  /// 状态串到 B 钱包。
   String get _storeKey =>
       buildProgressKey(widget.account.id, widget.coin.key);
 
-  /// 转账进度 / 领水反馈的键：在「账户|币种」之上再带具体地址——BTC 的
-  /// SegWit/Legacy 是两套独立 UTXO，TON 的 V5/V4 是两个不同账户，反馈
-  /// 不能串标签（2026-12-14）。
-  String get _feedbackKey {
-    final address = _isBtc
-        ? _btcAddress
-        : (_isTon ? _tonSelectedAddress : '');
-    return buildProgressKey(widget.account.id, widget.coin.key, address);
-  }
+  /// 当前选中的地址（EVM 每币种一个；TON/BTC 随版本/格式切换）。
+  String get _currentAddress => _isBtc
+      ? _btcAddress
+      : (_isTon ? _tonSelectedAddress : _address);
 
-  /// 余额/在途/各版本缓存（跨页面实例）：翻走即销毁页面后，靠它避免
-  /// 重复查询、避免闪 '...'，见 [CoinSheetRuntime]。
-  late final CoinSheetRuntime _runtime = CoinSheetRuntimeStore.ensure(_storeKey);
+  /// 地址级键 `账户|coin.key|地址`：转账进度、领水反馈、余额槽共用——
+  /// BTC 的 SegWit/Legacy 是两套独立 UTXO，TON 的 V5/V4 是两个不同账户，
+  /// 这些状态不能串标签（2026-12-14）。
+  String get _feedbackKey =>
+      buildProgressKey(widget.account.id, widget.coin.key, _currentAddress);
 
   EthRpcClient? _rpc;
 
-  /// 初值优先级：上一次查询结果（跨页面实例）→ 列表页已知余额（老板
-  /// 2026-12-11）→ 三个点占位。翻走再翻回不该退回到更旧的值。
-  late String _balance = _runtime.lastText ?? widget.initialBalance ?? '...';
+  /// 初值优先级：列表页已知余额 → 三个点占位。地址槽位的结果在
+  /// initState 里等版本/格式草稿恢复后再取（槽键依赖地址类型）。
+  late String _balance = widget.initialBalance ?? '...';
 
-  /// 在途余额查询所属的地址类型（`ton:0` / `btc:1` / `evm`）：切换版本/格式
-  /// 后，旧类型的在途查询既不拦住新类型的查询，也不覆盖新类型的显示
-  /// （2026-12-14 老板实测：SegWit 未结束切 Legacy，Legacy 余额被覆盖）。
-  String? _loadingTypeKey;
+  /// 在途余额查询所属的地址槽：切换版本/格式后，旧地址的在途查询既不拦住
+  /// 新地址的查询，也不覆盖新地址的显示（2026-12-14 老板实测：SegWit 未
+  /// 结束切 Legacy，Legacy 余额被覆盖）。
+  String? _loadingSlotKey;
   bool _loading = false;
 
   /// 余额获取失败标记（2026-12-13 拍板）：失败时保留数字/占位符原样、
   /// 只把余额染红，直到下次获取成功才恢复品牌蓝。只是状态位——失败原因
   /// 不在这里展示（转账失败走 _sendProgress，领水/刷新失败走顶部通知条）。
-  late bool _balanceFailed = _runtime.lastFailed ?? widget.initialFailed;
+  late bool _balanceFailed = widget.initialFailed;
 
   /// 呼吸变色循环计数（老板 2026-12-12 修）：TweenAnimationBuilder 的
   /// tween.end 恒为 1 时 onEnd 的 setState 不会重启动画、呼吸会定格。
@@ -395,39 +395,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 只分 V5/V4 两个标签，标签下列出该版本的全部三种地址写法）。
   int _tonContractVersion = 0;
 
-  /// 各合约版本最近一次查询到的余额（老板 2026-12-12）：V5/V4 切换时先显示
-  /// 上次结果再后台重查，不再每次都从 '...' 重新起步。存在 [_runtime] 里，
-  /// 翻走再翻回也还在。
-  Map<int, String> get _tonVersionBalances => _runtime.tonVersionBalances;
-
-  /// BTC 各地址格式（0=SegWit/1=Legacy）最近一次查到的余额（老板 2026-12-13）：
-  /// 两种格式链上余额独立（UTXO 各自记），切标签先回显上次结果再后台重查。
-  Map<int, String> get _btcTypeBalances => _runtime.btcTypeBalances;
-
-  /// TON/BTC 的失败色按版本/地址格式隔离（与余额一样），EVM 用币种级。
-  Map<int, bool> get _tonVersionFailed => _runtime.tonVersionFailed;
-  Map<int, bool> get _btcTypeFailed => _runtime.btcTypeFailed;
+  /// 当前地址的余额查询槽（数字/失败色/查询代次都在槽里，按
+  /// `账户|币种|地址` 隔离，翻走再翻回也还在）。
+  CoinSheetRuntimeSlot? get _currentSlot =>
+      CoinSheetRuntimeStore.get(_feedbackKey);
 
   /// 当前「版本/格式」上次查询是否失败；null = 这一档还没查过。
-  bool? get _storedFailedForCurrentAddress {
-    if (_isTon) return _tonVersionFailed[_tonContractVersion];
-    if (_isBtc) return _btcTypeFailed[_btcAddressType];
-    return _runtime.lastFailed;
-  }
+  bool? get _storedFailedForCurrentAddress => _currentSlot?.lastFailed;
 
-  /// 当前版本/格式槽位里最近一次查询结果（TON/BTC 按槽位，EVM 币种级）。
-  String? get _storedBalanceForCurrentAddress {
-    if (_isTon) return _tonVersionBalances[_tonContractVersion];
-    if (_isBtc) return _btcTypeBalances[_btcAddressType];
-    return _runtime.lastText;
-  }
-
-  /// 当前显示的地址类型标识：在途查询按它区分，显示写回按它守卫。
-  String get _addressTypeKey => _isTon
-      ? 'ton:$_tonContractVersion'
-      : _isBtc
-          ? 'btc:$_btcAddressType'
-          : 'evm';
+  /// 当前版本/格式槽位里最近一次查询结果。
+  String? get _storedBalanceForCurrentAddress => _currentSlot?.lastText;
 
   /// 底部切换标签（老板 2026-12-13）：0=收款 1=转账 2=交易历史（暂留白）。
   /// IndexedStack 各 tab 独立保状态——转账表单填一半切走再切回不丢。
@@ -681,6 +658,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 按当前币种链构造 RPC（sepolia 走测试网端点 + chainId）。
   EthRpcClient get _client => _rpc ??= rpcClientForChain(widget.coin.chain);
 
+  /// 表单内容写回当前地址的草稿槽（切换地址类型/销毁页面前调用）。
+  void _saveFormDraft() {
+    _formDraft
+      ..to = _toController.text
+      ..amount = _amountController.text
+      ..comment = _commentController.text;
+  }
+
+  /// 从当前地址的草稿槽恢复表单内容（切换地址类型/打开弹层时调用）。
+  void _loadFormDraft() {
+    _toController.text = _formDraft.to ?? '';
+    _amountController.text = _formDraft.amount ?? '';
+    _commentController.text = _formDraft.comment ?? '';
+  }
+
   /// 按当前地址（[_feedbackKey]）回传转账进度与领水反馈到 UI（2026-12-14）：
   /// 同一币种不同地址是不同账户，切换 BTC SegWit/Legacy、TON V5/V4 时必须
   /// 换成对应地址的那份，不能沿用上一个地址的提示。
@@ -705,13 +697,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   @override
   void initState() {
     super.initState();
-    // 恢复本币表单草稿（2026-12-14）：页面不再保活，翻走就被销毁，
-    // 填了一半的地址/金额/附言、标签页选择、费率档位、TON 版本都从
-    // CoinSheetDraftStore 读回来。**必须先于反馈回放**——_feedbackKey 里带
-    // 了 BTC 地址格式 / TON 版本，而这两者存在草稿里（2026-12-14 评审）。
-    _toController.text = _draft.to ?? '';
-    _amountController.text = _draft.amount ?? '';
-    _commentController.text = _draft.comment ?? '';
+    // 恢复顺序（2026-12-14 重构）：先恢复地址类型**选择器**（币种级草稿），
+    // 得知当前地址后再取地址级草稿（表单内容）与余额槽——键都依赖地址。
     _sheetTab = _draft.tab ?? _sheetTab;
     _feeTier = _draft.feeTier ?? _feeTier;
     _btcAddressType = _draft.btcAddressType ?? _btcAddressType;
@@ -720,14 +707,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     // 则以草稿为准。
     _tonContractVersion = _draft.tonContractVersion ??
         (widget.account.mnemonicFormat == mnemonicFormatTonNative ? 1 : 0);
-    // 失败色与余额同粒度：BTC SegWit/Legacy、TON V5/V4 各看各的
+    _loadFormDraft();
+    // 失败色与余额按当前地址槽位取：BTC SegWit/Legacy、TON V5/V4 各看各的
     _balanceFailed = _storedFailedForCurrentAddress ?? widget.initialFailed;
-    // 余额文本同样按当前地址槽位取：币种级 lastText 可能是切换前版本的
-    // （2026-12-14 老板实测反馈的同一族问题）。EVM 槽位即币种级，行为不变。
-    _balance = _storedBalanceForCurrentAddress ?? widget.initialBalance ?? _balance;
+    _balance = _storedBalanceForCurrentAddress ??
+        widget.initialBalance ??
+        _balance;
     // 方案 1（老板 2026-12-14）：进度/结果从 store 回放——弹层中途关掉后
     // 重开，仍能看到上一笔的进度与终态（busy 时发送钮保持禁用）。
-    // 地址维度见 [_feedbackKey]：BTC SegWit/Legacy、TON V5/V4 各看各的。
     _replayFeedback();
     // 只有当前页才立刻查余额（2026-12-14 翻页）：PageView 在拖动时会预建
     // 相邻页，那些页先显示列表带过来的初值，等真正翻到再查。
@@ -770,11 +757,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
 
   @override
   void dispose() {
-    // 落草稿：页面被销毁（翻走/关弹层）后，下次进来能接着填
+    // 落草稿：页面被销毁（翻走/关弹层）后，下次进来能接着填。表单内容
+    // 写当前地址的槽，选择器/tab/费率档写币种级草稿（2026-12-14 拆两层）。
+    _saveFormDraft();
     _draft
-      ..to = _toController.text
-      ..amount = _amountController.text
-      ..comment = _commentController.text
       ..tab = _sheetTab
       ..feeTier = _feeTier
       ..btcAddressType = _btcAddressType
@@ -813,26 +799,26 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   ///
   /// 守护只在**本页实例**内生效（刷新中点余额/定时器到期一律忽略，老板
   /// 2026-12-11）。翻走会销毁页面，翻回来是新一轮查询——旧那一轮不会取消，
-  /// 会跑完并把结果写回 [_runtime] 与列表。多一次请求换掉「跨页面在途管理」
+  /// 会跑完并把结果写回地址槽与列表。多一次请求换掉「跨页面在途管理」
   /// 的复杂度，老板 2026-12-14 拍板接受。
   Future<void> _refreshBalance() async {
-    // 按地址类型区分在途查询：SegWit 未结束就切到 Legacy 时，Legacy 的查询
-    // 要照常发起（只拦同一类型的重复查询），否则旧类型的结果晚到会覆盖
-    // 新类型的显示（2026-12-14 老板实测）。
-    final typeKey = _addressTypeKey;
-    if (_loadingTypeKey == typeKey) return;
-    _loadingTypeKey = typeKey;
+    // 按地址槽区分在途查询：SegWit 未结束就切到 Legacy 时，Legacy 的查询
+    // 要照常发起（只拦同一地址的重复查询），否则旧地址的结果晚到会覆盖
+    // 新地址的显示（2026-12-14 老板实测）。
+    final slotKey = _feedbackKey;
+    if (_loadingSlotKey == slotKey) return;
+    _loadingSlotKey = slotKey;
     // _balanceFailed 不在开始时清空（2026-12-13 拍板）：失败态（余额染红）
     // 保留到下次获取成功，刷新过程中红色持续可见。
     setState(() {
       _loading = true;
     });
     try {
-      await _runBalanceQuery(typeKey);
+      await _runBalanceQuery(slotKey);
     } finally {
-      // 只有仍是本类型在途时才收忙态：已被别的类型顶掉时由那边的查询管理。
-      if (_loadingTypeKey == typeKey) {
-        _loadingTypeKey = null;
+      // 只有仍是本地址在途时才收忙态：已被别的地址顶掉时由那边的查询管理。
+      if (_loadingSlotKey == slotKey) {
+        _loadingSlotKey = null;
         _loading = false;
         if (mounted) setState(() {});
       }
@@ -842,13 +828,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
 
   /// 真正发一次余额查询：结果先落进程级状态（页面可能已销毁，列表和翻回来
   /// 的新页都要这份），再更新本页 UI。
-  Future<void> _runBalanceQuery(String typeKey) async {
-    // 代次校验（评审 2026-12-14）：查询期间用户可能切版本/翻走再翻回，新一轮
-    // 已把 seq 推高；旧轮晚到不得覆盖新写回（同 SendProgressStore.putForTx）。
-    // 版本/格式也在开始时捕获——写回时读字段可能已是切换后的档位。
-    final seq = ++_runtime.balanceQuerySeq;
-    final tonVersion = _tonContractVersion;
-    final btcType = _btcAddressType;
+  Future<void> _runBalanceQuery(String slotKey) async {
+    // 代次校验（评审 2026-12-14）：查询期间同一地址可能又发起一轮（翻走再
+    // 翻回），新一轮已把槽内 seq 推高；旧轮晚到不得覆盖新写回（同
+    // SendProgressStore.putForTx）。
+    final slot = CoinSheetRuntimeStore.ensure(slotKey);
+    final seq = ++slot.balanceQuerySeq;
     try {
       String display;
       if (_isBtc) {
@@ -895,30 +880,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         final wei = await _client.getBalance(_address);
         display = wei.getInWei.toEtherString();
       }
-      // 先落进程级状态：页面可能已销毁（翻走），列表和翻回来的新页都要用。
-      // 代次已过期（期间有新一轮查询）则整段跳过，旧数据不写回。
-      if (seq != _runtime.balanceQuerySeq) return;
-      if (_isTon) {
-        // 按版本记录最近一次结果（含失败色），V5/V4 切换时先回显再后台重查
-        _tonVersionBalances[tonVersion] = display;
-        _tonVersionFailed[tonVersion] = false;
-      }
-      if (_isBtc) {
-        // BTC 同款（老板 2026-12-13）：按格式记录，切标签先回显再重查
-        _btcTypeBalances[btcType] = display;
-        _btcTypeFailed[btcType] = false;
-      }
-      // 地址槽位的写回永远安全（按槽位存）；但币种级状态与「当前显示」
-      // 只在查询的类型仍是当前选中类型时才允许覆盖——否则切到 Legacy 后，
-      // 晚到的 SegWit 结果会把 Legacy 的余额数字和失败色一起盖掉（老板实测）。
-      final stillOnType = _isTon
-          ? _tonContractVersion == tonVersion
-          : _isBtc
-              ? _btcAddressType == btcType
-              : true;
-      if (!stillOnType) return;
-      _runtime.lastText = display;
-      _runtime.lastFailed = false;
+      // 槽位写回永远安全：查询钉在自己的地址槽上。代次已过期（同一地址
+      // 有更新的查询在先）则整段跳过，旧数据不写回。
+      if (seq != slot.balanceQuerySeq) return;
+      slot.lastText = display;
+      slot.lastFailed = false;
+      // 当前显示与列表回传只在查询的地址仍是当前选中地址时才允许覆盖——
+      // 否则切到 Legacy 后，晚到的 SegWit 结果会把 Legacy 的余额数字和
+      // 失败色一起盖掉（2026-12-14 老板实测）。
+      if (_feedbackKey != slotKey) return;
       // 成功即回传列表页（老板 2026-12-11）：卡片显示与 session 缓存同步，
       // 关掉弹层后列表金额不会短暂停留在旧值；同时清掉失败色（2026-12-13：
       // 列表与弹层同一个币的状态必须一致，弹层成功了列表不该还红着）
@@ -930,18 +900,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       });
     } catch (_) {
       // 代次已过期：失败也不写回，避免旧轮把新轮的正常状态染红。
-      if (seq != _runtime.balanceQuerySeq) return;
-      if (_isTon) _tonVersionFailed[tonVersion] = true;
-      if (_isBtc) _btcTypeFailed[btcType] = true;
-      final stillOnType = _isTon
-          ? _tonContractVersion == tonVersion
-          : _isBtc
-              ? _btcAddressType == btcType
-              : true;
-      if (!stillOnType) return;
-      _runtime.lastFailed = true;
+      if (seq != slot.balanceQuerySeq) return;
+      slot.lastFailed = true;
+      if (_feedbackKey != slotKey) return;
       // 失败同样回传：列表卡片跟着染红，数字保持原样
-      widget.onBalanceResult?.call(_runtime.lastText ?? _balance, failed: true);
+      widget.onBalanceResult?.call(_storedBalanceForCurrentAddress ?? _balance, failed: true);
       if (!mounted) return;
       setState(() => _balanceFailed = true);
     }
@@ -1130,17 +1093,23 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                           ],
                           selected: {_tonContractVersion},
                           onSelectionChanged: (s) {
+                            // 旧地址的表单先落回自己的槽；切换后显示新地址
+                            // 槽位的余额/失败色，再装新地址的表单
+                            // （2026-12-14 老板拍板：表单随地址类别走）
+                            _saveFormDraft();
                             setState(() {
                               _tonContractVersion = s.first;
                               // 切版本立即重查余额（老板 2026-12-12）：不同
                               // 版本是不同账户，先回该版本上次的查询结果，
                               // 没有缓存才落三点占位（2026-12-12 二次改）。
-                              _balance = _tonVersionBalances[s.first] ?? '...';
-                              _balanceFailed =
-                                  _tonVersionFailed[s.first] ?? false;
+                              final slot =
+                                  CoinSheetRuntimeStore.get(_feedbackKey);
+                              _balance = slot?.lastText ?? '...';
+                              _balanceFailed = slot?.lastFailed ?? false;
                               // 反馈按地址隔离：V5/V4 各有自己的进度/领水提示
                               _replayFeedback();
                             });
+                            _loadFormDraft();
                             _refreshBalance();
                           },
                         ),
@@ -1168,14 +1137,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
                           ],
                           selected: {_btcAddressType},
                           onSelectionChanged: (s) {
+                            // 旧地址的表单先落回自己的槽（同 TON 切换）
+                            _saveFormDraft();
                             setState(() {
                               _btcAddressType = s.first;
-                              _balance =
-                                  _btcTypeBalances[s.first] ?? '...';
-                              _balanceFailed = _btcTypeFailed[s.first] ?? false;
+                              final slot =
+                                  CoinSheetRuntimeStore.get(_feedbackKey);
+                              _balance = slot?.lastText ?? '...';
+                              _balanceFailed = slot?.lastFailed ?? false;
                               // 反馈按地址隔离：SegWit/Legacy 各有自己的提示
                               _replayFeedback();
                             });
+                            _loadFormDraft();
                             _refreshBalance();
                           },
                         ),

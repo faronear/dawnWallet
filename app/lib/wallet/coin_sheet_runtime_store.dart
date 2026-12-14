@@ -1,16 +1,12 @@
-/// 弹层单币的运行结果缓存（2026-12-14）：余额、失败标记、TON/BTC 各版本
-/// 余额。页面改为「翻走即销毁」之后，这些跟着搬到这里：
-///
-/// - 余额与失败色：新页直接显示上一轮结果，不再闪 '...'；
-/// - 各版本余额/失败色：TON V5/V4、BTC SegWit/Legacy 是不同账户，余额和
-///   染红标记都按版本细分，切标签时回显对应版本的上次结果。
-///
-/// 刻意**不**存「在途查询」：翻回来就是正常再查一次，旧那轮自己跑完、
-/// 结果照样写回这里与列表。多一次请求换掉跨页面的 future 管理（老板
-/// 2026-12-14 拍板：体验差别不可见，实现简单优先）。
+/// 单地址余额查询槽（2026-12-14 重构）：进程级 store，键 `账户|币种|地址`
+/// （见 buildProgressKey）。TON V5/V4、BTC SegWit/Legacy 是互不相同的地址，
+/// 各占一个槽；EVM 一地址一槽。页面「翻走即销毁」后这些留在进程里：
+/// - 翻回/切换地址类型时直接显示本槽最近结果，不再闪 '...'；
+/// - 各槽互不干扰，切换地址不需要任何类型特判（键就是身份）。
 library;
 
-class CoinSheetRuntime {
+/// 单地址的余额查询状态：数字、失败色、查询代次。
+class CoinSheetRuntimeSlot {
   /// 最近一次查询的结果文本（失败时保留旧值，只染红）。
   String? lastText;
 
@@ -20,21 +16,21 @@ class CoinSheetRuntime {
   /// 余额查询代次（评审 2026-12-14）：每轮查询开始时递增，写回前核对——
   /// 翻走即销毁后旧轮不会被取消，若它比新轮晚返回，不得用旧数据覆盖。
   int balanceQuerySeq = 0;
-
-  /// TON 各合约版本（0=V5 1=V4）最近一次余额 / 失败色（按版本隔离）。
-  final Map<int, String> tonVersionBalances = {};
-  final Map<int, bool> tonVersionFailed = {};
-
-  /// BTC 各地址格式（0=SegWit 1=Legacy）最近一次余额 / 失败色（按格式隔离）。
-  final Map<int, String> btcTypeBalances = {};
-  final Map<int, bool> btcTypeFailed = {};
 }
 
 class CoinSheetRuntimeStore {
   CoinSheetRuntimeStore._();
 
-  static final Map<String, CoinSheetRuntime> _records = {};
+  static final Map<String, CoinSheetRuntimeSlot> _records = {};
 
-  static CoinSheetRuntime ensure(String key) =>
-      _records.putIfAbsent(key, CoinSheetRuntime.new);
+  static CoinSheetRuntimeSlot ensure(String key) =>
+      _records.putIfAbsent(key, CoinSheetRuntimeSlot.new);
+
+  static CoinSheetRuntimeSlot? get(String key) => _records[key];
+
+  /// 清掉某账户的全部槽位（账户删除/登出处调用；与草稿/反馈等 store 的
+  /// clearAccount 口径一致：key 以「账户id|」开头）。
+  static void clearAccount(String accountId) {
+    _records.removeWhere((key, _) => key.startsWith('$accountId|'));
+  }
 }

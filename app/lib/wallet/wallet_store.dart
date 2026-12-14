@@ -17,6 +17,10 @@ import 'dart:convert';
 import 'package:crypto/crypto.dart';
 
 import '../data/secure_store.dart';
+import 'coin_sheet_draft_store.dart';
+import 'coin_sheet_runtime_store.dart';
+import 'faucet_feedback_store.dart';
+import 'send_progress_store.dart';
 import 'wallet_core.dart';
 
 class WalletStore {
@@ -74,11 +78,18 @@ class WalletStore {
     await _flush({for (final a in accounts) a.id: a});
   }
 
-  /// 删除账户。
+  /// 删除账户。同时清掉该账户在所有进程级会话缓存里的状态（弹层草稿/
+  /// 余额槽/转账与领水反馈，2026-12-14）：键都以「账户id|」开头，统一按
+  /// 前缀清理，删账户不会留下幽灵状态。
   static Future<void> deleteAccount(String id) async {
     final accounts = await loadAccounts();
     accounts.remove(id);
     await _flush(accounts);
+    CoinSheetDraftStore.clearAccount(id);
+    CoinSheetFormDraftStore.clearAccount(id);
+    CoinSheetRuntimeStore.clearAccount(id);
+    SendProgressStore.clearAccount(id);
+    FaucetFeedbackStore.clearAccount(id);
   }
 
   static Future<void> _flush(Map<String, WalletAccount> accounts) async {

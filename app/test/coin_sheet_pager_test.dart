@@ -157,10 +157,15 @@ void main() {
 
   testWidgets('翻走再翻回：转账表单草稿仍在（不依赖页面保活）', (tester) async {
     // 2026-12-14：页面改成翻走即销毁（无限翻页 + 保活会让每页常驻），
-    // 表单草稿存 CoinSheetDraftStore，翻回/重开都能接着填。
+    // 表单内容按地址存在 CoinSheetFormDraftStore（键含派生地址），翻回/
+    // 重开都能接着填。
     const key = 'acc-1|ethereum';
     CoinSheetDraftStore.clear(key);
-    addTearDown(() => CoinSheetDraftStore.clear(key));
+    CoinSheetFormDraftStore.clearAccount('acc-1');
+    addTearDown(() {
+      CoinSheetDraftStore.clear(key);
+      CoinSheetFormDraftStore.clearAccount('acc-1');
+    });
 
     await _openSheet(tester);
     // 切到转账 tab（唯一有输入框的 tab）
@@ -176,8 +181,13 @@ void main() {
     // 左滑到第 2 枚：ETH 页被销毁（本次改动前会因为保活而常驻）
     await _swipe(tester, -600);
     expect(find.text('POL @ Polygon', findRichText: true), findsOneWidget);
-    // 页面确实被销毁了（dispose 落草稿），不是靠保活把状态留在内存里
-    expect(CoinSheetDraftStore.get(key)?.amount, '12.5');
+    // 页面确实被销毁了（dispose 落草稿），不是靠保活把状态留在内存里。
+    // 表单内容按地址存（键含派生地址，测试拿不到字面值），查全部条目。
+    expect(
+      CoinSheetFormDraftStore.recordsForTest.values
+          .any((d) => d.amount == '12.5'),
+      isTrue,
+    );
 
     // 翻回第 1 枚：重建后草稿恢复，仍停在转账 tab
     await _swipe(tester, 600);

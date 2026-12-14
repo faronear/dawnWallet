@@ -134,11 +134,17 @@ class _CoinSheetPager extends StatefulWidget {
 }
 
 class _CoinSheetPagerState extends State<_CoinSheetPager> {
+  // 币种列表可能在「打开弹层」到「点按」之间被后台重载，而 WalletCoin 未
+  // 覆写 ==（indexOf 走 identity 比较）——过期实例会拿到 -1，导致没有任何
+  // 页 active 的静默死弹层。钳进合法范围，越界回退 0（评审 P2）。
+  late final int _initialIndex =
+      widget.initialIndex.clamp(0, widget.coins.length - 1);
+
   late final PageController _controller =
-      PageController(initialPage: widget.initialIndex);
+      PageController(initialPage: _initialIndex);
 
   /// 当前停在第几页：只有这一页算「活跃」（呼吸/自动刷新/定时器按它开关）。
-  late int _index = widget.initialIndex;
+  late int _index = _initialIndex;
 
   @override
   void dispose() {
@@ -192,7 +198,9 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
         // 桌面端默认不把鼠标计入滚动手势（MaterialScrollBehavior.dragDevices
         // 只有 touch/stylus/trackpad），结果就是「鼠标按住左右拖没反应」；
         // 触控板双指滑动是另一条路径（PointerPanZoomEvent），本来就能翻。
-        // 这一层单独放开所有指针类型，不影响其它滚动区（2026-12-14 老板实测）。
+        // ScrollConfiguration 会传给整个子树：弹层内的纵向滚动区也一并
+        // 放开鼠标拖动——上下/左右都能拖着走，体验一致（老板 2026-12-14
+        // 拍板保留，勿收窄作用域）。
         child: ScrollConfiguration(
           behavior: ScrollConfiguration.of(context).copyWith(
             dragDevices: PointerDeviceKind.values.toSet(),
@@ -289,6 +297,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 自动刷新（老板 2026-12-11：余额行去掉手动刷新钮，太挤）：弹层打开
   /// 期间每 31s 拉一次余额（质数秒数，老板 2026-12-11），弹层关闭 dispose 时停止。
   Timer? _autoRefresh;
+
+  /// 翻到本页的激活刷新去抖（2026-12-14 评审 #3）：半拖过阈值又弹回的
+  /// peek 手势不白发查询。
+  Timer? _activationDebounce;
 
   /// 余额行悬浮态（老板 2026-12-11）：悬浮时余额+币名变色，点击强制刷新。
   bool _hoverBalance = false;
@@ -519,7 +531,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 翻到这一页：立刻查一次（离屏期间余额可能已变）并重新计时；
     // 翻走：停表（多页同时 31s 轮询会把 RPC 额度浪费在没有人在看的币上）
     _startAutoRefresh();
-    if (widget.active) _refreshBalance();
+    _activationDebounce?.cancel();
+    if (widget.active) {
+      // onPageChanged 在拖过 0.5 阈值时即触发——拖一半又弹回的 peek 手势
+      // 不该白发一次余额查询，去抖到翻页动画结束后仍停在页上才查（评审 #3）
+      _activationDebounce = Timer(const Duration(milliseconds: 600), () {
+        if (mounted && widget.active) _refreshBalance();
+      });
+    } else if (!_loading) {
+      // 顺手收掉页级 RPC 客户端（连接池），表单/余额状态保留，翻回按需
+      // 重建（评审 #5）；有在途请求时先不收，等下次翻走再收
+      _rpc?.dispose();
+      _rpc = null;
+    }
   }
 
   /// 31s 自动刷新（老板 2026-12-11：质数秒数）：只在当前页跑。
@@ -536,6 +560,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   @override
   void dispose() {
     _autoRefresh?.cancel();
+    _activationDebounce?.cancel();
     // 转账 tab 表单控制器（老板 2026-12-13）：随弹层销毁统一释放
     _toController.dispose();
     _amountController.dispose();

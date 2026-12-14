@@ -1,0 +1,22 @@
+{
+  "utc": "20261214T004543.000000Z",
+  "time": "2026-12-14 08:45:43 +0800",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "评审裁决落地：弹层滑动换币系列修复",
+      "detail": [
+        "鼠标拖动：注释如实化——ScrollConfiguration 传播到弹层内纵向滚动区是刻意保留（上下/左右都拖着走，体验一致）",
+        "P2：initialIndex 钳进 [0, len-1]——列表后台重载后 indexOf 走 identity 拿 -1 的静默死弹层",
+        "#3：激活刷新去抖 600ms——半拖过阈值又弹回的 peek 手势不白发查询",
+        "#4：核实 _onCoinVisibilityChanged 并不关弹层（评审假设与老板记忆都错了）；按老板预期改为开关后 Navigator.pop 弹层（两处调用点）",
+        "#5：翻走时 dispose 页级 EthRpcClient（_loading 中跳过），表单/余额状态保留",
+        "#2 不修：老板认定在途请求吞掉翻回补刷是正确行为",
+        "analyze 0 issues，全量 153/153 过；LEVEL=2 热重启已送"
+      ]
+    }
+  ]
+}

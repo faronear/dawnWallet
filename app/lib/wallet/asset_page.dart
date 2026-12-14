@@ -1580,8 +1580,18 @@ class _AssetPageState extends State<AssetPage>
                                                       ),
                                                   // 弹层内切显示开关：立即持久化 + 重载列表
                                                   // + 顶部通知（回调内部已做，无需在此重复重载）
-                                                  onVisibilityChanged:
-                                                      _onCoinVisibilityChanged,
+                                                  onVisibilityChanged: (coin,
+                                                          visible) {
+                                                    // 开关切换后弹层快照过期
+                                                    // （隐藏帧/列表成员不再准确）：
+                                                    // 立刻关掉，重开即见新状态
+                                                    // （老板 2026-12-14 预期行为）
+                                                    Navigator.pop(context);
+                                                    _onCoinVisibilityChanged(
+                                                      coin,
+                                                      visible,
+                                                    );
+                                                  },
                                                 );
                                               },
                                             ),
@@ -1665,8 +1675,16 @@ class _AssetPageState extends State<AssetPage>
                                               // 开关打开：从隐藏集合移除，该币按其在全局
                                               // _coins 里的固有位置回到可见列表（不一定是末尾）。
                                               // 与可见币入口共用统一回调（通知+重载）
-                                              onVisibilityChanged:
-                                                  _onCoinVisibilityChanged,
+                                              onVisibilityChanged: (coin,
+                                                      visible) {
+                                                // 开关切换后弹层快照过期：
+                                                // 立刻关掉，重开即见新状态
+                                                Navigator.pop(context);
+                                                _onCoinVisibilityChanged(
+                                                  coin,
+                                                  visible,
+                                                );
+                                              },
                                             ),
                                             onReorder: _onHiddenReorder,
                                           ),

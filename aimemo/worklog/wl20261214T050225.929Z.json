@@ -1,0 +1,20 @@
+{
+  "utc": "20261214T050225.929Z",
+  "time": "2026-12-14 13:02+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "拆开误提交的 dfbe97b：我的评审修复与 codebuddy 的地址隔离改造分离",
+      "detail": [
+        "dfbe97b 把 codebuddy 在制品（buildProgressKey/_feedbackKey/_replayFeedback 地址隔离改造）一并提交了，老板要求拆分",
+        "拆分时发现 codebuddy 已在 dfbe97b 之上提交 d22e88e 并有未提交新改动；我的 reset --mixed 曾把它退回工作区",
+        "步骤：备份 codebuddy 完整最新态 → reset --hard 2e65b71 → 在基线重放仅我的 4 项修复 → analyze 通过 → 提交 0795071 → 恢复 codebuddy 完整态 → analyze 零问题 → 作为独立提交归还（信息沿用其 d22e88e）",
+        "旧提交 dfbe97b、d22e88e 均在 reflog 可达（备份在 /tmp/dawnWallet_split_backup/）",
+        "app/test/send_progress_store_test.dart 仍为未跟踪（codebuddy 在制品，未动）"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "utc": "20261214T040035.281Z",
+  "time": "2026-12-14 12:00+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "按老板 A 方案简化：撤掉跨页面在途合并，runtime 只留纯缓存",
+      "detail": [
+        "结论修正：await 一个 Future 不会取消任何东西——翻走销毁 State 后，旧那轮查询仍会跑完（无 CancelableOperation、不 dispose client、mounted 只挡 UI），所以「重新查询」的真实语义是「旧那轮无人认领跑完 + 新的一轮再跑」，不是「换新弃旧」",
+        "老板裁定（2026-12-14）：体验差别不可见时简单优先。故删掉 CoinSheetRuntime.inFlight 与 _refreshBalance 的附着等待（约 60 行），翻回来就是正常再查一次；旧那轮结果仍写 runtime + 回传列表",
+        "保留 runtime 的纯缓存部分（lastText/lastFailed + TON/BTC 各版本余额），成本约 25 行、零时序风险，消掉翻回闪 '...' 与翻回后切版本闪 '...'",
+        "新增页级 EthRpcClient 回收：dispose 时 `if (!_sendBusy && !_loading && !_evmTracking)` 才 dispose。三种忙不能收——发送中会掐断广播、查询中会把那一轮变伪失败（翻回来整卡红）、EVM 确认轮询持有同一 client 且要在弹层关闭后继续跑（方案 2 终态通知）。为第三种新增 _evmTracking（_trackEvmConfirmation().whenComplete 清除）",
+        "验证：flutter analyze 0 issues；flutter test 162 例全过"
+      ]
+    }
+  ]
+}

@@ -429,6 +429,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
   /// 转账广播进行中：发送钮转圈禁用、进度行显示实时状态。
   bool _sendBusy = false;
 
+  /// EVM 确认轮询进行中（2026-12-14）：轮询持有页级 EthRpcClient，且刻意
+  /// 在弹层关闭后继续跑（方案 2：终态仍要发通知）。dispose 里据此跳过回收。
+  bool _evmTracking = false;
+
   /// 转账进度文案（老板 2026-12-13：实时跟踪进度显示在转账 tab 里）：
   /// null = 无进行中任务；值如「正在签名…」「已广播，等待确认…」。
   /// 每条写入时经 [_stamp] 打上时间戳前缀（老板 2026-12-14）。
@@ -702,6 +706,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
       ..tonContractVersion = _tonContractVersion;
     _autoRefresh?.cancel();
     _activationDebounce?.cancel();
+    // 收掉页级 RPC 客户端（2026-12-14）：页面现在翻走即销毁，不收的话每次
+    // 进出都会新建一个 http.Client。三种「忙」都不能收：发送中收会把正在
+    // 广播的请求掐断（用户看到失败、链上可能已发出）；查询中收会让那一轮
+    // 变成伪失败（翻回来整张卡变红）；EVM 确认轮询持有同一个 client 且要在
+    // 弹层关闭后继续跑（方案 2 的终态通知）。忙就留着等 GC。
+    if (!_sendBusy && !_loading && !_evmTracking) {
+      _rpc?.dispose();
+      _rpc = null;
+    }
     // 转账 tab 表单控制器（老板 2026-12-13）：随弹层销毁统一释放
     _toController.dispose();
     _amountController.dispose();
@@ -709,36 +722,22 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
     super.dispose();
   }
 
+  /// 刷新余额。
+  ///
+  /// 守护只在**本页实例**内生效（刷新中点余额/定时器到期一律忽略，老板
+  /// 2026-12-11）。翻走会销毁页面，翻回来是新一轮查询——旧那一轮不会取消，
+  /// 会跑完并把结果写回 [_runtime] 与列表。多一次请求换掉「跨页面在途管理」
+  /// 的复杂度，老板 2026-12-14 拍板接受。
   Future<void> _refreshBalance() async {
-    // 刷新中再点余额/定时器到期一律忽略（老板 2026-12-11）：并发查询没有
-    // 任何好处，纯浪费；转圈 = 忙，忙就禁点。
     if (_loading) return;
-    // 跨页面在途合并（2026-12-14）：同一枚币已有一轮在跑（多半是翻走前那页
-    // 发起的）就不发第二次，附着等它结束再取结果——页面会被销毁，但那一轮
-    // 查询仍在跑。这与「在途请求吞掉翻回补刷」是同一条原则。
-    final inFlight = _runtime.inFlight;
-    if (inFlight != null) {
-      setState(() => _loading = true); // 转圈/呼吸照旧，表示「正在等结果」
-      await inFlight;
-      if (!mounted) return;
-      setState(() {
-        _balance = _runtime.lastText ?? _balance;
-        _balanceFailed = _runtime.lastFailed ?? _balanceFailed;
-        _loading = false;
-      });
-      return;
-    }
     // _balanceFailed 不在开始时清空（2026-12-13 拍板）：失败态（余额染红）
     // 保留到下次获取成功，刷新过程中红色持续可见。
     setState(() {
       _loading = true;
     });
-    final query = _runBalanceQuery();
-    _runtime.inFlight = query;
     try {
-      await query;
+      await _runBalanceQuery();
     } finally {
-      if (identical(_runtime.inFlight, query)) _runtime.inFlight = null;
       if (mounted) setState(() => _loading = false);
     }
   }
@@ -2014,11 +2013,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody> {
         '[${widget.coin.symbol}] ${l10n.assetPageBroadcast('${hash.substring(0, 20)}…')}',
       );
       // EVM 有 tx hash，直接等 receipt（web3dart 轮询），入链即标确认
-      unawaited(_trackEvmConfirmation(
-        hash,
-        l10n: l10n,
-        coinKey: _storeKey,
-      ));
+      _evmTracking = true;
+      unawaited(
+        _trackEvmConfirmation(
+          hash,
+          l10n: l10n,
+          coinKey: _storeKey,
+        ).whenComplete(() => _evmTracking = false),
+      );
     } catch (e) {
       // 广播失败是最终结果：弹层中途被关掉也要送达通知（方案 2）
       SendProgressStore.put(

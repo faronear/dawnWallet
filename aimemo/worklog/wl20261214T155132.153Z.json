@@ -1,0 +1,10 @@
+{ "utc": "20261214T155132.153Z", "time": "2026-12-14 23:51+08:00", "host": "DoomBase", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "助记词备份页加二维码视图", "detail": "wallet_backup_sheet.dart：备份弹层内文字网格与二维码互切（底部文字按钮，不走 PageView——PageView 无固有高度会把弹层撑满窗口顶部）。QR 内容为空格分隔的助记词原文（BIP39 常规做法，多数钱包扫码可识别；UR/BCR 标准编码留二期），默认模糊+半透明、长按显示、切页回模糊" },
+    { "brief": "备份弹层提示浮层", "detail": "「长按显示助记词/二维码」以清晰胶囊（白半透明底+深色字）直接浮在模糊内容正中央，长按后随模糊一起消失；顶部常驻提示行移除。踩坑：浮层的 Center 作为 Stack 非定位子节点会撑满剩余高度把弹层顶到最高，必须 Positioned.fill 定位" },
+    { "brief": "切换按钮双键化", "detail": "walletBackupToggleView 拆成 walletBackupSwitchToQr / walletBackupSwitchToWords，按钮按当前视图显示切换目标" },
+    { "brief": "无 PIN 知情选择", "detail": "wallet_settings_sheet.dart：点「复现助记词」未设 PIN 时不再强制先设置，改弹底部知情选择弹层（SheetFrame 左上角关闭钮）：警示文案 + 「设置锁屏码」「继续查看」两按钮等宽横排；设置成功顺势走验证门；继续查看直接进备份弹层；点外部关闭什么也不做。理由：PIN 挡不住攻击者自己设一个，是否设置留给用户按环境自决" },
+    { "brief": "内容区滚动化", "detail": "备份弹层助记词/二维码区域包 Flexible+SingleChildScrollView：窗口压矮时该区收缩内部滚动，标题/提示/切换按钮固定，不再 BOTTOM OVERFLOWED" },
+    { "brief": "walletBackupWarning 键删除", "detail": "备份弹层与新建钱包向导都不再有红字警示：向导改为同款提示浮层（清晰胶囊压在模糊网格上，长按消失、无需二维码）；键删除并重生成 l10n，引用清零" },
+    { "brief": "l10n 键增删汇总", "detail": "新增 walletBackupQrShowHint/assetPageSendFromLabel/assetPageCopyAction/walletBackupSetupPin/walletBackupContinueView/walletBackupNoPinTitle/walletBackupNoPinWarning/walletBackupSwitchToQr/walletBackupSwitchToWords/wizardRevealWarning；删除 walletBackupToggleView/walletBackupSwipeHint/walletBackupWarning" }
+  ] }

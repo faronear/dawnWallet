@@ -9,6 +9,7 @@ library;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../l10n/app_localizations.dart';
 import '../widgets/sheet_close_button.dart';
@@ -46,8 +47,12 @@ class _BackupSheetBody extends StatefulWidget {
 }
 
 class _BackupSheetBodyState extends State<_BackupSheetBody> {
-  /// 按住显示的当前状态。
+  /// 按住显示的当前状态（文字页 / 二维码页各自独立）。
   bool _revealed = false;
+
+  /// 当前是否显示二维码页（老板 2026-12-14：底部文字按钮切换，方便另一台
+  /// 手机扫码导入；两种视图都默认模糊、长按显示）。
+  bool _showQr = false;
 
   /// 助记词按空格拆词；BIP39 英文助记词固定 12/24 个，这里按实际数量展示。
   late final List<String> _words = widget.mnemonic.trim().split(RegExp(r'\s+'));
@@ -99,36 +104,87 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
               ),
             ],
             const SizedBox(height: 8),
-            // 网格上方操作提示：常驻「长按显示助记词」，长按中换红字警示
-            Text(
-              _revealed ? l10n.walletBackupWarning : l10n.walletBackupShowHint,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12,
-                color: _revealed
-                    ? Colors.red
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: 8),
-            // 12/24 词编号网格：未按住时套模糊+透明度双层遮罩（单层 blur 挡不住
-            // 大字号轮廓）。长按网格任意处显示，松手回模糊。
+            // 12/24 词编号网格 / 二维码（老板 2026-12-14）：按下方文字按钮
+            // 切换，不再用 PageView——它没有固有高度会撑满屏高把弹层顶到
+            // 窗口最高。两页都默认套模糊+透明度双层遮罩（单层 blur 挡不住
+            // 大字号轮廓），长按任意处显示、松手回模糊。
             //
-            // ✅ 关键：Flexible 必须是**本 Column 的直接子节点**。本 Column 从
-            // showModalBottomSheet 拿到有界的 loose 高度约束（maxHeight = 屏高），
-            // Flexible 才能分到剩余空间；窗口矮时网格被钳到剩余空间、内部滚动，
-            // 标题/备注/提示固定不动。
-            // ❌ 不能把 Flexible 塞进另一个 Column(mainAxisSize.min)：非 flex
-            // 子节点拿到的是无界垂直约束，Flexible 拿不到剩余空间，SingleChildScrollView
-            // 会按内容全高展开 → Column 撑爆屏高 → Bottom overflowed（反复踩坑）。
-            // ❌ 也不能硬编码 maxHeight：不跟弹层实际可用空间联动，窗口矮时滚动区
-            // 自身仍会被压到屏幕底线下。
+            // Flexible 必须是**本 Column 的直接子节点**（isScrollControlled
+            // 弹层拿到有界高度约束）：窗口被压矮时此区收缩并内部滚动，
+            // 标题/提示/切换按钮固定不动，不再 BOTTOM OVERFLOWED
+            //（老板 2026-12-14）。切换按钮与提示文字不进滚动区。
             Flexible(
               child: GestureDetector(
                 onLongPressStart: (_) => setState(() => _revealed = true),
                 onLongPressEnd: (_) => setState(() => _revealed = false),
                 onLongPressCancel: () => setState(() => _revealed = false),
-                child: SingleChildScrollView(child: _wordsGrid()),
+                child: Stack(
+                  children: [
+                    SingleChildScrollView(
+                      child: _showQr
+                          ? _BlurredQr(data: widget.mnemonic, revealed: _revealed)
+                          : MnemonicWordsGrid(
+                              words: _words,
+                              revealed: _revealed,
+                            ),
+                    ),
+                    // 模糊背景上的清晰提示浮层（老板 2026-12-14）：提示直接
+                    // 写在模糊内容上，不用去别处找「怎么显示」；长按后随
+                    // 模糊一起消失，露出清晰内容。IgnorePointer 不挡长按手势。
+                    // 必须用 Positioned.fill 定位——非定位的 Center 会把
+                    // Stack 撑满剩余高度，弹层又顶到窗口最高。
+                    if (!_revealed)
+                      Positioned.fill(
+                        child: IgnorePointer(
+                          child: Center(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.85),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  _showQr
+                                      ? l10n.walletBackupQrShowHint
+                                      : l10n.walletBackupShowHint,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF1E2A44),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            // 切换入口（老板 2026-12-14）：文字网格 ↔ 二维码；品牌蓝暗示
+            // 可点击。切换后回到模糊态，不会停留在显露状态
+            Center(
+              child: TextButton(
+                onPressed: () => setState(() {
+                  _showQr = !_showQr;
+                  _revealed = false;
+                }),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFF2271F7),
+                ),
+                child: Text(_showQr
+                    ? l10n.walletBackupSwitchToWords
+                    : l10n.walletBackupSwitchToQr),
               ),
             ),
           ],
@@ -136,11 +192,37 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
       ),
     );
   }
+}
 
-  /// 助记词网格：默认模糊 + 半透明，长按时清晰显示（网格为公共组件
-  /// [MnemonicWordsGrid]，模糊与手势都归本弹层控制）。
-  Widget _wordsGrid() {
-    return MnemonicWordsGrid(words: _words, revealed: _revealed);
+/// 助记词二维码（老板 2026-12-14）：内容为**空格分隔的助记词原文**——
+/// 多数移动钱包扫码后可直接识别导入；专用编码标准（UR/BCR）是二期的事。
+/// 默认模糊 + 半透明防旁窥，长按由调用方的 GestureDetector 控制清晰显示。
+class _BlurredQr extends StatelessWidget {
+  const _BlurredQr({required this.data, required this.revealed});
+
+  final String data;
+
+  /// true = 清晰显示；false = 模糊 + 半透明（防旁窥、防截屏误留）。
+  final bool revealed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: AnimatedOpacity(
+        opacity: revealed ? 1.0 : 0.55,
+        duration: const Duration(milliseconds: 120),
+        child: ImageFiltered(
+          imageFilter: revealed
+              ? ImageFilter.blur(sigmaX: 0, sigmaY: 0)
+              : ImageFilter.blur(sigmaX: 10, sigmaY: 10),
+          child: QrImageView(
+            data: data,
+            size: 240,
+            backgroundColor: Colors.white,
+          ),
+        ),
+      ),
+    );
   }
 }
 

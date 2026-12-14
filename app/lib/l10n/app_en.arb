@@ -302,10 +302,16 @@
   "walletBackupMnemonic": "Reveal mnemonic",
   "walletBackupMnemonicSub": "View the secret phrase for this wallet",
   "walletBackupNeedPin": "Create a PIN for lock screen first — it protects mnemonic access.",
+  "walletBackupNoPinTitle": "No PIN is set",
+  "walletBackupNoPinWarning": "Without a PIN, anyone who gets this device can set a new PIN and then view the mnemonic. The PIN cannot stop a determined attacker — it is up to you, based on how safe your environment is, whether to set one.",
+  "walletBackupSetupPin": "Set PIN",
+  "walletBackupContinueView": "Continue viewing",
   "walletBackupGateTitle": "Verify to continue",
   "walletBackupGateHint": "Enter PIN to reveal your mnemonic.",
   "walletBackupRiskTitle": "Reveal your mnemonic",
   "walletBackupRiskHint": "Keep these words safe and secret! Anyone with them can take all assets in this wallet.",
   "walletBackupShowHint": "Long-press below to reveal your mnemonic",
-  "walletBackupWarning": "Never lose or leak them to anyone!"
+  "walletBackupSwitchToQr": "Switch to QR code",
+  "walletBackupSwitchToWords": "Switch to words",
+  "walletBackupQrShowHint": "Long-press below to reveal the QR code"
 }

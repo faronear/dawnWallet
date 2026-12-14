@@ -15,11 +15,16 @@ import '../data/app_lock.dart';
 import '../data/local_database.dart';
 import '../l10n/app_localizations.dart';
 import '../widgets/clickable.dart';
+import '../widgets/main_menu.dart' show walletPlaceholderPayload;
 import '../widgets/pin_prompt.dart';
+import '../widgets/set_lock_dialog.dart' show showWalletSetLockDialog;
 import '../widgets/sheet_close_button.dart';
-import '../widgets/top_notice.dart';
 import 'wallet_backup_sheet.dart';
 import 'wallet_store.dart';
+
+/// 无锁屏码时知情选择弹窗的选项（老板 2026-12-14）：null（关闭弹窗）=
+/// 什么也不做。
+enum _NoPinChoice { setup, view }
 
 /// 弹出账户设置弹层。
 Future<void> showWalletSettingsSheet(
@@ -45,22 +50,96 @@ class _SettingsSheetBody extends StatelessWidget {
   /// 改名入口：与账户切换弹层同款流程——点这里关弹层再弹改名框。
   final VoidCallback onRename;
 
-  /// 备份助记词：先关弹层（einz「弹层不叠弹层」），未设锁屏码提示先去设置；
-  /// 已设则弹锁屏码验证门，通过后再进两步展示流程。
+  /// 备份助记词：先关弹层（einz「弹层不叠弹层」）。已设锁屏码则弹验证门，
+  /// 通过后进两步展示流程；未设则弹知情选择弹窗（老板 2026-12-14）——
+  /// 不再强制先设 PIN：PIN 挡不住攻击者（他自己设一个就能看），是否设置
+  /// 留给用户根据环境安全自行决定，弹窗提供「设置锁屏码 / 继续查看」两个
+  /// 按钮，直接关闭弹窗则什么也不做。
   ///
   /// 关弹层会销毁本弹层的 context，后续弹窗/通知一律改用**根 Navigator 的
   /// context**（pop 前同步抓取，常驻不销毁）——此前在原 context 上判
   /// `mounted`，弹层一关就全部短路，「输完 PIN 后没有任何页面出来」即此因。
   Future<void> _backup(BuildContext context) async {
     final root = Navigator.of(context, rootNavigator: true).context;
-    final overlay = Overlay.of(context, rootOverlay: true);
     Navigator.pop(context);
     final db = LocalDatabase.shared;
     final l10n = AppLocalizations.of(root)!;
     final lock = AppLockService(db);
-    if (!await lock.hasConfig || !await lock.isSetup) {
-      showTopNoticeOn(overlay, l10n.walletBackupNeedPin);
-      return;
+    final hasPin = await lock.hasConfig && await lock.isSetup;
+    if (!hasPin) {
+      if (!root.mounted) return;
+      // 用底部弹层而不是 AlertDialog（老板 2026-12-14）：与项目其他选择
+      // 弹层形态一致；点击外部同样关闭、什么也不做。
+      final choice = await showModalBottomSheet<_NoPinChoice>(
+        context: root,
+        backgroundColor: Colors.white,
+        builder: (context) => SheetFrame(
+          child: SafeArea(
+            child: Padding(
+              // 左上角贴边关闭钮占位：顶距给足，标题不被关闭钮压住
+              padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Text(
+                      l10n.walletBackupNoPinTitle,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.walletBackupNoPinWarning,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 13, height: 1.5),
+                  ),
+                  const SizedBox(height: 20),
+                  // 两个按钮左右横排、等宽等高（老板 2026-12-14）
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: () =>
+                              Navigator.pop(context, _NoPinChoice.setup),
+                          child: Text(l10n.walletBackupSetupPin),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () =>
+                              Navigator.pop(context, _NoPinChoice.view),
+                          child: Text(l10n.walletBackupContinueView),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      if (choice == _NoPinChoice.view) {
+        // 继续查看：无 PIN 直接进展示流程（老板 2026-12-14 知情选择）
+        if (!root.mounted) return;
+        await showMnemonicBackupSheet(root, account: account);
+        return;
+      }
+      if (choice != _NoPinChoice.setup || !root.mounted) return;
+      // 设置锁屏码（einz 同款设置弹窗）；关闭弹窗后若确实设好了，顺势
+      // 走正常验证门进展示流程，省一次重复点击。
+      await showWalletSetLockDialog(
+        root,
+        payload: walletPlaceholderPayload(),
+        db: db,
+      );
+      if (!root.mounted) return;
+      if (!await lock.hasConfig || !await lock.isSetup) return;
     }
     if (!root.mounted) return;
     final pin = await promptLockCode(

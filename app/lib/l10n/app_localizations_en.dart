@@ -599,6 +599,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'Create a PIN for lock screen first — it protects mnemonic access.';
 
   @override
+  String get walletBackupNoPinTitle => 'No PIN is set';
+
+  @override
+  String get walletBackupNoPinWarning =>
+      'Without a PIN, anyone who gets this device can set a new PIN and then view the mnemonic. The PIN cannot stop a determined attacker — it is up to you, based on how safe your environment is, whether to set one.';
+
+  @override
+  String get walletBackupSetupPin => 'Set PIN';
+
+  @override
+  String get walletBackupContinueView => 'Continue viewing';
+
+  @override
   String get walletBackupGateTitle => 'Verify to continue';
 
   @override
@@ -615,5 +628,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletBackupShowHint => 'Long-press below to reveal your mnemonic';
 
   @override
-  String get walletBackupWarning => 'Never lose or leak them to anyone!';
+  String get walletBackupSwitchToQr => 'Switch to QR code';
+
+  @override
+  String get walletBackupSwitchToWords => 'Switch to words';
+
+  @override
+  String get walletBackupQrShowHint => 'Long-press below to reveal the QR code';
 }

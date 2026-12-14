@@ -555,24 +555,14 @@ class _WalletWizardState extends State<WalletWizard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         _stepHeader(l10n.wizardBackupTitle, l10n.wizardBackupHint),
-        // 系统生成的助记词默认模糊，长按才显示（与设置弹层复现流程同款）：
-        // 常态灰字提示操作，长按中变红字警示（老板 2026-12-09）；文案与
-        // 复现弹层共用同一把 walletBackupWarning
-        Text(
-          _showMnemonicRevealed
-              ? l10n.walletBackupWarning
-              : l10n.walletBackupShowHint,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-              fontSize: 12,
-              color: _showMnemonicRevealed
-                  ? Colors.red
-                  : Theme.of(context).colorScheme.onSurfaceVariant),
-        ),
         const SizedBox(height: 8),
         // 网格用 loose Flexible：窗口高时按内容自然高度、勾选行紧跟其下；
         // 窗口矮时被压缩、内部滚动，勾选行仍留在屏内（老板 2026-12-09）。
-        // 长按手势包在滚动视图外层，滚动/长按互不干扰
+        // 长按手势包在滚动视图外层，滚动/长按互不干扰。
+        // 「长按显示助记词」提示直接以清晰胶囊浮在模糊网格上（老板
+        // 2026-12-14，与复现弹层同款）：长按后浮层消失、露出清晰内容，
+        // 不再有红字警示切换。必须用 Positioned.fill 定位——非定位的
+        // Center 会把 Stack 撑满剩余高度把页面顶到最高（复现弹层实测）。
         Flexible(
           child: GestureDetector(
             onLongPressStart: (_) =>
@@ -581,11 +571,44 @@ class _WalletWizardState extends State<WalletWizard> {
                 setState(() => _showMnemonicRevealed = false),
             onLongPressCancel: () =>
                 setState(() => _showMnemonicRevealed = false),
-            child: SingleChildScrollView(
-              child: MnemonicWordsGrid(
-                words: words,
-                revealed: _showMnemonicRevealed,
-              ),
+            child: Stack(
+              children: [
+                SingleChildScrollView(
+                  child: MnemonicWordsGrid(
+                    words: words,
+                    revealed: _showMnemonicRevealed,
+                  ),
+                ),
+                if (!_showMnemonicRevealed)
+                  Positioned.fill(
+                    child: IgnorePointer(
+                      child: Center(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 24),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.85),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              l10n.walletBackupShowHint,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF1E2A44),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         ),

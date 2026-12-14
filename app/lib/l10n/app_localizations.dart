@@ -1142,6 +1142,30 @@ abstract class AppLocalizations {
   /// **'Create a PIN for lock screen first — it protects mnemonic access.'**
   String get walletBackupNeedPin;
 
+  /// No description provided for @walletBackupNoPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No PIN is set'**
+  String get walletBackupNoPinTitle;
+
+  /// No description provided for @walletBackupNoPinWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a PIN, anyone who gets this device can set a new PIN and then view the mnemonic. The PIN cannot stop a determined attacker — it is up to you, based on how safe your environment is, whether to set one.'**
+  String get walletBackupNoPinWarning;
+
+  /// No description provided for @walletBackupSetupPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Set PIN'**
+  String get walletBackupSetupPin;
+
+  /// No description provided for @walletBackupContinueView.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue viewing'**
+  String get walletBackupContinueView;
+
   /// No description provided for @walletBackupGateTitle.
   ///
   /// In en, this message translates to:
@@ -1172,11 +1196,23 @@ abstract class AppLocalizations {
   /// **'Long-press below to reveal your mnemonic'**
   String get walletBackupShowHint;
 
-  /// No description provided for @walletBackupWarning.
+  /// No description provided for @walletBackupSwitchToQr.
   ///
   /// In en, this message translates to:
-  /// **'Never lose or leak them to anyone!'**
-  String get walletBackupWarning;
+  /// **'Switch to QR code'**
+  String get walletBackupSwitchToQr;
+
+  /// No description provided for @walletBackupSwitchToWords.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to words'**
+  String get walletBackupSwitchToWords;
+
+  /// No description provided for @walletBackupQrShowHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Long-press below to reveal the QR code'**
+  String get walletBackupQrShowHint;
 }
 
 class _AppLocalizationsDelegate

@@ -287,7 +287,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardBackupTitle => '新建助记词';
 
   @override
-  String get wizardBackupHint => '安全并机密保管这些词！按顺序抄写在纸上，保存在只有你能拿到的地方。';
+  String get wizardBackupHint => '安全并机密保管这些词！按顺序抄录、保存在只有你能拿到的地方。绝不要丢失或泄漏！';
 
   @override
   String get wizardBackupAck => '我已安全并机密保管这些词';
@@ -569,6 +569,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupNeedPin => '请先创建锁屏码，保护助记词不被偷看。';
 
   @override
+  String get walletBackupNoPinTitle => '尚未设置锁屏码';
+
+  @override
+  String get walletBackupNoPinWarning =>
+      '不设锁屏码时，任何拿到手机的人都可以自行设置一个新锁屏码后查看助记词——这一层挡不住攻击者。是否设置，由你根据环境安全自行决定。';
+
+  @override
+  String get walletBackupSetupPin => '设置锁屏码';
+
+  @override
+  String get walletBackupContinueView => '继续查看';
+
+  @override
   String get walletBackupGateTitle => '先验证身份';
 
   @override
@@ -578,11 +591,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupRiskTitle => '复现你的助记词';
 
   @override
-  String get walletBackupRiskHint => '安全并机密保管这些词！任何拿到这些词的人都能转走钱包里的全部资产。';
+  String get walletBackupRiskHint => '安全并机密保管这些词！按顺序抄录、保存在只有你能拿到的地方。绝不要丢失或泄漏！';
 
   @override
-  String get walletBackupShowHint => '长按下方显示助记词';
+  String get walletBackupShowHint => '长按显示助记词';
 
   @override
-  String get walletBackupWarning => '绝不丢失或泄漏给任何人！';
+  String get walletBackupSwitchToQr => '切换成二维码';
+
+  @override
+  String get walletBackupSwitchToWords => '切换成助记词';
+
+  @override
+  String get walletBackupQrShowHint => '长按显示二维码';
 }

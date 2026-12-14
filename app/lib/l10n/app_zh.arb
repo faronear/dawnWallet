@@ -177,7 +177,7 @@
   "wizardWelcomeTitle": "DAWN 向导",
   "wizardWelcomeHint": "一个钱包管理你的多链资产",
   "wizardBackupTitle": "新建助记词",
-  "wizardBackupHint": "安全并机密保管这些词！按顺序抄写在纸上，保存在只有你能拿到的地方。",
+  "wizardBackupHint": "安全并机密保管这些词！按顺序抄录、保存在只有你能拿到的地方。绝不要丢失或泄漏！",
   "wizardBackupAck": "我已安全并机密保管这些词",
   "wizardConfirmTitle": "确认助记词",
   "wizardConfirmHint": "输入上一页上创建的助记词（12 个单词，空格分隔）",
@@ -302,10 +302,16 @@
   "walletBackupMnemonic": "复现助记词",
   "walletBackupMnemonicSub": "查看本钱包的助记词",
   "walletBackupNeedPin": "请先创建锁屏码，保护助记词不被偷看。",
+  "walletBackupNoPinTitle": "尚未设置锁屏码",
+  "walletBackupNoPinWarning": "不设锁屏码时，任何拿到手机的人都可以自行设置一个新锁屏码后查看助记词——这一层挡不住攻击者。是否设置，由你根据环境安全自行决定。",
+  "walletBackupSetupPin": "设置锁屏码",
+  "walletBackupContinueView": "继续查看",
   "walletBackupGateTitle": "先验证身份",
   "walletBackupGateHint": "输入锁屏码后查看助记词。",
   "walletBackupRiskTitle": "复现你的助记词",
-  "walletBackupRiskHint": "安全并机密保管这些词！任何拿到这些词的人都能转走钱包里的全部资产。",
-  "walletBackupShowHint": "长按下方显示助记词",
-  "walletBackupWarning": "绝不丢失或泄漏给任何人！"
+  "walletBackupRiskHint": "安全并机密保管这些词！按顺序抄录、保存在只有你能拿到的地方。绝不要丢失或泄漏！",
+  "walletBackupShowHint": "长按显示助记词",
+  "walletBackupSwitchToQr": "切换成二维码",
+  "walletBackupSwitchToWords": "切换成助记词",
+  "walletBackupQrShowHint": "长按显示二维码"
 }

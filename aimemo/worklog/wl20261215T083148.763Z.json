@@ -1,0 +1,24 @@
+{
+  "utc": "20261215T083148.763Z",
+  "time": "2026-12-15 16:31+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "币种详情弹层布局重做（老板试用通过）",
+      "detail": [
+        "上方板块：标题栏+抽屉标签一组 + 余额/领水/反馈独立卡，淡蓝渐变收圆角与下方白底分开；余额卡底色按老板反馈从纯白改为淡蓝渐变 #E4EEFF→#F1F6FF（白底像可输入框）。",
+        "顶部抽屉标签改浅蓝轨道分段胶囊（白底浮起+品牌蓝加粗选中）；底部切换标签改浮动白 dock（实心蓝胶囊+白图标文字、图标上文字下），两者明确区分。",
+        "隐藏币模式全部换透明/半透明白描边，避免亮白块盖住暖灰蒙版。",
+        "补卡片/分段切换的 Semantics(button/selected/label)；测试调整：coin_sheet 各页与全量 224 项测试通过，analyze 干净。",
+        "顺手修 wallet_wizard_test 一条因文案改版过期的硬编码断言（改 l10n getter）。"
+      ]
+    },
+    {
+      "brief": "提交边界",
+      "detail": "老板确认提交；工作区里还有别人未提交的 l10n 文案改动（两份 arb + 生成文件），本次只提交 coin_sheet.dart + wallet_wizard_test.dart + 本 worklog。"
+    }
+  ]
+}

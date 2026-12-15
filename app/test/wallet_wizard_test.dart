@@ -124,15 +124,18 @@ void main() {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       home: WalletWizard(onDone: (_) {}, db: _testDb()),
     ));
-    await tester.tap(find.text('导入已有钱包'));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WalletWizard)),
+    )!;
+    await tester.tap(find.text(l10n.wizardImportCardTitle));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byType(TextField), 'not a valid mnemonic');
-    await tester.tap(find.text('下一步'));
+    await tester.tap(find.text(l10n.wizardNext));
     await tester.pumpAndSettle();
-    expect(find.text('助记词不合法，请检查拼写与顺序'), findsOneWidget);
+    expect(find.text(l10n.wizardInvalidMnemonic), findsOneWidget);
     // 仍停在导入页
-    expect(find.text('导入助记词'), findsOneWidget);
+    expect(find.text(l10n.wizardImportTitle), findsOneWidget);
   });
 
   testWidgets('导入流：压缩 WIF 自动识别并走风险确认框', (tester) async {

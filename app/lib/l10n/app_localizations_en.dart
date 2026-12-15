@@ -191,8 +191,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lockPageNoPinSet =>
-      'No PIN set (lock screen activates only with a PIN)';
+  String get lockPageNoPinSet => 'No PIN set';
 
   @override
   String get lockPageUnlock => 'Unlock';
@@ -222,12 +221,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetEntrancePinLabel => 'PIN';
-
-  @override
-  String get promptLockCodeTitle => 'Verify PIN';
-
-  @override
-  String get promptLockCodeHint => 'Enter PIN to proceed';
 
   @override
   String get assetPageRenameTitle => 'Rename wallet';
@@ -313,7 +306,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardImportHint =>
-      'Enter mnemonic of your existing wallet (12 or 24 words, separated by spaces).';
+      'Enter the mnemonic (12 or 24 words, separated by spaces) or private key (characters without space) of your existing wallet.';
 
   @override
   String get wizardNameTitle => 'Name your wallet';
@@ -615,7 +608,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletBackupNoPinWarning =>
-      'We strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your mnemonic. If you choose not to, make sure this device always stays in a secure environment.';
+      'Strongly recommend setting a lock PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.';
 
   @override
   String get walletBackupSetupPin => 'Set PIN';
@@ -624,10 +617,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletBackupContinueView => 'Continue viewing';
 
   @override
-  String get walletBackupGateTitle => 'Verify to continue';
+  String get walletBackupGateTitle => 'Verify PIN';
 
   @override
-  String get walletBackupGateHint => 'Enter PIN to reveal your mnemonic.';
+  String get walletBackupGateHint =>
+      'Only the owner of this wallet can reveal the mnemonic. Enter your PIN to continue.';
 
   @override
   String get walletBackupRiskTitle => 'Reveal your mnemonic';
@@ -664,7 +658,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get lockAppBarLabel => 'Lock screen & PIN';
 
   @override
-  String get transferContinueSend => 'Continue sending';
+  String get transferContinueSend => 'Send';
+
+  @override
+  String get sendConfirmPinTitle => 'Verify PIN';
+
+  @override
+  String get sendConfirmPinHint =>
+      'To protect your assets, please enter your PIN to continue sending.';
 
   @override
   String get setLockDialogTitleNoPin => 'Create PIN';

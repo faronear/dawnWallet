@@ -11,31 +11,22 @@ import '../l10n/app_localizations.dart';
 
 /// 弹一个「输入锁屏码」对话框：校验通过返回该码，取消返回 null。
 ///
-/// 用途（einz 聊天时代）：**新增空间**。新增空间要把新凭证写进**加密锁包**
-/// （`addSpace` 必须给 pin），而弹层/聊天页都刻意不持有 pin（PIN 只存在于
-/// 锁屏页/启动门/向导）。所以这一步要用户现输一次——顺带也是一道合理的确认
-/// （往锁屏保护的身份里加东西）。
+/// 当前唯一场景：钱包设置里的「复现/查看助记词」验证门（有 PIN 时请先验证
+/// 再展示助记词）。标题与正文由调用方决定（复用 walletBackupGateTitle /
+/// walletBackupGateHint），组件本身不再持有默认文案。
 ///
-/// **钱包转型后暂无调用点（老板 2026-12-07 拍板）**：dawn 的账户/助记词直接
-/// 存 Keychain（WalletStore），锁包退化为占位包只管 PIN 与锁屏时长——添加
-/// 账户不碰 PIN 加密的密文，einz「addSpace 必须给 pin」的功能性前提不存在，
-/// 故资产页「添加账户」不接 PIN 确认门。Keychain 本身已够，PIN 只管锁屏。
-/// 组件与 l10n 键保留，钱包若出现"往锁屏保护的密文里写东西"的场景再启用。
-///
-/// 校验走 `AppLockService.unlock`：与锁屏同一套 **Argon2id + 防爆破**（连错 5 次锁 30 秒），
-/// 不另造一套。
-/// [escCloses]（移植 einz 970c3b14，老板 2026-12-10）：显性声明本弹窗接不接受
-/// 取消出口。true（默认）：有 Cancel、Esc/返回=取消；false（验证是必经闸门，
-/// 取消毫无意义）：**无 Cancel 按钮、Esc/返回全部无效**。
+/// 校验走 `AppLockService.unlockVault`：与锁屏同一套 **Argon2id + 防爆破**
+/// （连错 5 次锁 30 秒），不另造一套。
+/// [escCloses]：显性声明本弹窗接不接受取消出口。true（默认）：有 Cancel、
+/// Esc/返回=取消；false（验证是必经闸门）：无 Cancel、Esc/返回无效。
 Future<String?> promptLockCode(
   BuildContext context, {
   required LocalDatabase db,
-  String? title,
-  String? hint,
+  required String title,
+  required String hint,
   bool escCloses = true,
 }) async {
   if (!context.mounted) return null;
-  final l10n = AppLocalizations.of(context)!;
   return showEscDialog<String>(
     context: context,
     // 含输入框：禁误触关闭（点外面不行），必须点按钮（老板 2026-10-15）。
@@ -46,8 +37,8 @@ Future<String?> promptLockCode(
     escCloses: escCloses,
     builder: (ctx) => _LockCodeDialog(
       db: db,
-      title: title ?? l10n.promptLockCodeTitle,
-      hint: hint ?? l10n.promptLockCodeHint,
+      title: title,
+      hint: hint,
       escCloses: escCloses,
     ),
   );

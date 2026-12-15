@@ -69,10 +69,13 @@ void main() {
     bool? result;
     await _openConfirm(tester, db, (v) => result = v);
 
-    expect(find.text('尚未设置锁屏码'), findsOneWidget);
-    expect(find.textContaining('强烈推荐'), findsOneWidget,
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(ElevatedButton)),
+    )!;
+    expect(find.text(l10n.walletBackupNoPinTitle), findsOneWidget);
+    expect(find.text(l10n.walletBackupNoPinWarning), findsOneWidget,
         reason: '沿用无 PIN 警告文案');
-    expect(find.text('继续发送'), findsOneWidget);
+    expect(find.text(l10n.transferContinueSend), findsOneWidget);
     expect(find.text('取消'), findsOneWidget);
 
     await tester.tap(find.text('取消'));
@@ -99,7 +102,12 @@ void main() {
     bool? result;
     await _openConfirm(tester, db, (v) => result = v);
 
-    expect(find.text('验证锁屏码'), findsOneWidget);
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(ElevatedButton)),
+    )!;
+    expect(find.text(l10n.sendConfirmPinTitle), findsOneWidget);
+    expect(find.text(l10n.sendConfirmPinHint), findsOneWidget,
+        reason: '发送确认框用专属正文，不复用通用 PIN 提示');
     expect(find.byType(TextField), findsOneWidget);
     expect(find.text('继续发送'), findsOneWidget);
 

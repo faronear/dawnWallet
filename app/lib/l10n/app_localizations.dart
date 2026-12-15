@@ -413,7 +413,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockPageNoPinSet.
   ///
   /// In en, this message translates to:
-  /// **'No PIN set (lock screen activates only with a PIN)'**
+  /// **'No PIN set'**
   String get lockPageNoPinSet;
 
   /// No description provided for @lockPageUnlock.
@@ -463,18 +463,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'PIN'**
   String get resetEntrancePinLabel;
-
-  /// No description provided for @promptLockCodeTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Verify PIN'**
-  String get promptLockCodeTitle;
-
-  /// No description provided for @promptLockCodeHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter PIN to proceed'**
-  String get promptLockCodeHint;
 
   /// No description provided for @assetPageRenameTitle.
   ///
@@ -623,7 +611,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardImportHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter mnemonic of your existing wallet (12 or 24 words, separated by spaces).'**
+  /// **'Enter the mnemonic (12 or 24 words, separated by spaces) or private key (characters without space) of your existing wallet.'**
   String get wizardImportHint;
 
   /// No description provided for @wizardNameTitle.
@@ -1175,7 +1163,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupNoPinWarning.
   ///
   /// In en, this message translates to:
-  /// **'We strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your mnemonic. If you choose not to, make sure this device always stays in a secure environment.'**
+  /// **'Strongly recommend setting a lock PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.'**
   String get walletBackupNoPinWarning;
 
   /// No description provided for @walletBackupSetupPin.
@@ -1193,13 +1181,13 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupGateTitle.
   ///
   /// In en, this message translates to:
-  /// **'Verify to continue'**
+  /// **'Verify PIN'**
   String get walletBackupGateTitle;
 
   /// No description provided for @walletBackupGateHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter PIN to reveal your mnemonic.'**
+  /// **'Only the owner of this wallet can reveal the mnemonic. Enter your PIN to continue.'**
   String get walletBackupGateHint;
 
   /// No description provided for @walletBackupRiskTitle.
@@ -1271,8 +1259,20 @@ abstract class AppLocalizations {
   /// No description provided for @transferContinueSend.
   ///
   /// In en, this message translates to:
-  /// **'Continue sending'**
+  /// **'Send'**
   String get transferContinueSend;
+
+  /// No description provided for @sendConfirmPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify PIN'**
+  String get sendConfirmPinTitle;
+
+  /// No description provided for @sendConfirmPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To protect your assets, please enter your PIN to continue sending.'**
+  String get sendConfirmPinHint;
 
   /// No description provided for @setLockDialogTitleNoPin.
   ///

@@ -178,8 +178,8 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
   /// （呼吸/自动刷新/定时器按它开关）。
   late int _index = _initialIndex;
 
-  /// 弹层运行中的可见性状态（老板 2026-12-14：眼睛设为隐藏→立即关弹层；
-  /// 设为开启→留在弹层里，当前页当场展开完整 UI）。初值取打开时的 hidden。
+  /// 弹层运行中的可见性状态（老板 2026-12-15：眼睛切换只翻面——隐藏换暖灰
+  /// 蒙版、显示回白底，弹层始终留在原地等用户自己关）。初值取打开时的 hidden。
   late bool _hidden = widget.hidden;
 
   @override
@@ -282,13 +282,9 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
               initialFailed: widget.initialFailedFor?.call(coin) ?? false,
               onVisibilityChanged: (visible) {
                   widget.onVisibilityChanged?.call(coin, visible);
-                  // 老板 2026-12-14：设为隐藏→关弹层；设为开启→留在弹层，
-                  // 状态翻面让当前页当场展开完整 UI（白底、去删除线）。
-                  if (visible) {
-                    setState(() => _hidden = false);
-                  } else {
-                    Navigator.pop(context);
-                  }
+                  // 老板 2026-12-15：眼睛切换不再关弹层，留在原地等用户
+                  // 自行关闭；翻面只负责展开/收起完整 UI（白底↔蒙版）。
+                  setState(() => _hidden = !visible);
                 },
               onBalanceResult: (value, {required failed}) =>
                   widget.onBalanceResult?.call(coin, value, failed: failed),

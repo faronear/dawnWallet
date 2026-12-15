@@ -186,7 +186,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get lockPageNoPinSet => '尚未设置锁屏码（为空时不启用）';
+  String get lockPageNoPinSet => '尚未设置锁屏码';
 
   @override
   String get lockPageUnlock => '解锁';
@@ -215,12 +215,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get resetEntrancePinLabel => '锁屏码';
-
-  @override
-  String get promptLockCodeTitle => '验证锁屏码';
-
-  @override
-  String get promptLockCodeHint => '请先验证当前锁屏码';
 
   @override
   String get assetPageRenameTitle => '重命名钱包';
@@ -284,7 +278,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardBackupTitle => '新建助记词';
 
   @override
-  String get wizardBackupHint => '安全并机密保管这些词！按顺序抄录、保存在只有你能拿到的地方。绝不要丢失或泄漏！';
+  String get wizardBackupHint => '安全并机密保管这些词！绝不要丢失或泄漏！';
 
   @override
   String get wizardBackupAck => '我已安全并机密保管这些词';
@@ -293,13 +287,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardConfirmTitle => '确认助记词';
 
   @override
-  String get wizardConfirmHint => '输入上一页上创建的助记词（12 个单词，空格分隔）';
+  String get wizardConfirmHint => '输入上一页上创建的助记词（12词，空格分隔）';
 
   @override
   String get wizardImportTitle => '导入助记词';
 
   @override
-  String get wizardImportHint => '输入你现有钱包的助记词（12 或 24 个单词，空格分隔）';
+  String get wizardImportHint => '输入你现有钱包的助记词（12或14词，空格分隔）或者私钥（无空格）';
 
   @override
   String get wizardNameTitle => '命名你的钱包';
@@ -329,7 +323,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardDone => '完成';
 
   @override
-  String get wizardMnemonicLabel => '助记词';
+  String get wizardMnemonicLabel => '助记词或私钥';
 
   @override
   String get wizardAccountNameLabel => '账户名';
@@ -585,7 +579,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walletBackupNoPinWarning =>
-      '强烈推荐您设置本机锁屏码，否则任何人拿到您的设备就能偷走您的助记词。如不设置，请确保本机永远存放在机密环境里。';
+      '强烈推荐您设置本机锁屏码，否则任何人拿到您的设备就能偷走您的资产。如不设置，请确保只有您能使用本设备。';
 
   @override
   String get walletBackupSetupPin => '设置锁屏码';
@@ -594,16 +588,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupContinueView => '继续查看';
 
   @override
-  String get walletBackupGateTitle => '先验证身份';
+  String get walletBackupGateTitle => '验证锁屏码';
 
   @override
-  String get walletBackupGateHint => '输入锁屏码后查看助记词。';
+  String get walletBackupGateHint => '仅限钱包主人才能查看助记词。请输入您的锁屏码。';
 
   @override
   String get walletBackupRiskTitle => '复现你的助记词';
 
   @override
-  String get walletBackupRiskHint => '安全并机密保管这些词！按顺序抄录、保存在只有你能拿到的地方。绝不要丢失或泄漏！';
+  String get walletBackupRiskHint => '安全并机密保管这些词！绝不要丢失或泄漏！';
 
   @override
   String get walletBackupShowHint => '长按显示助记词';
@@ -634,6 +628,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get transferContinueSend => '继续发送';
+
+  @override
+  String get sendConfirmPinTitle => '验证锁屏码';
+
+  @override
+  String get sendConfirmPinHint => '保护您的资产安全，请输入您的锁屏码。';
 
   @override
   String get setLockDialogTitleNoPin => '新建锁屏码';

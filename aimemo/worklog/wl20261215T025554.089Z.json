@@ -1,0 +1,16 @@
+{
+  "utc": "20261215T025554.089Z",
+  "time": "2026-12-15 10:55+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    { "brief": "发送确认框 PIN 分支专属文案键", "detail": [
+      "老板 2026-12-15：有 PIN 的发送确认框要有自己的键，不再复用 promptLockCodeTitle/promptLockCodeHint。",
+      "新增 sendConfirmPinTitle（验证锁屏码 / Verify PIN）与 sendConfirmPinHint（保护您的资产安全，请先验证您的锁屏码 / To protect your assets, please verify your PIN first.），同步两份 arb 与三份生成的 l10n dart。",
+      "send_confirm_dialog.dart 的 PIN 分支改用新键；send_guard_test 加断言正文，4 项通过。flutter analyze 干净。"
+    ] },
+    { "brief": "提交边界", "detail": "arb/生成文件里仍有他人未提交的文案重生成，按 hunk 只提交本次新增的两个键；coin_sheet 的眼睛改动仍未提交。" }
+  ]
+}

@@ -131,13 +131,13 @@ class _SendPinConfirmDialogState extends State<_SendPinConfirmDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: Center(child: Text(l10n.promptLockCodeTitle)),
+      title: Center(child: Text(l10n.sendConfirmPinTitle)),
       contentPadding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(l10n.promptLockCodeHint,
+          Text(l10n.sendConfirmPinHint,
               style: TextStyle(
                   fontSize: 12,
                   color: Theme.of(context).colorScheme.outline)),

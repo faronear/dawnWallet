@@ -1,0 +1,19 @@
+{
+  "utc": "20261215T031623.255Z",
+  "time": "2026-12-15 11:16+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    { "brief": "老板要求把所有在途修改一次提交", "detail": [
+      "包含此前按 hunk 留住的旁人改动：眼睛设隐藏只翻面不关弹层、arb 文案调整（lockPageNoPinSet / wizard* / walletBackup* / 锁屏验证门文案等）。这次是老板明确指令，不再拆分。",
+      "本次会话自做部分：发送前确认门（有 PIN 验 PIN、无 PIN 警告，继续发送/取消）、锁屏设置弹窗标题双键、删除失效的 chatPageSetLockTitle、顶栏锁屏钮去 Tooltip（保留 Icon.semanticLabel 与 lockAppBarLabel）、发送确认框 PIN 分支专属键、清理 promptLockCode 旧注释与默认值并删除 promptLockCodeTitle/Hint。",
+      "上一轮撤回的 2a688c2 内容（sendConfirmPinTitle/Hint + worklog 文件）一并保留进本次提交。"
+    ] },
+    { "brief": "验证", "detail": [
+      "重新 flutter gen-l10n 让生成文件与 arb 完全一致；flutter analyze 干净；flutter test 全量 207 项通过。",
+      "gen-l10n 后老板改过 sendConfirmPinHint 文案，send_guard_test 里写死的中文断言随之失效，已改成用 AppLocalizations getter 取文案（无 PIN 警告那处也一并改），避免以后改文案再次红测。"
+    ] }
+  ]
+}

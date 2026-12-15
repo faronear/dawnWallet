@@ -321,7 +321,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardImportHint =>
-      'Enter the mnemonic (12 or 24 words, separated by spaces) or private key (hex or WIF, no space) of your existing wallet.';
+      'Enter the mnemonic or private key of your existing wallet.';
 
   @override
   String get wizardNameTitle => 'Name your wallet';
@@ -362,7 +362,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardInvalidMnemonic =>
-      'Invalid mnemonic. Check spelling and word order.';
+      'Invalid mnemonic. A valid mnemonic has 12 or 24 words, seperated by space or newline, and it must be in the original order. Please check spelling and word order.';
 
   @override
   String get wizardDuplicateMnemonic =>
@@ -693,14 +693,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardPrivateKeyDisclosureBody =>
-      'A private key was detected. This key can only import your EVM and BTC assets.';
+      'You entered a private key. This key can only import your EVM and BTC assets.';
 
   @override
   String get wizardPrivateKeyDisclosureConfirm => 'Continue importing';
 
   @override
   String get wizardInvalidPrivateKey =>
-      'Invalid private key was detected. A valid key must be 64 hex digits or a valid compressed WIF, non-zero and below the secp256k1 order';
+      'Invalid private key. A valid key must be 64 hex digits or a valid compressed WIF, no space, non-zero and below the secp256k1 order.';
 
   @override
   String get wizardDuplicatePrivateKey =>

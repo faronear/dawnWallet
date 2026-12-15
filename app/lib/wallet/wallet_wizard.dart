@@ -810,10 +810,22 @@ class _WalletWizardState extends State<WalletWizard> {
             maxLines: 3,
             decoration: InputDecoration(
               labelText: l10n.wizardMnemonicLabel,
-              errorText: _error,
             ),
             onChanged: (_) => setState(() => _error = null),
           ),
+          // 同导入页：红字独立多行显示，不被 errorText 截断
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              style: const TextStyle(
+                color: Colors.red,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                height: 1.4,
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -831,10 +843,23 @@ class _WalletWizardState extends State<WalletWizard> {
             autofocus: true,
             decoration: InputDecoration(
               labelText: l10n.wizardMnemonicLabel,
-              errorText: _error,
             ),
             onChanged: (_) => setState(() => _error = null),
           ),
+          // 校验失败红字（老板 2026-12-15）：errorText 显示空间受限会截断
+          // 长文案（如私钥格式说明），改为独立多行红字块自动换行
+          if (_error != null) ...[
+            const SizedBox(height: 8),
+            Text(
+              _error!,
+              style: const TextStyle(
+                color: Colors.red,
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                height: 1.4,
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           // 粘贴/扫码快捷入口（老板 2026-12-15）：图标下带小字标注，与
           // 转账弹层的动作钮同款——省去切系统输入法长按粘贴的步骤
@@ -864,7 +889,10 @@ class _WalletWizardState extends State<WalletWizard> {
     final text = await Clipboard.getData(Clipboard.kTextPlain);
     final value = text?.text?.trim();
     if (value == null || value.isEmpty || !mounted) return;
-    setState(() => _importController.text = value);
+    setState(() {
+      _importController.text = value;
+      _error = null; // 与 onChanged 同款：内容变了就清红字
+    });
   }
 
   /// 扫助记词二维码（老板 2026-12-15）：另一台钱包的助记词二维码直接扫入；
@@ -877,7 +905,10 @@ class _WalletWizardState extends State<WalletWizard> {
           AddressScanDialog(title: l10n.wizardScanMnemonicTitle),
     );
     if (code == null || code.trim().isEmpty || !mounted) return;
-    setState(() => _importController.text = code.trim());
+    setState(() {
+      _importController.text = code.trim();
+      _error = null; // 与 onChanged 同款：内容变了就清红字
+    });
   }
 
   Widget _buildNamePage() {

@@ -308,7 +308,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardImportTitle => '导入助记词';
 
   @override
-  String get wizardImportHint => '输入你现有钱包的助记词（12或24词，空格分隔）或者私钥（hex或WIF，无空格）';
+  String get wizardImportHint => '输入你现有钱包的助记词或者私钥';
 
   @override
   String get wizardNameTitle => '命名你的钱包';
@@ -347,7 +347,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardDefaultAccountName => '我的钱包';
 
   @override
-  String get wizardInvalidMnemonic => '助记词不合法，请检查拼写与顺序';
+  String get wizardInvalidMnemonic =>
+      '无效的助记词。有效的助记词是 12 或 24 词，空格或换行间隔，并且必须保证原始顺序。请检查拼写和顺序。';
 
   @override
   String get wizardDuplicateMnemonic => '该助记词对应的钱包已存在，请返回在钱包列表中切换';
@@ -661,14 +662,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wizardPrivateKeyDisclosureBody =>
-      '检测到 32 字节私钥。这把私钥只能导入 EVM 与 BTC 资产。';
+      '您输入了一个私钥。这把私钥只能导入 EVM 与 BTC 资产。';
 
   @override
   String get wizardPrivateKeyDisclosureConfirm => '确认导入';
 
   @override
   String get wizardInvalidPrivateKey =>
-      '检测到无效的私钥。必须为64个十六进制字符，或有效的压缩型 WIF，且不为 0、不超过 secp256k1 阶';
+      '无效的私钥。有效私钥必须为64个十六进制字符，或有效的压缩型 WIF，无空格，且不为 0、不超过 secp256k1 阶。';
 
   @override
   String get wizardDuplicatePrivateKey => '该私钥对应的账户已存在';

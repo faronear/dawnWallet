@@ -1,0 +1,18 @@
+{
+  "utc": "20261215T080758.085Z",
+  "time": "2026-12-15 16:07+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "导入页/确认页错误红字改多行显示",
+      "detail": "wallet_wizard.dart：wizardInvalidPrivateKey 等长文案在 InputDecoration.errorText 里被截断；改为输入框下方独立红色文字块，自动换行不限行数（与命名页同款）。粘贴/扫码写入输入框时也清掉旧红字（之前只有手动输入经 onChanged 才清）"
+    },
+    {
+      "brief": "导入流程文案调整",
+      "detail": "l10n：wizardInvalidPrivateKey/wizardInvalidMnemonic 改为完整句子并补充格式说明（词数/分隔/顺序、hex/WIF/无空格）；wizardImportHint 精简；私钥告知 '检测到 32 字节私钥'→'您输入了一个私钥'（zh/en 同步）"
+    }
+  ]
+}

@@ -641,7 +641,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardImportHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter the mnemonic (12 or 24 words, separated by spaces) or private key (hex or WIF, no space) of your existing wallet.'**
+  /// **'Enter the mnemonic or private key of your existing wallet.'**
   String get wizardImportHint;
 
   /// No description provided for @wizardNameTitle.
@@ -719,7 +719,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardInvalidMnemonic.
   ///
   /// In en, this message translates to:
-  /// **'Invalid mnemonic. Check spelling and word order.'**
+  /// **'Invalid mnemonic. A valid mnemonic has 12 or 24 words, seperated by space or newline, and it must be in the original order. Please check spelling and word order.'**
   String get wizardInvalidMnemonic;
 
   /// No description provided for @wizardDuplicateMnemonic.
@@ -1325,7 +1325,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardPrivateKeyDisclosureBody.
   ///
   /// In en, this message translates to:
-  /// **'A private key was detected. This key can only import your EVM and BTC assets.'**
+  /// **'You entered a private key. This key can only import your EVM and BTC assets.'**
   String get wizardPrivateKeyDisclosureBody;
 
   /// No description provided for @wizardPrivateKeyDisclosureConfirm.
@@ -1337,7 +1337,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardInvalidPrivateKey.
   ///
   /// In en, this message translates to:
-  /// **'Invalid private key was detected. A valid key must be 64 hex digits or a valid compressed WIF, non-zero and below the secp256k1 order'**
+  /// **'Invalid private key. A valid key must be 64 hex digits or a valid compressed WIF, no space, non-zero and below the secp256k1 order.'**
   String get wizardInvalidPrivateKey;
 
   /// No description provided for @wizardDuplicatePrivateKey.

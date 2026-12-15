@@ -1,0 +1,19 @@
+{
+  "utc": "20261215T024459.513Z",
+  "time": "2026-12-15 10:44+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    { "brief": "顶栏锁屏钮去掉 Tooltip", "detail": [
+      "老板 2026-12-15：主菜单旁边的锁屏按钮不要悬浮提示。lock_app_bar_button.dart 去掉 Tooltip 包裹，恢复 GestureDetector 根节点。",
+      "无障碍标签保留但改为 Icon.semanticLabel（鼠标悬停不弹任何东西）；l10n 键 lockAppBarTooltip 更名 lockAppBarLabel，文案不变（锁屏与锁屏码 / Lock screen & PIN）。",
+      "lock_app_bar_button_test 首例加断言 find.byType(Tooltip) findsNothing。"
+    ] },
+    { "brief": "验证与提交边界", "detail": [
+      "flutter analyze 干净；flutter test 全量 207 项通过。",
+      "工作区仍有他人未提交的 arb 文案 l10n 重生成 / coin_sheet 眼睛行为改动，按 hunk 过滤只提交本次改名相关部分，未提交他人工作。"
+    ] }
+  ]
+}

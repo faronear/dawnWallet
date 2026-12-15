@@ -1262,11 +1262,11 @@ abstract class AppLocalizations {
   /// **'Fee'**
   String get coinSheetFeeLabel;
 
-  /// No description provided for @lockAppBarTooltip.
+  /// No description provided for @lockAppBarLabel.
   ///
   /// In en, this message translates to:
   /// **'Lock screen & PIN'**
-  String get lockAppBarTooltip;
+  String get lockAppBarLabel;
 
   /// No description provided for @transferContinueSend.
   ///

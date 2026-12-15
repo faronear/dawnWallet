@@ -322,7 +322,7 @@
   "coinSheetHistoryLoadMore": "Load more",
   "coinSheetHistorySelf": "This address",
   "coinSheetFeeLabel": "Fee",
-  "lockAppBarTooltip": "Lock screen & PIN",
+  "lockAppBarLabel": "Lock screen & PIN",
   "transferContinueSend": "Continue sending",
   "setLockDialogTitleNoPin": "Create PIN",
   "setLockDialogTitleHasPin": "PIN"

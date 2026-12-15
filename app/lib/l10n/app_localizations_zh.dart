@@ -630,7 +630,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coinSheetFeeLabel => '手续费';
 
   @override
-  String get lockAppBarTooltip => '锁屏与锁屏码';
+  String get lockAppBarLabel => '锁屏与锁屏码';
+
   @override
   String get transferContinueSend => '继续发送';
 

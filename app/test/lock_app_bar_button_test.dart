@@ -72,6 +72,8 @@ void main() {
     await _pumpButton(tester, db: db);
 
     expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    // 老板 2026-12-15：顶栏锁屏钮不要悬浮 Tooltip（只保留读屏语义标签）
+    expect(find.byType(Tooltip), findsNothing);
     // 徽标只用量纲单位（d/h/m/s），与菜单行同规则
     expect(find.text('1m'), findsOneWidget);
 

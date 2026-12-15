@@ -661,7 +661,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coinSheetFeeLabel => 'Fee';
 
   @override
-  String get lockAppBarTooltip => 'Lock screen & PIN';
+  String get lockAppBarLabel => 'Lock screen & PIN';
+
   @override
   String get transferContinueSend => 'Continue sending';
 

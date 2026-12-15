@@ -318,5 +318,10 @@
   "walletBackupShowHint": "Long-press to reveal your mnemonic",
   "walletBackupSwitchToQr": "Switch to QR code",
   "walletBackupSwitchToWords": "Switch to words",
-  "walletBackupQrShowHint": "Long-press to reveal the QR code"
+  "walletBackupQrShowHint": "Long-press to reveal the QR code",
+  "coinSheetHistoryEmpty": "No transactions yet",
+  "coinSheetHistoryLoadMore": "Load more",
+  "coinSheetHistorySelf": "This address",
+  "coinSheetFeeLabel": "Fee",
+  "lockAppBarTooltip": "Lock screen & PIN"
 }

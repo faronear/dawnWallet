@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../app_lock_enforcer.dart';
+import '../l10n/app_localizations.dart';
 import '../data/app_lock.dart';
 import '../data/local_database.dart';
 import '../data/lock_timer.dart' show kLockSeconds;
@@ -91,29 +92,37 @@ class _LockAppBarButtonState extends State<LockAppBarButton> {
     // 宿主没注入 onConfigure 且未设 PIN 时无任何响应路径，去掉点击光标
     // 避免可点击外观的死按钮。
     final interactive = _hasPin || widget.onConfigure != null;
-    return GestureDetector(
-      onLongPress: widget.onConfigure == null ? null : _configure,
-      child: InkWell(
-        mouseCursor:
-            interactive ? SystemMouseCursors.click : MouseCursor.defer,
-        borderRadius: BorderRadius.circular(16),
-        onTap: _hasPin
-            ? () => AppLockEnforcer.instance.lockNow()
-            : (widget.onConfigure == null ? null : _configure),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.lock_outline, size: 24),
-              // 时长徽标只在已设 PIN 时显示（无 PIN 就是裸锁图标）
-              if (_hasPin) ...[
-                const SizedBox(width: 1),
-                Text(lockBadgeText(_lockSeconds),
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600)),
+    // 悬浮提示 + 无障碍标签（2026-12-15 审查）：按钮恒显示后，一枚没有文案
+    // 的锁图标对读屏器和第一次用鼠标的人等于无声控件。l10n 缺席（个别
+    // 单测没挂 delegates）时 Tooltip 会原样透传 child，不会画出空提示。
+    final tooltip = AppLocalizations.of(context)?.lockAppBarTooltip ?? '';
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: tooltip.isEmpty,
+      child: GestureDetector(
+        onLongPress: widget.onConfigure == null ? null : _configure,
+        child: InkWell(
+          mouseCursor:
+              interactive ? SystemMouseCursors.click : MouseCursor.defer,
+          borderRadius: BorderRadius.circular(16),
+          onTap: _hasPin
+              ? () => AppLockEnforcer.instance.lockNow()
+              : (widget.onConfigure == null ? null : _configure),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline, size: 24),
+                // 时长徽标只在已设 PIN 时显示（无 PIN 就是裸锁图标）
+                if (_hasPin) ...[
+                  const SizedBox(width: 1),
+                  Text(lockBadgeText(_lockSeconds),
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600)),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

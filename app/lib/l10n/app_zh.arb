@@ -318,5 +318,10 @@
   "walletBackupShowHint": "长按显示助记词",
   "walletBackupSwitchToQr": "切换成二维码",
   "walletBackupSwitchToWords": "切换成助记词",
-  "walletBackupQrShowHint": "长按显示二维码"
+  "walletBackupQrShowHint": "长按显示二维码",
+  "coinSheetHistoryEmpty": "暂无交易",
+  "coinSheetHistoryLoadMore": "加载更多",
+  "coinSheetHistorySelf": "本地址",
+  "coinSheetFeeLabel": "手续费",
+  "lockAppBarTooltip": "锁屏与锁屏码"
 }

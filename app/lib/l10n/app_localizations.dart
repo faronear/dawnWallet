@@ -1243,6 +1243,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Long-press to reveal the QR code'**
   String get walletBackupQrShowHint;
+
+  /// No description provided for @coinSheetHistoryEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No transactions yet'**
+  String get coinSheetHistoryEmpty;
+
+  /// No description provided for @coinSheetHistoryLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get coinSheetHistoryLoadMore;
+
+  /// No description provided for @coinSheetHistorySelf.
+  ///
+  /// In en, this message translates to:
+  /// **'This address'**
+  String get coinSheetHistorySelf;
+
+  /// No description provided for @coinSheetFeeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee'**
+  String get coinSheetFeeLabel;
+
+  /// No description provided for @lockAppBarTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock screen & PIN'**
+  String get lockAppBarTooltip;
 }
 
 class _AppLocalizationsDelegate

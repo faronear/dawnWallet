@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -429,6 +431,266 @@ void main() {
           reason: 'address="$bad"',
         );
       }
+    });
+  });
+
+  group('fetchBtcAddressTxs：方向/净额解析与 Esplora 分页', () {
+    // 真实主网 SegWit 地址（同下方地址校验用例），保证解析路径不靠假地址
+    const address = 'bc1qmxrw6qdh5g3ztfcwm0et5l8mvws4eva24kmp8m';
+    const otherAddress = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
+
+    String txidOf(int i) => i.toString().padLeft(2, '0').padRight(64, '0');
+
+    /// 一笔交易的 Esplora 形状（只列解析用到的字段）。
+    Map<String, dynamic> tx({
+      required String txid,
+      required bool confirmed,
+      int? blockTime,
+      List<Map<String, dynamic>> vin = const [],
+      List<Map<String, dynamic>> vout = const [],
+      int? fee,
+    }) =>
+        {
+          'txid': txid,
+          'status': {
+            'confirmed': confirmed,
+            'block_time': ?blockTime,
+          },
+          'vin': vin,
+          'vout': vout,
+          'fee': ?fee,
+        };
+
+    Map<String, dynamic> prevout(String addr, int value) =>
+        {'scriptpubkey_address': addr, 'value': value};
+
+    Map<String, dynamic> output(String addr, int value) =>
+        {'scriptpubkey_address': addr, 'value': value};
+
+    test('支出扣掉找零、收入原样到账、coinbase 收款的对方地址为空', () async {
+      final page = await fetchBtcAddressTxs(
+        address,
+        client: MockClient((request) async {
+          expect(request.url.path, contains('/address/$address/txs'));
+          expect(request.url.path, isNot(contains('/chain/')));
+          return http.Response(
+            jsonEncode([
+              // 支出：花 100000，打给对方 40000，找零 55000 回自己
+              tx(
+                txid: txidOf(1),
+                confirmed: true,
+                blockTime: 1700000000,
+                vin: [
+                  {'prevout': prevout(address, 100000)},
+                ],
+                vout: [
+                  output(otherAddress, 40000),
+                  output(address, 55000),
+                ],
+                fee: 5000,
+              ),
+              // 收入：对方发送 30000，到账 29000（费由付款方付）
+              tx(
+                txid: txidOf(2),
+                confirmed: true,
+                blockTime: 1700000100,
+                vin: [
+                  {'prevout': prevout(otherAddress, 30000)},
+                ],
+                vout: [output(address, 29000)],
+                fee: 1000,
+              ),
+              // coinbase（挖矿）：vin 没有 prevout，只能按收入处理
+              tx(
+                txid: txidOf(3),
+                confirmed: false,
+                vin: [
+                  {'coinbase': 'abcdef'},
+                ],
+                vout: [output(address, 5000)],
+              ),
+            ]),
+            200,
+          );
+        }),
+        bases: const ['https://example.invalid/api'],
+      );
+
+      expect(page.txs, hasLength(3));
+      final sent = page.txs[0];
+      expect(sent.isSent, isTrue);
+      expect(sent.sentSats, 100000);
+      expect(sent.receivedSats, 55000);
+      expect(sent.amountSats, 45000, reason: '净额要扣掉找零，不能把找零算成收入');
+      expect(sent.peerAddress, otherAddress);
+      expect(sent.feeSats, 5000);
+      expect(sent.blockTime, 1700000000);
+
+      final received = page.txs[1];
+      expect(received.isSent, isFalse);
+      expect(received.amountSats, 29000, reason: '收入到账即净额');
+      expect(received.peerAddress, otherAddress, reason: '收入的对方取付款地址');
+
+      final coinbase = page.txs[2];
+      expect(coinbase.isSent, isFalse);
+      expect(coinbase.amountSats, 5000);
+      expect(coinbase.peerAddress, isEmpty);
+      expect(coinbase.confirmed, isFalse);
+      expect(coinbase.blockTime, isNull);
+
+      expect(page.nextCursor, isNull, reason: '确认交易不满 25 条 = 已经到底');
+    });
+
+    test('首屏满 25 条确认才给游标；续页走 /txs/chain/{last_seen} 并接在后面', () async {
+      final requestedPaths = <String>[];
+      final client = MockClient((request) async {
+        requestedPaths.add(request.url.path);
+        if (request.url.path.contains('/chain/')) {
+          // 续页：5 条确认（不满 25 = 到底）
+          return http.Response(
+            jsonEncode([
+              for (var i = 0; i < 5; i++)
+                tx(
+                  txid: txidOf(100 + i),
+                  confirmed: true,
+                  blockTime: 1600000000 + i,
+                  vin: [
+                    {'prevout': prevout(otherAddress, 20000)},
+                  ],
+                  vout: [output(address, 19000)],
+                ),
+            ]),
+            200,
+          );
+        }
+        // 首页：1 条 mempool + 25 条确认（Esplora 的固定口径）
+        return http.Response(
+          jsonEncode([
+            tx(
+              txid: txidOf(200),
+              confirmed: false,
+              vin: [
+                {'prevout': prevout(otherAddress, 20000)},
+              ],
+              vout: [output(address, 19000)],
+            ),
+            for (var i = 0; i < 25; i++)
+              tx(
+                txid: txidOf(i),
+                confirmed: true,
+                blockTime: 1500000000 + i,
+                vin: [
+                  {'prevout': prevout(otherAddress, 20000)},
+                ],
+                vout: [output(address, 19000)],
+              ),
+          ]),
+          200,
+        );
+      });
+
+      final first = await fetchBtcAddressTxs(
+        address,
+        client: client,
+        bases: const ['https://example.invalid/api'],
+      );
+      expect(first.txs, hasLength(26));
+      // 游标 = 本页最旧的确认交易（列表最后一条）
+      expect(first.nextCursor, txidOf(24));
+
+      final second = await fetchBtcAddressTxs(
+        address,
+        client: client,
+        bases: const ['https://example.invalid/api'],
+        afterTxid: first.nextCursor,
+      );
+      expect(requestedPaths.last,
+          '/api/address/$address/txs/chain/${txidOf(24)}');
+      expect(second.txs, hasLength(5));
+      expect(second.nextCursor, isNull);
+    });
+
+    test('续页游标被节点判为无效（404）：当作到底，不把历史变错误态', () async {
+      final page = await fetchBtcAddressTxs(
+        address,
+        client: MockClient((request) async => http.Response('not found', 404)),
+        bases: const ['https://example.invalid/api'],
+        afterTxid: txidOf(0),
+      );
+      expect(page.txs, isEmpty);
+      expect(page.nextCursor, isNull);
+    });
+
+    test('双端点兜底：第一个 base 挂了换第二个', () async {
+      final page = await fetchBtcAddressTxs(
+        address,
+        client: MockClient((request) async {
+          if (request.url.host == 'down.invalid') {
+            return http.Response('boom', 500);
+          }
+          return http.Response(jsonEncode([
+            tx(
+              txid: txidOf(9),
+              confirmed: true,
+              vin: [
+                {'prevout': prevout(otherAddress, 20000)},
+              ],
+              vout: [output(address, 19000)],
+            ),
+          ]), 200);
+        }),
+        bases: const ['https://down.invalid/api', 'https://up.invalid/api'],
+      );
+      expect(page.txs, hasLength(1));
+    });
+
+    test('全部端点失败：抛 WalletError 由调用方显示重试', () async {
+      await expectLater(
+        fetchBtcAddressTxs(
+          address,
+          client: MockClient((request) async => http.Response('boom', 500)),
+          bases: const ['https://down.invalid/api'],
+        ),
+        throwsA(isA<WalletError>()),
+      );
+    });
+  });
+
+  group('estimateBtcTxFee（费率轴换算具体金额）', () {
+    const recipient = 'bc1qmxrw6qdh5g3ztfcwm0et5l8mvws4eva24kmp8m';
+
+    test('与选币模型同一套口径：1 个 P2WPKH 输入 + 2 个输出 = 141 vB', () {
+      final fee = estimateBtcTxFee(
+        utxos: [_utxo(100000)],
+        toAddress: recipient,
+        amountSats: 50000,
+        feeRate: 5,
+        testnet: false,
+      );
+      expect(fee, 705, reason: '141 vB × 5 sat/vB');
+    });
+
+    test('地址非法 / 余额不足：返回 null 让 UI 降级（只显示 sat/vB）', () {
+      expect(
+        estimateBtcTxFee(
+          utxos: [_utxo(100000)],
+          toAddress: 'not-an-address',
+          amountSats: 50000,
+          feeRate: 5,
+          testnet: false,
+        ),
+        isNull,
+      );
+      expect(
+        estimateBtcTxFee(
+          utxos: [_utxo(1000)],
+          toAddress: recipient,
+          amountSats: 50000,
+          feeRate: 5,
+          testnet: false,
+        ),
+        isNull,
+      );
     });
   });
 }

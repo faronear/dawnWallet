@@ -650,4 +650,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletBackupQrShowHint => 'Long-press to reveal the QR code';
+
+  @override
+  String get coinSheetHistoryEmpty => 'No transactions yet';
+
+  @override
+  String get coinSheetHistoryLoadMore => 'Load more';
+
+  @override
+  String get coinSheetHistorySelf => 'This address';
+
+  @override
+  String get coinSheetFeeLabel => 'Fee';
+
+  @override
+  String get lockAppBarTooltip => 'Lock screen & PIN';
 }

@@ -6,6 +6,10 @@
 /// - BTC：mempool.space 的 hourFee / halfHourFee / fastestFee（sat/vB）
 /// - EVM：gas price 的低/中/高三档（将来接）
 /// - TON：目前固定费率，接档位时同样套这三档
+///
+/// 另有 [FeeTier.custom]（2026-12-15）：用户在 BTC 费率轴上拖出来的自定义
+/// 费率，不走行情快照——费率由调用方单独传（sendBtcTransfer 的
+/// customFeeRate），档位选择器走不到这一档。
 library;
 
 enum FeeTier { slow, normal, fast, custom }

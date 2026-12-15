@@ -619,4 +619,19 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walletBackupQrShowHint => '长按显示二维码';
+
+  @override
+  String get coinSheetHistoryEmpty => '暂无交易';
+
+  @override
+  String get coinSheetHistoryLoadMore => '加载更多';
+
+  @override
+  String get coinSheetHistorySelf => '本地址';
+
+  @override
+  String get coinSheetFeeLabel => '手续费';
+
+  @override
+  String get lockAppBarTooltip => '锁屏与锁屏码';
 }

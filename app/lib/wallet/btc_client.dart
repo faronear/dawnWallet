@@ -38,6 +38,10 @@ const int btcSatoshiPerUnit = 100000000;
 /// 单次 HTTP 请求超时：公共 API 半死不活时不能让转账界面一直转圈。
 const Duration _btcHttpTimeout = Duration(seconds: 12);
 
+/// Esplora 确认历史的分页页长（/address/{a}/txs/chain/{last_seen_txid}
+/// 每页 25 条，是端点的固定口径，不是我们能调的参数）。
+const int kBtcTxsChainPageSize = 25;
+
 /// 查一个 BTC 地址的 confirmed 余额（satoshi）。
 ///
 /// legacy（`1...`）与 native SegWit（`bc1...`）地址同一 API 通吃。
@@ -85,7 +89,7 @@ String satoshiToBtcString(int sats, {int fractionDigits = 8}) {
   return fracStr.isEmpty ? '$whole' : '$whole.$fracStr';
 }
 
-/// 一条地址交易（Esplora `/address/{a}/txs` 的最小投影，老板 2026-12-15
+/// 一条地址交易（Esplora 历史接口的最小投影，老板 2026-12-15
 /// 交易历史 tab 用）。方向与金额按「本地址是否出现在输入里」判定：
 /// 在输入里 = 支出（金额 = 输入合计 - 找零回自己），否则 = 收入。
 class BtcAddressTx {
@@ -124,71 +128,121 @@ class BtcAddressTx {
   int get amountSats => isSent ? sentSats - receivedSats : receivedSats;
 }
 
-/// 拉取地址的交易历史（Esplora `/address/{a}/txs`，双 base 兜底），按接口
-/// 返回序（新→旧）。错挂/网络失败抛 [WalletError]，由调用方显示重试。
-Future<List<BtcAddressTx>> fetchBtcAddressTxs(
+/// 一页地址交易 + 下一页游标。
+///
+/// Esplora 的历史接口有两段（2026-12-15 审查补的分页）：
+/// - `/address/{a}/txs`：mempool 全部（最多 50 条）+ **最前面 25 条确认**；
+/// - `/address/{a}/txs/chain/{last_seen_txid}`：接在某个 txid 之后的 25 条确认。
+/// 只用前者的话，确认历史超过 25 条就永远看不到（且「加载更多」无从取数）；
+/// 所以这里把「首页 + 游标」一起返回，调用方按游标续页。
+class BtcAddressTxsPage {
+  const BtcAddressTxsPage({required this.txs, this.nextCursor});
+
+  /// 本页交易，接口返回序（新→旧）。
+  final List<BtcAddressTx> txs;
+
+  /// 下一页游标（本页最旧的**确认**交易 txid）；null = 没有更多确认历史。
+  final String? nextCursor;
+
+  bool get hasMore => nextCursor != null;
+}
+
+/// 拉取地址的交易历史（双 base 兜底），按接口返回序（新→旧）。
+///
+/// [afterTxid] 为 null 取首页（mempool + 前 25 条确认）；非 null 取该 txid
+/// 之后的 25 条确认（游标来自上一页的 [BtcAddressTxsPage.nextCursor]）。
+/// 错挂/网络失败抛 [WalletError]，由调用方显示重试。
+Future<BtcAddressTxsPage> fetchBtcAddressTxs(
   String address, {
   http.Client? client,
   bool testnet = false,
   List<String>? bases,
+  String? afterTxid,
 }) async {
   final effective = bases ?? (testnet ? btcTestnetApiBases : btcApiBases);
+  final bool ownClient = client == null;
   final http.Client c = client ?? http.Client();
+  // 首页 = 全量历史入口；续页 = 确认历史位点之后（只返回确认交易）
+  final path = afterTxid == null
+      ? '/address/$address/txs'
+      : '/address/$address/txs/chain/$afterTxid';
   Object? lastError;
-  for (final base in effective) {
-    try {
-      final res = await c
-          .get(Uri.parse('$base/address/$address/txs'))
-          .timeout(_btcHttpTimeout);
-      if (res.statusCode != 200) {
-        throw Exception('HTTP ${res.statusCode}');
+  try {
+    for (final base in effective) {
+      try {
+        final res = await c.get(Uri.parse('$base$path')).timeout(_btcHttpTimeout);
+        // 续页的游标被节点判为无效（历史被重扫/节点不同步）：当作已到底，
+        // 别让整块历史变成错误态
+        if (afterTxid != null && res.statusCode == 404) {
+          return const BtcAddressTxsPage(txs: []);
+        }
+        if (res.statusCode != 200) {
+          throw Exception('HTTP ${res.statusCode}');
+        }
+        final list = jsonDecode(res.body) as List;
+        return _parseBtcAddressTxsPage(list, address);
+      } catch (err) {
+        lastError = err; // 换下一个端点
       }
-      final list = jsonDecode(res.body) as List;
-      return list.map((e) {
-        final tx = e as Map<String, dynamic>;
-        final status = tx['status'] as Map<String, dynamic>? ?? {};
-        int sent = 0;
-        int received = 0;
-        final inputPeers = <String>[];
-        final outputPeers = <String>[];
-        for (final v in (tx['vin'] as List? ?? [])) {
-          final prev =
-              (v as Map<String, dynamic>)['prevout'] as Map<String, dynamic>?;
-          if (prev == null) continue; // coinbase 输入无 prevout
-          final addr = prev['scriptpubkey_address'] as String?;
-          if (addr == address) {
-            sent += (prev['value'] as num? ?? 0).toInt();
-          } else if (addr != null && inputPeers.isEmpty) {
-            inputPeers.add(addr);
-          }
-        }
-        for (final v in (tx['vout'] as List? ?? [])) {
-          final out = v as Map<String, dynamic>;
-          final addr = out['scriptpubkey_address'] as String?;
-          if (addr == address) {
-            received += (out['value'] as num? ?? 0).toInt();
-          } else if (addr != null && outputPeers.isEmpty) {
-            outputPeers.add(addr);
-          }
-        }
-        final isSent = sent > 0;
-        return BtcAddressTx(
-          txid: tx['txid'] as String,
-          confirmed: status['confirmed'] as bool? ?? false,
-          blockTime: (status['block_time'] as num?)?.toInt(),
-          sentSats: sent,
-          receivedSats: received,
-          peerAddress: isSent
-              ? (outputPeers.isNotEmpty ? outputPeers.first : '')
-              : (inputPeers.isNotEmpty ? inputPeers.first : ''),
-          feeSats: (tx['fee'] as num?)?.toInt(),
-        );
-      }).toList();
-    } catch (err) {
-      lastError = err; // 换下一个端点
     }
+  } finally {
+    // 自己建的 client 自己关（每页刷新都新建一个，不关就攒 socket）
+    if (ownClient) c.close();
   }
   throw WalletError(WalletErrorCode.queryFailed, 'BTC txs: $lastError');
+}
+
+/// 解析一页 `/txs` 或 `/txs/chain/...` 的返回，算出下一页游标。
+///
+/// 游标规则（与 Esplora 的 25 条/页对齐）：本页确认交易满 25 条时才证明
+/// 后面可能还有，取本页最旧那条确认交易的 txid 作游标；不满 25 条即已到底。
+BtcAddressTxsPage _parseBtcAddressTxsPage(List raw, String address) {
+  final txs = <BtcAddressTx>[];
+  for (final e in raw) {
+    final tx = e as Map<String, dynamic>;
+    final status = tx['status'] as Map<String, dynamic>? ?? {};
+    int sent = 0;
+    int received = 0;
+    String? inputPeer;
+    String? outputPeer;
+    for (final v in (tx['vin'] as List? ?? [])) {
+      final prev =
+          (v as Map<String, dynamic>)['prevout'] as Map<String, dynamic>?;
+      if (prev == null) continue; // coinbase 输入无 prevout
+      final addr = prev['scriptpubkey_address'] as String?;
+      if (addr == address) {
+        sent += (prev['value'] as num? ?? 0).toInt();
+      } else {
+        inputPeer ??= addr;
+      }
+    }
+    for (final v in (tx['vout'] as List? ?? [])) {
+      final out = v as Map<String, dynamic>;
+      final addr = out['scriptpubkey_address'] as String?;
+      if (addr == address) {
+        received += (out['value'] as num? ?? 0).toInt();
+      } else {
+        outputPeer ??= addr;
+      }
+    }
+    final isSent = sent > 0;
+    txs.add(BtcAddressTx(
+      txid: tx['txid'] as String,
+      confirmed: status['confirmed'] as bool? ?? false,
+      blockTime: (status['block_time'] as num?)?.toInt(),
+      sentSats: sent,
+      receivedSats: received,
+      peerAddress: (isSent ? outputPeer : inputPeer) ?? '',
+      feeSats: (tx['fee'] as num?)?.toInt(),
+    ));
+  }
+  // 首页按「mempool 在前、确认在后」排序，续页则全是确认交易；两种取法都
+  // 以「最后一条确认交易」为翻页位点
+  final confirmed = txs.where((t) => t.confirmed).toList();
+  final nextCursor = confirmed.length >= kBtcTxsChainPageSize
+      ? confirmed.last.txid
+      : null;
+  return BtcAddressTxsPage(txs: txs, nextCursor: nextCursor);
 }
 
 /// 一个可花费的 UTXO（Esplora 格式的最小投影）。

@@ -1,0 +1,67 @@
+{
+  "utc": "20261215T015155.533Z",
+  "time": "2026-12-15 09:51+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "任务",
+      "detail": "按上一轮审查意见全部实施（d52c6ee..5ad1fd3 的 8 条 commit 的整改）"
+    },
+    {
+      "brief": "btc_client：历史分页",
+      "detail": [
+        "fetchBtcAddressTxs 改返回 BtcAddressTxsPage{txs,nextCursor}；afterTxid 非空走 /address/{a}/txs/chain/{last_seen_txid}",
+        "游标规则：本页确认交易满 25（kBtcTxsChainPageSize）才给游标，取本页最旧确认交易的 txid；不满即到底",
+        "续页 404 视为已到底（不把整块历史变错误态）；自己新建的 http.Client 用完 close"
+      ]
+    },
+    {
+      "brief": "coin_sheet：历史刷新竞态",
+      "detail": [
+        "根因：_refreshHistory 两个早退分支（await 后 mounted/地址不匹配）不清 _historyRefreshing——拉取途中切地址格式（SegWit/Legacy/P2SH/Taproot）会把它永久留真，列表永久转圈 + 呼吸不停 + 再不重拉。注意：切抽屉（不同币）不会复现——那是另一个 State 实例，标志互不相干。",
+        "改法：标志复位收敛到所有出口（先 stop 呼吸、再 setState 统一清标志），地址已换则只清标志不装数据，下一次 build 自动重拉；同时去掉未使用的 force 参数、删掉不再需要的 _historyAddress"
+      ]
+    },
+    {
+      "brief": "coin_sheet：历史列表",
+      "detail": [
+        "「加载更多」改成按游标续拉（每次 25 条追加），去掉客户端 50 条切片那套（数据源上限 25 条确认，切片分页等于失效）",
+        "补空态文案（coinSheetHistoryEmpty）、恢复 24px 水平/底部内边距（2e42582 重写时丢了，列表曾贴弹层边）",
+        "手续费只对支出显示（收款那笔的 fee 是付款方付的）；对方地址为空（自转）显示「本地址」"
+      ]
+    },
+    {
+      "brief": "其他整改",
+      "detail": [
+        "「加载更多」等文案补 l10n：coinSheetHistoryEmpty/LoadMore/Self、coinSheetFeeLabel（费率框标题不再复用「历史手续费」）、lockAppBarTooltip",
+        "广播成功后 _feeUtxos 失效并重拉（费率估算不再按已花掉的币算体积）",
+        "草稿新增 customFeeRate：拖出来的自定义费率不再随弹层丢掉",
+        "翻走的页面停掉 _feePulse（原来看 tab 不看 widget.active，后台页面逐帧空转）",
+        "切地址格式时 _lastBalanceSats = null（余额探测基准属于上一个地址）",
+        "锁屏钮加 Tooltip（含无障碍标签）；fee_tier/fee_tier_selector 文档补 custom 与「BTC 已不用」说明"
+      ]
+    },
+    {
+      "brief": "测试",
+      "detail": [
+        "btc_client_test 新增 7 个用例（MockClient）：方向/净额/找零/coinbase 解析、25 条游标与续页 URL、404 到底、双端点兜底、全挂抛 WalletError、estimateBtcTxFee 141vB×5=705、非法地址/余额不足回 null",
+        "flutter analyze 干净；flutter test 203 项全绿"
+      ]
+    },
+    {
+      "brief": "教训：不要在本项目跑 dart format",
+      "detail": "本机 Flutter 3.47 的 dart format 是新「tall」风格，跑一次会把 lib/test 全量重排（80 个文件、4000+ 行假 diff）。已用 git checkout 回退并逐处重打补丁。以后改文件只手工对齐现有风格，别用格式化器。"
+    },
+    {
+      "brief": "并行工作（未提交）",
+      "detail": [
+        "工作区里有另一路正在进行的工作：新增 app/lib/widgets/address_scan_dialog.dart（把 coin_sheet 里的私有 _AddressScanDialog 抽成共享组件，向导导入流也要用），以及 coin_sheet/wallet_wizard 的相应改动。",
+        "这些不是我做的，按「不提交别人的工作」原则没有 stage；本次 commit 里 coin_sheet.dart 只含本次整改的 hunk。",
+        "提醒：我为了回退误跑的 dart format 执行过 git checkout -- app，若那一路的改动当时正在工作区里，可能被冲掉、需要同事务的角度再确认一次。检查时刻 wallet_wizard.dart 尚处于中间态（_WizardAction 未定义，analyze 有 2 个 error）。"
+      ]
+    }
+  ]
+}

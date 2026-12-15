@@ -1,0 +1,22 @@
+{
+  "utc": "20261215T112620.039Z",
+  "time": "2026-12-15 19:26+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "币种弹层可见性切换不再影响同列表其他币",
+      "detail": [
+        "老板确认简化方案：隐藏币弹层不做灰底，旧类别列表继续滚动直到重开。",
+        "coin_sheet.dart：_CoinSheetPagerState 去掉全局 _hidden 翻面，改为 _hiddenByKey + _hiddenFor(coin) 按币记隐藏态（缺省取打开时 widget.hidden）；外框底色恒白，去掉暖灰蒙版分支；眼睛切换只更新当前 coin.key。",
+        "coin_sheet_pager_test 新增用例：切 ETH 隐藏后滑到 POL 仍可见，滑回 ETH 保留隐藏态。analyze 干净，全量 228 项通过。"
+      ]
+    },
+    {
+      "brief": "随同提交老板文案修改",
+      "detail": "app_zh.arb + 生成的 app_localizations_zh.dart：walletBackupPrivateKeyHint 改为「安全并机密保管这些词！绝不要丢失或泄漏！」。"
+    }
+  ]
+}

@@ -678,7 +678,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get accountBadgePrivateKey => '私钥钱包';
 
   @override
-  String get walletBackupPrivateKeyHint => '任何人拿到这串私钥就能控制你的资产。请离线抄写，不要截图或联网保存。';
+  String get walletBackupPrivateKeyHint => '安全并机密保管这些词！绝不要丢失或泄漏！';
 
   @override
   String get walletBackupPrivateKeyAction => '复现私钥';

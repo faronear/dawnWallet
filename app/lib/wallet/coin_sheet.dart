@@ -179,9 +179,13 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
   /// （呼吸/自动刷新/定时器按它开关）。
   late int _index = _initialIndex;
 
-  /// 弹层运行中的可见性状态（老板 2026-12-15：眼睛切换只翻面——隐藏换暖灰
-  /// 蒙版、显示回白底，弹层始终留在原地等用户自己关）。初值取打开时的 hidden。
-  late bool _hidden = widget.hidden;
+  /// 弹层内各币自己的隐藏态覆盖（老板 2026-12-15）：眼睛切换只改当前这枚币，
+  /// 同列表其他币维持各自状态；键是 coin.key，缺省用打开弹层时的 widget.hidden。
+  /// 旧列表不随切换重建，滑走再滑回也能保持刚才切过的状态，直到重开弹层。
+  final Map<String, bool> _hiddenByKey = {};
+
+  bool _hiddenFor(WalletCoin coin) =>
+      _hiddenByKey[coin.key] ?? widget.hidden;
 
   @override
   void dispose() {
@@ -213,11 +217,9 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
 
   @override
   Widget build(BuildContext context) {
-    // 老板 2026-12-11：非隐藏币弹层底色改白色；隐藏币加暖灰蒙版区分（内容
-    // 仍可点）。蒙版选暖灰棕（与浅粉白底同暖色系）而非纯黑，遮罩感更明显。
-    final bg = _hidden
-        ? const Color(0xFF8A7E78).withValues(alpha: 0.18)
-        : Colors.white;
+    // 底色恒白（老板 2026-12-15）：隐藏币弹层不再加暖灰蒙版——旧列表切换
+    // 可见性后不会整组变色，隐藏态由合眼图标/币名删除线/二维码透明底区分。
+    final bg = Colors.white;
     // 测试币的详情弹层加同色（亮青绿 #00BFA5）外边框（老板 2026-12-14），
     // 与资产页测试币卡片描边呼应；按当前翻到的币种实时切换。
     final borderColor =
@@ -280,15 +282,15 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
             return _CoinSheetBody(
               account: widget.account,
               coin: coin,
-              hidden: _hidden,
+              hidden: _hiddenFor(coin),
               active: index == _index,
               initialBalance: widget.initialBalanceFor?.call(coin),
               initialFailed: widget.initialFailedFor?.call(coin) ?? false,
               onVisibilityChanged: (visible) {
                   widget.onVisibilityChanged?.call(coin, visible);
                   // 老板 2026-12-15：眼睛切换不再关弹层，留在原地等用户
-                  // 自行关闭；翻面只负责展开/收起完整 UI（白底↔蒙版）。
-                  setState(() => _hidden = !visible);
+                  // 自行关闭；只改当前这枚币的隐藏态，同列表其他币不跟着翻。
+                  setState(() => _hiddenByKey[coin.key] = !visible);
                 },
               onBalanceResult: (value, {required failed}) =>
                   widget.onBalanceResult?.call(coin, value, failed: failed),

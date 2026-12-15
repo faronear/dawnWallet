@@ -338,7 +338,7 @@
   "wizardDuplicatePrivateKey": "该私钥对应的钱包已存在",
   "walletBackupPrivateKeyTitle": "复现你的私钥",
   "accountBadgePrivateKey": "私钥钱包",
-  "walletBackupPrivateKeyHint": "任何人拿到这串私钥就能控制你的资产。请离线抄写，不要截图或联网保存。",
+  "walletBackupPrivateKeyHint": "安全并机密保管这些词！绝不要丢失或泄漏！",
   "walletBackupPrivateKeyAction": "复现私钥",
   "wizardUncompressedWif": "未压缩 WIF 暂不支持；请改用压缩 WIF（K/L/c 开头）或 32 字节 hex 私钥",
   "coinSheetHistoryCoinbase": "挖矿奖励",

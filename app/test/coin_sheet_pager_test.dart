@@ -253,4 +253,29 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
+
+
+  testWidgets('眼睛切换只改当前币：滑到旁边币不跟着翻，滑回保留', (tester) async {
+    await _openSheet(tester);
+    expect(find.byIcon(Icons.visibility), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.visibility));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+
+    await _swipe(tester, -600);
+    expect(find.text('POL @ Polygon', findRichText: true), findsOneWidget);
+    expect(find.byIcon(Icons.visibility), findsOneWidget,
+        reason: '切 ETH 的可见性不应把同列表 POL 也翻成隐藏');
+    expect(find.byIcon(Icons.visibility_off), findsNothing);
+
+    await _swipe(tester, 600);
+    expect(find.text('ETH @ Ethereum', findRichText: true), findsOneWidget);
+    expect(find.byIcon(Icons.visibility_off), findsOneWidget,
+        reason: '滑回 ETH 应保留刚才切换后的隐藏态');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }

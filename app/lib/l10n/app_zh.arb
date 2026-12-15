@@ -246,7 +246,7 @@
   "assetPageReceiveAddressLabel": "转给目标地址",
   "assetPagePasteAction": "粘贴",
   "assetPageScanAction": "扫码",
-  "wizardScanMnemonicTitle": "扫描助记词二维码",
+  
   "assetPageSendFromLabel": "从我的地址",
   "assetPageCopyAction": "复制",
   "assetPageAmountLabel": "金额",
@@ -340,5 +340,10 @@
   "accountBadgePrivateKey": "私钥钱包",
   "walletBackupPrivateKeyHint": "任何人拿到这串私钥就能控制你的资产。请离线抄写，不要截图或联网保存。",
   "walletBackupPrivateKeyAction": "复现私钥",
-  "wizardUncompressedWif": "未压缩 WIF 暂不支持；请改用压缩 WIF（K/L/c 开头）或 32 字节 hex 私钥"
+  "wizardUncompressedWif": "未压缩 WIF 暂不支持；请改用压缩 WIF（K/L/c 开头）或 32 字节 hex 私钥",
+  "coinSheetHistoryCoinbase": "挖矿奖励",
+  "wizardInputTooLong": "输入内容超过 512 个字符上限，请检查是否粘贴了多余内容",
+  "accountBadgeTonNative": "TON 原生钱包",
+  "accountBadgeMnemonic": "助记词钱包",
+  "wizardScanQrTitle": "扫描二维码"
 }

@@ -92,21 +92,27 @@ class _LockAppBarButtonState extends State<LockAppBarButton> {
     // 宿主没注入 onConfigure 且未设 PIN 时无任何响应路径，去掉点击光标
     // 避免可点击外观的死按钮。
     final interactive = _hasPin || widget.onConfigure != null;
+    final VoidCallback? primaryAction = _hasPin
+        ? () => AppLockEnforcer.instance.lockNow()
+        : (widget.onConfigure == null ? null : _configure);
+    final VoidCallback? configureAction =
+        widget.onConfigure == null ? null : () => _configure();
     return GestureDetector(
-      onLongPress: widget.onConfigure == null ? null : _configure,
+      onLongPress: configureAction,
       child: Semantics(
-        // 读屏语义（code review 2026-12-15）：悬浮 Tooltip 移除后改用
-        // Semantics 补标签——裸锁图标对读屏器不该是无声控件
+        // 读屏语义（2026-12-15）：悬浮 Tooltip 不移除后改用 Semantics 补
+        // 标签和动作（InkWell 的语义排除，避免出现两个按钮节点）
         button: true,
-        label: AppLocalizations.of(context)!.chatPagePinLabel,
-        excludeSemantics: true,
+        enabled: interactive,
+        label: AppLocalizations.of(context)?.chatPagePinLabel,
+        onTap: primaryAction,
+        onLongPress: configureAction,
         child: InkWell(
+          excludeFromSemantics: true,
           mouseCursor:
               interactive ? SystemMouseCursors.click : MouseCursor.defer,
           borderRadius: BorderRadius.circular(16),
-          onTap: _hasPin
-              ? () => AppLockEnforcer.instance.lockNow()
-              : (widget.onConfigure == null ? null : _configure),
+          onTap: primaryAction,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             child: Row(

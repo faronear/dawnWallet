@@ -1458,30 +1458,27 @@ class _AssetPageState extends State<AssetPage>
                                           SizedBox(
                                             width: 34,
                                             height: 34,
-                                            child: Semantics(
-                                              button: true,
-                                              label:
-                                                  AppLocalizations.of(context)!
-                                                      .settings,
-                                              excludeSemantics: true,
-                                              child: IconButton(
-                                                onPressed: () =>
-                                                    showWalletSettingsSheet(
+                                            child: IconButton(
+                                              onPressed: () =>
+                                                  showWalletSettingsSheet(
+                                                    context,
+                                                    account: account,
+                                                    onRename: () async {
+                                                      // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
+                                                      Navigator.pop(context);
+                                                      await _renameAccount(
+                                                        account,
+                                                      );
+                                                    },
+                                                  ),
+                                              padding: EdgeInsets.zero,
+                                              icon: Icon(
+                                                Icons.settings,
+                                                size: 18,
+                                                semanticLabel:
+                                                    AppLocalizations.of(
                                                       context,
-                                                      account: account,
-                                                      onRename: () async {
-                                                        // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
-                                                        Navigator.pop(context);
-                                                        await _renameAccount(
-                                                          account,
-                                                        );
-                                                      },
-                                                    ),
-                                                padding: EdgeInsets.zero,
-                                                icon: const Icon(
-                                                  Icons.settings,
-                                                  size: 18,
-                                                ),
+                                                    )?.settings,
                                               ),
                                             ),
                                           ),
@@ -1496,18 +1493,16 @@ class _AssetPageState extends State<AssetPage>
                                     SizedBox(
                                       width: 34,
                                       height: 34,
-                                      child: Semantics(
-                                        button: true,
-                                        label: AppLocalizations.of(context)!
-                                            .assetPageAddCoin,
-                                        excludeSemantics: true,
-                                        child: IconButton(
-                                          onPressed: _showAddCoin,
-                                          padding: EdgeInsets.zero,
-                                          icon: const Icon(
-                                            Icons.add_circle_outline,
-                                            size: 18,
-                                          ),
+                                      child: IconButton(
+                                        onPressed: _showAddCoin,
+                                        padding: EdgeInsets.zero,
+                                        icon: Icon(
+                                          Icons.add_circle_outline,
+                                          size: 18,
+                                          semanticLabel:
+                                              AppLocalizations.of(
+                                                context,
+                                              )?.assetPageAddCoin,
                                         ),
                                       ),
                                     ),
@@ -1518,32 +1513,30 @@ class _AssetPageState extends State<AssetPage>
                                     SizedBox(
                                       width: 34,
                                       height: 34,
-                                      child: Semantics(
-                                        button: true,
-                                        label: AppLocalizations.of(context)!
-                                            .refresh,
-                                        excludeSemantics: true,
-                                        child: IconButton(
-                                          onPressed: _refreshing
-                                              ? null
-                                              : _refreshBalance,
-                                          padding: EdgeInsets.zero,
-                                          icon: _refreshing
-                                              ? const SizedBox(
-                                                  width: 18,
+                                      child: IconButton(
+                                        onPressed: _refreshing
+                                            ? null
+                                            : _refreshBalance,
+                                        padding: EdgeInsets.zero,
+                                        icon: _refreshing
+                                            ? const SizedBox(
+                                                width: 18,
                                                 height: 18,
                                                 child:
                                                     CircularProgressIndicator(
                                                       strokeWidth: 2.2,
                                                     ),
                                               )
-                                            : const Icon(
+                                            : Icon(
                                                 Icons.refresh,
                                                 size: 18,
+                                                semanticLabel:
+                                                    AppLocalizations.of(
+                                                      context,
+                                                    )?.refresh,
                                               ),
                                       ),
                                     ),
-                                  ),
                                   ],
                                 ),
                               ),
@@ -2943,6 +2936,7 @@ class _WalletCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
     return Card(
       margin: EdgeInsets.zero,
       // 渐变用 Ink 画在 Material 上，Card 自身保持透明；dimmed 时撤掉
@@ -3018,12 +3012,22 @@ class _WalletCard extends StatelessWidget {
                     Positioned(
                       left: 0,
                       top: 0,
-                      child: _accountTypeBadge(
-                        account,
-                        size: 18,
-                        color: current
-                            ? scheme.onSurface
-                            : scheme.onSurfaceVariant,
+                      child: Semantics(
+                        image: true,
+                        label: switch (account.mnemonicFormat) {
+                          mnemonicFormatTonNative =>
+                            l10n?.accountBadgeTonNative,
+                          mnemonicFormatPrivateKey =>
+                            l10n?.accountBadgePrivateKey,
+                          _ => l10n?.accountBadgeMnemonic,
+                        },
+                        child: _accountTypeBadge(
+                          account,
+                          size: 18,
+                          color: current
+                              ? scheme.onSurface
+                              : scheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
                     // 居中主体：总额（主角）+ 名称

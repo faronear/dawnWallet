@@ -27,7 +27,6 @@ Future<void> showMnemonicBackupSheet(
     builder: (context) => SafeArea(
       child: _BackupSheetBody(
         mnemonic: account.mnemonic,
-        tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
         privateKey: isPrivateKeyAccount(account),
       ),
     ),
@@ -38,17 +37,13 @@ Future<void> showMnemonicBackupSheet(
 class _BackupSheetBody extends StatefulWidget {
   const _BackupSheetBody({
     required this.mnemonic,
-    this.tonNative = false,
     this.privateKey = false,
   });
 
   final String mnemonic;
 
-  /// TON 原生助记词账户（2026-12-13 并列账户方案）：该词只恢复 TON 链资产。
-  final bool tonNative;
-
   /// 私钥导入账户（2026-12-15）：[mnemonic] 实际是 64 位 hex 私钥，
-  /// 展示为整段文字（不按空格拆成「一个词」），并改用专属风险说明。
+  /// 展示为整段文字（不按空格拆成「一个词」），标题/副标题用专属文案。
   final bool privateKey;
 
   @override
@@ -102,8 +97,8 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
                 color: Colors.grey,
               ),
             ),
-            // 私钥常驻提示已删（老板 2026-12-15）：backupPrivateKeyNote 不再显示
-            // TON 常驻提示同删（老板 2026-12-15）：backupTonNativeNote 不再显示
+            // 常驻提示已删（老板 2026-12-15）：私钥/TON 风险说明不再单独成段，
+            // 只保留标题下副标题（walletBackupPrivateKeyHint）
             const SizedBox(height: 8),
             // 12/24 词编号网格 / 二维码（老板 2026-12-14）：按下方文字按钮
             // 切换，不再用 PageView——它没有固有高度会撑满屏高把弹层顶到

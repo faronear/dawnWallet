@@ -19,6 +19,7 @@ void main() {
     test('isRawPrivateKey：0x/大写/空白可识别，64 位以外或非 hex 不认', () {
       expect(isRawPrivateKey(_keyOneHex), isTrue);
       expect(isRawPrivateKey('  0x${_keyOneHex.toUpperCase()}  '), isTrue);
+      expect(isRawPrivateKey('  0X${_keyOneHex.toUpperCase()}  '), isTrue);
       expect(isRawPrivateKey(_keyOneHex.substring(1)), isFalse);
       expect(isRawPrivateKey('${_keyOneHex}ff'), isFalse);
       expect(isRawPrivateKey('z' * 64), isFalse);
@@ -30,6 +31,8 @@ void main() {
 
     test('normalizePrivateKeyHex：去 0x、转小写、保留 64 位', () {
       expect(normalizePrivateKeyHex('  0x${_keyOneHex.toUpperCase()}  '),
+          _keyOneHex);
+      expect(normalizePrivateKeyHex('  0X${_keyOneHex.toUpperCase()}  '),
           _keyOneHex);
       expect(normalizePrivateKeyHex(_keyOneHex), _keyOneHex);
     });

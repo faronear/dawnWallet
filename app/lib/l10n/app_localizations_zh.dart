@@ -496,9 +496,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageScanAction => '扫码';
 
   @override
-  String get wizardScanMnemonicTitle => '扫描助记词二维码';
-
-  @override
   String get assetPageSendFromLabel => '从我的地址';
 
   @override
@@ -511,7 +508,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageSend => '发送';
 
   @override
-  String get assetPageSave => '保存';
+  String get assetPageSave => '添加';
 
   @override
   String assetPageBroadcast(String hash) {
@@ -689,4 +686,19 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get wizardUncompressedWif =>
       '未压缩 WIF 暂不支持；请改用压缩 WIF（K/L/c 开头）或 32 字节 hex 私钥';
+
+  @override
+  String get coinSheetHistoryCoinbase => '挖矿奖励';
+
+  @override
+  String get wizardInputTooLong => '输入内容超过 512 个字符上限，请检查是否粘贴了多余内容';
+
+  @override
+  String get accountBadgeTonNative => 'TON 原生钱包';
+
+  @override
+  String get accountBadgeMnemonic => '助记词钱包';
+
+  @override
+  String get wizardScanQrTitle => '扫描二维码';
 }

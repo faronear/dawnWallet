@@ -1010,12 +1010,6 @@ abstract class AppLocalizations {
   /// **'Scan'**
   String get assetPageScanAction;
 
-  /// No description provided for @wizardScanMnemonicTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Scan mnemonic QR code'**
-  String get wizardScanMnemonicTitle;
-
   /// No description provided for @assetPageSendFromLabel.
   ///
   /// In en, this message translates to:
@@ -1043,7 +1037,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageSave.
   ///
   /// In en, this message translates to:
-  /// **'Save'**
+  /// **'Add'**
   String get assetPageSave;
 
   /// No description provided for @assetPageBroadcast.
@@ -1375,6 +1369,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Uncompressed WIF is not supported yet. Use a compressed WIF (starting with K/L/c) or a 32-byte hex private key.'**
   String get wizardUncompressedWif;
+
+  /// No description provided for @coinSheetHistoryCoinbase.
+  ///
+  /// In en, this message translates to:
+  /// **'Mining reward'**
+  String get coinSheetHistoryCoinbase;
+
+  /// No description provided for @wizardInputTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Input exceeds the 512-character limit. Please check for extra text.'**
+  String get wizardInputTooLong;
+
+  /// No description provided for @accountBadgeTonNative.
+  ///
+  /// In en, this message translates to:
+  /// **'TON-native wallet'**
+  String get accountBadgeTonNative;
+
+  /// No description provided for @accountBadgeMnemonic.
+  ///
+  /// In en, this message translates to:
+  /// **'Mnemonic wallet'**
+  String get accountBadgeMnemonic;
+
+  /// No description provided for @wizardScanQrTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR code'**
+  String get wizardScanQrTitle;
 }
 
 class _AppLocalizationsDelegate

@@ -525,6 +525,7 @@ void main() {
       expect(sent.peerAddress, otherAddress);
       expect(sent.feeSats, 5000);
       expect(sent.blockTime, 1700000000);
+      expect(sent.isCoinbase, isFalse);
 
       final received = page.txs[1];
       expect(received.isSent, isFalse);
@@ -537,6 +538,8 @@ void main() {
       expect(coinbase.peerAddress, isEmpty);
       expect(coinbase.confirmed, isFalse);
       expect(coinbase.blockTime, isNull);
+      expect(coinbase.isCoinbase, isTrue,
+          reason: 'coinbase 要标记出来，UI 才不当作本地址自转');
 
       expect(page.nextCursor, isNull, reason: '确认交易不满 25 条 = 已经到底');
     });

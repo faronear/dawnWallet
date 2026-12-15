@@ -18,24 +18,20 @@ class SheetCloseButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: AppLocalizations.of(context)!.close,
-      excludeSemantics: true,
-      child: IconButton(
-        // 圆形淡灰底（与「添加秘境」等淡灰大按钮同色系）
-        style: IconButton.styleFrom(
-          backgroundColor: Colors.black.withValues(alpha: 0.05),
-          shape: const CircleBorder(),
-        ),
-        // 32×32 圆形背景/可点区（老板 2026-12-07：回到原尺寸看效果）
-        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-        padding: EdgeInsets.zero,
-        iconSize: 18,
-        color: Theme.of(context).colorScheme.outline,
-        icon: const Icon(Icons.close),
-        onPressed: () => Navigator.of(context).pop(),
+    final closeLabel = AppLocalizations.of(context)?.close;
+    return IconButton(
+      // 圆形淡灰底（与「添加秘境」等淡灰大按钮同色系）
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.black.withValues(alpha: 0.05),
+        shape: const CircleBorder(),
       ),
+      // 32×32 圆形背景/可点区（老板 2026-12-07：回到原尺寸看效果）
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      padding: EdgeInsets.zero,
+      iconSize: 18,
+      color: Theme.of(context).colorScheme.outline,
+      icon: Icon(Icons.close, semanticLabel: closeLabel),
+      onPressed: () => Navigator.of(context).pop(),
     );
   }
 }

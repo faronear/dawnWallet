@@ -411,15 +411,17 @@ class _WalletWizardState extends State<WalletWizard> {
                 // AppBar 上沿，按压背景直接顶到屏幕边角）
                 padding: const EdgeInsets.only(left: 8),
                 child: Center(
-                  child: Semantics(
-                    button: true,
-                    label: l10n.back,
-                    excludeSemantics: true,
-                    child: IconButton(
-                      icon: const BackButtonIcon(),
-                      tooltip: '',
-                      onPressed: () => Navigator.of(context).maybePop(),
+                  child: IconButton(
+                    icon: Icon(
+                      Theme.of(context).platform == TargetPlatform.iOS ||
+                              Theme.of(context).platform ==
+                                  TargetPlatform.macOS
+                          ? Icons.arrow_back_ios_new_rounded
+                          : Icons.arrow_back,
+                      semanticLabel: AppLocalizations.of(context)?.back,
                     ),
+                    tooltip: '',
+                    onPressed: () => Navigator.of(context).maybePop(),
                   ),
                 ),
               )
@@ -844,12 +846,13 @@ class _WalletWizardState extends State<WalletWizard> {
   /// 私钥 hex/WIF 约 52–66 字符；512 留足余量又能挡住误贴整篇文章。
   static const int _maxImportChars = 512;
 
-  /// 程序化写入导入框（粘贴/扫码）：同样受最大字符数约束（手动输入由
-  /// TextField.maxLength 的格式化器即时截断，直接赋 text 会绕过去）。
-  void _setImportText(String value) {
-    _importController.text = value.length <= _maxImportChars
-        ? value
-        : value.substring(0, _maxImportChars);
+  /// 程序化写入导入框（粘贴/扫码）：超过最大字符数拒绝写入并返回 false
+  /// （手动输入由 TextField.maxLength 的格式化器即时截断，直接赋 text 会
+  /// 绕过去；粘贴/扫码超限不静默截断，由调用方提示用户）。
+  bool _setImportText(String value) {
+    if (value.length > _maxImportChars) return false;
+    _importController.text = value;
+    return true;
   }
 
   Widget _buildImportPage() {
@@ -923,10 +926,11 @@ class _WalletWizardState extends State<WalletWizard> {
     final text = await Clipboard.getData(Clipboard.kTextPlain);
     final value = text?.text?.trim();
     if (value == null || value.isEmpty || !mounted) return;
-    setState(() {
-      _setImportText(value);
-      _error = null; // 与 onChanged 同款：内容变了就清红字
-    });
+    if (!_setImportText(value)) {
+      setState(() => _error = l10n.wizardInputTooLong);
+      return;
+    }
+    setState(() => _error = null); // 与 onChanged 同款：内容变了就清红字
   }
 
   /// 扫助记词二维码（老板 2026-12-15）：另一台钱包的助记词二维码直接扫入；
@@ -936,13 +940,14 @@ class _WalletWizardState extends State<WalletWizard> {
     final code = await showDialog<String>(
       context: context,
       builder: (context) =>
-          AddressScanDialog(title: l10n.wizardScanMnemonicTitle),
+          AddressScanDialog(title: l10n.wizardScanQrTitle),
     );
     if (code == null || code.trim().isEmpty || !mounted) return;
-    setState(() {
-      _setImportText(code.trim());
-      _error = null; // 与 onChanged 同款：内容变了就清红字
-    });
+    if (!_setImportText(code.trim())) {
+      setState(() => _error = l10n.wizardInputTooLong);
+      return;
+    }
+    setState(() => _error = null); // 与 onChanged 同款：内容变了就清红字
   }
 
   Widget _buildNamePage() {

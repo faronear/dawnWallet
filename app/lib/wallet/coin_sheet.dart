@@ -192,24 +192,22 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
   /// 右上角更多菜单钮（老板 2026-12-11）：目前是占位，将来放「编辑/删除
   /// 币种」等菜单项。样式与关闭钮同款圆形淡灰底。
   Widget _moreMenuButton() {
-    return Semantics(
-      button: true,
-      label: AppLocalizations.of(context)!.more,
-      excludeSemantics: true,
-      child: IconButton(
-        style: IconButton.styleFrom(
-          backgroundColor: Colors.black.withValues(alpha: 0.05),
-          shape: const CircleBorder(),
-        ),
-        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-        padding: EdgeInsets.zero,
-        iconSize: 18,
-        color: Theme.of(context).colorScheme.outline,
-        icon: const Icon(Icons.more_horiz),
-        onPressed: () {
-          // 占位：尚未接菜单
-        },
+    return IconButton(
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.black.withValues(alpha: 0.05),
+        shape: const CircleBorder(),
       ),
+      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+      padding: EdgeInsets.zero,
+      iconSize: 18,
+      color: Theme.of(context).colorScheme.outline,
+      icon: Icon(
+        Icons.more_horiz,
+        semanticLabel: AppLocalizations.of(context)?.more,
+      ),
+      onPressed: () {
+        // 占位：尚未接菜单
+      },
     );
   }
 
@@ -505,6 +503,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 转账广播进行中：发送钮转圈禁用、进度行显示实时状态。
   bool _sendBusy = false;
+
+  /// 发送前确认框弹着：挡住双击在弹框出现前重入，避免两次确认/两轮发送。
+  bool _sendConfirming = false;
 
   /// 必填项（收款地址/金额）都非空、且金额能解析出正数才允许发送
   /// （2026-12-14 老板拍板：只判空挡不住 "."、"1..3"、"0" 这类半成品，
@@ -2556,9 +2557,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                     // 支出 = 对方是接收方（To），收入 = 对方
                                     // 是发送方（From）——与反馈区摘要的
                                     // [From]/[To] 同一口径。自转（对方地址
-                                    // 取不到）显示「本地址」，别留空白
-                                    '${tx.isSent ? 'To' : 'From'}: '
-                                    '${tx.peerAddress.isEmpty ? l10n.coinSheetHistorySelf : tx.peerAddress}',
+                                    // 取不到）显示「本地址」，coinbase 单独写
+                                    // 「挖矿奖励」不能当自转
+                                    tx.isCoinbase
+                                        ? l10n.coinSheetHistoryCoinbase
+                                        : ('${tx.isSent ? 'To' : 'From'}: '
+                                            '${tx.peerAddress.isEmpty ? l10n.coinSheetHistorySelf : tx.peerAddress}'),
                                     style: const TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w600,
@@ -2840,7 +2844,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 广播转账（原 _showSendDialog onPressed 主体平移）：进度实时写入
   /// [_sendProgress]，成功后 tab 内显示结果并刷新余额，同时弹顶部通知条。
   Future<void> _sendTransfer() async {
-    if (_sendBusy) return;
+    if (_sendBusy || _sendConfirming) return;
     // 发起瞬间的表单快照（2026-12-14 评审）：本流程刻意在弹层关掉后继续跑，
     // 而关弹层会 dispose 掉三个 TextEditingController——后续任何 clear/写回
     // 都会踩「used after being disposed」（debug 断言 → 被下面的 catch 当成
@@ -2856,7 +2860,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     }
     // 发送前确认门（老板 2026-12-15）：有 PIN 先验 PIN，无 PIN 明确警告；
     // 取消就什么都不启动（进度轮次/Overlay/历史失效都在它之后）。
-    if (!await confirmBeforeSend(context)) return;
+    // _sendConfirming 挡住确认框出现前的双击重入（_sendBusy 要到确认后才置位）。
+    _sendConfirming = true;
+    bool confirmed;
+    try {
+      confirmed = await confirmBeforeSend(context);
+    } finally {
+      _sendConfirming = false;
+    }
+    if (!confirmed) return;
     if (!mounted) return;
     // 同步捕获根 Overlay：弹层中途被关掉也不丢最终结果通知
     _rootOverlay = Overlay.of(context, rootOverlay: true);
@@ -3423,22 +3435,18 @@ class _AddressRowState extends State<_AddressRow> {
         ),
         // 按钮与地址文字间距 4（老板 2026-12-08）
         const SizedBox(width: 4),
-        Semantics(
-          button: true,
-          label: AppLocalizations.of(context)!.assetPageCopyAction,
-          excludeSemantics: true,
-          child: IconButton(
-            onPressed: _copy,
-            icon: Icon(
-              _copied ? Icons.check : Icons.copy_rounded,
-              size: 18,
-              color: _copied ? colors.primary : colors.onSurfaceVariant,
-            ),
-            padding: EdgeInsets.zero,
-            // 36×36 命中区（老板 2026-12-08 复核定档）
-            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-            visualDensity: VisualDensity.compact,
+        IconButton(
+          onPressed: _copy,
+          icon: Icon(
+            _copied ? Icons.check : Icons.copy_rounded,
+            size: 18,
+            color: _copied ? colors.primary : colors.onSurfaceVariant,
+            semanticLabel: AppLocalizations.of(context)?.assetPageCopyAction,
           ),
+          padding: EdgeInsets.zero,
+          // 36×36 命中区（老板 2026-12-08 复核定档）
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          visualDensity: VisualDensity.compact,
         ),
       ],
     );
@@ -3476,13 +3484,14 @@ class _DrawerTab extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
-      excludeSemantics: true,
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: onTap,
+            excludeFromSemantics: true,
             borderRadius: BorderRadius.circular(12),
             mouseCursor: SystemMouseCursors.click,
             child: AnimatedContainer(
@@ -3554,13 +3563,14 @@ class _BottomDockTab extends StatelessWidget {
       button: true,
       selected: selected,
       label: label,
-      excludeSemantics: true,
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
             onTap: onTap,
+            excludeFromSemantics: true,
             borderRadius: BorderRadius.circular(16),
             mouseCursor: SystemMouseCursors.click,
             child: AnimatedContainer(

@@ -111,17 +111,15 @@ class _PassphraseFieldState extends State<PassphraseField> {
       // 眼睛在**编辑与暗码两个维度都成立**：EditableField 的 suffix 随编辑态
       // 恒展示（本组件不开只读态，所以等于常驻）；明/暗由 _revealed 决定。
       editableSuffix: widget.showReveal
-          ? Semantics(
-              button: true,
-              label: _revealed
-                  ? AppLocalizations.of(context)!.hidePassword
-                  : AppLocalizations.of(context)!.revealPassword,
-              excludeSemantics: true,
-              child: IconButton(
-                focusNode: _revealFocusNode, // TAB 跳过（见字段注释）
-                icon: Icon(_revealed ? Icons.visibility : Icons.visibility_off),
-                onPressed: _toggle,
+          ? IconButton(
+              focusNode: _revealFocusNode, // TAB 跳过（见字段注释）
+              icon: Icon(
+                _revealed ? Icons.visibility : Icons.visibility_off,
+                semanticLabel: _revealed
+                    ? AppLocalizations.of(context)?.hidePassword
+                    : AppLocalizations.of(context)?.revealPassword,
               ),
+              onPressed: _toggle,
             )
           : null,
     );

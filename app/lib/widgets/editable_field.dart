@@ -154,15 +154,14 @@ class _EditableFieldState extends State<EditableField> {
         counterText: '',
         suffixIcon: _editing
             ? widget.editableSuffix
-            : Semantics(
-                button: true,
-                label: AppLocalizations.of(context)!.chatPageEdit,
-                excludeSemantics: true,
-                child: IconButton(
-                  icon: const Icon(Icons.edit, size: 18),
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _enterEditing,
+            : IconButton(
+                icon: Icon(
+                  Icons.edit,
+                  size: 18,
+                  semanticLabel: AppLocalizations.of(context)?.chatPageEdit,
                 ),
+                visualDensity: VisualDensity.compact,
+                onPressed: _enterEditing,
               ),
       ),
     );

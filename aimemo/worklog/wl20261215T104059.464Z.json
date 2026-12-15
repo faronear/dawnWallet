@@ -1,0 +1,24 @@
+{
+  "utc": "20261215T104059.464Z",
+  "time": "2026-12-15 18:40+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复审查全部 P1/P2/P3",
+      "detail": [
+        "P1 读屏动作：按老板指示去掉所有 excludeSemantics；对 IconButton 改为图标 semanticLabel（关闭/返回/编辑/显隐密码/设置/添加币种/刷新/复制/更多菜单），对自绘 InkWell（抽屉标签、底部 dock、锁屏钮）用 Semantics(onTap/onLongPress)+InkWell(excludeFromSemantics:true)，保证单个「有标签+可点击」节点；补 test/semantics_tap_action_test.dart。",
+        "P1 发送双重确认竞态：coin_sheet 加 _sendConfirming 锁，confirmBeforeSend 的 await 前后 try/finally 复位，挡住确认框出现前的双击重入。",
+        "P2 私钥 0x/0X：private_key 正则与 normalize 同时接受 0x/0X 前缀（用户提醒「支持 0x + 私钥」），补单测。",
+        "P2 coinbase：BtcAddressTx 加 isCoinbase，解析 vin 的 is_coinbase/coinbase；历史列表显示「挖矿奖励」不当作「本地址」自转；l10n 新键 + btc_client_test 断言。",
+        "P3：删除 wallet_backup_sheet 残留 tonNative 死参数字段并更新注释；向导扫码标题改为「扫描二维码 / Scan QR code」（键 wizardScanQrTitle）；粘贴/扫码超 512 字符改为拒绝写入并提示 wizardInputTooLong（不再静默截断，补向导单测）；锁屏钮 l10n 改回可空；钱包卡角标补读屏标签（TON 原生/私钥/助记词）。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter gen-l10n 重新生成；flutter analyze 干净；flutter test 全量 227 项通过。"
+    }
+  ]
+}

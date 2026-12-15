@@ -13,12 +13,12 @@ library;
 
 import 'package:blockchain_utils/blockchain_utils.dart';
 
-/// 自动识别用的 hex 形状：可选的 0x 前缀 + 64 位十六进制。
+/// 自动识别用的 hex 形状：可选的 0x/0X 前缀 + 64 位十六进制。
 ///
 /// BIP39 助记词是空格分隔的英文单词，不可能匹配这条正则，所以导入页
 /// 可以先识别私钥、再回落原助记词流程；带空格/换行的 hex 不会被悄悄
 /// 「修正」——形状都不匹配，直接按助记词校验并报错。
-final RegExp rawPrivateKeyPattern = RegExp(r'^(0x)?[0-9a-fA-F]{64}$');
+final RegExp rawPrivateKeyPattern = RegExp(r'^(0[xX])?[0-9a-fA-F]{64}$');
 
 /// secp256k1 曲线阶 n：合法标量必须落在 [1, n-1]。
 final BigInt secp256k1CurveOrder = BigInt.parse(
@@ -33,7 +33,9 @@ bool isRawPrivateKey(String input) =>
 /// 归一化为不带 0x 的 64 位小写 hex：存账户 / 查重 / 缓存键都用它。
 String normalizePrivateKeyHex(String input) {
   final trimmed = input.trim();
-  final hex = trimmed.startsWith('0x') ? trimmed.substring(2) : trimmed;
+  final hex = (trimmed.startsWith('0x') || trimmed.startsWith('0X'))
+      ? trimmed.substring(2)
+      : trimmed;
   return hex.toLowerCase();
 }
 

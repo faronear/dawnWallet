@@ -6,6 +6,7 @@
 // 故完成路径的断言只到「校验与页面流转」，落盘由真机验证。
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dawn_wallet/data/local_database.dart';
@@ -221,5 +222,39 @@ void main() {
     // 再长也顶在导航按钮上方，不压住按钮
     expect(tester.getRect(card().first).bottom,
         lessThanOrEqualTo(tester.getRect(find.text(l10n.wizardBack)).top));
+  });
+
+
+  testWidgets('导入页：粘贴超过 512 字符拒绝写入并提示', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') {
+        return <String, dynamic>{'text': 'a' * 600};
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ));
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WalletWizard)),
+    )!;
+    await tester.tap(find.text(l10n.wizardImportCardTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.content_paste));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.wizardInputTooLong), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.text,
+      isEmpty,
+      reason: '超限粘贴应拒绝写入而不是静默截断',
+    );
   });
 }

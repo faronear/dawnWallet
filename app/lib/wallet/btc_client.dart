@@ -101,6 +101,7 @@ class BtcAddressTx {
     required this.receivedSats,
     required this.peerAddress,
     this.feeSats,
+    this.isCoinbase = false,
   });
 
   final String txid;
@@ -121,6 +122,9 @@ class BtcAddressTx {
 
   /// 手续费（satoshi）。接口对本地址参与的历史交易都有返回；拿不到为 null。
   final int? feeSats;
+
+  /// 是否 coinbase 交易（挖矿奖励）：无真实对方地址，UI 不能把它当自转。
+  final bool isCoinbase;
 
   bool get isSent => sentSats > 0;
 
@@ -205,10 +209,16 @@ BtcAddressTxsPage _parseBtcAddressTxsPage(List raw, String address) {
     int received = 0;
     String? inputPeer;
     String? outputPeer;
+    var isCoinbase = false;
     for (final v in (tx['vin'] as List? ?? [])) {
-      final prev =
-          (v as Map<String, dynamic>)['prevout'] as Map<String, dynamic>?;
-      if (prev == null) continue; // coinbase 输入无 prevout
+      final input = v as Map<String, dynamic>;
+      // coinbase 输入：Esplora 给 is_coinbase/coinbase 标记，无 prevout
+      if (input['is_coinbase'] == true || input['coinbase'] != null) {
+        isCoinbase = true;
+        continue;
+      }
+      final prev = input['prevout'] as Map<String, dynamic>?;
+      if (prev == null) continue;
       final addr = prev['scriptpubkey_address'] as String?;
       if (addr == address) {
         sent += (prev['value'] as num? ?? 0).toInt();
@@ -234,6 +244,7 @@ BtcAddressTxsPage _parseBtcAddressTxsPage(List raw, String address) {
       receivedSats: received,
       peerAddress: (isSent ? outputPeer : inputPeer) ?? '',
       feeSats: (tx['fee'] as num?)?.toInt(),
+      isCoinbase: isCoinbase,
     ));
   }
   // 首页按「mempool 在前、确认在后」排序，续页则全是确认交易；两种取法都

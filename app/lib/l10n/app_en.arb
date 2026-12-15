@@ -246,7 +246,7 @@
   "assetPageReceiveAddressLabel": "To target address",
   "assetPagePasteAction": "Paste",
   "assetPageScanAction": "Scan",
-  "wizardScanMnemonicTitle": "Scan mnemonic QR code",
+  
   "assetPageSendFromLabel": "From my address",
   "assetPageCopyAction": "Copy",
   "assetPageAmountLabel": "Amount",
@@ -340,5 +340,10 @@
   "accountBadgePrivateKey": "Private key",
   "walletBackupPrivateKeyHint": "Keep it safe and secret! Never lose or leak it.",
   "walletBackupPrivateKeyAction": "Reveal private key",
-  "wizardUncompressedWif": "Uncompressed WIF is not supported yet. Use a compressed WIF (starting with K/L/c) or a 32-byte hex private key."
+  "wizardUncompressedWif": "Uncompressed WIF is not supported yet. Use a compressed WIF (starting with K/L/c) or a 32-byte hex private key.",
+  "coinSheetHistoryCoinbase": "Mining reward",
+  "wizardInputTooLong": "Input exceeds the 512-character limit. Please check for extra text.",
+  "accountBadgeTonNative": "TON-native wallet",
+  "accountBadgeMnemonic": "Mnemonic wallet",
+  "wizardScanQrTitle": "Scan QR code"
 }

@@ -518,9 +518,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageScanAction => 'Scan';
 
   @override
-  String get wizardScanMnemonicTitle => 'Scan mnemonic QR code';
-
-  @override
   String get assetPageSendFromLabel => 'From my address';
 
   @override
@@ -533,7 +530,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageSend => 'Send';
 
   @override
-  String get assetPageSave => 'Save';
+  String get assetPageSave => 'Add';
 
   @override
   String assetPageBroadcast(String hash) {
@@ -721,4 +718,20 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get wizardUncompressedWif =>
       'Uncompressed WIF is not supported yet. Use a compressed WIF (starting with K/L/c) or a 32-byte hex private key.';
+
+  @override
+  String get coinSheetHistoryCoinbase => 'Mining reward';
+
+  @override
+  String get wizardInputTooLong =>
+      'Input exceeds the 512-character limit. Please check for extra text.';
+
+  @override
+  String get accountBadgeTonNative => 'TON-native wallet';
+
+  @override
+  String get accountBadgeMnemonic => 'Mnemonic wallet';
+
+  @override
+  String get wizardScanQrTitle => 'Scan QR code';
 }

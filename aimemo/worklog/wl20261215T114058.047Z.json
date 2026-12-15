@@ -1,0 +1,14 @@
+{
+  "utc": "20261215T114058.047Z",
+  "time": "2026-12-15 19:40+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "币种弹层余额 '...'→数字 时高度跳动修复",
+      "detail": "coin_sheet.dart 余额渲染：占位 '...' 的 indexOf('.')==0，三个点整体落进 28px 分数样式，行高比 44px 数字矮一截，余额加载完模块晃动。改为只有点前有整数（dot>0）才拆 44/28 大小字号，占位整体按基础样式渲染。flutter analyze 通过并已热重载。老板确认后单独提交——用 git apply --cached 只暂存该 hunk，未触碰工作区里他人正在改的 EVM 手续费相关改动。"
+    }
+  ]
+}

@@ -1730,16 +1730,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                         breath,
                                       )!
                                     : fractionBase;
+                                // 只有「点前有整数」才拆大小字号（44/28）。
+                                // 占位 '...' 的 dot==0，若也拆分则三个点整体
+                                // 落进 28px 分数样式，行高比 44px 数字矮一截，
+                                // 余额出来时模块会晃（老板 2026-12-15）。
                                 final dot = _balance.indexOf('.');
+                                final splitFraction = dot > 0;
                                 return Text.rich(
                                   TextSpan(
                                     children: [
                                       TextSpan(
-                                        text: dot < 0
+                                        text: !splitFraction
                                             ? _balance
                                             : _balance.substring(0, dot),
                                       ),
-                                      if (dot >= 0)
+                                      if (splitFraction)
                                         TextSpan(
                                           text: _balance.substring(dot),
                                           style: TextStyle(

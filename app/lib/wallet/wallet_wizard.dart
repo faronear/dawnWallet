@@ -265,6 +265,28 @@ class _WalletWizardState extends State<WalletWizard> {
         });
         return;
       }
+      // 压缩 WIF（2026-12-15 补）：解出 32 字节标量后与 hex 同一路径；
+      // 未压缩 WIF 拒绝——Legacy 地址用非压缩公钥，本项目派生是压缩口径。
+      final wif = decodeWifPrivateKey(rawKeyInput);
+      if (wif != null || isWifLike(rawKeyInput)) {
+        if (wif == null) {
+          setState(() => _error = l10n.wizardInvalidPrivateKey);
+          return;
+        }
+        if (!wif.compressed) {
+          setState(() => _error = l10n.wizardUncompressedWif);
+          return;
+        }
+        final agreed = await _askPrivateKeyDisclosure();
+        if (!mounted || agreed != true) return; // 取消：留在本页
+        setState(() {
+          flow.generated = wif.hex;
+          _importedPrivateKey = true;
+          _importedTonNative = false;
+          _page = 2;
+        });
+        return;
+      }
       final text = _importController.text
           .split(RegExp(r'\s+'))
           .join(' ')

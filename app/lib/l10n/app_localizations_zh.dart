@@ -372,7 +372,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageBtcSegwitLabel => 'SegWit';
 
   @override
-  String get assetPageBtcLegacyLabel => 'P2PKH';
+  String get assetPageBtcLegacyLabel => 'Legacy(P2PKH)';
 
   @override
   String get assetPageBtcP2shLabel => 'P2SH';
@@ -668,7 +668,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wizardInvalidPrivateKey =>
-      '私钥无效：需为 32 字节十六进制（64 位十六进制字符），且不为 0、不超过 secp256k1 阶';
+      '私钥无效：需为 32 字节十六进制（64 位十六进制字符）或有效的压缩 WIF，且不为 0、不超过 secp256k1 阶';
 
   @override
   String get wizardDuplicatePrivateKey => '该私钥对应的账户已存在';
@@ -691,4 +691,8 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walletBackupPrivateKeyAction => '复现私钥';
+
+  @override
+  String get wizardUncompressedWif =>
+      '未压缩 WIF 暂不支持；请改用压缩 WIF（K/L/c 开头）或 32 字节 hex 私钥';
 }

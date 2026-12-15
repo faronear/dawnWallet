@@ -767,7 +767,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageBtcLegacyLabel.
   ///
   /// In en, this message translates to:
-  /// **'P2PKH'**
+  /// **'Legacy(P2PKH)'**
   String get assetPageBtcLegacyLabel;
 
   /// No description provided for @assetPageBtcP2shLabel.
@@ -1337,7 +1337,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardInvalidPrivateKey.
   ///
   /// In en, this message translates to:
-  /// **'Invalid private key: must be 32-byte hex (64 hex digits), non-zero and below the secp256k1 order'**
+  /// **'Invalid private key: must be 32-byte hex (64 hex digits) or a valid compressed WIF, non-zero and below the secp256k1 order'**
   String get wizardInvalidPrivateKey;
 
   /// No description provided for @wizardDuplicatePrivateKey.
@@ -1381,6 +1381,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reveal private key'**
   String get walletBackupPrivateKeyAction;
+
+  /// No description provided for @wizardUncompressedWif.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncompressed WIF is not supported yet. Use a compressed WIF (starting with K/L/c) or a 32-byte hex private key.'**
+  String get wizardUncompressedWif;
 }
 
 class _AppLocalizationsDelegate

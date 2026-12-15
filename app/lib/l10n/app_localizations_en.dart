@@ -389,7 +389,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageBtcSegwitLabel => 'SegWit';
 
   @override
-  String get assetPageBtcLegacyLabel => 'P2PKH';
+  String get assetPageBtcLegacyLabel => 'Legacy(P2PKH)';
 
   @override
   String get assetPageBtcP2shLabel => 'P2SH';
@@ -701,7 +701,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardInvalidPrivateKey =>
-      'Invalid private key: must be 32-byte hex (64 hex digits), non-zero and below the secp256k1 order';
+      'Invalid private key: must be 32-byte hex (64 hex digits) or a valid compressed WIF, non-zero and below the secp256k1 order';
 
   @override
   String get wizardDuplicatePrivateKey =>
@@ -727,4 +727,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletBackupPrivateKeyAction => 'Reveal private key';
+
+  @override
+  String get wizardUncompressedWif =>
+      'Uncompressed WIF is not supported yet. Use a compressed WIF (starting with K/L/c) or a 32-byte hex private key.';
 }

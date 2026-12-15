@@ -1,0 +1,31 @@
+{
+  "utc": "20261215T061030.724Z",
+  "time": "2026-12-15 14:10+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "补压缩 WIF 私钥导入",
+      "detail": [
+        "老板 2026-12-15 指出漏了 WIF；先做压缩 WIF，未压缩 WIF 以后再考虑兼容。",
+        "private_key.dart 新增 wifPattern/isWifLike、DecodedWifKey（hex/compressed/testnet）、decodeWifPrivateKey：用 blockchain_utils WifDecoder 尝试主网 0x80 / 测试网 0xef，规范成 64 位 hex，并识别未压缩标记。",
+        "wallet_wizard.dart：hex 识别后加 WIF 分支——压缩 WIF 走同一风险确认框，flow.generated 存解出的 hex（后续派生/签名/去重全部复用）；未压缩 WIF 报 wizardUncompressedWif 拒绝；WIF 形状但校验和/标量错误报 wizardInvalidPrivateKey。",
+        "l10n：新增 wizardUncompressedWif；wizardInvalidPrivateKey 文案补「或有效的压缩 WIF」；wizardImportHint 已有 hex 或 WIF 说明。gen-l10n 重新生成。备份仍存 hex：压缩 WIF 的 hex 等价，恢复地址一致，不需要额外标记。"
+      ]
+    },
+    {
+      "brief": "测试与验证",
+      "detail": [
+        "private_key_test 新增 WIF 用例：主网压缩向量 KwDiBf89... 解出私钥 1、测试网 WIF（WifEncoder 生成）同标量、未压缩向量 compressed=false、坏校验和 null、形状识别。",
+        "wallet_wizard_test 新增压缩 WIF 导入到命名页、未压缩 WIF 拒绝并留导入页两用例。",
+        "flutter analyze 干净；flutter test 全量 224 项通过。"
+      ]
+    },
+    {
+      "brief": "后续",
+      "detail": "未压缩 WIF（5/9）的 P2PKH 非压缩公钥派生/签名/手续费 180vB 模型与备份标记留待后续需求。"
+    }
+  ]
+}

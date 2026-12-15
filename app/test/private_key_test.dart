@@ -1,5 +1,6 @@
 // 私钥导入：识别/归一化/标量校验 +「同一把 key 同时派生 EVM 与 BTC」等价向量。
 // 向量私钥 00…01 是公开的测试标量，不对应任何真实资产。
+import 'package:blockchain_utils/blockchain_utils.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dawn_wallet/wallet/private_key.dart';
@@ -43,6 +44,41 @@ void main() {
         ),
         isTrue,
       );
+    });
+
+    test('压缩 WIF：主网/测试网都解出同一标量；未压缩 WIF 标出 compressed=false', () {
+      const compressedMainnet =
+          'KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn';
+      final main = decodeWifPrivateKey(compressedMainnet);
+      expect(main, isNotNull);
+      expect(main!.hex, _keyOneHex);
+      expect(main.compressed, isTrue);
+      expect(main.testnet, isFalse);
+
+      final keyBytes = List<int>.generate(32, (i) => i == 31 ? 1 : 0);
+      final testnetWif = WifEncoder.encode(keyBytes, netVer: const [0xef]);
+      final test = decodeWifPrivateKey(testnetWif);
+      expect(test!.hex, _keyOneHex);
+      expect(test.compressed, isTrue);
+      expect(test.testnet, isTrue);
+
+      const uncompressed =
+          '5HpHagT65TZzG1PH3CSu63k8DbpvD8s5ip4nEB3kEsreAnchuDf';
+      final legacy = decodeWifPrivateKey(uncompressed);
+      expect(legacy!.hex, _keyOneHex);
+      expect(legacy.compressed, isFalse, reason: '未压缩 WIF 要识别出来好拒绝');
+    });
+
+    test('WIF 形状与坏 WIF：isWifLike 拦截形状，校验和错返回 null', () {
+      expect(isWifLike(
+          'KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn'),
+          isTrue);
+      expect(isWifLike(_keyOneHex), isFalse);
+      expect(isWifLike(_mnemonic), isFalse);
+      // 改最后一个字符破坏校验和
+      expect(decodeWifPrivateKey(
+          'KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWo'),
+          isNull);
     });
   });
 

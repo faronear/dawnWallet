@@ -134,5 +134,46 @@ void main() {
     // 仍停在导入页
     expect(find.text('导入助记词'), findsOneWidget);
   });
-}
 
+  testWidgets('导入流：压缩 WIF 自动识别并走风险确认框', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WalletWizard)),
+    )!;
+    await tester.tap(find.text(l10n.wizardImportCardTitle));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byType(TextField), 'KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn');
+    await tester.tap(find.text(l10n.wizardNext));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.wizardPrivateKeyDisclosureTitle), findsOneWidget);
+    await tester.tap(find.text(l10n.wizardPrivateKeyDisclosureConfirm));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.wizardNameTitle), findsOneWidget);
+  });
+
+  testWidgets('导入流：未压缩 WIF 明确拒绝，不当作助记词/私钥导入', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WalletWizard)),
+    )!;
+    await tester.tap(find.text(l10n.wizardImportCardTitle));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+        find.byType(TextField), '5HpHagT65TZzG1PH3CSu63k8DbpvD8s5ip4nEB3kEsreAnchuDf');
+    await tester.tap(find.text(l10n.wizardNext));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.wizardUncompressedWif), findsOneWidget);
+    expect(find.text(l10n.wizardImportTitle), findsOneWidget);
+  });
+}

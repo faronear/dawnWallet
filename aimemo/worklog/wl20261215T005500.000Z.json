@@ -1,0 +1,4 @@
+{ "utc": "20261215T005500.000Z", "time": "2026-12-15 08:55+08:00", "host": "DoomBase", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "CodeBuddy 补齐「我的地址」纯展示与两侧边距对齐（老板指派协作）", "detail": "coin_sheet.dart：「我的地址」由只读 TextField 改为 InputDecorator + MiddleEllipsisText + 拷贝钮（不可编辑不可选中不可拖动）；_CoinSheetBodyState 换 TickerProviderStateMixin（修复双动画控制器 vsync 断言）；To 字段 contentPadding 右侧 8px 对齐两侧图标边距。老板 2026-12-15 确认 CodeBuddy 的改动是对同一任务的补充，随本提交一并入库" }
+  ] }

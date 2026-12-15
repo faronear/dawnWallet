@@ -341,7 +341,7 @@ class _CoinSheetBody extends StatefulWidget {
 }
 
 class _CoinSheetBodyState extends State<_CoinSheetBody>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   /// 币种级草稿（2026-12-14）：地址格式/合约版本**选择器**、tab、费率档位。
   /// 页面翻走即销毁（虚拟副本可以无限翻，保活会让访问过的每一页常驻）。
   /// 选择器必须在币种级——读草稿时还不知道地址，键里带地址就查不到它。
@@ -2430,29 +2430,36 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             ),
           ),
           const SizedBox(height: 16),
-          // 我的当前地址（老板 2026-12-14）：只读展示 + 拷贝钮，From/To
-          // 信息更完整。key 挂当前地址——切 BTC/TON 地址类型时随新值重建。
-          // canRequestFocus:false + 填充灰底（老板 2026-12-14）：不可编辑
-          // 也不获取焦点，看着就不是可输入的样子。
-          TextField(
-            key: ValueKey(_currentAddress),
-            readOnly: true,
-            canRequestFocus: false,
-            showCursor: false,
-            controller: TextEditingController(text: _currentAddress),
+          // 我的当前地址（老板 2026-12-14）：纯展示 + 拷贝钮，From/To 信息
+          // 更完整。不可编辑也不可选中（老板 2026-12-15：只读 TextField
+          // 仍能点住拖动选择，改用普通文字 + 中省略）；地址随地址类型切换。
+          InputDecorator(
             decoration: InputDecoration(
               label: Text(l10n.assetPageSendFromLabel),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
               filled: true,
               fillColor: Theme.of(context).colorScheme.outlineVariant,
-              suffixIcon: _CopyFeedbackIcon(
-                address: _currentAddress,
-                label: l10n.assetPageCopyAction,
-              ),
-              // 图标下带小字标注，默认 48px 高装不下两行
-              suffixIconConstraints: const BoxConstraints(
-                minWidth: 48,
-                minHeight: 48,
-              ),
+              contentPadding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Expanded(
+                  child: MiddleEllipsisText(
+                    _currentAddress,
+                    style: monospaceStyle(
+                      Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
+                _CopyFeedbackIcon(
+                  address: _currentAddress,
+                  label: l10n.assetPageCopyAction,
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 12),
@@ -2466,28 +2473,38 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               // 输入框也能看清是白底可输入
               filled: true,
               fillColor: Colors.white,
+              contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
               // 粘贴 + 扫码双钮（老板 2026-12-15）：粘贴从剪贴板读地址
               // 直接入框，省去切到系统输入法的长按菜单
-              suffixIcon: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _LabeledIconAction(
-                    icon: Icons.content_paste,
-                    label: l10n.assetPagePasteAction,
-                    onPressed: _pasteFromClipboard,
-                  ),
-                  _LabeledIconAction(
-                    icon: Icons.qr_code_scanner,
-                    label: l10n.assetPageScanAction,
-                    onPressed: _scanAddress,
-                  ),
-                ],
+              //
+              // 右侧 16px 内边距（2026-12-15 老板实测）：InputDecorator 的
+              // suffixIcon 是贴着控件外缘摆放的（contentPadding.end 不作用于
+              // 它），而「我的地址」的 Row 受 contentPadding 12 + inputGap 4
+              // 约束、右缘缩进 16；这里补同样的 16，扫码图标离边框才和拷贝
+              // 图标一样远（都是 6px 自身 padding + 16px 缩进）。
+              suffixIcon: Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _LabeledIconAction(
+                      icon: Icons.content_paste,
+                      label: l10n.assetPagePasteAction,
+                      onPressed: _pasteFromClipboard,
+                    ),
+                    _LabeledIconAction(
+                      icon: Icons.qr_code_scanner,
+                      label: l10n.assetPageScanAction,
+                      onPressed: _scanAddress,
+                    ),
+                  ],
+                ),
               ),
-              // 粘贴/扫码双钮各带小字标注，放开默认 48px 约束
-              suffixIconConstraints: const BoxConstraints(
-                minWidth: 96,
-                minHeight: 48,
-              ),
+              // 只放开高度（图标下还有小字标注，默认 48 不够）；**不要**设
+              // minWidth: 96——Row 会撑到 96 宽、两个钮却只占 64，多出的 32px
+              // 全落在最右侧，扫码图标离边框就比「我的地址」的拷贝图标远一截
+              // （2026-12-15 老板实测）。不设 minWidth 时宽度按内容收缩到 64。
+              suffixIconConstraints: const BoxConstraints(minHeight: 48),
             ),
           ),
           const SizedBox(height: 12),

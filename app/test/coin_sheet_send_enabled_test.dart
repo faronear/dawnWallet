@@ -6,6 +6,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dawn_wallet/l10n/app_localizations.dart';
 import 'package:dawn_wallet/widgets/busy_button.dart';
 import 'package:dawn_wallet/wallet/coin_sheet.dart';
+import 'package:dawn_wallet/wallet/coin_sheet_draft_store.dart';
+import 'package:dawn_wallet/wallet/coin_sheet_runtime_store.dart';
+import 'package:dawn_wallet/wallet/send_progress_store.dart';
 import 'package:dawn_wallet/wallet/wallet_coin_store.dart';
 import 'package:dawn_wallet/wallet/wallet_store.dart';
 
@@ -59,7 +62,9 @@ Future<void> _openTransferTab(WidgetTester tester, {WalletCoin coin = _eth}) asy
   for (var i = 0; i < 8; i++) {
     await tester.pump(const Duration(milliseconds: 100));
   }
-  await tester.tap(find.text('转账'));
+  // 用底部 tab 的图标定位（按文字会撞上页面标题「转账」；且上一个用例
+  // 可能已把同币的 tab 草稿留在转账页，弹层一开就是双份「转账」）。
+  await tester.tap(find.byIcon(Icons.send));
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
 }
@@ -84,6 +89,15 @@ bool _sendEnabled(WidgetTester tester) =>
     null;
 
 void main() {
+  // 进程级草稿 store 会跨用例残留（例如上一个用例把同币的 tab 停在转账页，
+  // 下一个用例弹层一开就在转账页，标题和 tab 都叫「转账」）。
+  setUp(() {
+    CoinSheetDraftStore.clearAll();
+    CoinSheetFormDraftStore.clearAll();
+    CoinSheetRuntimeStore.clearAll();
+    SendProgressStore.clearAll();
+  });
+
   testWidgets('金额为空/0/半成品时发送钮禁用，能解析出正数才启用', (tester) async {
     await _openTransferTab(tester);
 
@@ -150,6 +164,31 @@ void main() {
     expect(_sendEnabled(tester), isTrue, reason: 'Taproot 抽屉可以发送');
     await _fillForm(tester, to: 'bc1qexample', amount: '0');
     expect(_sendEnabled(tester), isFalse, reason: '金额校验对 Taproot 同样生效');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  // 转账表单右侧图标与边框的间距要一致（2026-12-15 老板实测）：
+  // 目标地址的扫码钮曾因 suffixIconConstraints.minWidth: 96 比内容(64)多出
+  // 32px 空白 + contentPadding 少 4px，离边框明显比「我的地址」的拷贝钮远。
+  testWidgets('目标地址扫码钮与我的地址拷贝钮离右边框一样远', (tester) async {
+    await _openTransferTab(tester);
+
+    double rightGap(IconData icon) {
+      final iconFinder = find.byIcon(icon);
+      final decoratorFinder = find.ancestor(
+        of: iconFinder,
+        matching: find.byType(InputDecorator),
+      );
+      final iconRect = tester.getRect(iconFinder);
+      final decoratorRect = tester.getRect(decoratorFinder);
+      return decoratorRect.right - iconRect.right;
+    }
+
+    final copyGap = rightGap(Icons.copy_rounded);
+    final scanGap = rightGap(Icons.qr_code_scanner);
+    expect(scanGap, closeTo(copyGap, 0.01));
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

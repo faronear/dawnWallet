@@ -215,10 +215,11 @@ void main() {
     });
 
     await _openSheet(tester);
-    // 切到转账 tab（唯一有输入框的 tab；含只读的「我的地址」+ 收款地址/金额）
+    // 切到转账 tab（可编辑输入框只剩收款地址/金额；「我的地址」已改成
+    // InputDecorator 纯展示，不算 TextField）
     await tester.tap(find.byIcon(Icons.send));
     await tester.pump();
-    expect(find.byType(TextField), findsNWidgets(3));
+    expect(find.byType(TextField), findsNWidgets(2));
     await tester.enterText(find.byType(TextField).last, '12.5');
     await tester.pump();
     // 输入框有焦点时横向拖动会被文本选择吃掉，先失焦；起点也避开输入框
@@ -241,7 +242,7 @@ void main() {
     // 翻回第 1 枚：重建后草稿恢复，仍停在转账 tab
     await _swipe(tester, 600);
 
-    expect(find.byType(TextField), findsNWidgets(3), reason: '标签页选择也要恢复');
+    expect(find.byType(TextField), findsNWidgets(2), reason: '标签页选择也要恢复');
     expect(
       tester.widget<TextField>(find.byType(TextField).last).controller!.text,
       '12.5',

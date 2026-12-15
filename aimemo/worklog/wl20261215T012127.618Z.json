@@ -1,0 +1,21 @@
+{
+  "utc": "20261215T012127.618Z",
+  "time": "2026-12-15 09:21+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "qwen4-35b-a3b",
+  "notes": [
+    {
+      "brief": "补审遗留两项：英文文案同步 + 历史列表分页",
+      "detail": [
+        "walletBackupNoPinWarning 英文 arb 同步为与中文同等强度的安全警告（We strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your mnemonic…），flutter gen-l10n 重新生成 app_localizations*",
+        "历史列表分页：首屏只构建最近 50 条（kHistoryPageSize=50 + _historyVisibleCount 字段），底部「加载更多（剩余 N 条）」按钮每次追加 50；静默重拉成功后重置回 50。此前 for 循环全量同步构建 widget，交易多的地址有性能隐患"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter test 三个相关测试文件 13/13 全过；LEVEL=2 热重启已送达老板 flutter run 会话（/tmp/dawnWallet_flutter_macos.pid）"
+    }
+  ]
+}

@@ -1181,7 +1181,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupNoPinWarning.
   ///
   /// In en, this message translates to:
-  /// **'Without a PIN, anyone who gets this device can set a new PIN and then view the mnemonic. The PIN cannot stop a determined attacker — it is up to you, based on how safe your environment is, whether to set one.'**
+  /// **'We strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your mnemonic. If you choose not to, make sure this device always stays in a secure environment.'**
   String get walletBackupNoPinWarning;
 
   /// No description provided for @walletBackupSetupPin.

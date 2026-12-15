@@ -665,6 +665,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 历史过期（见 _onBalanceSatsMaybeChanged）。
   int? _lastBalanceSats;
 
+  /// 历史列表分页（老板 2026-12-15）：首屏只构建最近 50 条——交易多的
+  /// 地址全量同步构建 widget 有性能隐患；「加载更多」按需追加一批。
+  static const int kHistoryPageSize = 50;
+  int _historyVisibleCount = kHistoryPageSize;
+
   /// 静默重拉期间的呼吸动画：列表半透明脉动，与余额卡刷新同款语义。
   /// 只在重拉期间 repeat（老板 2026-12-15 实测：永久循环会让列表逐帧
   /// 重建，指针事件处理期间打断 MouseRegion 触发 mouse_tracker 断言）。
@@ -724,6 +729,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       setState(() {
         _historyTxs = txs;
         _historyTxsAddress = addr;
+        // 静默重拉后交易列表可能变长/变短：回到首屏 50 条
+        _historyVisibleCount = kHistoryPageSize;
         _historyRefreshing = false;
       });
       _historyPulse.stop();
@@ -2335,7 +2342,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final tx in _historyTxs ?? const [])
+                // 首屏只构建最近 50 条：交易多时全量同步构建 widget 有性能
+                // 隐患；「加载更多」按需追加，每批 50 条
+                for (final tx in (_historyTxs ?? const [])
+                    .take(_historyVisibleCount))
                   InkWell(
                     onTap: () {
                       // 该链未接浏览器时静默不响应（空 URL 跳转会在部分
@@ -2423,6 +2433,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                           ),
                         ],
                       ),
+                    ),
+                  ),
+                // 「加载更多」：还有未显示的交易时才出，追加一批
+                if (_historyTxs != null &&
+                    _historyVisibleCount < _historyTxs!.length)
+                  Align(
+                    alignment: Alignment.center,
+                    child: TextButton(
+                      onPressed: () => setState(
+                          () => _historyVisibleCount += kHistoryPageSize),
+                      child: Text(
+                          '加载更多（剩余 ${_historyTxs!.length - _historyVisibleCount} 条）'),
                     ),
                   ),
               ],

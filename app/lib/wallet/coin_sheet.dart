@@ -21,7 +21,6 @@ import '../data/secure_store.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
 import '../widgets/busy_button.dart';
-import '../widgets/fee_tier_selector.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/sheet_close_button.dart';
 import '../widgets/top_notice.dart';
@@ -421,6 +420,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 转账手续费档位（通用模型：BTC 先用，EVM/TON 将来复用同一档位语义）。
   FeeTier _feeTier = FeeTier.normal;
 
+  /// 自定义费率（sat/vB）输入（老板 2026-12-15）：仅 FeeTier.custom 时生效。
+  final _customFeeCtrl = TextEditingController();
+
+  /// 解析后的自定义费率：非负整数；不合法（空/0/非数字）返回 null，此时
+  /// 发送钮禁用（见 _canSend）。
+  int? get _customFeeRate => int.tryParse(_customFeeCtrl.text.trim());
+
   /// BTC 三档费率缓存；null = 还没取到（此时只显示档位名，转账用兜底档）。
   BtcFeeRates? _btcFeeRates;
 
@@ -490,7 +496,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// （2026-12-14 老板拍板：只判空挡不住 "."、"1..3"、"0" 这类半成品，
   /// 点下去只能等发送时再报错）。
   bool get _canSend =>
-      _toController.text.trim().isNotEmpty && _parsesPositiveAmount();
+      _toController.text.trim().isNotEmpty &&
+      _parsesPositiveAmount() &&
+      // 自定义档：费率必须 ≥ 1 sat/vB（低于 1 低于最低中继费会被拒）
+      (_feeTier != FeeTier.custom || ((_customFeeRate ?? 0) >= 1));
 
   /// 金额能否解析成「> 0」的最小单位：解析器与真正发送时用的是同一套
   /// （BTC satoshi / TON nanoton / 代币按 decimals / EVM wei），解析失败或
@@ -589,6 +598,69 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   bool _historyRefreshing = false;
   bool _historyStale = false;
 
+  /// 转账标签的 UTXO 缓存（老板 2026-12-15）：档位下显示「具体手续费金额」
+  /// 需要按当前金额选币算体积，UTXO 集合在切进转账标签时拉一次（四种地址
+  /// 格式合并，与发送流程同一取法）。null = 还没拉或失败。
+  List<BtcUtxo>? _feeUtxos;
+  bool _feeUtxosLoading = false;
+
+  /// 拉当前卡号四种地址格式的 UTXO（与发送流程同一取法），供费率估算。
+  Future<void> _loadFeeUtxos() async {
+    if (_feeUtxosLoading) return;
+    _feeUtxosLoading = true;
+    try {
+      final testnet = isTestnetChain(widget.coin.chain);
+      final byAddress = await Future.wait([
+        fetchBtcUtxos(_btcLegacyAddress, testnet: testnet),
+        fetchBtcUtxos(_btcSegwitAddress, testnet: testnet),
+        fetchBtcUtxos(_btcP2shAddress, testnet: testnet),
+        fetchBtcUtxos(_btcTaprootAddress, testnet: testnet),
+      ]);
+      if (!mounted) return;
+      setState(() {
+        _feeUtxos = [
+          ...byAddress[0],
+          ...byAddress[1],
+          ...byAddress[2],
+          ...byAddress[3],
+        ];
+      });
+    } catch (_) {
+      // 静默失败：估算退回只显示 sat/vB，不影响发送（发送时会重新拉）
+    } finally {
+      _feeUtxosLoading = false;
+    }
+  }
+
+  /// 当前转账金额对应的 satoshi 数（解析不出返回 null）。
+  int? get _amountSatsForEstimate {
+    if (!_isBtc) return null;
+    final text = _amountController.text.trim();
+    if (text.isEmpty) return null;
+    try {
+      return _parseAmount(text, widget.coin.decimals).toInt();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// 某一档费率下的估算手续费（satoshi）：需要 UTXO 缓存 + 金额 + 对方地址
+  /// 都齐了才算得出来，缺任一项返回 null（UI 降级只显示 sat/vB）。
+  int? _estimatedFeeFor(int rate) {
+    final utxos = _feeUtxos;
+    final to = _toController.text.trim();
+    if (utxos == null || to.isEmpty) return null;
+    final amount = _amountSatsForEstimate;
+    if (amount == null || amount <= 0) return null;
+    return estimateBtcTxFee(
+      utxos: utxos,
+      toAddress: to,
+      amountSats: amount,
+      feeRate: rate,
+      testnet: isTestnetChain(widget.coin.chain),
+    );
+  }
+
   /// 上一轮余额查询的 BTC 数值（satoshi）：余额 tick 用它探测变化，变化即
   /// 历史过期（见 _onBalanceSatsMaybeChanged）。
   int? _lastBalanceSats;
@@ -600,6 +672,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     vsync: this,
     duration: const Duration(milliseconds: 900),
   );
+
+  /// 费率轴固定档标注的呼吸动画（老板 2026-12-15）：未选中的档位标注
+  /// 半透明脉动暗示可点击，与锁屏码时长轴特定点同款。
+  late final AnimationController _feePulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1200),
+  )..repeat(reverse: true);
 
   /// 余额数值变化 → 历史过期（老板 2026-12-15 的构想）：历史变动几乎必
   /// 伴随确认余额变动，余额 31s tick 顺带当历史的变更探测器。BTC 专用的
@@ -941,6 +1020,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 必填项变化时刷新发送钮可用态（2026-12-14 老板拍板）
     _toController.addListener(_onRequiredChanged);
     _amountController.addListener(_onRequiredChanged);
+    // 自定义费率变化同样要刷新发送钮可用态（老板 2026-12-15）
+    _customFeeCtrl.addListener(_onRequiredChanged);
   }
 
   @override
@@ -1005,7 +1086,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _toController.dispose();
     _amountController.dispose();
     _commentController.dispose();
+    _customFeeCtrl.dispose();
     _historyPulse.dispose();
+    _feePulse.dispose();
     super.dispose();
   }
 
@@ -1745,6 +1828,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     // 切进 history 且数据已过期（发送过/标记过期）时补拉
                     //（老板 2026-12-15：无定时轮询，靠事件 + 入场检查）
                     if (s.first == 2 && _isBtc) _refreshHistory();
+                    // 切进转账标签重新取行情：档位数值保持「当时」最新；
+                    // 同时拉 UTXO 缓存，档位下才能换算出具体手续费金额
+                    if (s.first == 1 && _isBtc) {
+                      unawaited(_loadBtcFeeRates());
+                      unawaited(_loadFeeUtxos());
+                    }
                   },
                 ),
               ),
@@ -2002,32 +2091,161 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 手续费档位选择器（2026-12-13 框架）：三档 + 当前费率提示。
   /// 通用组件见 widgets/fee_tier_selector.dart，其他币种接档位时直接复用。
+  /// 费率轴（老板 2026-12-15）：一个滚轴同时兼顾固定档与自定义——对数刻度
+  /// （最小 1 sat/vB，最大为快档的 2 倍），固定档做成轴下可点击、带呼吸
+  /// 效果的标注（与锁屏码时长轴同款交互）；拖到非档位位置即为自定义档。
   Widget _buildFeeTierSelector(AppLocalizations l10n) {
-    String? detailFor(FeeTier tier) {
-      final rate = _btcFeeRates?.rateFor(tier);
-      return rate == null ? null : '$rate sat/vB';
+    final colors = Theme.of(context).colorScheme;
+    final rates =
+        _btcFeeRates ?? BtcFeeRates.fallback(testnet: isTestnetChain(widget.coin.chain));
+    final prefix = _btcFeeRates == null ? '≈' : '';
+    final maxRate = rates.fast * 2;
+
+    // 轴位置 → 费率（对数刻度）：min 1，max = 快档 ×2
+    int rateForT(double t) {
+      final r = math.pow(math.max(maxRate, 2), t.clamp(0.0, 1.0)).round();
+      return r < 1 ? 1 : r;
     }
 
-    return FeeTierSelector(
-      options: [
-        FeeTierOption(
-          tier: FeeTier.slow,
-          label: l10n.feeTierSlow,
-          detail: detailFor(FeeTier.slow),
+    double tForRate(int rate) =>
+        math.log(rate.clamp(1, maxRate)) / math.log(math.max(maxRate, 2));
+
+    int currentRate() {
+      if (_feeTier == FeeTier.custom) return _customFeeRate ?? rates.normal;
+      return rates.rateFor(_feeTier);
+    }
+
+    void onAxisChanged(double t) {
+      final rate = rateForT(t);
+      // 吸附：轴位置接近固定档就吸附成该档（无需手对准）
+      FeeTier? hit;
+      for (final tier in const [FeeTier.slow, FeeTier.normal, FeeTier.fast]) {
+        if ((t - tForRate(rates.rateFor(tier))).abs() < 0.05) hit = tier;
+      }
+      setState(() {
+        if (hit != null) {
+          _feeTier = hit;
+        } else {
+          _feeTier = FeeTier.custom;
+          _customFeeCtrl.text = '$rate';
+        }
+      });
+    }
+
+    final rate = currentRate();
+    final fee = _estimatedFeeFor(rate);
+    final feeText = fee == null
+        ? '$prefix$rate sat/vB'
+        : '$prefix$rate sat/vB ≈ ${satoshiToBtcString(fee)} ${widget.coin.symbol}';
+
+    // 数值、滚轴、档位标注全部收进「手续费」边框内（老板 2026-12-15）
+    return InputDecorator(
+      decoration: InputDecoration(
+        label: Text(l10n.coinSheetHistoryFee),
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
         ),
-        FeeTierOption(
-          tier: FeeTier.normal,
-          label: l10n.feeTierNormal,
-          detail: detailFor(FeeTier.normal),
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 6),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // 当前费率 + 换算出的具体手续费（金额/对方地址齐备时）
+          Center(
+            child: Text(
+              feeText,
+              style:
+                  const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+            ),
+          ),
+          // 滑轴两侧留 8px：拇指/标注不超出边框
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Slider(
+              value: tForRate(currentRate()).clamp(0.0, 1.0),
+              onChanged: onAxisChanged,
+            ),
+          ),
+        // 固定档标注：可点击，未选中时呼吸提示可点（与时长轴特定点同款）
+        AnimatedBuilder(
+          animation: _feePulse,
+          builder: (context, _) {
+            Widget mark(FeeTier tier, String name) {
+              final t = tForRate(rates.rateFor(tier));
+              final selected = _feeTier == tier;
+              return Align(
+                alignment: Alignment(2 * t - 1, 0),
+                child: AnimatedBuilder(
+                  animation: _feePulse,
+                  builder: (context, child) => Opacity(
+                    opacity: selected ? 1.0 : 0.45 + 0.55 * _feePulse.value,
+                    child: child,
+                  ),
+                  child: InkWell(
+                    onTap: () => setState(() => _feeTier = tier),
+                    mouseCursor: SystemMouseCursors.click,
+                    borderRadius: BorderRadius.circular(8),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      child: Text(
+                        '$name ${rates.rateFor(tier)}',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.normal,
+                          color: selected
+                              ? const Color(0xFF2271F7)
+                              : colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }
+
+            return SizedBox(
+              height: 26,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  mark(FeeTier.slow, l10n.feeTierSlow),
+                  mark(FeeTier.normal, l10n.feeTierNormal),
+                  mark(FeeTier.fast, l10n.feeTierFast),
+                ],
+              ),
+            );
+          },
         ),
-        FeeTierOption(
-          tier: FeeTier.fast,
-          label: l10n.feeTierFast,
-          detail: detailFor(FeeTier.fast),
+        // 轴两端数值：最小 1，最大为快档的 2 倍
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '1 sat/vB',
+              style: TextStyle(
+                fontSize: 10,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            Text(
+              '$maxRate sat/vB',
+              style: TextStyle(
+                fontSize: 10,
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+          ],
         ),
       ],
-      selected: _feeTier,
-      onChanged: (tier) => setState(() => _feeTier = tier),
+      ),
     );
   }
 
@@ -2479,6 +2697,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           // 就交给 sendBtcTransfer 现查 / 兜底）
           feeTier: _feeTier,
           rates: _btcFeeRates,
+          customFeeRate: _customFeeRate,
         );
         // 弹层关掉也继续：确认追踪必须启动，终态走根 Overlay 通知（方案 2）
         // 广播成功：进度行追加（累积显示），并只清金额挡误发（失败才保留，

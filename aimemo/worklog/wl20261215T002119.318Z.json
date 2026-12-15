@@ -1,0 +1,7 @@
+{ "utc": "20261215T002119.318Z", "time": "2026-12-15 08:21+08:00", "host": "DoomBase", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "BTC 费率轴：固定档与自定义合一", "detail": "coin_sheet.dart：三档分段按钮+独立自定义输入框整体重做为一条对数费率轴（最小 1 sat/vB，最大为快档 2 倍），固定档（慢/标准/快）做成轴下可点击、带呼吸效果的标注（与锁屏码时长轴同款交互），拖到非档位位置即为自定义档；顶部大字实时显示当前费率 + 换算的具体手续费" },
+    { "brief": "费率轴套 InputDecorator 边框", "detail": "数值/滚轴/档位标注全部收进「手续费」InputDecorator 边框内（标准组件，左上角压角小字与输入框同款），不需要自己画边框" },
+    { "brief": "FeeTier.custom 枚举与发送链路", "detail": "fee_tier.dart 加 custom 枚举值；btc_client.dart sendBtcTransfer 加 customFeeRate 参数（自定义档直接用调用方传的 sat/vB，行情快照不参与）；coin_sheet 发送调用传 customFeeRate" },
+    { "brief": "教训：AI 改 UI 结构时分段 edit 易括号错配", "detail": "把分段按钮改为轴式布局时分了多次小段 edit，闭合括号错配（children ] 被写成 )）引发 10 个语法错误；靠整段读回方法全文 + analyze 定位修复。后续大段 UI 重构应优先整方法替换" }
+  ] }

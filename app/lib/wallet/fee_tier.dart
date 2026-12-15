@@ -8,7 +8,7 @@
 /// - TON：目前固定费率，接档位时同样套这三档
 library;
 
-enum FeeTier { slow, normal, fast }
+enum FeeTier { slow, normal, fast, custom }
 
 /// 某一档的展示信息。[label] 由 UI 层给（本地化后的档位名），[detail] 是
 /// 右侧的量化提示（"12 sat/vB"、"≈0.02 TON"），费率还没取到时为 null。

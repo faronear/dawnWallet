@@ -274,6 +274,8 @@ class BtcFeeRates {
         FeeTier.slow => slow,
         FeeTier.normal => normal,
         FeeTier.fast => fast,
+        // 自定义档的费率由调用方单独传（customFeeRate），不走行情快照
+        FeeTier.custom => normal,
       };
 
   /// 取不到推荐费率时的兜底：主网按保守值，测试网按最低可行值。
@@ -539,6 +541,33 @@ class BtcCoinSelection {
   int get totalSats => inputs.fold(0, (sum, utxo) => sum + utxo.value);
 }
 
+/// 估算「当前转账按 [feeRate] 花费的手续费」（satoshi，老板 2026-12-15：
+/// 档位下直接显示具体金额）。内部与 [sendBtcTransfer] 同一套选币与体积
+/// 模型，估算值就是实际会支付的手续费。任一步失败（地址非法/金额非法/
+/// 余额不足/UTXO 缺失）返回 null，由 UI 决定降级显示。
+int? estimateBtcTxFee({
+  required List<BtcUtxo> utxos,
+  required String toAddress,
+  required int amountSats,
+  required int feeRate,
+  required bool testnet,
+}) {
+  try {
+    final network = testnet ? BitcoinNetwork.testnet : BitcoinNetwork.mainnet;
+    final recipient = _parseBtcRecipient(toAddress, network, testnet: testnet);
+    final selection = selectBtcUtxos(
+      utxos: utxos,
+      amountSats: amountSats,
+      feeRate: feeRate,
+      recipientIsSegwit: recipient.isSegwit,
+      recipientOutputVsize: recipient.outputVsize,
+    );
+    return selection.fee;
+  } catch (_) {
+    return null;
+  }
+}
+
 /// 贪心选币：面额大到小（输入越少越省手续费），凑够「金额 + 手续费」。
 ///
 /// 先按「有找零（2 个输出）」估费选币；若找零低于 dust 就取消找零输出、把
@@ -632,15 +661,18 @@ Future<String> sendBtcTransfer({
   required bool testnet,
   FeeTier feeTier = FeeTier.normal,
   BtcFeeRates? rates,
+  int? customFeeRate,
 }) async {
   final network = testnet ? BitcoinNetwork.testnet : BitcoinNetwork.mainnet;
   final recipient = _parseBtcRecipient(toAddress, network, testnet: testnet);
   // 费率：调用方给了就用手上那份（UI 展示与实付是同一组数字），否则现查；
-  // 都拿不到再用兜底档。
+  // 都拿不到再用兜底档。自定义档直接用调用方传的 sat/vB，行情快照不参与。
   final fees = rates ??
       await fetchBtcFeeRates(testnet: testnet) ??
       BtcFeeRates.fallback(testnet: testnet);
-  final feeRate = fees.rateFor(feeTier);
+  final feeRate = feeTier == FeeTier.custom
+      ? (customFeeRate ?? fees.normal)
+      : fees.rateFor(feeTier);
   final selection = selectBtcUtxos(
     utxos: utxos,
     amountSats: amountSats,

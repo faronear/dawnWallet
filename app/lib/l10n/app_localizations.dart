@@ -140,6 +140,36 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get close;
 
+  /// No description provided for @more.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get more;
+
+  /// No description provided for @refresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refresh;
+
+  /// No description provided for @back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get back;
+
+  /// No description provided for @revealPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get revealPassword;
+
+  /// No description provided for @hidePassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
   /// No description provided for @setPinDialogSetPin.
   ///
   /// In en, this message translates to:
@@ -611,7 +641,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardImportHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter the mnemonic (12 or 24 words, separated by spaces) or private key (characters without space) of your existing wallet.'**
+  /// **'Enter the mnemonic (12 or 24 words, separated by spaces) or private key (hex or WIF, no space) of your existing wallet.'**
   String get wizardImportHint;
 
   /// No description provided for @wizardNameTitle.
@@ -985,6 +1015,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan'**
   String get assetPageScanAction;
+
+  /// No description provided for @wizardScanMnemonicTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan mnemonic QR code'**
+  String get wizardScanMnemonicTitle;
 
   /// No description provided for @assetPageSendFromLabel.
   ///

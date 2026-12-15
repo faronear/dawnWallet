@@ -31,6 +31,21 @@ class AppLocalizationsZh extends AppLocalizations {
   String get close => '关闭';
 
   @override
+  String get more => '更多';
+
+  @override
+  String get refresh => '刷新';
+
+  @override
+  String get back => '返回';
+
+  @override
+  String get revealPassword => '显示密码';
+
+  @override
+  String get hidePassword => '隐藏密码';
+
+  @override
   String get setPinDialogSetPin => '启用';
 
   @override
@@ -293,7 +308,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardImportTitle => '导入助记词';
 
   @override
-  String get wizardImportHint => '输入你现有钱包的助记词（12或24词，空格分隔）或者私钥（无空格）';
+  String get wizardImportHint => '输入你现有钱包的助记词（12或24词，空格分隔）或者私钥（hex或WIF，无空格）';
 
   @override
   String get wizardNameTitle => '命名你的钱包';
@@ -481,6 +496,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get assetPageScanAction => '扫码';
+
+  @override
+  String get wizardScanMnemonicTitle => '扫描助记词二维码';
 
   @override
   String get assetPageSendFromLabel => '从我的地址';

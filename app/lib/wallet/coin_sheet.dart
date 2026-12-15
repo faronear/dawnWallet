@@ -192,19 +192,24 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
   /// 右上角更多菜单钮（老板 2026-12-11）：目前是占位，将来放「编辑/删除
   /// 币种」等菜单项。样式与关闭钮同款圆形淡灰底。
   Widget _moreMenuButton() {
-    return IconButton(
-      style: IconButton.styleFrom(
-        backgroundColor: Colors.black.withValues(alpha: 0.05),
-        shape: const CircleBorder(),
+    return Semantics(
+      button: true,
+      label: AppLocalizations.of(context)!.more,
+      excludeSemantics: true,
+      child: IconButton(
+        style: IconButton.styleFrom(
+          backgroundColor: Colors.black.withValues(alpha: 0.05),
+          shape: const CircleBorder(),
+        ),
+        constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+        padding: EdgeInsets.zero,
+        iconSize: 18,
+        color: Theme.of(context).colorScheme.outline,
+        icon: const Icon(Icons.more_horiz),
+        onPressed: () {
+          // 占位：尚未接菜单
+        },
       ),
-      constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-      padding: EdgeInsets.zero,
-      iconSize: 18,
-      color: Theme.of(context).colorScheme.outline,
-      icon: const Icon(Icons.more_horiz),
-      onPressed: () {
-        // 占位：尚未接菜单
-      },
     );
   }
 
@@ -3337,17 +3342,22 @@ class _AddressRowState extends State<_AddressRow> {
         ),
         // 按钮与地址文字间距 4（老板 2026-12-08）
         const SizedBox(width: 4),
-        IconButton(
-          onPressed: _copy,
-          icon: Icon(
-            _copied ? Icons.check : Icons.copy_rounded,
-            size: 18,
-            color: _copied ? colors.primary : colors.onSurfaceVariant,
+        Semantics(
+          button: true,
+          label: AppLocalizations.of(context)!.assetPageCopyAction,
+          excludeSemantics: true,
+          child: IconButton(
+            onPressed: _copy,
+            icon: Icon(
+              _copied ? Icons.check : Icons.copy_rounded,
+              size: 18,
+              color: _copied ? colors.primary : colors.onSurfaceVariant,
+            ),
+            padding: EdgeInsets.zero,
+            // 36×36 命中区（老板 2026-12-08 复核定档）
+            constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+            visualDensity: VisualDensity.compact,
           ),
-          padding: EdgeInsets.zero,
-          // 36×36 命中区（老板 2026-12-08 复核定档）
-          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-          visualDensity: VisualDensity.compact,
         ),
       ],
     );

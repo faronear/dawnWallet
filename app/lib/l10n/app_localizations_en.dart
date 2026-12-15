@@ -31,6 +31,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get close => 'Close';
 
   @override
+  String get more => 'More';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get back => 'Back';
+
+  @override
+  String get revealPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
   String get setPinDialogSetPin => 'Apply';
 
   @override
@@ -306,7 +321,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardImportHint =>
-      'Enter the mnemonic (12 or 24 words, separated by spaces) or private key (characters without space) of your existing wallet.';
+      'Enter the mnemonic (12 or 24 words, separated by spaces) or private key (hex or WIF, no space) of your existing wallet.';
 
   @override
   String get wizardNameTitle => 'Name your wallet';
@@ -505,6 +520,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assetPageScanAction => 'Scan';
+
+  @override
+  String get wizardScanMnemonicTitle => 'Scan mnemonic QR code';
 
   @override
   String get assetPageSendFromLabel => 'From my address';

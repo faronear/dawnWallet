@@ -1458,23 +1458,30 @@ class _AssetPageState extends State<AssetPage>
                                           SizedBox(
                                             width: 34,
                                             height: 34,
-                                            child: IconButton(
-                                              onPressed: () =>
-                                                  showWalletSettingsSheet(
-                                                    context,
-                                                    account: account,
-                                                    onRename: () async {
-                                                      // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
-                                                      Navigator.pop(context);
-                                                      await _renameAccount(
-                                                        account,
-                                                      );
-                                                    },
-                                                  ),
-                                              padding: EdgeInsets.zero,
-                                              icon: const Icon(
-                                                Icons.settings,
-                                                size: 18,
+                                            child: Semantics(
+                                              button: true,
+                                              label:
+                                                  AppLocalizations.of(context)!
+                                                      .settings,
+                                              excludeSemantics: true,
+                                              child: IconButton(
+                                                onPressed: () =>
+                                                    showWalletSettingsSheet(
+                                                      context,
+                                                      account: account,
+                                                      onRename: () async {
+                                                        // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
+                                                        Navigator.pop(context);
+                                                        await _renameAccount(
+                                                          account,
+                                                        );
+                                                      },
+                                                    ),
+                                                padding: EdgeInsets.zero,
+                                                icon: const Icon(
+                                                  Icons.settings,
+                                                  size: 18,
+                                                ),
                                               ),
                                             ),
                                           ),
@@ -1489,12 +1496,18 @@ class _AssetPageState extends State<AssetPage>
                                     SizedBox(
                                       width: 34,
                                       height: 34,
-                                      child: IconButton(
-                                        onPressed: _showAddCoin,
-                                        padding: EdgeInsets.zero,
-                                        icon: const Icon(
-                                          Icons.add_circle_outline,
-                                          size: 18,
+                                      child: Semantics(
+                                        button: true,
+                                        label: AppLocalizations.of(context)!
+                                            .assetPageAddCoin,
+                                        excludeSemantics: true,
+                                        child: IconButton(
+                                          onPressed: _showAddCoin,
+                                          padding: EdgeInsets.zero,
+                                          icon: const Icon(
+                                            Icons.add_circle_outline,
+                                            size: 18,
+                                          ),
                                         ),
                                       ),
                                     ),
@@ -1505,14 +1518,19 @@ class _AssetPageState extends State<AssetPage>
                                     SizedBox(
                                       width: 34,
                                       height: 34,
-                                      child: IconButton(
-                                        onPressed: _refreshing
-                                            ? null
-                                            : _refreshBalance,
-                                        padding: EdgeInsets.zero,
-                                        icon: _refreshing
-                                            ? const SizedBox(
-                                                width: 18,
+                                      child: Semantics(
+                                        button: true,
+                                        label: AppLocalizations.of(context)!
+                                            .refresh,
+                                        excludeSemantics: true,
+                                        child: IconButton(
+                                          onPressed: _refreshing
+                                              ? null
+                                              : _refreshBalance,
+                                          padding: EdgeInsets.zero,
+                                          icon: _refreshing
+                                              ? const SizedBox(
+                                                  width: 18,
                                                 height: 18,
                                                 child:
                                                     CircularProgressIndicator(
@@ -1525,6 +1543,7 @@ class _AssetPageState extends State<AssetPage>
                                               ),
                                       ),
                                     ),
+                                  ),
                                   ],
                                 ),
                               ),

@@ -4,6 +4,7 @@ import '../app_lock_enforcer.dart';
 import '../data/app_lock.dart';
 import '../data/local_database.dart';
 import '../data/lock_timer.dart' show kLockSeconds;
+import '../l10n/app_localizations.dart';
 import 'main_menu.dart' show lockBadgeText;
 
 /// 顶栏锁屏按钮（资产页 / 向导页共用，2026-12-07 参照 einz 抽取）：
@@ -93,27 +94,34 @@ class _LockAppBarButtonState extends State<LockAppBarButton> {
     final interactive = _hasPin || widget.onConfigure != null;
     return GestureDetector(
       onLongPress: widget.onConfigure == null ? null : _configure,
-      child: InkWell(
-        mouseCursor:
-            interactive ? SystemMouseCursors.click : MouseCursor.defer,
-        borderRadius: BorderRadius.circular(16),
-        onTap: _hasPin
-            ? () => AppLockEnforcer.instance.lockNow()
-            : (widget.onConfigure == null ? null : _configure),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.lock_outline, size: 24),
-              // 时长徽标只在已设 PIN 时显示（无 PIN 就是裸锁图标）
-              if (_hasPin) ...[
-                const SizedBox(width: 1),
-                Text(lockBadgeText(_lockSeconds),
-                    style: const TextStyle(
-                        fontSize: 13, fontWeight: FontWeight.w600)),
+      child: Semantics(
+        // 读屏语义（code review 2026-12-15）：悬浮 Tooltip 移除后改用
+        // Semantics 补标签——裸锁图标对读屏器不该是无声控件
+        button: true,
+        label: AppLocalizations.of(context)!.chatPagePinLabel,
+        excludeSemantics: true,
+        child: InkWell(
+          mouseCursor:
+              interactive ? SystemMouseCursors.click : MouseCursor.defer,
+          borderRadius: BorderRadius.circular(16),
+          onTap: _hasPin
+              ? () => AppLockEnforcer.instance.lockNow()
+              : (widget.onConfigure == null ? null : _configure),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.lock_outline, size: 24),
+                // 时长徽标只在已设 PIN 时显示（无 PIN 就是裸锁图标）
+                if (_hasPin) ...[
+                  const SizedBox(width: 1),
+                  Text(lockBadgeText(_lockSeconds),
+                      style: const TextStyle(
+                          fontSize: 13, fontWeight: FontWeight.w600)),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

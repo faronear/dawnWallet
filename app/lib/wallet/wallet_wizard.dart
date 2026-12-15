@@ -337,10 +337,15 @@ class _WalletWizardState extends State<WalletWizard> {
         // 首次启动的向导由启动门内嵌、无可弹路由，不显示（否则按钮点了没反应）
         automaticallyImplyLeading: false,
         leading: Navigator.of(context).canPop()
-            ? IconButton(
-                icon: const BackButtonIcon(),
-                tooltip: '',
-                onPressed: () => Navigator.of(context).maybePop(),
+            ? Semantics(
+                button: true,
+                label: l10n.back,
+                excludeSemantics: true,
+                child: IconButton(
+                  icon: const BackButtonIcon(),
+                  tooltip: '',
+                  onPressed: () => Navigator.of(context).maybePop(),
+                ),
               )
             : null,
         // titleSpacing:0 去掉框架默认 16px，让 Logo 左边距与资产页一致
@@ -796,12 +801,13 @@ class _WalletWizardState extends State<WalletWizard> {
   }
 
   /// 扫助记词二维码（老板 2026-12-15）：另一台钱包的助记词二维码直接扫入；
-  /// 识别内容整串写入输入框，格式校验交给既有的下一步校验。
+  /// 识别内容整串写入输入框，格式校验交给既有的下一步校验。标题用专用
+  /// 键——扫的是助记词不是地址（code review 2026-12-15）。
   Future<void> _scanMnemonicQr() async {
     final code = await showDialog<String>(
       context: context,
       builder: (context) =>
-          AddressScanDialog(title: l10n.assetPageScanTitle),
+          AddressScanDialog(title: l10n.wizardScanMnemonicTitle),
     );
     if (code == null || code.trim().isEmpty || !mounted) return;
     setState(() => _importController.text = code.trim());

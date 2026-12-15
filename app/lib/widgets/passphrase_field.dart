@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
 import 'editable_field.dart';
 
 /// 口令输入框：默认暗码，右侧眼睛点一下看明文、**3 秒后自动回到暗码**。
@@ -110,10 +111,17 @@ class _PassphraseFieldState extends State<PassphraseField> {
       // 眼睛在**编辑与暗码两个维度都成立**：EditableField 的 suffix 随编辑态
       // 恒展示（本组件不开只读态，所以等于常驻）；明/暗由 _revealed 决定。
       editableSuffix: widget.showReveal
-          ? IconButton(
-              focusNode: _revealFocusNode, // TAB 跳过（见字段注释）
-              icon: Icon(_revealed ? Icons.visibility : Icons.visibility_off),
-              onPressed: _toggle,
+          ? Semantics(
+              button: true,
+              label: _revealed
+                  ? AppLocalizations.of(context)!.hidePassword
+                  : AppLocalizations.of(context)!.revealPassword,
+              excludeSemantics: true,
+              child: IconButton(
+                focusNode: _revealFocusNode, // TAB 跳过（见字段注释）
+                icon: Icon(_revealed ? Icons.visibility : Icons.visibility_off),
+                onPressed: _toggle,
+              ),
             )
           : null,
     );

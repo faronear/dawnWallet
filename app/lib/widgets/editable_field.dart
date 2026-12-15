@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../l10n/app_localizations.dart';
+
 /// 「点按解锁编辑」的输入框基础组件（2026-10-20 抽公用）。
 ///
 /// 「只读态 + 右侧编辑图标 → 点框内任意位置进编辑态」这套交互已在改名弹窗、
@@ -152,10 +154,15 @@ class _EditableFieldState extends State<EditableField> {
         counterText: '',
         suffixIcon: _editing
             ? widget.editableSuffix
-            : IconButton(
-                icon: const Icon(Icons.edit, size: 18),
-                visualDensity: VisualDensity.compact,
-                onPressed: _enterEditing,
+            : Semantics(
+                button: true,
+                label: AppLocalizations.of(context)!.chatPageEdit,
+                excludeSemantics: true,
+                child: IconButton(
+                  icon: const Icon(Icons.edit, size: 18),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: _enterEditing,
+                ),
               ),
       ),
     );

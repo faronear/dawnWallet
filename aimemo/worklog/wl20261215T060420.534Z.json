@@ -1,0 +1,6 @@
+{ "utc": "20261215T060420.534Z", "time": "2026-12-15 14:04+08:00", "host": "DoomBase", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "code review 三处修复（后台审查 bce32df4..HEAD 的发现）", "detail": ["扫码占位提示改 MobileScanner.errorBuilder 条件渲染——此前无条件盖在正常取景画面上误导用户（P2）", "锁屏按钮补 Semantics 读屏标签「锁屏码」——Tooltip 删除时把无障碍语义一并删了（P3）", "向导扫码弹层改专用标题键 wizardScanMnemonicTitle——此前错用「扫描地址二维码」（P3）"] },
+    { "brief": "全量无障碍清扫：裸图标按钮补 Semantics 读屏标签", "detail": ["10 处裸图标按钮包 Semantics(button:true, label, excludeSemantics:true)：更多菜单/地址行拷贝/关闭钮/设置/添加币种/刷新/返回/编辑/两个明暗眼睛（明暗随状态切换）", "新增 5 个 l10n 通用键：more/refresh/back/revealPassword/hidePassword，中英文随系统语言", "老板确认保留：Tooltip 的视觉部分可弃，读屏语义零视觉代价应留"] },
+    { "brief": "清扫事故与修复", "detail": "并行编辑导致 coin_sheet/asset_page/set_lock_dialog 三处括号错配（多删/少删闭合符、三元表达式尾随逗号），曾致全量测试 11 例 loading 失败，已全部理顺——教训：大段嵌套 UI 的包装类编辑应先读完整闭合结构再动手" }
+  ] }

@@ -37,8 +37,23 @@ class _AddressScanDialogState extends State<AddressScanDialog> {
       ),
       body: Stack(
         children: [
+          // 摄像头不可用（权限拒绝/无设备）时由 errorBuilder 渲染占位提示，
+          // 正常取景时不显示（code review 2026-12-15：此前无条件渲染会
+          // 盖在正常画面上误导用户）
           MobileScanner(
             controller: _controller,
+            errorBuilder: (context, error) => Positioned.fill(
+              child: Container(
+                color: Colors.black,
+                alignment: Alignment.center,
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(
+                  AppLocalizations.of(context)!.assetPageScanCameraOff,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: Colors.white70, fontSize: 12),
+                ),
+              ),
+            ),
             onDetect: (capture) {
               if (_handled) return;
               for (final barcode in capture.barcodes) {
@@ -50,27 +65,6 @@ class _AddressScanDialogState extends State<AddressScanDialog> {
                 }
               }
             },
-          ),
-          // 摄像头不可用（权限拒绝/无设备）占位提示
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: 48,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.black54,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                AppLocalizations.of(context)!.assetPageScanCameraOff,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-            ),
           ),
         ],
       ),

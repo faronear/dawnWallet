@@ -1193,13 +1193,19 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupNoPinTitle.
   ///
   /// In en, this message translates to:
-  /// **'No PIN is set'**
+  /// **'Reveal without PIN?'**
   String get walletBackupNoPinTitle;
+
+  /// No description provided for @walletSendNoPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Send without PIN?'**
+  String get walletSendNoPinTitle;
 
   /// No description provided for @walletBackupNoPinWarning.
   ///
   /// In en, this message translates to:
-  /// **'Strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.'**
+  /// **'It\'s dangerous! Strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.'**
   String get walletBackupNoPinWarning;
 
   /// No description provided for @walletBackupSetupPin.
@@ -1331,7 +1337,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardPrivateKeyDisclosureConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Continue importing'**
+  /// **'Continue'**
   String get wizardPrivateKeyDisclosureConfirm;
 
   /// No description provided for @wizardInvalidPrivateKey.
@@ -1343,14 +1349,8 @@ abstract class AppLocalizations {
   /// No description provided for @wizardDuplicatePrivateKey.
   ///
   /// In en, this message translates to:
-  /// **'An account with this private key already exists'**
+  /// **'A wallet with this private key already exists'**
   String get wizardDuplicatePrivateKey;
-
-  /// No description provided for @wizardPrivateKeyNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Private-key account shows EVM + BTC only, no TON; back up this key yourself'**
-  String get wizardPrivateKeyNote;
 
   /// No description provided for @backupPrivateKeyNote.
   ///
@@ -1373,7 +1373,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupPrivateKeyHint.
   ///
   /// In en, this message translates to:
-  /// **'Anyone with this key can move your assets. Copy it offline; never screenshot or store it in the cloud.'**
+  /// **'Anyone with this key can control your assets. Copy it offline; never screenshot or store it in the cloud.'**
   String get walletBackupPrivateKeyHint;
 
   /// No description provided for @walletBackupPrivateKeyAction.

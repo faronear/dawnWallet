@@ -597,6 +597,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupNoPinTitle => '尚未设置锁屏码';
 
   @override
+  String get walletSendNoPinTitle => '不设锁屏码转账？';
+
+  @override
   String get walletBackupNoPinWarning =>
       '强烈推荐您设置本机锁屏码，否则任何人拿到您的设备就能偷走您的资产。如不设置，请确保只有您能使用本设备。';
 
@@ -658,7 +661,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setLockDialogTitleHasPin => '更改锁屏码';
 
   @override
-  String get wizardPrivateKeyDisclosureTitle => '私钥导入说明';
+  String get wizardPrivateKeyDisclosureTitle => '导入私钥';
 
   @override
   String get wizardPrivateKeyDisclosureBody =>
@@ -672,10 +675,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '无效的私钥。有效私钥必须为64个十六进制字符，或有效的压缩型 WIF，无空格，且不为 0、不超过 secp256k1 阶。';
 
   @override
-  String get wizardDuplicatePrivateKey => '该私钥对应的账户已存在';
-
-  @override
-  String get wizardPrivateKeyNote => '私钥账户仅显示 EVM 与 BTC，不显示 TON；请务必自行备份此私钥';
+  String get wizardDuplicatePrivateKey => '该私钥对应的钱包已存在';
 
   @override
   String get backupPrivateKeyNote =>
@@ -685,10 +685,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupPrivateKeyTitle => '复现你的私钥';
 
   @override
-  String get accountBadgePrivateKey => '私钥账户';
+  String get accountBadgePrivateKey => '私钥钱包';
 
   @override
-  String get walletBackupPrivateKeyHint => '任何人拿到这串私钥就能转走你的资产。请离线抄写，不要截图或联网保存。';
+  String get walletBackupPrivateKeyHint => '任何人拿到这串私钥就能控制你的资产。请离线抄写，不要截图或联网保存。';
 
   @override
   String get walletBackupPrivateKeyAction => '复现私钥';

@@ -95,7 +95,8 @@ void main() {
     await tester.tap(find.text(l10n.wizardPrivateKeyDisclosureConfirm));
     await tester.pumpAndSettle();
     expect(find.text(l10n.wizardNameTitle), findsOneWidget);
-    expect(find.text(l10n.wizardPrivateKeyNote), findsOneWidget);
+    // 私钥常驻提示已删（2026-12-15）：命名页不再显示 wizardPrivateKeyNote
+    expect(find.text('私钥账户仅显示 EVM 与 BTC'), findsNothing);
   });
 
   testWidgets('导入流：全 0 私钥（非法标量）不放行', (tester) async {

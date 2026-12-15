@@ -45,7 +45,7 @@ class _SendNoPinConfirmDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: Center(child: Text(l10n.walletBackupNoPinTitle)),
+      title: Center(child: Text(l10n.walletSendNoPinTitle)),
       contentPadding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
       content: Text(l10n.walletBackupNoPinWarning),
       actions: [
@@ -54,7 +54,13 @@ class _SendNoPinConfirmDialog extends StatelessWidget {
           style: dialogKeyboardFocusStyle(grayButtonStyle()),
         ),
         FilledButton(
-          style: dialogKeyboardFocusStyle(FilledButton.styleFrom()),
+          style: dialogKeyboardFocusStyle(
+            // 红色警示（老板 2026-12-15）：未设锁屏码继续发送是高风险动作
+            FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+              foregroundColor: Colors.white,
+            ),
+          ),
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(l10n.transferContinueSend),
         ),

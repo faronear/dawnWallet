@@ -622,11 +622,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Create a PIN for lock screen first — it protects mnemonic access.';
 
   @override
-  String get walletBackupNoPinTitle => 'No PIN is set';
+  String get walletBackupNoPinTitle => 'Reveal without PIN?';
+
+  @override
+  String get walletSendNoPinTitle => 'Send without PIN?';
 
   @override
   String get walletBackupNoPinWarning =>
-      'Strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.';
+      'It\'s dangerous! Strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.';
 
   @override
   String get walletBackupSetupPin => 'Set PIN';
@@ -696,7 +699,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'You entered a private key. This key can only import your EVM and BTC assets.';
 
   @override
-  String get wizardPrivateKeyDisclosureConfirm => 'Continue importing';
+  String get wizardPrivateKeyDisclosureConfirm => 'Continue';
 
   @override
   String get wizardInvalidPrivateKey =>
@@ -704,11 +707,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardDuplicatePrivateKey =>
-      'An account with this private key already exists';
-
-  @override
-  String get wizardPrivateKeyNote =>
-      'Private-key account shows EVM + BTC only, no TON; back up this key yourself';
+      'A wallet with this private key already exists';
 
   @override
   String get backupPrivateKeyNote =>
@@ -722,7 +721,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletBackupPrivateKeyHint =>
-      'Anyone with this key can move your assets. Copy it offline; never screenshot or store it in the cloud.';
+      'Anyone with this key can control your assets. Copy it offline; never screenshot or store it in the cloud.';
 
   @override
   String get walletBackupPrivateKeyAction => 'Reveal private key';

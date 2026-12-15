@@ -1,0 +1,18 @@
+{
+  "utc": "20261215T085229.842Z",
+  "time": "2026-12-15 16:52+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "删除 wizardPrivateKeyNote",
+      "detail": "命名页私钥账户橙色常驻提示不再显示；l10n 键从 arb 彻底删除并 gen-l10n 重生成；wallet_wizard_test.dart 断言对齐为文案 findsNothing，6 个测试全过"
+    },
+    {
+      "brief": "发送无 PIN 弹窗独立标题+红色按钮",
+      "detail": "新增 l10n 键 walletSendNoPinTitle（Transfer without PIN? / 不设锁屏码转账？），send_confirm_dialog.dart 不再借用 walletBackupNoPinTitle；「继续发送」FilledButton 改 colorScheme.error 红底白字警示"
+    }
+  ]
+}

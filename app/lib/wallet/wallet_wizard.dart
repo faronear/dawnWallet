@@ -922,19 +922,6 @@ class _WalletWizardState extends State<WalletWizard> {
             autofocus: true,
             decoration: InputDecoration(labelText: l10n.wizardAccountNameLabel),
           ),
-          // 私钥账户：命名页再提醒一次「EVM+BTC、自行备份」（导入页已
-          // 弹过确认框，这里只是常驻小字，不拦路）
-          if (_importedPrivateKey) ...[
-            const SizedBox(height: 10),
-            Text(
-              l10n.wizardPrivateKeyNote,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.4,
-                color: Colors.orange,
-              ),
-            ),
-          ],
           // 后台校验失败红字（如同助记词已存在），固定在卡片最下方（einz 同款）
           if (_error != null) ...[
             const SizedBox(height: 12),

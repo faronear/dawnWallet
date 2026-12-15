@@ -304,10 +304,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardBackupHint =>
-      'Keep these words safe and secret! Never lose or leak them!';
+      'Keep it safe and secret! Never lose or leak it!';
 
   @override
-  String get wizardBackupAck => 'I have kept them safe and secret';
+  String get wizardBackupAck => 'I have kept it safe and secret';
 
   @override
   String get wizardConfirmTitle => 'Confirm your mnemonic';
@@ -366,21 +366,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardDuplicateMnemonic =>
-      'An account with this mnemonic already exists. Switch to it in the account list.';
+      'A wallet with this mnemonic already exists. Switch to it in the wallet list.';
 
   @override
   String get wizardMnemonicMismatch =>
       'Doesn\'t match the generated mnemonic. Please re-check.';
 
   @override
-  String get wizardMnemonicFormatTitle => 'This phrase fits both formats';
+  String get wizardMnemonicFormatTitle => 'Choose wallet type';
 
   @override
   String get wizardMnemonicFormatHint =>
-      'TON uses the same word list as BIP39, so a 24-word phrase can validate as both. Pick the format this wallet came from — addresses differ completely.';
+      'The mnemonic you entered is valid for both TON native or BIP39 multi-chain wallet. Their addresses and assets differ completely! Please pick the exact type this wallet came from.';
 
   @override
-  String get wizardMnemonicFormatBip39 => 'BIP39 multi-chain';
+  String get wizardMnemonicFormatBip39 => 'Multi-chain';
 
   @override
   String get wizardMnemonicFormatTon => 'TON native';
@@ -646,7 +646,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletBackupRiskHint =>
-      'Keep these words safe and secret! Never lose or leak them.';
+      'Keep it safe and secret! Never lose or leak it.';
 
   @override
   String get walletBackupShowHint => 'Long-press to reveal your mnemonic';
@@ -693,15 +693,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardPrivateKeyDisclosureBody =>
-      'A 32-byte private key was detected. This same key will control your EVM (ETH/Sepolia/Polygon and their tokens) and BTC (mainnet/testnet, all four address formats) assets; TON is not supported. This key cannot be recovered from any mnemonic — back it up offline: anyone who has it can move those assets.';
+      'A private key was detected. This key can only import your EVM and BTC assets.';
 
   @override
-  String get wizardPrivateKeyDisclosureConfirm =>
-      'I backed it up and understand, import';
+  String get wizardPrivateKeyDisclosureConfirm => 'Continue importing';
 
   @override
   String get wizardInvalidPrivateKey =>
-      'Invalid private key: must be 32-byte hex (64 hex digits) or a valid compressed WIF, non-zero and below the secp256k1 order';
+      'Invalid private key was detected. A valid key must be 64 hex digits or a valid compressed WIF, non-zero and below the secp256k1 order';
 
   @override
   String get wizardDuplicatePrivateKey =>

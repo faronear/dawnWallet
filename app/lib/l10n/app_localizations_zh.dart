@@ -350,17 +350,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardInvalidMnemonic => '助记词不合法，请检查拼写与顺序';
 
   @override
-  String get wizardDuplicateMnemonic => '该助记词对应的账户已存在，请返回在账户列表中切换';
+  String get wizardDuplicateMnemonic => '该助记词对应的钱包已存在，请返回在钱包列表中切换';
 
   @override
   String get wizardMnemonicMismatch => '与生成的助记词不一致，请重新核对';
 
   @override
-  String get wizardMnemonicFormatTitle => '这份助记词两种格式都成立';
+  String get wizardMnemonicFormatTitle => '选择钱包类型';
 
   @override
   String get wizardMnemonicFormatHint =>
-      'TON 原生与 BIP39 共用同一份词表，24 词短语可能两边都能校验通过。请选择这份钱包原本的格式——两种格式派生出的地址完全不同。';
+      '您输入的助记词既可以导出 TON 原生，也可以导出 BIP39 多链钱包。它们的地址和资产完全不同！请选择这个钱包原本的类型。';
 
   @override
   String get wizardMnemonicFormatBip39 => 'BIP39 多链';
@@ -661,14 +661,14 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wizardPrivateKeyDisclosureBody =>
-      '检测到 32 字节私钥。导入后同一把私钥将控制 EVM（ETH/Sepolia/Polygon 及其代币）与 BTC（主网/测试网、四种地址格式）资产；TON 不支持。该私钥无法从任何助记词恢复，请务必自行离线备份——任何拿到它的人都能转走这些资产。';
+      '检测到 32 字节私钥。这把私钥只能导入 EVM 与 BTC 资产。';
 
   @override
-  String get wizardPrivateKeyDisclosureConfirm => '我已备份并知晓风险，确认导入';
+  String get wizardPrivateKeyDisclosureConfirm => '确认导入';
 
   @override
   String get wizardInvalidPrivateKey =>
-      '私钥无效：需为 32 字节十六进制（64 位十六进制字符）或有效的压缩 WIF，且不为 0、不超过 secp256k1 阶';
+      '检测到无效的私钥。必须为64个十六进制字符，或有效的压缩型 WIF，且不为 0、不超过 secp256k1 阶';
 
   @override
   String get wizardDuplicatePrivateKey => '该私钥对应的账户已存在';

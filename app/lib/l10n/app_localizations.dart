@@ -611,13 +611,13 @@ abstract class AppLocalizations {
   /// No description provided for @wizardBackupHint.
   ///
   /// In en, this message translates to:
-  /// **'Keep these words safe and secret! Never lose or leak them!'**
+  /// **'Keep it safe and secret! Never lose or leak it!'**
   String get wizardBackupHint;
 
   /// No description provided for @wizardBackupAck.
   ///
   /// In en, this message translates to:
-  /// **'I have kept them safe and secret'**
+  /// **'I have kept it safe and secret'**
   String get wizardBackupAck;
 
   /// No description provided for @wizardConfirmTitle.
@@ -725,7 +725,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardDuplicateMnemonic.
   ///
   /// In en, this message translates to:
-  /// **'An account with this mnemonic already exists. Switch to it in the account list.'**
+  /// **'A wallet with this mnemonic already exists. Switch to it in the wallet list.'**
   String get wizardDuplicateMnemonic;
 
   /// No description provided for @wizardMnemonicMismatch.
@@ -737,19 +737,19 @@ abstract class AppLocalizations {
   /// No description provided for @wizardMnemonicFormatTitle.
   ///
   /// In en, this message translates to:
-  /// **'This phrase fits both formats'**
+  /// **'Choose wallet type'**
   String get wizardMnemonicFormatTitle;
 
   /// No description provided for @wizardMnemonicFormatHint.
   ///
   /// In en, this message translates to:
-  /// **'TON uses the same word list as BIP39, so a 24-word phrase can validate as both. Pick the format this wallet came from — addresses differ completely.'**
+  /// **'The mnemonic you entered is valid for both TON native or BIP39 multi-chain wallet. Their addresses and assets differ completely! Please pick the exact type this wallet came from.'**
   String get wizardMnemonicFormatHint;
 
   /// No description provided for @wizardMnemonicFormatBip39.
   ///
   /// In en, this message translates to:
-  /// **'BIP39 multi-chain'**
+  /// **'Multi-chain'**
   String get wizardMnemonicFormatBip39;
 
   /// No description provided for @wizardMnemonicFormatTon.
@@ -1235,7 +1235,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupRiskHint.
   ///
   /// In en, this message translates to:
-  /// **'Keep these words safe and secret! Never lose or leak them.'**
+  /// **'Keep it safe and secret! Never lose or leak it.'**
   String get walletBackupRiskHint;
 
   /// No description provided for @walletBackupShowHint.
@@ -1325,19 +1325,19 @@ abstract class AppLocalizations {
   /// No description provided for @wizardPrivateKeyDisclosureBody.
   ///
   /// In en, this message translates to:
-  /// **'A 32-byte private key was detected. This same key will control your EVM (ETH/Sepolia/Polygon and their tokens) and BTC (mainnet/testnet, all four address formats) assets; TON is not supported. This key cannot be recovered from any mnemonic — back it up offline: anyone who has it can move those assets.'**
+  /// **'A private key was detected. This key can only import your EVM and BTC assets.'**
   String get wizardPrivateKeyDisclosureBody;
 
   /// No description provided for @wizardPrivateKeyDisclosureConfirm.
   ///
   /// In en, this message translates to:
-  /// **'I backed it up and understand, import'**
+  /// **'Continue importing'**
   String get wizardPrivateKeyDisclosureConfirm;
 
   /// No description provided for @wizardInvalidPrivateKey.
   ///
   /// In en, this message translates to:
-  /// **'Invalid private key: must be 32-byte hex (64 hex digits) or a valid compressed WIF, non-zero and below the secp256k1 order'**
+  /// **'Invalid private key was detected. A valid key must be 64 hex digits or a valid compressed WIF, non-zero and below the secp256k1 order'**
   String get wizardInvalidPrivateKey;
 
   /// No description provided for @wizardDuplicatePrivateKey.

@@ -25,6 +25,7 @@ import '../widgets/clickable.dart';
 import '../widgets/lock_app_bar_button.dart';
 import '../widgets/main_menu.dart';
 import '../widgets/set_lock_dialog.dart';
+import '../widgets/sheet_close_button.dart';
 import '../widgets/menu_scrim.dart';
 import 'wallet_core.dart';
 import 'private_key.dart';
@@ -189,26 +190,70 @@ class _WalletWizardState extends State<WalletWizard> {
 
   /// 助记词同时符合 BIP39 与 TON 原生格式时，让用户选语义（2026-12-13 P1）。
   /// 返回 true = TON 原生，false = BIP39，null = 取消（留在导入页）。
+  /// 2026-12-15 重设计：改底部弹层（SheetFrame 同款外框，关闭钮/下滑即取消）；
+  /// 去掉取消钮，两个格式做成**完全平等**的等宽同款按钮——不暗示优先级。
   Future<bool?> _askImportFormat() {
-    return showDialog<bool>(
+    return showModalBottomSheet<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.wizardMnemonicFormatTitle),
-        content: Text(l10n.wizardMnemonicFormatHint),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.cancel),
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      builder: (dialogContext) => SheetFrame(
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  l10n.wizardMnemonicFormatTitle,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.wizardMnemonicFormatHint,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                // 两个格式左右并列（老板 2026-12-15）：等宽同款，平等不暗示。
+                // 不用 stretch——弹层主轴高度不受限，会把 infinite 高度传给按钮
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(dialogContext, false),
+                        child: Text(
+                          l10n.wizardMnemonicFormatBip39,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.pop(dialogContext, true),
+                        child: Text(
+                          l10n.wizardMnemonicFormatTon,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(l10n.wizardMnemonicFormatBip39),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(l10n.wizardMnemonicFormatTon),
-          ),
-        ],
+        ),
       ),
     );
   }

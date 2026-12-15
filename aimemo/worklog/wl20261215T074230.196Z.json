@@ -1,0 +1,22 @@
+{
+  "utc": "20261215T074230.196Z",
+  "time": "2026-12-15 15:42+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "助记词格式选择弹窗改底部弹层",
+      "detail": "wallet_wizard.dart _askImportFormat 从 AlertDialog 改为 showModalBottomSheet + SheetFrame 通用外框；去掉取消钮（关闭钮/下滑即取消）；BIP39 与 TON native 两按钮等宽并列、同为 OutlinedButton，平等不暗示优先级"
+    },
+    {
+      "brief": "Row stretch 崩溃修复",
+      "detail": "弹层主轴高度不受限（Column mainAxisSize.min），Row 的 crossAxisAlignment.stretch 把 infinite 高度传给按钮导致渲染异常、弹层打不开；去掉 stretch 修复"
+    },
+    {
+      "brief": "导入流程文案调整",
+      "detail": "l10n：格式选择弹窗标题/提示改为'选择钱包类型'；BIP39 按钮文案简写 'Multi-chain'/保留'多链'；备份提示 wallets→it；私钥告知文案精简（zh/en 同步）"
+    }
+  ]
+}

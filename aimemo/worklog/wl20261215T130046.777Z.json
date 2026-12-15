@@ -1,0 +1,35 @@
+{
+  "utc": "20261215T130046.777Z",
+  "time": "2026-12-15 21:00+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "ETH 系列手续费设置（参照 BTC 费率轴）",
+      "detail": [
+        "新增 lib/wallet/evm_fee.dart：EvmFeeRates 用节点 eth_gasPrice 派生慢 0.9x / 标准 1x / 快 1.25x；fetchEvmFeeRates 失败返回 null；gwei/wei 换算。",
+        "EthRpcClient.sendTransfer/sendTokenTransfer 新增可选 gasPriceWei 覆盖；coin_sheet EVM 转账透传所选档位/自定义 gwei。",
+        "费率轴抽出通用 _buildFeeAxis：分段映射把三档锚定在 1/6、1/2、5/6，与下方三列等宽标注中心对齐；滑块 padding 0 与标注同宽；选中固定档滑块停在锚点、拖动吸附档位锚点；自定义 gwei 随草稿保存（customEvmFeeGwei）。",
+        "手续费估算：原生 21000 gas / ERC-20 65000 gas，显示原生币符号（ETH/POL）；行情未取到带 ≈ 前缀，发送时非自定义传 null 让节点现查。"
+      ]
+    },
+    {
+      "brief": "TON 手续费只读展示",
+      "detail": "按老板确认：TON 协议固定 gas price 无 fee market，仅显示 ≈ 0.005 GRAM + 提示键 coinSheetTonFeeFixedHint，不提供滑块/档位。"
+    },
+    {
+      "brief": "费率标注与呼吸语义调整",
+      "detail": [
+        "老板要求呼吸统一表示正在拉数据：_feePulse 只在 _feeRatesLoading && active && 转账 tab 时 repeat，静止时选中档实心、未选中档 0.55 半透明；BTC/EVM 费率拉取 begin/end 管理 loading（切 tab/翻页按需启停）。",
+        "删除轴两端 min/max 数值标注（与慢档重叠）；档位标注改为两行（上档位名、下费率数字）。",
+        "ETH 三档标注重叠修复：原先按对数轴绝对坐标定位，0.9x/1x/1.25x 太近；改等宽三列 + 分段映射锚点对齐，补间距与滑块位置断言。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 干净；全量 flutter test 233 项通过（最后一次对齐改动后重跑 coin_sheet_send_enabled_test 6 项通过）。"
+    }
+  ]
+}

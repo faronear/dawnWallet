@@ -1399,6 +1399,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan QR code'**
   String get wizardScanQrTitle;
+
+  /// No description provided for @coinSheetTonFeeFixedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'TON network fee is fixed and cannot be adjusted.'**
+  String get coinSheetTonFeeFixedHint;
 }
 
 class _AppLocalizationsDelegate

@@ -345,5 +345,6 @@
   "wizardInputTooLong": "Input exceeds the 512-character limit. Please check for extra text.",
   "accountBadgeTonNative": "TON-native wallet",
   "accountBadgeMnemonic": "Mnemonic wallet",
-  "wizardScanQrTitle": "Scan QR code"
+  "wizardScanQrTitle": "Scan QR code",
+  "coinSheetTonFeeFixedHint": "TON network fee is fixed and cannot be adjusted."
 }

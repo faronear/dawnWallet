@@ -29,6 +29,13 @@ const _btc = WalletCoin(
   custom: false,
 );
 
+const _ton = WalletCoin(
+  chain: 'ton',
+  symbol: 'GRAM',
+  name: 'Gram',
+  custom: false,
+);
+
 Future<void> _openTransferTab(WidgetTester tester, {WalletCoin coin = _eth}) async {
   final account = WalletAccount(
     id: 'acc-1',
@@ -189,6 +196,60 @@ void main() {
     final copyGap = rightGap(Icons.copy_rounded);
     final scanGap = rightGap(Icons.qr_code_scanner);
     expect(scanGap, closeTo(copyGap, 0.01));
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+
+  testWidgets('EVM 手续费轴：三档 gwei 可点，换算原生币手续费', (tester) async {
+    await _openTransferTab(tester);
+    // RPC 在测试环境取不到 gasPrice → 兜底 1 gwei（前缀 ≈）
+    expect(find.textContaining('gwei ≈'), findsOneWidget);
+    expect(find.text('慢'), findsOneWidget);
+    expect(find.text('标准'), findsOneWidget);
+    expect(find.text('快'), findsOneWidget);
+    expect(find.text('0.9 gwei'), findsOneWidget);
+    expect(find.text('1 gwei'), findsOneWidget);
+    expect(find.text('1.25 gwei'), findsOneWidget);
+    // 三档标注等宽横排，不能再叠在一起；且与滑块轨道上对应位置对齐
+    final slowCenter = tester.getCenter(find.text('慢'));
+    final normalCenter = tester.getCenter(find.text('标准'));
+    final fastCenter = tester.getCenter(find.text('快'));
+    expect(normalCenter.dx - slowCenter.dx, greaterThan(30));
+    expect(fastCenter.dx - normalCenter.dx, greaterThan(30));
+    final sliderRect = tester.getRect(find.byType(Slider));
+    expect(slowCenter.dx,
+        closeTo(sliderRect.left + sliderRect.width / 6, 1.0));
+    expect(normalCenter.dx,
+        closeTo(sliderRect.left + sliderRect.width / 2, 1.0));
+    expect(fastCenter.dx,
+        closeTo(sliderRect.left + sliderRect.width * 5 / 6, 1.0));
+    expect(tester.widget<Slider>(find.byType(Slider)).value, closeTo(0.5, 0.001));
+
+    await tester.ensureVisible(find.text('快'));
+    await tester.pump();
+    await tester.tap(find.text('快'));
+    await tester.pump();
+    expect(find.textContaining('≈1.25 gwei ≈'), findsOneWidget);
+    expect(tester.widget<Slider>(find.byType(Slider)).value,
+        closeTo(5 / 6, 0.001));
+    expect(find.textContaining('ETH'), findsWidgets,
+        reason: '手续费显示的是链原生币 ETH，不是代币符号');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('TON 手续费只读展示固定网络费与提示', (tester) async {
+    await _openTransferTab(tester, coin: _ton);
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(Scaffold).last),
+    )!;
+    expect(find.text(l10n.coinSheetTonFeeFixedHint), findsOneWidget);
+    expect(find.textContaining('≈ 0.005'), findsOneWidget);
+    expect(find.byType(Slider), findsNothing,
+        reason: 'TON 手续费不可调，不显示费率滑块');
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

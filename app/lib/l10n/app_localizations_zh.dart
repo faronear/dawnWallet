@@ -701,4 +701,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wizardScanQrTitle => '扫描二维码';
+
+  @override
+  String get coinSheetTonFeeFixedHint => 'TON 网络手续费固定，无法手动调整';
 }

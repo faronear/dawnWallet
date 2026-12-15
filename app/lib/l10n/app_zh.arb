@@ -345,5 +345,6 @@
   "wizardInputTooLong": "输入内容超过 512 个字符上限，请检查是否粘贴了多余内容",
   "accountBadgeTonNative": "TON 原生钱包",
   "accountBadgeMnemonic": "助记词钱包",
-  "wizardScanQrTitle": "扫描二维码"
+  "wizardScanQrTitle": "扫描二维码",
+  "coinSheetTonFeeFixedHint": "TON 网络手续费固定，无法手动调整"
 }

@@ -285,9 +285,13 @@ class EthRpcClient {
     required String toHex, // with0x 形式
     required BigInt amountWei,
     BigInt? gasLimit,
+    /// 调用方选定的 gas price（wei）；null = 由节点当前 eth_gasPrice 决定
+    BigInt? gasPriceWei,
   }) async {
     final nonce = await getTransactionCount(wallet.address.with0x);
-    final gasPrice = await getGasPrice();
+    final gasPrice = gasPriceWei != null
+        ? EtherAmount.inWei(gasPriceWei)
+        : await getGasPrice();
     final tx = eth.Transaction(
       to: EthereumAddress.fromHex(toHex),
       value: EtherAmount.inWei(amountWei),
@@ -377,10 +381,14 @@ class EthRpcClient {
     required String contractHex,
     required String toHex,
     required BigInt amount,
+    /// 调用方选定的 gas price（wei）；null = 由节点当前 eth_gasPrice 决定
+    BigInt? gasPriceWei,
   }) async {
     final contract = _erc20Contract(contractHex);
     final nonce = await getTransactionCount(wallet.address.with0x);
-    final gasPrice = await getGasPrice();
+    final gasPrice = gasPriceWei != null
+        ? EtherAmount.inWei(gasPriceWei)
+        : await getGasPrice();
     final tx = eth.Transaction.callContract(
       contract: contract,
       function: contract.function('transfer'),

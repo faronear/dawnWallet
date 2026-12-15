@@ -734,4 +734,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardScanQrTitle => 'Scan QR code';
+
+  @override
+  String get coinSheetTonFeeFixedHint =>
+      'TON network fee is fixed and cannot be adjusted.';
 }

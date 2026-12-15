@@ -29,6 +29,7 @@ import 'btc_client.dart';
 import 'btc_faucet.dart';
 import 'coin_sheet_draft_store.dart';
 import 'coin_sheet_runtime_store.dart';
+import 'evm_fee.dart';
 import 'faucet_feedback_store.dart';
 import 'fee_tier.dart';
 import 'jetton_client.dart';
@@ -440,8 +441,23 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 发送钮禁用（见 _canSend）。
   int? get _customFeeRate => int.tryParse(_customFeeCtrl.text.trim());
 
+  /// EVM 自定义 gas price（gwei）；与 [_customFeeRate] 按链二选一。
+  double? get _customEvmFeeGwei =>
+      double.tryParse(_customFeeCtrl.text.trim());
+
+  /// 自定义档是否合法（BTC 要求 >=1 sat/vB；EVM 要求 >0 gwei）。
+  bool get _customFeeValid {
+    if (_feeTier != FeeTier.custom) return true;
+    if (_isBtc) return (_customFeeRate ?? 0) >= 1;
+    if (_isEvm) return (_customEvmFeeGwei ?? 0) > 0;
+    return true;
+  }
+
   /// BTC 三档费率缓存；null = 还没取到（此时只显示档位名，转账用兜底档）。
   BtcFeeRates? _btcFeeRates;
+
+  /// EVM 三档 gas price（wei）缓存；null = 还没取到（显示兜底≈，发送交给节点）。
+  EvmFeeRates? _evmFeeRates;
 
   /// BTC 地址对（legacy + segwit，主网/测试网各一套，index 0）。
   /// 缓存一次：每次 build 重算是 BIP39 种子（PBKDF2 2048 轮）+ BIP32，
@@ -515,8 +531,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   bool get _canSend =>
       _toController.text.trim().isNotEmpty &&
       _parsesPositiveAmount() &&
-      // 自定义档：费率必须 ≥ 1 sat/vB（低于 1 低于最低中继费会被拒）
-      (_feeTier != FeeTier.custom || ((_customFeeRate ?? 0) >= 1));
+      // 自定义档合法性按链校验（BTC ≥1 sat/vB / EVM >0 gwei）
+      _customFeeValid;
 
   /// 金额能否解析成「> 0」的最小单位：解析器与真正发送时用的是同一套
   /// （BTC satoshi / TON nanoton / 代币按 decimals / EVM wei），解析失败或
@@ -696,14 +712,40 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     duration: const Duration(milliseconds: 900),
   );
 
-  /// 费率轴固定档标注的呼吸动画（老板 2026-12-15）：未选中的档位标注
-  /// 半透明脉动暗示可点击，与锁屏码时长轴特定点同款。
-  /// 只在转账 tab 可见期间 repeat（与 _historyPulse 同款按需启停：永久
-  /// 循环会让列表逐帧重建，IndexedStack 切走后 ticker 仍白转）。
+  /// 费率轴固定档标注的呼吸动画（老板 2026-12-15 拍板）：呼吸统一表示
+  /// 「正在拉数据」——只在拉取/刷新手续费行情期间 repeat，结束即停；静止时
+  /// 选中档实心、未选中档半透明，不再用呼吸暗示可点击。
   late final AnimationController _feePulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1200),
   );
+
+  /// 正在拉取/刷新费率行情（BTC/EVM）：驱动 [_feePulse] 与档位标注呼吸。
+  bool _feeRatesLoading = false;
+
+  /// 呼吸只在「正在拉费率 + 当前页活跃 + 停在转账 tab」时转；其余停。
+  void _syncFeePulse() {
+    final shouldAnimate = _feeRatesLoading && widget.active && _sheetTab == 1;
+    if (shouldAnimate) {
+      if (!_feePulse.isAnimating) _feePulse.repeat(reverse: true);
+    } else {
+      _feePulse.stop();
+    }
+  }
+
+  void _beginFeeRatesLoad() {
+    _feeRatesLoading = true;
+    _syncFeePulse();
+  }
+
+  void _endFeeRatesLoad() {
+    if (!_feeRatesLoading) return;
+    _feeRatesLoading = false;
+    if (!mounted) return;
+    _feePulse.stop();
+    _feePulse.value = 0;
+    setState(() {});
+  }
 
   /// 余额数值变化 → 历史过期（老板 2026-12-15 的构想）：历史变动几乎必
   /// 伴随确认余额变动，余额 31s tick 顺带当历史的变更探测器。BTC 专用的
@@ -812,6 +854,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   bool get _isBtc => widget.coin.chain.startsWith('bitcoin');
 
   bool get _isTon => widget.coin.chain.startsWith('ton');
+
+  /// EVM 系列（ethereum / sepolia / polygon / polygon-amoy，含 ERC-20）。
+  bool get _isEvm => isEvmChain(widget.coin.chain);
 
   /// 领水按钮可见条件：所有测试网**原生币**（2026-12-14 扩展到 EVM/BTC）：
   /// - TON / BTC：应用内免 key PoW 自动领取（ton_faucet / btc_faucet）；
@@ -1066,15 +1111,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 恢复顺序（2026-12-14 重构）：先恢复地址类型**选择器**（币种级草稿），
     // 得知当前地址后再取地址级草稿（表单内容）与余额槽——键都依赖地址。
     _sheetTab = _draft.tab ?? _sheetTab;
-    if (_sheetTab == 1 && _isBtc) _feePulse.repeat(reverse: true);
     _feeTier = _draft.feeTier ?? _feeTier;
     // 自定义费率随草稿一起恢复（2026-12-15 审查）：只回来的档位没有数字
     // 就用不了；兜底仍回退 normal，避免发送钮被禁且显示费率与实际不符。
     final draftCustomRate = _draft.customFeeRate;
-    if (draftCustomRate != null && draftCustomRate >= 1) {
+    if (_isBtc && draftCustomRate != null && draftCustomRate >= 1) {
       _customFeeCtrl.text = '$draftCustomRate';
     }
-    if (_feeTier == FeeTier.custom && (_customFeeRate ?? 0) < 1) {
+    final draftEvmGwei = _draft.customEvmFeeGwei;
+    if (_isEvm && draftEvmGwei != null && draftEvmGwei > 0) {
+      _customFeeCtrl.text = _formatGwei(draftEvmGwei);
+    }
+    if (_feeTier == FeeTier.custom && !_customFeeValid) {
       _feeTier = FeeTier.normal;
     }
     _btcAddressType = _draft.btcAddressType ?? _btcAddressType;
@@ -1097,6 +1145,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 相邻页，那些页先显示列表带过来的初值，等真正翻到再查。
     if (widget.active) _refreshBalance();
     if (_isBtc) unawaited(_loadBtcFeeRates());
+    if (_isEvm) unawaited(_loadEvmFeeRates());
     // 草稿直开转账 tab 时也要拉 UTXO 缓存：否则费率估算整程为 null，
     // 只显示 sat/vB 没有具体金额（切走再切回才触发）
     if (_sheetTab == 1 && _isBtc) unawaited(_loadFeeUtxos());
@@ -1120,9 +1169,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 看到「广播失败」但链上可能已经发出。宁可每页留一个连接池。
     _startAutoRefresh();
     _activationDebounce?.cancel();
-    // 费率档位标注的呼吸只在本页可见时转（2026-12-15 审查）：翻走的页面
-    // 仍活在 IndexedStack 里，不停的话每页都逐帧空转
-    if (!widget.active) _feePulse.stop();
+    // 费率档位标注的呼吸 = 正在拉费率；翻走/切走时停，回到本页且仍在拉时续上
+    _syncFeePulse();
     if (widget.active) {
       // onPageChanged 在拖过 0.5 阈值时即触发——拖一半又弹回的 peek 手势
       // 不该白发一次余额查询，去抖到翻页动画结束后仍停在页上才查（评审 #3）
@@ -1151,7 +1199,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _draft
       ..tab = _sheetTab
       ..feeTier = _feeTier
-      ..customFeeRate = _customFeeRate
+      ..customFeeRate = _isBtc ? _customFeeRate : null
+      ..customEvmFeeGwei = _isEvm ? _customEvmFeeGwei : null
       ..btcAddressType = _btcAddressType
       ..tonContractVersion = _tonContractVersion;
     // 选择器持久化：下次启动弹层停在上次选的抽屉（2026-12-14 老板拍板）
@@ -1955,13 +2004,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   void _selectSheetTab(int index) {
     if (index == _sheetTab) return;
     setState(() => _sheetTab = index);
-    // 费率呼吸只在转账 tab 可见期间转（按需启停，避免 IndexedStack 切走后
-    // ticker 仍逐帧空转）
-    if (index == 1 && _isBtc) {
-      _feePulse.repeat(reverse: true);
-    } else {
-      _feePulse.stop();
-    }
+    // 费率呼吸只代表「正在拉费率」：切 tab 时按 loading 状态同步启停
+    _syncFeePulse();
     // 切进 history 且数据已过期时补拉（随时无定时轮询，靠事件+入场检查）
     if (index == 2 && _isBtc) _refreshHistory();
     // 切进转账标签重新取行情 + UTXO 缓存，档位下才能换算出具体手续费金额
@@ -1969,6 +2013,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       unawaited(_loadBtcFeeRates());
       unawaited(_loadFeeUtxos());
     }
+    if (index == 1 && _isEvm) unawaited(_loadEvmFeeRates());
   }
 
   /// 底部切换标签（2026-12-15 重设计）：独立浮起的导航 dock，选中项实心
@@ -2270,75 +2315,194 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 拉一次 BTC 三档费率，供档位选择器显示 sat/vB（2026-12-13 框架）。
   /// 取不到就保持 null：选择器只显示档位名，转账时用兜底档，不打扰用户。
   Future<void> _loadBtcFeeRates() async {
+    if (_feeRatesLoading) return;
+    _beginFeeRatesLoad();
     try {
       final rates = await fetchBtcFeeRates(testnet: _isBtcTestnet);
       if (!mounted || rates == null) return;
       setState(() => _btcFeeRates = rates);
     } catch (_) {
       // 忽略：费率只是提示，不阻塞转账
+    } finally {
+      _endFeeRatesLoad();
     }
   }
 
-  /// 手续费档位选择器（2026-12-13 框架）：三档 + 当前费率提示。
-  /// 通用组件见 widgets/fee_tier_selector.dart，其他币种接档位时直接复用。
-  /// 费率轴（老板 2026-12-15）：一个滚轴同时兼顾固定档与自定义——对数刻度
-  /// （最小 1 sat/vB，最大为快档的 2 倍），固定档做成轴下可点击、带呼吸
-  /// 效果的标注（与锁屏码时长轴同款交互）；拖到非档位位置即为自定义档。
-  Widget _buildFeeTierSelector(AppLocalizations l10n) {
+  /// 拉一次 EVM gas price 并派生三档（慢 0.9x / 标准节点价 / 快 1.25x）。
+  /// 取不到保持 null：UI 用兜底档显示 ≈，发送时传 null 让节点现查。
+  Future<void> _loadEvmFeeRates() async {
+    if (_feeRatesLoading) return;
+    _beginFeeRatesLoad();
+    try {
+      final rates = await fetchEvmFeeRates(_client);
+      if (!mounted || rates == null) return;
+      setState(() => _evmFeeRates = rates);
+    } catch (_) {
+      // 忽略：费率只是提示，不阻塞转账
+    } finally {
+      _endFeeRatesLoad();
+    }
+  }
+
+  /// gwei 显示：最多 2 位小数、去尾零（12.00 -> 12，0.10 -> 0.1）。
+  String _formatGwei(double g) {
+    final s = g.toStringAsFixed(2);
+    if (!s.contains('.')) return s;
+    return s.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
+  /// EVM 当前选中的 gas price（wei）：自定义档直接用自定义值；其它档在
+  /// 行情没取到时返回 null（交给 sendTransfer 现查节点价，避免用兜底价低估）。
+  BigInt? get _selectedEvmGasPriceWei {
+    if (_feeTier == FeeTier.custom) {
+      final gwei = _customEvmFeeGwei;
+      return gwei != null && gwei > 0 ? evmGweiToWei(gwei) : null;
+    }
+    final rates = _evmFeeRates;
+    if (rates == null) return null;
+    return rates.rateFor(_feeTier);
+  }
+
+  /// EVM 估算手续费（wei）：gas 数按原生 21000 / 代币 65000 估算，乘以 gas price。
+  BigInt? _estimatedEvmFeeWei(double gwei) {
+    if (gwei <= 0) return null;
+    final gasUnits = _isToken
+        ? kEvmTokenTransferGasUnitsEstimate
+        : kEvmNativeTransferGasUnits;
+    return evmGweiToWei(gwei) * BigInt.from(gasUnits);
+  }
+
+  /// 当前链原生 gas 代币符号（ERC-20 手续费付的是 ETH/POL，不是代币本身）。
+  String get _evmNativeSymbol => switch (widget.coin.chain) {
+        'polygon' || 'polygon-amoy' => 'POL',
+        _ => 'ETH',
+      };
+
+  /// 通用手续费费率轴（2026-12-15 从 BTC 专用抽出）：固定三档 + 自定义合一。
+  /// 对数刻度（minRate..快档×2），固定档可点/吸附，拖到非档位即自定义档。
+  Widget _buildFeeAxis({
+    required AppLocalizations l10n,
+    required double slowRate,
+    required double normalRate,
+    required double fastRate,
+    required double currentRate,
+    required double minRate,
+    required String Function(double) formatMark,
+    required double Function(double) quantizeRate,
+    required String feeText,
+    required ValueChanged<double> onCustomRate,
+    required ValueChanged<FeeTier> onTierSelected,
+  }) {
     final colors = Theme.of(context).colorScheme;
-    final rates =
-        _btcFeeRates ?? BtcFeeRates.fallback(testnet: isTestnetChain(widget.coin.chain));
-    final prefix = _btcFeeRates == null ? '≈' : '';
-    // 上限动态纳入当前自定义费率：行情回落使自定义费率超出快档×2 时，
-    // 仍保证它在轴上有确定位置，用户一碰轴不会被静默改写成快档×2。
-    final maxRate = math.max(rates.fast * 2,
-        _feeTier == FeeTier.custom ? _customFeeRate ?? 0 : 0);
+    final customRate = _feeTier == FeeTier.custom ? currentRate : 0.0;
+    // 轴下限至少比慢档低 10%，保证慢档在轴上有明确的非零位置；自定义
+    // 费率更小时再把下限让给它（避免被静默改写）。
+    var axisMin = math.min(minRate, slowRate * 0.9);
+    if (customRate > 0 && customRate < axisMin) axisMin = customRate;
+    final axisMax = math.max(
+      math.max(fastRate * 2, customRate),
+      axisMin * 2,
+    );
 
-    // 轴位置 → 费率（对数刻度）：min 1，max = 快档 ×2
-    int rateForT(double t) {
-      final r = math.pow(math.max(maxRate, 2), t.clamp(0.0, 1.0)).round();
-      return r < 1 ? 1 : r;
+    // 分段映射：三档固定档锚定在 1/6、1/2、5/6（与下方三列等宽标注
+    // 中心一一对齐），档间用对数插值；两端分别延伸到轴下限/上限。
+    const slowPos = 1 / 6;
+    const normalPos = 0.5;
+    const fastPos = 5 / 6;
+
+    double logInterp(double a, double b, double f) {
+      if (b <= a || f <= 0) return a;
+      if (f >= 1) return b;
+      return a * math.pow(b / a, f);
     }
 
-    double tForRate(int rate) =>
-        math.log(rate.clamp(1, maxRate)) / math.log(math.max(maxRate, 2));
-
-    int currentRate() {
-      if (_feeTier == FeeTier.custom) return _customFeeRate ?? rates.normal;
-      return rates.rateFor(_feeTier);
+    double invLog(double a, double b, double rate) {
+      if (b <= a) return 1.0;
+      if (rate <= a) return 0.0;
+      if (rate >= b) return 1.0;
+      return math.log(rate / a) / math.log(b / a);
     }
+
+    double rateForT(double t) {
+      final x = t.clamp(0.0, 1.0);
+      double raw;
+      if (x <= slowPos) {
+        raw = logInterp(axisMin, slowRate, x / slowPos);
+      } else if (x <= normalPos) {
+        raw = logInterp(
+          slowRate,
+          normalRate,
+          (x - slowPos) / (normalPos - slowPos),
+        );
+      } else if (x <= fastPos) {
+        raw = logInterp(
+          normalRate,
+          fastRate,
+          (x - normalPos) / (fastPos - normalPos),
+        );
+      } else {
+        raw = logInterp(fastRate, axisMax, (x - fastPos) / (1 - fastPos));
+      }
+      final q = quantizeRate(raw);
+      return q < axisMin ? axisMin : q;
+    }
+
+    double tForRate(double rate) {
+      final r = rate.clamp(axisMin, axisMax);
+      if (r <= slowRate && slowRate < normalRate) {
+        return invLog(axisMin, slowRate, r) * slowPos;
+      }
+      if (r <= normalRate && normalRate < fastRate) {
+        return slowPos + invLog(slowRate, normalRate, r) * (normalPos - slowPos);
+      }
+      if (r <= fastRate) {
+        return normalPos +
+            invLog(normalRate, fastRate, r) * (fastPos - normalPos);
+      }
+      return fastPos + invLog(fastRate, axisMax, r) * (1 - fastPos);
+    }
+
+    double rateForTier(FeeTier tier) => switch (tier) {
+          FeeTier.slow => slowRate,
+          FeeTier.normal => normalRate,
+          FeeTier.fast => fastRate,
+          FeeTier.custom => currentRate,
+        };
+
+    // 固定档锚定位置（与下方三列标注中心一致）；选中固定档时滑块直接停
+    // 在该锚点，不受两档费率相等/接近时反算误差影响。
+    double tierPos(FeeTier tier) => switch (tier) {
+          FeeTier.slow => slowPos,
+          FeeTier.normal => normalPos,
+          FeeTier.fast => fastPos,
+          FeeTier.custom => tForRate(currentRate),
+        };
+
+    final double sliderValue = _feeTier == FeeTier.custom
+        ? tForRate(currentRate).clamp(0.0, 1.0)
+        : tierPos(_feeTier);
 
     void onAxisChanged(double t) {
       final rate = rateForT(t);
-      // 吸附：轴位置接近固定档就吸附成该档（无需手对准）。取**最近**的档
-      // 而非循环覆盖——行情使两档费率几乎相等时，覆盖式写法总是吸附到
-      // 后面的（更贵的）档。
+      // 吸附：轴位置接近固定档锚点就吸附成该档（取最近的档，行情两档
+      // 几乎相等时不会总是吸到后面更贵的档）
       FeeTier? hit;
       double bestDist = 0.05;
       for (final tier in const [FeeTier.slow, FeeTier.normal, FeeTier.fast]) {
-        final dist = (t - tForRate(rates.rateFor(tier))).abs();
+        final dist = (t - tierPos(tier)).abs();
         if (dist < bestDist) {
           bestDist = dist;
           hit = tier;
         }
       }
-      setState(() {
-        if (hit != null) {
-          _feeTier = hit;
-        } else {
-          _feeTier = FeeTier.custom;
-          _customFeeCtrl.text = '$rate';
-        }
-      });
+      if (hit != null) {
+        onTierSelected(hit);
+      } else {
+        onCustomRate(rate);
+      }
     }
 
-    final rate = currentRate();
-    final fee = _estimatedFeeFor(rate);
-    final feeText = fee == null
-        ? '$prefix$rate sat/vB'
-        : '$prefix$rate sat/vB ≈ ${satoshiToBtcString(fee)} ${widget.coin.symbol}';
-
-    // 数值、滚轴、档位标注全部收进「手续费」边框内（老板 2026-12-15）
+    // 数值、滚轴、档位标注全部收进「手续费」边框内
     return InputDecorator(
       decoration: InputDecoration(
         label: Text(l10n.coinSheetFeeLabel),
@@ -2353,98 +2517,206 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 当前费率 + 换算出的具体手续费（金额/对方地址齐备时）
           Center(
             child: Text(
               feeText,
-              style:
-                  const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ),
-          // 滑轴两侧留 8px：拇指/标注不超出边框
+          // 滑块与三列标注共用同一水平内边距、同一宽度：滑块 padding 设 0
+          // 后轨道铺满整宽，档位锚定在 1/6、1/2、5/6，与三列等宽标注中心
+          // 精确对齐（2026-12-15 修标注和圆点对不上的问题）。
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Slider(
-              value: tForRate(currentRate()).clamp(0.0, 1.0),
-              onChanged: onAxisChanged,
-            ),
-          ),
-        // 固定档标注：可点击，未选中时呼吸提示可点（与时长轴特定点同款）
-        AnimatedBuilder(
-          animation: _feePulse,
-          builder: (context, _) {
-            Widget mark(FeeTier tier, String name) {
-              final t = tForRate(rates.rateFor(tier));
-              final selected = _feeTier == tier;
-              return Align(
-                alignment: Alignment(2 * t - 1, 0),
-                child: AnimatedBuilder(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Column(
+              children: [
+                Slider(
+                  padding: EdgeInsets.zero,
+                  value: sliderValue,
+                  onChanged: onAxisChanged,
+                ),
+                // 三档固定标注等宽横排，不再按轴坐标绝对定位（EVM 三档
+                // 费率 0.9x/1x/1.25x 太近会叠在一起）；选中/呼吸语义不变。
+                AnimatedBuilder(
                   animation: _feePulse,
-                  builder: (context, child) => Opacity(
-                    opacity: selected ? 1.0 : 0.45 + 0.55 * _feePulse.value,
-                    child: child,
-                  ),
-                  child: InkWell(
-                    onTap: () => setState(() => _feeTier = tier),
-                    mouseCursor: SystemMouseCursors.click,
-                    borderRadius: BorderRadius.circular(8),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      child: Text(
-                        '$name ${rates.rateFor(tier)}',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.normal,
-                          color: selected
-                              ? const Color(0xFF2271F7)
-                              : colors.onSurfaceVariant,
+                  builder: (context, _) {
+              Widget mark(FeeTier tier, String name) {
+                final selected = _feeTier == tier;
+                final opacity = _feeRatesLoading
+                    ? 0.45 + 0.55 * _feePulse.value
+                    : (selected ? 1.0 : 0.55);
+                return Expanded(
+                  child: Opacity(
+                    opacity: opacity,
+                    child: InkWell(
+                      onTap: () => onTierSelected(tier),
+                      mouseCursor: SystemMouseCursors.click,
+                      borderRadius: BorderRadius.circular(8),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 4,
+                        ),
+                        // 档位名在上、费率数字在下（如「标准」/「2」）
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              name,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 11,
+                                height: 1.15,
+                                fontWeight: selected
+                                    ? FontWeight.w700
+                                    : FontWeight.normal,
+                                color: selected
+                                    ? const Color(0xFF2271F7)
+                                    : colors.onSurfaceVariant,
+                              ),
+                            ),
+                            Text(
+                              formatMark(rateForTier(tier)),
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 10,
+                                height: 1.15,
+                                fontWeight: selected
+                                    ? FontWeight.w600
+                                    : FontWeight.normal,
+                                color: selected
+                                    ? const Color(0xFF2271F7)
+                                    : colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }
+                );
+              }
 
-            return SizedBox(
-              height: 26,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  mark(FeeTier.slow, l10n.feeTierSlow),
-                  mark(FeeTier.normal, l10n.feeTierNormal),
-                  mark(FeeTier.fast, l10n.feeTierFast),
-                ],
-              ),
-            );
-          },
+                    return Row(
+                      children: [
+                        mark(FeeTier.slow, l10n.feeTierSlow),
+                        mark(FeeTier.normal, l10n.feeTierNormal),
+                        mark(FeeTier.fast, l10n.feeTierFast),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// BTC 费率轴（sat/vB）。
+  Widget _buildBtcFeeTierSelector(AppLocalizations l10n) {
+    final rates = _btcFeeRates ??
+        BtcFeeRates.fallback(testnet: isTestnetChain(widget.coin.chain));
+    final prefix = _btcFeeRates == null ? '≈' : '';
+    final current = _feeTier == FeeTier.custom
+        ? (_customFeeRate ?? rates.normal)
+        : rates.rateFor(_feeTier);
+    final fee = _estimatedFeeFor(current);
+    final feeText = fee == null
+        ? '$prefix$current sat/vB'
+        : '$prefix$current sat/vB ≈ ${satoshiToBtcString(fee)} ${widget.coin.symbol}';
+    return _buildFeeAxis(
+      l10n: l10n,
+      slowRate: rates.slow.toDouble(),
+      normalRate: rates.normal.toDouble(),
+      fastRate: rates.fast.toDouble(),
+      currentRate: current.toDouble(),
+      minRate: 1,
+      formatMark: (v) => '${v.round()}',
+      quantizeRate: (v) => v.round().toDouble(),
+      feeText: feeText,
+      onCustomRate: (rate) => setState(() {
+        _feeTier = FeeTier.custom;
+        _customFeeCtrl.text = '${rate.round()}';
+      }),
+      onTierSelected: (tier) => setState(() => _feeTier = tier),
+    );
+  }
+
+  /// EVM 费率轴（gwei）：三档由节点 gasPrice 派生，自定义档按 gwei 拖动。
+  Widget _buildEvmFeeTierSelector(AppLocalizations l10n) {
+    final rates = _evmFeeRates ?? EvmFeeRates.fallback();
+    final prefix = _evmFeeRates == null ? '≈' : '';
+    final slow = evmWeiToGwei(rates.slowWei);
+    final normal = evmWeiToGwei(rates.normalWei);
+    final fast = evmWeiToGwei(rates.fastWei);
+    final current = _feeTier == FeeTier.custom
+        ? (_customEvmFeeGwei ?? normal)
+        : evmWeiToGwei(rates.rateFor(_feeTier));
+    final feeWei = _estimatedEvmFeeWei(current);
+    final feeText = feeWei == null
+        ? '$prefix${_formatGwei(current)} gwei'
+        : '$prefix${_formatGwei(current)} gwei ≈ ${feeWei.toEtherString(fractionDigits: 6)} $_evmNativeSymbol';
+    return _buildFeeAxis(
+      l10n: l10n,
+      slowRate: slow,
+      normalRate: normal,
+      fastRate: fast,
+      currentRate: current,
+      minRate: math.max(slow / 10, 0.01),
+      formatMark: (v) => '${_formatGwei(v)} gwei',
+      quantizeRate: (v) {
+        final q = (v * 100).round() / 100;
+        return q < 0.01 ? 0.01 : q;
+      },
+      feeText: feeText,
+      onCustomRate: (rate) => setState(() {
+        _feeTier = FeeTier.custom;
+        _customFeeCtrl.text = _formatGwei(rate);
+      }),
+      onTierSelected: (tier) => setState(() => _feeTier = tier),
+    );
+  }
+
+  /// TON 手续费只读展示：协议固定 gas price、没有 fee market，无法手动调。
+  Widget _buildTonFeeBox(AppLocalizations l10n) {
+    final colors = Theme.of(context).colorScheme;
+    final symbol =
+        widget.coin.contractAddress == null ? widget.coin.symbol : 'GRAM';
+    return InputDecorator(
+      decoration: InputDecoration(
+        label: Text(l10n.coinSheetFeeLabel),
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
         ),
-        // 轴两端数值：最小 1，最大为快档的 2 倍
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(
-              '1 sat/vB',
-              style: TextStyle(
-                fontSize: 10,
-                color: colors.onSurfaceVariant,
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Center(
+            child: Text(
+              '≈ 0.005 $symbol',
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
               ),
             ),
-            Text(
-              '$maxRate sat/vB',
-              style: TextStyle(
-                fontSize: 10,
-                color: colors.onSurfaceVariant,
-              ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.coinSheetTonFeeFixedHint,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 11,
+              color: colors.onSurfaceVariant,
             ),
-          ],
-        ),
-      ],
+          ),
+        ],
       ),
     );
   }
@@ -2782,9 +3054,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           ),
           if (_isBtc) ...[
             const SizedBox(height: 12),
-            _buildFeeTierSelector(l10n),
+            _buildBtcFeeTierSelector(l10n),
+          ],
+          if (_isEvm) ...[
+            const SizedBox(height: 12),
+            _buildEvmFeeTierSelector(l10n),
           ],
           if (_isTon) ...[
+            const SizedBox(height: 12),
+            _buildTonFeeBox(l10n),
             const SizedBox(height: 12),
             TextField(
               controller: _commentController,
@@ -3149,6 +3427,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       }
       progress(_stamp(l10n.assetPageProgressSigning));
       final toHex = toText;
+      // 手续费档位/自定义 gas price 透传给 RPC（null = 节点现查）
+      final gasPriceWei = _selectedEvmGasPriceWei;
       final hash = _isToken
           ? await _client.sendTokenTransfer(
               wallet: _evmWallet,
@@ -3158,11 +3438,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 amountText,
                 widget.coin.decimals,
               ),
+              gasPriceWei: gasPriceWei,
             )
           : await _client.sendTransfer(
               wallet: _evmWallet,
               toHex: toHex,
               amountWei: WeiFormatting.fromEtherString(amountText),
+              gasPriceWei: gasPriceWei,
             );
       // 弹层关掉也继续：确认追踪必须启动，终态走根 Overlay 通知（方案 2）
       // 广播成功：进度行追加（累积显示），并只清金额挡误发（失败才保留）

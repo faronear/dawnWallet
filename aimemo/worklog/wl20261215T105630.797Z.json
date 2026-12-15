@@ -1,0 +1,18 @@
+{
+  "utc": "20261215T105630.797Z",
+  "time": "2026-12-15 18:56+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "私钥导入弹窗取消钮规范对齐",
+      "detail": "wallet_wizard.dart _askPrivateKeyDisclosure 的 Cancel 由裸 TextButton 换成 CancelButton + dialogKeyboardFocusStyle(grayButtonStyle())，与 add_coin_dialog/asset_page 等弹窗同款（灰底、最小 96x50，与 FilledButton 同块头）；补 cancel_button.dart、dialog_keyboard.dart 导入；flutter analyze 通过，已发热重载。"
+    },
+    {
+      "brief": "l10n 文案微调（老板改，随本次一起提交）",
+      "detail": ["wizardPrivateKeyDisclosureConfirm: Continue/确认导入 → Import/导入", "assetPageSave: Add/添加 → Save/保存"]
+    }
+  ]
+}

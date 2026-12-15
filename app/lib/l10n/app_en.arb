@@ -333,7 +333,7 @@
   "setLockDialogTitleHasPin": "Update PIN",
   "wizardPrivateKeyDisclosureTitle": "Import Private key",
   "wizardPrivateKeyDisclosureBody": "You entered a private key. This key can only import your EVM and BTC assets.",
-  "wizardPrivateKeyDisclosureConfirm": "Continue",
+  "wizardPrivateKeyDisclosureConfirm": "Import",
   "wizardInvalidPrivateKey": "Invalid private key. A valid key must be 64 hex digits or a valid compressed WIF, no space, non-zero and below the secp256k1 order.",
   "wizardDuplicatePrivateKey": "A wallet with this private key already exists",
   "walletBackupPrivateKeyTitle": "Reveal your private key",

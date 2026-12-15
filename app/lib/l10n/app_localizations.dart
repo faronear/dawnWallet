@@ -1037,7 +1037,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageSave.
   ///
   /// In en, this message translates to:
-  /// **'Add'**
+  /// **'Save'**
   String get assetPageSave;
 
   /// No description provided for @assetPageBroadcast.
@@ -1325,7 +1325,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardPrivateKeyDisclosureConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Continue'**
+  /// **'Import'**
   String get wizardPrivateKeyDisclosureConfirm;
 
   /// No description provided for @wizardInvalidPrivateKey.

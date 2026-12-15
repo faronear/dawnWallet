@@ -530,7 +530,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageSend => 'Send';
 
   @override
-  String get assetPageSave => 'Add';
+  String get assetPageSave => 'Save';
 
   @override
   String assetPageBroadcast(String hash) {
@@ -692,7 +692,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'You entered a private key. This key can only import your EVM and BTC assets.';
 
   @override
-  String get wizardPrivateKeyDisclosureConfirm => 'Continue';
+  String get wizardPrivateKeyDisclosureConfirm => 'Import';
 
   @override
   String get wizardInvalidPrivateKey =>

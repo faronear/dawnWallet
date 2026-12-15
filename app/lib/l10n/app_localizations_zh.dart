@@ -508,7 +508,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageSend => '发送';
 
   @override
-  String get assetPageSave => '添加';
+  String get assetPageSave => '保存';
 
   @override
   String assetPageBroadcast(String hash) {
@@ -662,7 +662,7 @@ class AppLocalizationsZh extends AppLocalizations {
       '您输入了一个私钥。这把私钥只能导入 EVM 与 BTC 资产。';
 
   @override
-  String get wizardPrivateKeyDisclosureConfirm => '确认导入';
+  String get wizardPrivateKeyDisclosureConfirm => '导入';
 
   @override
   String get wizardInvalidPrivateKey =>

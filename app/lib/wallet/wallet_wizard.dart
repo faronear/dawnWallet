@@ -21,7 +21,9 @@ import '../l10n/app_localizations.dart';
 import '../theme/brand_tokens.dart';
 import '../widgets/address_scan_dialog.dart';
 import '../widgets/brand_gradient_background.dart';
+import '../widgets/cancel_button.dart';
 import '../widgets/clickable.dart';
+import '../widgets/dialog_keyboard.dart';
 import '../widgets/lock_app_bar_button.dart';
 import '../widgets/main_menu.dart';
 import '../widgets/set_lock_dialog.dart';
@@ -268,9 +270,11 @@ class _WalletWizardState extends State<WalletWizard> {
         title: Center(child: Text(l10n.wizardPrivateKeyDisclosureTitle)),
         content: Text(l10n.wizardPrivateKeyDisclosureBody),
         actions: [
-          TextButton(
+          // 与其他弹窗同款的灰底取消钮（2026-12-15：裸 TextButton 无底色、
+          // 高度偏小，比「确认导入」的 FilledButton 小太多）
+          CancelButton(
             onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.cancel),
+            style: dialogKeyboardFocusStyle(grayButtonStyle()),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),

@@ -1,0 +1,7 @@
+{ "utc": "20261215T020601.287Z", "time": "2026-12-15 10:06+08:00", "host": "DoomBase", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "导入钱包页加粘贴/扫码快捷入口", "detail": "wallet_wizard.dart：导入流助记词输入框下加两个动作钮（图标+小字标注，与转账弹层同款）——粘贴读剪贴板整串写入；扫码打开全屏扫码弹层识别助记词二维码，格式校验交给既有下一步校验" },
+    { "brief": "扫码弹层抽成共享组件", "detail": "coin_sheet.dart 的私有 _AddressScanDialog 抽到 lib/widgets/address_scan_dialog.dart（公开 AddressScanDialog），转账与向导共用；coin_sheet 移除 mobile_scanner 直接依赖" },
+    { "brief": "文案微调（老板/CodeBuddy）", "detail": "walletBackupNoPinWarning：「偷走您的助记词」改「偷走您的资产」（锁屏码保护的不只是助记词）" },
+    { "brief": "多 agent 并行协作确认", "detail": "CodeBuddy 两次 git checkout -- app 期间与本路工作（导入页粘贴/扫码）无冲突，全量 analyze 0 错误；其负责的对齐修复已随 c8f81ef 入库" }
+  ] }

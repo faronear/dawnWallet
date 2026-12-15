@@ -13,11 +13,13 @@ library;
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../brand_logo.dart';
 import '../data/local_database.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/brand_tokens.dart';
+import '../widgets/address_scan_dialog.dart';
 import '../widgets/brand_gradient_background.dart';
 import '../widgets/clickable.dart';
 import '../widgets/lock_app_bar_button.dart';
@@ -692,9 +694,48 @@ class _WalletWizardState extends State<WalletWizard> {
             ),
             onChanged: (_) => setState(() => _error = null),
           ),
+          const SizedBox(height: 8),
+          // 粘贴/扫码快捷入口（老板 2026-12-15）：图标下带小字标注，与
+          // 转账弹层的动作钮同款——省去切系统输入法长按粘贴的步骤
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _WizardAction(
+                icon: Icons.content_paste,
+                label: l10n.assetPagePasteAction,
+                onTap: _pasteMnemonic,
+              ),
+              const SizedBox(width: 24),
+              _WizardAction(
+                icon: Icons.qr_code_scanner,
+                label: l10n.assetPageScanAction,
+                onTap: _scanMnemonicQr,
+              ),
+            ],
+          ),
         ],
       ),
     );
+  }
+
+  /// 从剪贴板读助记词写入输入框（覆盖已有内容）；剪贴板为空静默返回。
+  Future<void> _pasteMnemonic() async {
+    final text = await Clipboard.getData(Clipboard.kTextPlain);
+    final value = text?.text?.trim();
+    if (value == null || value.isEmpty || !mounted) return;
+    setState(() => _importController.text = value);
+  }
+
+  /// 扫助记词二维码（老板 2026-12-15）：另一台钱包的助记词二维码直接扫入；
+  /// 识别内容整串写入输入框，格式校验交给既有的下一步校验。
+  Future<void> _scanMnemonicQr() async {
+    final code = await showDialog<String>(
+      context: context,
+      builder: (context) =>
+          AddressScanDialog(title: l10n.assetPageScanTitle),
+    );
+    if (code == null || code.trim().isEmpty || !mounted) return;
+    setState(() => _importController.text = code.trim());
   }
 
   Widget _buildNamePage() {
@@ -795,6 +836,44 @@ class _EntryCard extends StatelessWidget {
               ],
             ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 图标 + 图标下小字标注的动作钮（老板 2026-12-15）：向导导入流的
+/// 粘贴/扫码入口，与转账弹层的动作钮同款样式。
+class _WizardAction extends StatelessWidget {
+  const _WizardAction({
+    required this.icon,
+    required this.label,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      mouseCursor: SystemMouseCursors.click,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 22, color: colors.primary),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              style: TextStyle(fontSize: 11, color: colors.primary),
+            ),
+          ],
         ),
       ),
     );

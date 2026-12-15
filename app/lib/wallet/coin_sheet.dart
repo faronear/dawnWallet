@@ -12,7 +12,6 @@ import 'dart:math' as math;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:ton_dart/ton_dart.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -20,6 +19,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../data/secure_store.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
+import '../widgets/address_scan_dialog.dart';
 import '../widgets/busy_button.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/sheet_close_button.dart';
@@ -1951,7 +1951,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final l10n = AppLocalizations.of(context)!;
     final code = await showDialog<String>(
       context: context,
-      builder: (context) => _AddressScanDialog(title: l10n.assetPageScanTitle),
+      builder: (context) => AddressScanDialog(title: l10n.assetPageScanTitle),
     );
     if (code == null || code.isEmpty || !mounted) return;
     // 剥 scheme：`ethereum:0x...` → `0x...`；其余（TON raw/friendly、
@@ -3320,76 +3320,5 @@ class _AddressRowState extends State<_AddressRow> {
   }
 }
 
-/// 扫码识别地址弹层（老板 2026-12-13）：全屏摄像头取景，识别到二维码
-/// 即 pop 回传内容。摄像头不可用（权限拒绝/无摄像头）显示占位提示。
-/// mobile_scanner 处理放大/对焦；识别一次即停防重复回调。
-class _AddressScanDialog extends StatefulWidget {
-  const _AddressScanDialog({required this.title});
-
-  final String title;
-
-  @override
-  State<_AddressScanDialog> createState() => _AddressScanDialogState();
-}
-
-class _AddressScanDialogState extends State<_AddressScanDialog> {
-  final _controller = MobileScannerController();
-  bool _handled = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
-        title: Text(widget.title),
-      ),
-      body: Stack(
-        children: [
-          MobileScanner(
-            controller: _controller,
-            onDetect: (capture) {
-              if (_handled) return;
-              for (final barcode in capture.barcodes) {
-                final value = barcode.rawValue;
-                if (value != null && value.isNotEmpty) {
-                  _handled = true;
-                  Navigator.pop(context, value);
-                  return;
-                }
-              }
-            },
-          ),
-          // 摄像头不可用（权限拒绝/无设备）占位提示
-          Positioned(
-            left: 24,
-            right: 24,
-            bottom: 48,
-            child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 12,
-              ),
-              decoration: BoxDecoration(
-                color: Colors.black54,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: Text(
-                AppLocalizations.of(context)!.assetPageScanCameraOff,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
+/// 地址行（老板 2026-12-07）：地址单行省略，末尾拷贝钮。点拷贝后图标
+/// 短暂变对勾做反馈——弹层里弹 SnackBar 会被弹层自身盖住，看不见。

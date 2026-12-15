@@ -308,7 +308,7 @@
   "walletBackupMnemonicSub": "View the secret phrase for this wallet",
   "walletBackupNeedPin": "Create a PIN for lock screen first — it protects mnemonic access.",
   "walletBackupNoPinTitle": "No PIN is set",
-  "walletBackupNoPinWarning": "We strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your mnemonic. If you choose not to, make sure this device always stays in a secure environment.",
+  "walletBackupNoPinWarning": "Strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure this device always stays in a secure environment.",
   "walletBackupSetupPin": "Set PIN",
   "walletBackupContinueView": "Continue viewing",
   "walletBackupGateTitle": "Verify to continue",

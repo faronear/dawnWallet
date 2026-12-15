@@ -42,16 +42,14 @@ class _AddressScanDialogState extends State<AddressScanDialog> {
           // 盖在正常画面上误导用户）
           MobileScanner(
             controller: _controller,
-            errorBuilder: (context, error) => Positioned.fill(
-              child: Container(
-                color: Colors.black,
-                alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 24),
-                child: Text(
-                  AppLocalizations.of(context)!.assetPageScanCameraOff,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: Colors.white70, fontSize: 12),
-                ),
+            errorBuilder: (context, error) => Container(
+              color: Colors.black,
+              alignment: Alignment.center,
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              child: Text(
+                AppLocalizations.of(context)!.assetPageScanCameraOff,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white70, fontSize: 12),
               ),
             ),
             onDetect: (capture) {

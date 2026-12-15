@@ -1,0 +1,22 @@
+{
+  "utc": "20261215T065505.124Z",
+  "time": "2026-12-15 14:55+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "钱包卡片导入类型角标上移",
+      "detail": "asset_page.dart 钱包卡左上角标识改为按导入类型显示：TON 原生→TON 图标、私钥→钥匙、助记词→锁；原名字下方挂 TON/钥匙图标的做法移除，锁尺寸 12→18"
+    },
+    {
+      "brief": "扫码错误层修复",
+      "detail": "address_scan_dialog.dart errorBuilder 去掉多余 Positioned.fill 包裹（MobileScanner 本身已铺满，Positioned.fill 在非 Stack 下无意义）"
+    },
+    {
+      "brief": "文案调整",
+      "detail": "l10n：assetPageNoAccounts 'No wallets'→'No wallet'；wizardAccountNameLabel 'Account name'→'Wallet name'（zh：账户名→钱包名）"
+    }
+  ]
+}

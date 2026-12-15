@@ -2654,6 +2654,23 @@ class _BreathingBalanceTextState extends State<_BreathingBalanceText> {
   }
 }
 
+/// 钱包卡片按导入类型显示的角标（老板 2026-12-15）：TON 原生 → TON 图标，
+/// 私钥导入 → 钥匙，其余（BIP39 助记词）→ 锁。
+Widget _accountTypeBadge(
+  WalletAccount account, {
+  required double size,
+  required Color color,
+}) {
+  switch (account.mnemonicFormat) {
+    case mnemonicFormatTonNative:
+      return Image.asset('assets/coins/ton.png', width: size, height: size);
+    case mnemonicFormatPrivateKey:
+      return Icon(Icons.key_outlined, size: size, color: color);
+    default:
+      return Icon(Icons.lock_outline, size: size, color: color);
+  }
+}
+
 /// 账户/钱包方卡网格（老板 2026-12-08）：每行最多 3 张，一个钱包=一把锁
 ///（助记词即锁，给用户实体记忆，卡片带锁形标识）。长按任意卡即拖，
 /// 拖经其他卡时实时挪位，松手即持久化顺序。当前钱包只是实心蓝高亮，
@@ -2995,14 +3012,15 @@ class _WalletCard extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 child: Stack(
                   children: [
-                    // 锁形标识放左上角（老板 2026-12-08）：一钱包一锁，
-                    // 钥匙（助记词）唯一——让位资产总额做卡面主角
+                    // 导入类型标识放左上角（老板 2026-12-15）：TON 原生钱包
+                    // 用 TON 图标，私钥导入用钥匙，助记词仍是一把锁
+                    // （助记词即锁、给用户实体记忆）
                     Positioned(
                       left: 0,
                       top: 0,
-                      child: Icon(
-                        Icons.lock_outline,
-                        size: 12,
+                      child: _accountTypeBadge(
+                        account,
+                        size: 18,
                         color: current
                             ? scheme.onSurface
                             : scheme.onSurfaceVariant,
@@ -3039,22 +3057,6 @@ class _WalletCard extends StatelessWidget {
                                   : scheme.onSurfaceVariant,
                             ),
                           ),
-                          // TON 原生助记词账户：名字下挂 TON 图标（2026-12-13
-                          // 并列账户方案）——一眼区分"仅 TON 链"的钱包
-                          if (account.mnemonicFormat ==
-                              mnemonicFormatTonNative) ...[
-                            const SizedBox(height: 2),
-                            Image.asset('assets/coins/ton.png',
-                                width: 18, height: 18),
-                          ],
-                          if (isPrivateKeyAccount(account)) ...[
-                            const SizedBox(height: 2),
-                            Semantics(
-                              label: AppLocalizations.of(context)!
-                                  .accountBadgePrivateKey,
-                              child: const Icon(Icons.key, size: 18),
-                            ),
-                          ],
                         ],
                       ),
                     ),

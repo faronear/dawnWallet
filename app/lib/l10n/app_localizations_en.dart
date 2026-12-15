@@ -248,7 +248,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Tap to switch wallet, long-press to drag & sort';
 
   @override
-  String get assetPageNoAccounts => 'No wallets';
+  String get assetPageNoAccounts => 'No wallet';
 
   @override
   String get assetPageMoreChainsSoon => 'Coming soon';
@@ -355,7 +355,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardMnemonicLabel => 'Mnemonic or private key';
 
   @override
-  String get wizardAccountNameLabel => 'Account name';
+  String get wizardAccountNameLabel => 'Wallet name';
 
   @override
   String get wizardDefaultAccountName => 'My Wallet';

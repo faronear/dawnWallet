@@ -515,7 +515,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageNoAccounts.
   ///
   /// In en, this message translates to:
-  /// **'No wallets'**
+  /// **'No wallet'**
   String get assetPageNoAccounts;
 
   /// No description provided for @assetPageMoreChainsSoon.
@@ -707,7 +707,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardAccountNameLabel.
   ///
   /// In en, this message translates to:
-  /// **'Account name'**
+  /// **'Wallet name'**
   String get wizardAccountNameLabel;
 
   /// No description provided for @wizardDefaultAccountName.

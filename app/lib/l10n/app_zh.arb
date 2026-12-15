@@ -195,7 +195,7 @@
   "wizardNext": "下一步",
   "wizardDone": "完成",
   "wizardMnemonicLabel": "助记词或私钥",
-  "wizardAccountNameLabel": "账户名",
+  "wizardAccountNameLabel": "钱包名",
   "wizardDefaultAccountName": "我的钱包",
   "wizardInvalidMnemonic": "助记词不合法，请检查拼写与顺序",
   "wizardDuplicateMnemonic": "该助记词对应的账户已存在，请返回在账户列表中切换",

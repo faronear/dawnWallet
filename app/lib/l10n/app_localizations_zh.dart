@@ -341,7 +341,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardMnemonicLabel => '助记词或私钥';
 
   @override
-  String get wizardAccountNameLabel => '账户名';
+  String get wizardAccountNameLabel => '钱包名';
 
   @override
   String get wizardDefaultAccountName => '我的钱包';

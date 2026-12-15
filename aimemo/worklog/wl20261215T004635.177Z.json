@@ -1,0 +1,5 @@
+{ "utc": "20261215T004635.177Z", "time": "2026-12-15 08:46+08:00", "host": "DoomBase", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "lock_app_bar_button 测试跟上恒显示新行为", "detail": "顶栏锁屏按钮改为未设 PIN 也恒显示（老板 2026-12-15 拍板）后，3 个断言旧行为的用例失败：恒不显示/清 PIN 后消失/回归自动出现。改为断言新行为：未设 PIN 恒显示裸锁图标（无徽标）、单击进设置、设 PIN 后时长徽标自动出现、清 PIN 后徽标消失但按钮恒在" },
+    { "brief": "全量测试 196 例全部通过", "detail": "flutter test 全量跑通（含 CodeBuddy 的对齐改动与其测试）。CodeBuddy 的对齐修复（coin_sheet.dart + coin_sheet_pager_test + coin_sheet_send_enabled_test）不属本人工作，未随本提交入库，待其自行提交" }
+  ] }

@@ -1,7 +1,8 @@
 // LockAppBarButton（顶栏锁屏按钮共享组件，资产页/向导页共用）单测：
-// 1. 已设 PIN → 显示图标+时长标签，单击弹严格覆盖锁屏；
-// 2. 未设 PIN → 恒不显示（锁屏不激活，摆着误导）；
-// 3. 长按回调触发后组件自动重查状态（清除 PIN 后按钮消失）。
+// 1. 已设 PIN → 显示图标+时长标签，单击弹严格覆盖锁屏，长按弹设置；
+// 2. 未设 PIN → 恒显示裸锁图标（无徽标），单击/长按都进设置
+//    （老板 2026-12-15：入口不再隐藏，是否设 PIN 由用户自决）；
+// 3. PIN 状态组件自查自治（设置/清除后徽标即时出现/消失）。
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -81,18 +82,21 @@ void main() {
     AppLockEnforcer.instance.resetForTest();
   });
 
-  testWidgets('未设 PIN → 恒不显示', (tester) async {
+  testWidgets('未设 PIN → 恒显示裸锁图标（无徽标），单击进设置', (tester) async {
     final db = LocalDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     await _pumpButton(tester, db: db);
-    expect(find.byIcon(Icons.lock_outline), findsNothing);
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    // 无徽标：时长标签不该出现
+    expect(find.text('1m'), findsNothing);
   });
 
-  testWidgets('外部路径设 PIN（主菜单）→ 执法器广播后按钮自动出现（回归）', (tester) async {
+  testWidgets('外部路径设 PIN（主菜单）→ 执法器广播后时长徽标自动出现（回归）', (tester) async {
     final db = LocalDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
-    await _pumpButton(tester, db: db); // 初始未设 PIN
-    expect(find.byIcon(Icons.lock_outline), findsNothing);
+    await _pumpButton(tester, db: db); // 初始未设 PIN：裸锁图标，无徽标
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    expect(find.text('1m'), findsNothing);
 
     // 模拟主菜单「锁屏码」路径：写库后集中回报执法器
     //（showWalletSetLockDialog 落盘后的同款回报，走的是 setPinStatus 而非按钮长按回调）
@@ -100,11 +104,12 @@ void main() {
     AppLockEnforcer.instance.setPinStatus(true);
     await tester.pumpAndSettle();
 
-    expect(find.byIcon(Icons.lock_outline), findsOneWidget,
-        reason: '主菜单设 PIN 后执法器广播，按钮监听自查 DB → 自动出现');
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    expect(find.text('1m'), findsOneWidget,
+        reason: '主菜单设 PIN 后执法器广播，按钮监听自查 DB → 时长徽标自动出现');
   });
 
-  testWidgets('长按回调落盘后组件自动重查：PIN 被清除 → 按钮消失', (tester) async {
+  testWidgets('长按回调落盘后组件自动重查：PIN 被清除 → 徽标消失、按钮恒在', (tester) async {
     final db = LocalDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
     await AppLockService(db).setPin('1234', payload: _payload);
@@ -116,10 +121,13 @@ void main() {
 
     await _pumpButton(tester, db: db, onConfigure: onConfigure);
     expect(find.byIcon(Icons.lock_outline), findsOneWidget);
+    expect(find.text('1m'), findsOneWidget);
 
     await tester.longPress(find.byIcon(Icons.lock_outline));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.lock_outline), findsNothing,
-        reason: '长按回调清除 PIN 后，组件自查刷新 → 按钮消失');
+    expect(find.byIcon(Icons.lock_outline), findsOneWidget,
+        reason: '按钮恒显示（老板 2026-12-15）：清 PIN 后仍是设置入口');
+    expect(find.text('1m'), findsNothing,
+        reason: '长按回调清除 PIN 后，组件自查刷新 → 时长徽标消失');
   });
 }

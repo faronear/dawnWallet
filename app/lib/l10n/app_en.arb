@@ -21,7 +21,6 @@
       }
     }
   },
-  "chatPageSetLockTitle": "Lock PIN",
   "chatPageSetLockHintNoPin": "Lock screen after being inactive for a while.",
   "chatPageSetLockHintHasPin": "Change or stop the current PIN.",
   "chatPageSetLockNewPinLabel": "Set new PIN (optional)",
@@ -323,5 +322,8 @@
   "coinSheetHistoryLoadMore": "Load more",
   "coinSheetHistorySelf": "This address",
   "coinSheetFeeLabel": "Fee",
-  "lockAppBarTooltip": "Lock screen & PIN"
+  "lockAppBarTooltip": "Lock screen & PIN",
+  "transferContinueSend": "Continue sending",
+  "setLockDialogTitleNoPin": "Create PIN",
+  "setLockDialogTitleHasPin": "PIN"
 }

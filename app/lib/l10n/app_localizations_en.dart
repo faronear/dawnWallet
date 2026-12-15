@@ -54,9 +54,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockTitle => 'Lock PIN';
-
-  @override
   String get chatPageSetLockHintNoPin =>
       'Lock screen after being inactive for a while.';
 
@@ -665,4 +662,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lockAppBarTooltip => 'Lock screen & PIN';
+  @override
+  String get transferContinueSend => 'Continue sending';
+
+  @override
+  String get setLockDialogTitleNoPin => 'Create PIN';
+
+  @override
+  String get setLockDialogTitleHasPin => 'PIN';
 }

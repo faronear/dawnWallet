@@ -180,10 +180,10 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('眼睛开关由弹层自己关：调用方只回传状态，不必再 pop', (tester) async {
-    // 2026-12-14：曾一度在资产页回调里再加一次 Navigator.pop，靠「命中正在
-    // 退场的同一条路由」才没出事——这里锁住「弹层自己关」，两边都 pop 的写法
-    // 一旦时序变化就会把资产页弹掉。
+  testWidgets('眼睛设为隐藏只翻面：弹层留在原地，等用户自行关闭', (tester) async {
+    // 2026-12-15：设为隐藏不再关弹层，只换成暖灰蒙版/合眼图标；设为显示也
+    // 一样留在弹层里。两端都只回传状态，谁都别 pop——资产页回调里再补一次
+    // pop 会命中同一条正在退场的路由，时序一变就把资产页本身弹掉。
     bool? toggled;
     await _openSheet(
       tester,
@@ -196,7 +196,9 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
 
     expect(toggled, isFalse, reason: '原本可见，点一下要回传 false');
-    expect(find.byType(PageView), findsNothing, reason: '弹层应当自行关闭');
+    expect(find.byType(PageView), findsOneWidget, reason: '弹层不该关闭');
+    expect(find.byIcon(Icons.visibility_off), findsOneWidget,
+        reason: '设为隐藏后眼睛合上，但弹层仍展开在当前页');
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

@@ -1,8 +1,9 @@
 /// 锁屏码设置弹窗（einz chat_page._SetLockDialog 的钱包版，2026-12-04 复刻）。
 ///
 /// 三张分组卡：验证当前锁屏码（已设时）→ 新 PIN → 自动锁屏时长（对数轴）。
-/// 已设 PIN 时标题行是「更换 / 清除」双标签；PIN 只输一次（确认框已删，
-/// 老板 2026-10-20）；改 PIN 与只调时长都要验旧码（防爆破同一套）。
+/// 标题按状态分两种文案（老板 2026-12-15）：无 PIN「新建锁屏码」、有 PIN
+/// 「锁屏码」；PIN 只输一次（确认框已删，老板 2026-10-20）；改 PIN 与只调
+/// 时长都要验旧码（防爆破同一套）。
 ///
 /// 钱包差异：聊天时代的 payload 带空间密钥/通道密钥对，钱包用不到——调用方
 /// 传一个占位包（随机 spaceKey + `wallet` 占位 id），钱包数据都在
@@ -167,7 +168,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
   }
 
   // （老板 2026-12-09 复刻 einz 1622f324：更换/清除双标签已删——「停用」走
-  // 时长轴右端顶点，有无 PIN 共用同一个普通标题与表单。）
+  // 时长轴右端顶点；表单共用，标题按有无 PIN 区分，2026-12-15。）
 
   @override
   void initState() {
@@ -546,8 +547,13 @@ class _SetLockDialogState extends State<SetLockDialog> {
     // 连续宽度（无 600 断点跳变）：可用宽夹在 [360, 480]，见 [_dialogWidthFor]
     final dialogWidth = _dialogWidthFor(screenWidth);
     return AlertDialog(
-      // 老板 2026-12-09：不再有 Change/Clear 双标签，有无 PIN 共用同一个普通标题。
-      title: Center(child: Text(l10n.chatPageSetLockTitle)),
+      // 老板 2026-12-15：标题按有无 PIN 分开——无 PIN 是「新建锁屏码」，
+      // 有 PIN 是「锁屏码」（改码/调时长/清码都在这一个弹窗里）。
+      title: Center(
+        child: Text(widget.hasPin
+            ? l10n.setLockDialogTitleHasPin
+            : l10n.setLockDialogTitleNoPin),
+      ),
       contentPadding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
       insetPadding:
           const EdgeInsets.symmetric(horizontal: kSheetInsetH, vertical: 24),

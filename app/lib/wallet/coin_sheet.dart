@@ -22,6 +22,7 @@ import '../theme/type_tokens.dart';
 import '../widgets/address_scan_dialog.dart';
 import '../widgets/busy_button.dart';
 import '../widgets/middle_ellipsis_text.dart';
+import '../widgets/send_confirm_dialog.dart';
 import '../widgets/sheet_close_button.dart';
 import '../widgets/top_notice.dart';
 import 'btc_client.dart';
@@ -1373,8 +1374,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                       _visibilityEyeButton(
                         visible: _visible,
                         onChanged: (v) {
-                          // 关弹层（设为隐藏时）与状态翻面由外层 _CoinSheetPager
-                          // 统一处理（老板 2026-12-14），这里只回调。
+                          // 状态翻面由外层 _CoinSheetPager 统一处理（老板
+                          // 2026-12-15：不再关弹层），这里只回调。
                           widget.onVisibilityChanged?.call(v);
                         },
                       ),
@@ -2740,6 +2741,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (toText.isEmpty || amountText.isEmpty) {
       return;
     }
+    // 发送前确认门（老板 2026-12-15）：有 PIN 先验 PIN，无 PIN 明确警告；
+    // 取消就什么都不启动（进度轮次/Overlay/历史失效都在它之后）。
+    if (!await confirmBeforeSend(context)) return;
+    if (!mounted) return;
     // 同步捕获根 Overlay：弹层中途被关掉也不丢最终结果通知
     _rootOverlay = Overlay.of(context, rootOverlay: true);
     // 整轮写回钉在发起时的地址：广播途中切 V5/V4、SegWit/Legacy，进度也

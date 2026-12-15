@@ -1658,11 +1658,10 @@ class _AssetPageState extends State<AssetPage>
                                                       ),
                                                   // 弹层内切显示开关：立即持久化 + 重载列表
                                                   // + 顶部通知（回调内部已做，无需在此重复重载）
-                                                  // 开关切换后弹层自己会关（2026-12-12 起
-                                                  // 眼睛按钮里就有 Navigator.pop）：这里只
-                                                  // 持久化 + 重载列表，别再 pop 第二次——那会
-                                                  // 命中正在退场的同一条路由，一旦弹层那边改成
-                                                  // 异步/条件化就会把资产页本身弹掉。
+                                                  // 弹层不会因眼睛切换而关闭（老板
+                                                  // 2026-12-15：留在原地等用户自己关）：
+                                                  // 这里只持久化 + 重载列表，绝不 pop，
+                                                  // 否则会把用户正在看的弹层/资产页弹掉。
                                                   onVisibilityChanged:
                                                       _onCoinVisibilityChanged,
                                                 );
@@ -1751,7 +1750,7 @@ class _AssetPageState extends State<AssetPage>
                                               // 开关打开：从隐藏集合移除，该币按其在全局
                                               // _coins 里的固有位置回到可见列表（不一定是末尾）。
                                               // 与可见币入口共用统一回调（通知+重载）
-                                              // 同可见币入口：弹层自己关，这里别重复 pop
+                                              // 同可见币入口：弹层不因切换而关，这里别 pop
                                               onVisibilityChanged:
                                                   _onCoinVisibilityChanged,
                                             ),

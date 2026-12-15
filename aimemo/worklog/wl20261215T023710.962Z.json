@@ -1,0 +1,31 @@
+{
+  "utc": "20261215T023710.962Z",
+  "time": "2026-12-15 10:37+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    { "brief": "眼睛隐藏不关弹层", "detail": [
+      "工作区里已有这处行为改动（_CoinSheetPager 的 onVisibilityChanged 去掉 Navigator.pop，改成 setState 翻面），本次不重复改代码。",
+      "修了 coin_sheet_pager_test 里仍断言「弹层应当自行关闭」的旧用例：现在期望 PageView 仍在、眼睛变 visibility_off；并更新 coin_sheet.dart / asset_page.dart 里几处「设为隐藏即关弹层」的过期注释。",
+      "flutter test test/coin_sheet_pager_test.dart 5 项通过。"
+    ] },
+    { "brief": "发送前确认门", "detail": [
+      "新增 widgets/send_confirm_dialog.dart 的 confirmBeforeSend(context, {db})：有 PIN 用 promptLockCodeTitle/Hint 输 PIN，走 AppLockService.unlockVault（Argon2id + 防爆破），输错留在弹窗；无 PIN 用 walletBackupNoPinTitle/walletBackupNoPinWarning 警告。两边按钮都是「继续发送 / 取消」。",
+      "coin_sheet.dart 的 _sendTransfer 在表单校验通过后、捕获 Overlay/startRound 之前 await confirmBeforeSend；取消则什么都不启动。",
+      "新增 l10n 键 transferContinueSend（继续发送 / Continue sending）。"
+    ] },
+    { "brief": "锁屏设置弹窗标题双键", "detail": [
+      "set_lock_dialog.dart 标题从 chatPageSetLockTitle 改为 hasPin ? setLockDialogTitleHasPin（锁屏码 / PIN）: setLockDialogTitleNoPin（新建锁屏码 / Create PIN）。",
+      "chatPageSetLockTitle 已无调用点，从两份 arb 与生成的三份 l10n dart 中彻底删除。老板先口误说 chatPagePinLabel，随后更正为 chatPageSetLockTitle；chatPagePinLabel 仍在 main_menu.dart:211 的菜单行使用，保留。"
+    ] },
+    { "brief": "测试与验证", "detail": [
+      "新增 test/send_guard_test.dart 4 个用例：无 PIN 警告+取消、无 PIN 继续、有 PIN 输错不放行/输对放行、锁屏设置弹窗两种标题。flutter analyze 干净；flutter test 全量 207 项通过。"
+    ] },
+    { "brief": "并行工作（未提交）", "detail": [
+      "工作区里另有别人的未提交改动：眼睛开关的行为改动本身、两份 arb 的文案调整（lockPageNoPinSet / wizard* / walletBackupNoPinWarning 等）。按「不提交别人的工作」原则未 stage，本次只提交我自己的 hunk。",
+      "commit 时 coin_sheet.dart 与两份 arb 按 hunk 过滤暂存；我的心眼注释 hunk 也一并撤出暂存，避免与尚未提交的行为改动错位。"
+    ] }
+  ]
+}

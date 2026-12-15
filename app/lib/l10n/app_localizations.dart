@@ -182,12 +182,6 @@ abstract class AppLocalizations {
   /// **'Setup failed: {error}'**
   String setPinDialogSetupFailed(String error);
 
-  /// No description provided for @chatPageSetLockTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Lock PIN'**
-  String get chatPageSetLockTitle;
-
   /// No description provided for @chatPageSetLockHintNoPin.
   ///
   /// In en, this message translates to:
@@ -1273,6 +1267,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lock screen & PIN'**
   String get lockAppBarTooltip;
+
+  /// No description provided for @transferContinueSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue sending'**
+  String get transferContinueSend;
+
+  /// No description provided for @setLockDialogTitleNoPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Create PIN'**
+  String get setLockDialogTitleNoPin;
+
+  /// No description provided for @setLockDialogTitleHasPin.
+  ///
+  /// In en, this message translates to:
+  /// **'PIN'**
+  String get setLockDialogTitleHasPin;
 }
 
 class _AppLocalizationsDelegate

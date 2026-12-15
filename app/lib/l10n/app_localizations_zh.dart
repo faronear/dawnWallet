@@ -54,9 +54,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockTitle => '设置锁屏码';
-
-  @override
   String get chatPageSetLockHintNoPin => '每次离开一定时间就自动锁屏';
 
   @override
@@ -634,4 +631,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lockAppBarTooltip => '锁屏与锁屏码';
+  @override
+  String get transferContinueSend => '继续发送';
+
+  @override
+  String get setLockDialogTitleNoPin => '新建锁屏码';
+
+  @override
+  String get setLockDialogTitleHasPin => '锁屏码';
 }

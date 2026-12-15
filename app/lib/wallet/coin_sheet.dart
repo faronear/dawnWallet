@@ -32,6 +32,7 @@ import 'coin_sheet_runtime_store.dart';
 import 'faucet_feedback_store.dart';
 import 'fee_tier.dart';
 import 'jetton_client.dart';
+import 'private_key.dart';
 import 'ton_client.dart';
 import 'ton_faucet.dart';
 import 'ton_native.dart';
@@ -409,10 +410,20 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 1 = Legacy（1...，老服务兼容）。
   int _btcAddressType = 0;
 
+  /// 当前账户是否私钥导入（EVM + BTC 同把 key，无 index 概念）。
+  bool get _isPrivateKeyAccount => isPrivateKeyAccount(widget.account);
+
   /// 默认卡号地址（BIP44 index 0）。
   /// 走缓存：弹层每次打开都要地址，BIP39 种子（PBKDF2 2048 轮）不该每帧重算。
-  String get _address =>
-      deriveEthereumAddressMemo(widget.account.mnemonic, index: 0);
+  /// 私钥账户直接从导入的 key 构造，走单独的缓存 kind。
+  String get _address => _isPrivateKeyAccount
+      ? deriveEthereumAddressFromKeyMemo(widget.account.mnemonic)
+      : deriveEthereumAddressMemo(widget.account.mnemonic, index: 0);
+
+  /// EVM 签名凭据：私钥账户直接由导入 key 构造，走不到 BIP39/BIP32。
+  EthWallet get _evmWallet => _isPrivateKeyAccount
+      ? ethWalletFromKeyHex(widget.account.mnemonic)
+      : deriveEthereumCredentials(widget.account.mnemonic);
 
   /// 转账手续费档位（通用模型：BTC 先用，EVM/TON 将来复用同一档位语义）。
   FeeTier _feeTier = FeeTier.normal;
@@ -431,8 +442,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 缓存一次：每次 build 重算是 BIP39 种子（PBKDF2 2048 轮）+ BIP32，
   /// 200ms 级别的开销砸在 UI 线程上（2026-12-13 评审 P2）。弹层生命周期内
   /// 账户不会变，与 [_ton] 同策略。
-  late final BtcWallet _btc =
-      deriveBtcAddressMemo(widget.account.mnemonic, index: 0);
+  late final BtcWallet _btc = _isPrivateKeyAccount
+      ? deriveBtcAddressFromKeyMemo(widget.account.mnemonic)
+      : deriveBtcAddressMemo(widget.account.mnemonic, index: 0);
 
   bool get _isBtcTestnet => isTestnetChain(widget.coin.chain);
 
@@ -2861,7 +2873,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           amountSats: sats,
           fromLegacy: _btcLegacyAddress,
           fromSegwit: _btcSegwitAddress,
-          privateKeyHex: deriveBtcPrivateKeyHex(widget.account.mnemonic),
+          privateKeyHex: _isPrivateKeyAccount
+              ? normalizePrivateKeyHex(widget.account.mnemonic)
+              : deriveBtcPrivateKeyHex(widget.account.mnemonic),
           testnet: testnet,
           // 用手上这份费率：选择器显示的数字与实际扣费是同一组（还没取到
           // 就交给 sendBtcTransfer 现查 / 兜底）
@@ -3032,7 +3046,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       final toHex = toText;
       final hash = _isToken
           ? await _client.sendTokenTransfer(
-              wallet: deriveEthereumCredentials(widget.account.mnemonic),
+              wallet: _evmWallet,
               contractHex: widget.coin.contractAddress!,
               toHex: toHex,
               amount: _parseAmount(
@@ -3041,7 +3055,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               ),
             )
           : await _client.sendTransfer(
-              wallet: deriveEthereumCredentials(widget.account.mnemonic),
+              wallet: _evmWallet,
               toHex: toHex,
               amountWei: WeiFormatting.fromEtherString(amountText),
             );

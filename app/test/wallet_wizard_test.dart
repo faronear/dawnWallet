@@ -65,6 +65,58 @@ void main() {
     // 落盘在测试环境不可用（Keychain 缺失），不要求 doneId 被设置
   });
 
+  testWidgets('导入流：32 字节 hex 私钥自动识别，确认框取消/确认分支', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WalletWizard)),
+    )!;
+
+    await tester.tap(find.text(l10n.wizardImportCardTitle));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '0x${'11' * 32}');
+    await tester.tap(find.text(l10n.wizardNext));
+    await tester.pumpAndSettle();
+
+    // 风险告知框：取消留在导入页
+    expect(find.text(l10n.wizardPrivateKeyDisclosureTitle), findsOneWidget);
+    expect(find.text(l10n.wizardPrivateKeyDisclosureBody), findsOneWidget);
+    await tester.tap(find.text(l10n.cancel));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.wizardImportTitle), findsOneWidget);
+
+    // 再点一次 → 确认 → 进命名页，常驻私钥提示可见
+    await tester.tap(find.text(l10n.wizardNext));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.wizardPrivateKeyDisclosureConfirm));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.wizardNameTitle), findsOneWidget);
+    expect(find.text(l10n.wizardPrivateKeyNote), findsOneWidget);
+  });
+
+  testWidgets('导入流：全 0 私钥（非法标量）不放行', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WalletWizard)),
+    )!;
+    await tester.tap(find.text(l10n.wizardImportCardTitle));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '00' * 32);
+    await tester.tap(find.text(l10n.wizardNext));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.wizardInvalidPrivateKey), findsOneWidget);
+    expect(find.text(l10n.wizardImportTitle), findsOneWidget);
+  });
+
   testWidgets('导入流：非法助记词不放行', (tester) async {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('zh'),

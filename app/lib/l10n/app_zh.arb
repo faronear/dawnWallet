@@ -179,7 +179,7 @@
   "wizardConfirmTitle": "确认助记词",
   "wizardConfirmHint": "输入上一页上创建的助记词（12词，空格分隔）",
   "wizardImportTitle": "导入助记词",
-  "wizardImportHint": "输入你现有钱包的助记词（12或14词，空格分隔）或者私钥（无空格）",
+  "wizardImportHint": "输入你现有钱包的助记词（12或24词，空格分隔）或者私钥（无空格）",
   "wizardNameTitle": "命名你的钱包",
   "wizardNameHint": "这个名字只存在本机，随时可改。",
   "wizardCreateCardTitle": "创建全新钱包",
@@ -324,5 +324,16 @@
   "sendConfirmPinTitle": "验证锁屏码",
   "sendConfirmPinHint": "保护您的资产安全，请输入您的锁屏码。",
   "setLockDialogTitleNoPin": "新建锁屏码",
-  "setLockDialogTitleHasPin": "更改锁屏码"
+  "setLockDialogTitleHasPin": "更改锁屏码",
+  "wizardPrivateKeyDisclosureTitle": "私钥导入说明",
+  "wizardPrivateKeyDisclosureBody": "检测到 32 字节私钥。导入后同一把私钥将控制 EVM（ETH/Sepolia/Polygon 及其代币）与 BTC（主网/测试网、四种地址格式）资产；TON 不支持。该私钥无法从任何助记词恢复，请务必自行离线备份——任何拿到它的人都能转走这些资产。",
+  "wizardPrivateKeyDisclosureConfirm": "我已备份并知晓风险，确认导入",
+  "wizardInvalidPrivateKey": "私钥无效：需为 32 字节十六进制（64 位十六进制字符），且不为 0、不超过 secp256k1 阶",
+  "wizardDuplicatePrivateKey": "该私钥对应的账户已存在",
+  "wizardPrivateKeyNote": "私钥账户仅显示 EVM 与 BTC，不显示 TON；请务必自行备份此私钥",
+  "backupPrivateKeyNote": "这是私钥原文而非助记词，控制上述 EVM/BTC 全部资产，且无法从任何助记词恢复；请离线抄写保管，丢失后 dawn 无法找回",
+  "walletBackupPrivateKeyTitle": "复现你的私钥",
+  "accountBadgePrivateKey": "私钥账户",
+  "walletBackupPrivateKeyHint": "任何人拿到这串私钥就能转走你的资产。请离线抄写，不要截图或联网保存。",
+  "walletBackupPrivateKeyAction": "复现私钥"
 }

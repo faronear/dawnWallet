@@ -85,4 +85,25 @@ void main() {
     expect(reordered.derivedAddresses?.evm, '0xevm');
     expect(renamed.derivedFingerprint, account.derivedFingerprint);
   });
+
+  test('私钥账户标志随 JSON round-trip；老缓存缺省 false', () {
+    final privateSet = DerivedAddressSet(
+      evm: '0xevm',
+      btcLegacy: '1legacy',
+      btcSegwit: 'bc1segwit',
+      btcTestnetLegacy: 'mtestnetlegacy',
+      btcTestnetSegwit: 'tb1testnetsegwit',
+      tonRaw: '',
+      tonTestnetRaw: '',
+      tonMainnetFriendly: '',
+      tonTestnetFriendly: '',
+      privateKey: true,
+    );
+    final restored = DerivedAddressSet.fromJson(privateSet.toJson());
+    expect(restored.privateKey, isTrue);
+    expect(restored.displayAddress('ton'), isNull);
+    final legacy = Map<String, dynamic>.from(privateSet.toJson())
+      ..remove('privateKey');
+    expect(DerivedAddressSet.fromJson(legacy).privateKey, isFalse);
+  });
 }

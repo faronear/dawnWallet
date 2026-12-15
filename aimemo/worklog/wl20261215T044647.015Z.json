@@ -1,0 +1,42 @@
+{
+  "utc": "20261215T044647.015Z",
+  "time": "2026-12-15 12:46+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "功能：私钥导入钱包（EVM + BTC，仿 TON 原生并列账户）",
+      "detail": [
+        "需求（老板 2026-12-15）：仿照 TON 原生助记词导入的并列账户方案，支持直接输入 32 字节 secp256k1 hex 私钥导入，而非助记词。",
+        "确认范围：同一把 key 同时控制 EVM（ethereum/sepolia/polygon/polygon-amoy + ERC-20）与 BTC（主网/测试网、四标签 SegWit/Legacy/P2SH/Taproot）；TON 不显示；自动识别 hex 形状；导入前必须风险告知。"
+      ]
+    },
+    {
+      "brief": "实现",
+      "detail": [
+        "lib/wallet/private_key.dart（新）：isRawPrivateKey（^(0x)?64hex，trim 后）、normalizePrivateKeyHex（去 0x 小写）、isValidPrivateKeyScalar（1 <= x < secp256k1 order）。",
+        "wallet_store.dart：mnemonicFormatPrivateKey='privateKey' + isPrivateKeyAccount；mnemonic 字段存规范 64 hex，无需改 JSON/Keychain。",
+        "wallet_core.dart：抽出 _btcWalletFromKeyBytes，新增 btcWalletFromKeyHex / ethWalletFromKeyHex / deriveEthereumAddressFromKeyHex；*FromKeyMemo 用 eth-key/btc-key 缓存隔离；DerivedAddressSet 加 privateKey 标志（toJson/fromJson 兼容，displayAddress 对 ton* 返回 null）；deriveAllAddresses(privateKey:true) 前置分支；deriveAllAddressesFor 改 record 三字段。未 bump derivedSchemaVersion。",
+        "wallet_wizard.dart：_importedPrivateKey 在 _startFlow 重置；导入页用原始 trim 文本判 hex 自动识别 → scalar 校验 → 风险告知弹窗（新键）→ 命名页；助记词回退分支清掉 privateKey 标记；_finish 按格式校验/去重/写 mnemonicFormat；命名页常驻 wizardPrivateKeyNote。",
+        "asset_page.dart：_isPrivateKey + _chainVisibleForAccount 统一过滤（tonNative 仅 ton*，privateKey 隐藏 ton*）；添加币种链过滤 EVM-only；跳过私钥账户 warmAddressCache、ton balance 与 jetton 查询；账户徽标加钥匙图标（Semantics label）。",
+        "coin_sheet.dart：_address/_btc 按账户格式走 key 派生；_evmWallet 统一 EVM 签名凭据；BTC 签名用 normalizePrivateKeyHex；TON 路径不动。",
+        "wallet_backup_sheet.dart：私钥账户显示整段等宽 hex（模糊+长按，不走 MnemonicWordsGrid）、专属标题/风险提示/橙色说明；wallet_settings_sheet 菜单文案「复现私钥」。",
+        "wallet_coin_store.dart：新增 isEvmChain 单一真相。l10n：新增 12 键（私钥告知/校验/提示/备份/徽标等），顺手修 zh wizardImportHint「12或14词」与 en wizardMnemonicLabel，flutter gen-l10n 生成。"
+      ]
+    },
+    {
+      "brief": "测试与验证",
+      "detail": [
+        "新增 test/private_key_test.dart 7 用例：识别/归一化/scalar 边界、私钥 1 公开向量（ETH + BTC leg/segwit/p2sh/taproot + 测试网）、与助记词派生等价（EVM + BTC 八地址）、deriveAllAddresses TON 空、memo 隔离。",
+        "扩展 wallet_wizard_test（自动识别确认/取消/全 0 拒绝）、wallet_store_test（格式 round-trip）、wallet_derived_cache_test（privateKey serde/老缓存 false）、display_address_test、wallet_backup_sheet_test（单 key 展示）。",
+        "flutter analyze 干净；flutter test 全量 220 项通过。"
+      ]
+    },
+    {
+      "brief": "后续/限制",
+      "detail": "未做 TON 私钥（同把 bytes 当 Ed25519 seed 是 dawn 自定义约定、无法跨钱包恢复，待需求）；BTC 私钥四种地址均从同一把 key 编码，导入风险已在弹窗与备份页明示。"
+    }
+  ]
+}

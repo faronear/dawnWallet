@@ -27,6 +27,7 @@ import '../widgets/main_menu.dart';
 import '../widgets/set_lock_dialog.dart';
 import '../widgets/menu_scrim.dart';
 import 'wallet_core.dart';
+import 'private_key.dart';
 import 'ton_native.dart';
 import 'wallet_backup_sheet.dart' show MnemonicWordsGrid;
 import 'wallet_store.dart';
@@ -60,6 +61,10 @@ class _WalletWizardState extends State<WalletWizard> {
   /// 导入的助记词是否 TON 原生格式（2026-12-13 并列账户方案）：
   /// 导入页校验时识别，_finish 建账户时写进 mnemonicFormat。
   bool _importedTonNative = false;
+
+  /// 导入的是 32 字节 hex 私钥（2026-12-15 自动识别）：新建账户时
+  /// mnemonicFormat 写 privateKey，mnemonic 存规范化后的 key hex。
+  bool _importedPrivateKey = false;
   final _nameController = TextEditingController();
   bool _ackedBackup = false;
   String? _error;
@@ -86,6 +91,7 @@ class _WalletWizardState extends State<WalletWizard> {
       // 「创建新钱包」时，生成的 BIP39 词会被 TON 校验判为无效而卡在
       // 命名页（2026-12-13 评审 P1）。
       _importedTonNative = false;
+      _importedPrivateKey = false;
       if (flow.isCreate) flow.generated = generateMnemonic();
     });
   }
@@ -108,21 +114,37 @@ class _WalletWizardState extends State<WalletWizard> {
     // 兜底校验按格式分流：BIP39 走 validateMnemonic，TON 原生走
     // isTonNativeMnemonic（两套词表/校验和互斥，2026-12-13 并列账户方案）。
     // 创建流新生成的词一定是 BIP39：即使 flag 因任何路径残留也不认（防御）。
+    final privateKey = !flow.isCreate && _importedPrivateKey;
     final tonNative = !flow.isCreate && _importedTonNative;
-    final valid = tonNative
-        ? isTonNativeMnemonic(flow.generated)
-        : validateMnemonic(flow.generated);
+    final valid = privateKey
+        ? isValidPrivateKeyScalar(flow.generated)
+        : tonNative
+            ? isTonNativeMnemonic(flow.generated)
+            : validateMnemonic(flow.generated);
     if (!valid) {
-      setState(() => _error = l10n.wizardInvalidMnemonic);
+      setState(() => _error = privateKey
+          ? l10n.wizardInvalidPrivateKey
+          : l10n.wizardInvalidMnemonic);
       return;
     }
-    // 防重复：同一助记词只能有一个账户（重复点完成/导入同一词都不再建新账户）
-    final normalized = flow.generated.trim().toLowerCase();
+    // 防重复：同一凭据只能有一个账户（重复点完成/导入同一份都不再建新账户）。
+    // 私钥按规范化 hex 比，且只在同为私钥账户之间比，避免与助记词误判。
+    final normalized = privateKey
+        ? normalizePrivateKeyHex(flow.generated)
+        : flow.generated.trim().toLowerCase();
     final existing = await WalletStore.loadAccounts();
-    final dup =
-        existing.values.any((a) => a.mnemonic.trim().toLowerCase() == normalized);
+    final dup = existing.values.any((a) {
+      if (privateKey) {
+        return isPrivateKeyAccount(a) &&
+            normalizePrivateKeyHex(a.mnemonic) == normalized;
+      }
+      if (isPrivateKeyAccount(a)) return false;
+      return a.mnemonic.trim().toLowerCase() == normalized;
+    });
     if (dup) {
-      setState(() => _error = l10n.wizardDuplicateMnemonic);
+      setState(() => _error = privateKey
+          ? l10n.wizardDuplicatePrivateKey
+          : l10n.wizardDuplicateMnemonic);
       return;
     }
     // 账户 id：8 位随机（非助记词哈希——避免同助记词可关联）
@@ -135,8 +157,11 @@ class _WalletWizardState extends State<WalletWizard> {
           : _nameController.text.trim(),
       mnemonic: flow.generated,
       nextIndex: 1, // index 0 立即派生为默认卡号
-      mnemonicFormat:
-          tonNative ? mnemonicFormatTonNative : mnemonicFormatBip39,
+      mnemonicFormat: privateKey
+          ? mnemonicFormatPrivateKey
+          : tonNative
+              ? mnemonicFormatTonNative
+              : mnemonicFormatBip39,
       // 新账户排到末尾（老板 2026-12-12）：order 默认 0 会和第一个账户撞号，
       // 拖过一次之后（order 0..n-1）新钱包会被 _sortedAccounts 插到第 2 位。
       // 取现有账户数 = 最后一名 + 1，与币种「最新加的排最下方」同口径。
@@ -188,6 +213,29 @@ class _WalletWizardState extends State<WalletWizard> {
     );
   }
 
+  /// 私钥导入的风险告知与确认（2026-12-15）：取消留在导入页，确认才进命名页。
+  /// 与助记词的双格式歧义弹窗分开——私钥是「另一类账户」，不能静默替用户
+  /// 承担「无法从助记词恢复」的后果。
+  Future<bool?> _askPrivateKeyDisclosure() {
+    return showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Center(child: Text(l10n.wizardPrivateKeyDisclosureTitle)),
+        content: Text(l10n.wizardPrivateKeyDisclosureBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.wizardPrivateKeyDisclosureConfirm),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _next() async {
     final flow = _flow!;
     // 每轮「下一步」先清红字，再按当前页校验（einz 同款：校验失败红字停留本页）
@@ -198,6 +246,25 @@ class _WalletWizardState extends State<WalletWizard> {
     // 粘贴的助记词常见多行（wallet.ton.org 按行导出）：先归一化所有空白
     // （换行/制表/连续空格 → 单空格），否则校验和必失败。
     if (!flow.isCreate && _page == 1) {
+      // 私钥自动识别（老板 2026-12-15）：先用**原始 trim 文本**判 hex 形状，
+      // 不能先做空白归一化——带空格的 hex 不该被悄悄修正成合法私钥。
+      // BIP39 词之间有空格，不可能匹配 64 位 hex 正则，回落原助记词流程。
+      final rawKeyInput = _importController.text.trim();
+      if (isRawPrivateKey(rawKeyInput)) {
+        if (!isValidPrivateKeyScalar(rawKeyInput)) {
+          setState(() => _error = l10n.wizardInvalidPrivateKey);
+          return;
+        }
+        final agreed = await _askPrivateKeyDisclosure();
+        if (!mounted || agreed != true) return; // 取消：留在本页
+        setState(() {
+          flow.generated = normalizePrivateKeyHex(rawKeyInput);
+          _importedPrivateKey = true;
+          _importedTonNative = false;
+          _page = 2;
+        });
+        return;
+      }
       final text = _importController.text
           .split(RegExp(r'\s+'))
           .join(' ')
@@ -214,6 +281,7 @@ class _WalletWizardState extends State<WalletWizard> {
         setState(() {
           flow.generated = text;
           _importedTonNative = tonNative;
+          _importedPrivateKey = false; // 退回本页重输助记词时清掉私钥标记
           _page = 2;
         });
         return;
@@ -222,6 +290,7 @@ class _WalletWizardState extends State<WalletWizard> {
         setState(() {
           flow.generated = text;
           _importedTonNative = tonValid;
+          _importedPrivateKey = false; // 同上：私钥/助记词两种语义互斥
           _page = 2;
         });
       } else {
@@ -749,6 +818,19 @@ class _WalletWizardState extends State<WalletWizard> {
             autofocus: true,
             decoration: InputDecoration(labelText: l10n.wizardAccountNameLabel),
           ),
+          // 私钥账户：命名页再提醒一次「EVM+BTC、自行备份」（导入页已
+          // 弹过确认框，这里只是常驻小字，不拦路）
+          if (_importedPrivateKey) ...[
+            const SizedBox(height: 10),
+            Text(
+              l10n.wizardPrivateKeyNote,
+              style: const TextStyle(
+                fontSize: 12,
+                height: 1.4,
+                color: Colors.orange,
+              ),
+            ),
+          ],
           // 后台校验失败红字（如同助记词已存在），固定在卡片最下方（einz 同款）
           if (_error != null) ...[
             const SizedBox(height: 12),

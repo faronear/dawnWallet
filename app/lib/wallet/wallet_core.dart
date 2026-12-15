@@ -23,6 +23,7 @@ import 'package:web3dart/web3dart.dart' as eth;
 
 import '../vendor/bip39/bip39.dart' as bip39;
 
+import 'private_key.dart';
 import 'ton_native.dart';
 
 /// 以太坊的 BIP44 coin type（SLIP-44）。
@@ -72,6 +73,23 @@ EthWallet deriveEthereumCredentials(String mnemonic, {int index = 0}) {
     address: privateKey.address,
     index: index,
   );
+}
+
+/// 直接由 32 字节 hex 私钥构造以太坊凭据（私钥导入账户用，不走 BIP39）。
+/// 同一把 key 控制全部 EVM 链与 ERC-20，没有 BIP44 index 概念。
+EthWallet ethWalletFromKeyHex(String keyHex, {int index = 0}) {
+  final privateKey = eth.EthPrivateKey(_keyBytesFromHex(keyHex));
+  return EthWallet(
+    privateKey: privateKey,
+    address: privateKey.address,
+    index: index,
+  );
+}
+
+/// 私钥账户的 EVM 展示地址（EIP-55、带 0x），与 [deriveEthereumAddress] 同格式。
+String deriveEthereumAddressFromKeyHex(String keyHex, {int index = 0}) {
+  final hex = ethWalletFromKeyHex(keyHex, index: index).address.toString();
+  return hex.startsWith('0x') ? hex : '0x$hex';
 }
 
 /// 一个以太坊卡号的完整凭据（内存对象，绝不序列化落盘）。
@@ -131,15 +149,11 @@ class BtcWallet {
   final int index;
 }
 
-/// 由助记词派生 BTC 地址（BIP44 `m/44'/0'/0'/0/[index]`，外部链主路径）。
-/// [index] 是卡号序号；两种地址格式一次返回。
+/// 同一把 32 字节私钥字节 → 四种 BTC 地址（主/测网各一套）。
 ///
-/// 实现：bip32_plus 派生节点（与 ETH 同一套种子/派生代码）；主网地址用
-/// wallet 包内置的 Bitcoin/BitcoinBech32 coin 编码，测试网地址用 bitcoin_base
-///（见 [_btcTestnetAddresses]）。
-BtcWallet deriveBtcAddress(String mnemonic, {int index = 0}) {
-  final node = _deriveBtcNode(mnemonic, index: index);
-  final pkBytes = Uint8List.fromList(node.privateKey!);
+/// 抽成公用是为了让「助记词派生」与「直接导入私钥」共用同一套编码：
+/// 私钥导入账户没有 index 概念，但地址编码规则完全一样。
+BtcWallet _btcWalletFromKeyBytes(Uint8List pkBytes, {int index = 0}) {
   final legacy = _coinAddress(const wallet.Bitcoin(), pkBytes);
   final segwit = _coinAddress(const wallet.BitcoinBech32(), pkBytes);
   final testnet = _btcTestnetAddresses(pkBytes);
@@ -156,6 +170,37 @@ BtcWallet deriveBtcAddress(String mnemonic, {int index = 0}) {
     testnetTaprootAddress: taproot.testnet,
     index: index,
   );
+}
+
+/// 由助记词派生 BTC 地址（BIP44 `m/44'/0'/0'/0/[index]`，外部链主路径）。
+/// [index] 是卡号序号；四种地址格式一次返回。
+///
+/// 实现：bip32_plus 派生节点（与 ETH 同一套种子/派生代码）；主网地址用
+/// wallet 包内置的 Bitcoin/BitcoinBech32 coin 编码，测试网地址用 bitcoin_base
+///（见 [_btcTestnetAddresses]）。
+BtcWallet deriveBtcAddress(String mnemonic, {int index = 0}) {
+  final node = _deriveBtcNode(mnemonic, index: index);
+  return _btcWalletFromKeyBytes(
+    Uint8List.fromList(node.privateKey!),
+    index: index,
+  );
+}
+
+/// 直接由 32 字节 hex 私钥派生 BTC 四种地址（私钥导入账户用）。
+/// 与 [deriveBtcAddress] 共用编码，只是省掉 BIP39→BIP32 派生那一段。
+BtcWallet btcWalletFromKeyHex(String keyHex, {int index = 0}) =>
+    _btcWalletFromKeyBytes(_keyBytesFromHex(keyHex), index: index);
+
+/// hex → 32 字节私钥标量（调用前先验证形状与曲线范围，不把异常留给签名）。
+Uint8List _keyBytesFromHex(String keyHex) {
+  if (!isValidPrivateKeyScalar(keyHex)) {
+    throw ArgumentError.value(keyHex, 'keyHex', '不是合法的 secp256k1 私钥');
+  }
+  final hex = normalizePrivateKeyHex(keyHex);
+  return Uint8List.fromList(List<int>.generate(
+    32,
+    (i) => int.parse(hex.substring(i * 2, i * 2 + 2), radix: 16),
+  ));
 }
 
 String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
@@ -238,6 +283,25 @@ BtcWallet deriveBtcAddressMemo(String mnemonic, {int index = 0}) =>
       _derivationKey(mnemonic, index, 'btc'),
       () => deriveBtcAddress(mnemonic, index: index),
     );
+
+/// 私钥账户的 EVM 地址缓存。kind 用 `eth-key` 与助记词路径的 `eth` 隔开，
+/// 即便两串文本碰巧相同也不会互相污染（实际也不可能相同）。
+String deriveEthereumAddressFromKeyMemo(String keyHex) {
+  final key = normalizePrivateKeyHex(keyHex);
+  return _ethAddressCache.putIfAbsent(
+    _derivationKey(key, 0, 'eth-key'),
+    () => deriveEthereumAddressFromKeyHex(key),
+  );
+}
+
+/// 私钥账户的 BTC 四地址缓存（kind `btc-key`，与助记词路径隔离）。
+BtcWallet deriveBtcAddressFromKeyMemo(String keyHex) {
+  final key = normalizePrivateKeyHex(keyHex);
+  return _btcWalletCache.putIfAbsent(
+    _derivationKey(key, 0, 'btc-key'),
+    () => btcWalletFromKeyHex(key),
+  );
+}
 
 /// 同 [deriveTonAddress] / [deriveTonAddressFromNativeSeed]，按账户格式分流
 /// 并缓存（两条路径派生出的地址完全不同，key 里带格式）。
@@ -490,6 +554,7 @@ class DerivedAddressSet {
     this.tonV4Testnet = '',
     this.tonV4TestnetBounce = '',
     this.tonNative = false,
+    this.privateKey = false,
   });
 
   /// EVM 地址（ethereum/sepolia/polygon/polygon-amoy 及合约代币共用）。
@@ -549,6 +614,11 @@ class DerivedAddressSet {
   /// 字段不会被消费）；false = 标准 BIP39 多链账户。
   final bool tonNative;
 
+  /// 私钥导入账户（2026-12-15 并列账户方案）：EVM/BTC 字段是同一把私钥
+  /// 的派生结果，TON 字段全空串占位（币种列表在 UI 层过滤）。默认 false，
+  /// 存量缓存/测试构造不受影响。
+  final bool privateKey;
+
   /// 卡片地址行/币种弹层展示用：每链取一种最通用写法（唯一真相，取代旧
   /// deriveDisplayAddress）。未上线的链返回 null。
   /// - EVM（含合约代币宿主链）：EIP-55 `0x`（各 EVM 链共用）
@@ -557,6 +627,9 @@ class DerivedAddressSet {
   String? displayAddress(String chain) {
     // TON 原生账户只支持 TON 系链（并列账户方案，2026-12-13）
     if (tonNative && !chain.startsWith('ton')) return null;
+    // 私钥账户只支持 EVM + BTC；TON 字段是空串，这里直接判 null 让卡片
+    // 在枚举层就消失（否则会显示一条空地址）
+    if (privateKey && chain.startsWith('ton')) return null;
     switch (chain) {
       case 'ethereum':
       case 'sepolia':
@@ -622,6 +695,7 @@ class DerivedAddressSet {
         if (tonV4Testnet.isNotEmpty) 'tonV4Testnet': tonV4Testnet,
         if (tonV4TestnetBounce.isNotEmpty) 'tonV4TestnetBounce': tonV4TestnetBounce,
         if (tonNative) 'tonNative': true,
+        if (privateKey) 'privateKey': true,
       };
 
   factory DerivedAddressSet.fromJson(Map<String, dynamic> json) =>
@@ -652,6 +726,8 @@ class DerivedAddressSet {
         tonV4Testnet: json['tonV4Testnet'] as String? ?? '',
         tonV4TestnetBounce: json['tonV4TestnetBounce'] as String? ?? '',
         tonNative: json['tonNative'] as bool? ?? false,
+        // 2026-12-15 新增：老缓存没有 → false（助记词账户行为不变）
+        privateKey: json['privateKey'] as bool? ?? false,
       );
 }
 
@@ -698,7 +774,30 @@ TonWallet? tonWalletFromDerived(DerivedAddressSet set, {int index = 0}) {
 /// [tonNative] = TON 原生助记词账户：只派生 TON 地址组，EVM/BTC 留空串
 /// （币种列表已在 UI 层过滤，这些字段不会被消费）。
 DerivedAddressSet deriveAllAddresses(String mnemonic,
-    {bool tonNative = false, int index = 0}) {
+    {bool tonNative = false, bool privateKey = false, int index = 0}) {
+  if (privateKey) {
+    // 私钥导入（2026-12-15）：EVM 与 BTC 同用一把 secp256k1 key，TON 是
+    // Ed25519、与这把 key 无数学关联，留空串由 UI 过滤掉。
+    final key = normalizePrivateKeyHex(mnemonic);
+    final eth = deriveEthereumAddressFromKeyHex(key);
+    final btc = btcWalletFromKeyHex(key);
+    return DerivedAddressSet(
+      evm: eth,
+      btcLegacy: btc.legacyAddress,
+      btcSegwit: btc.segwitAddress,
+      btcTestnetLegacy: btc.testnetLegacyAddress,
+      btcTestnetSegwit: btc.testnetSegwitAddress,
+      btcP2sh: btc.p2shAddress,
+      btcTestnetP2sh: btc.testnetP2shAddress,
+      btcTaproot: btc.taprootAddress,
+      btcTestnetTaproot: btc.testnetTaprootAddress,
+      tonRaw: '',
+      tonTestnetRaw: '',
+      tonMainnetFriendly: '',
+      tonTestnetFriendly: '',
+      privateKey: true,
+    );
+  }
   if (tonNative) {
     final ton = deriveTonAddressFromNativeSeed(
         deriveTonNativeSeed(mnemonic), index: index);
@@ -754,6 +853,13 @@ DerivedAddressSet deriveAllAddresses(String mnemonic,
 }
 
 /// [compute] 跨 isolate 的消息包装：record 可直接跨 isolate 发送，
-/// 回调要求顶层函数（asset_page 按账户格式传参用）。
-DerivedAddressSet deriveAllAddressesFor((String, bool) args) =>
-    deriveAllAddresses(args.$1, tonNative: args.$2);
+/// 回调要求顶层函数（asset_page 按账户格式传参用）。三个字段一起传，
+/// 避免把私钥账户误当成助记词账户。
+DerivedAddressSet deriveAllAddressesFor(
+  ({String mnemonic, bool tonNative, bool privateKey}) args,
+) =>
+    deriveAllAddresses(
+      args.mnemonic,
+      tonNative: args.tonNative,
+      privateKey: args.privateKey,
+    );

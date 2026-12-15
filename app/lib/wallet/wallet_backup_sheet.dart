@@ -28,6 +28,7 @@ Future<void> showMnemonicBackupSheet(
       child: _BackupSheetBody(
         mnemonic: account.mnemonic,
         tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+        privateKey: isPrivateKeyAccount(account),
       ),
     ),
   );
@@ -35,12 +36,20 @@ Future<void> showMnemonicBackupSheet(
 
 /// 流程状态机：0 = 风险提示页，1 = 按住显示页。
 class _BackupSheetBody extends StatefulWidget {
-  const _BackupSheetBody({required this.mnemonic, this.tonNative = false});
+  const _BackupSheetBody({
+    required this.mnemonic,
+    this.tonNative = false,
+    this.privateKey = false,
+  });
 
   final String mnemonic;
 
   /// TON 原生助记词账户（2026-12-13 并列账户方案）：该词只恢复 TON 链资产。
   final bool tonNative;
+
+  /// 私钥导入账户（2026-12-15）：[mnemonic] 实际是 64 位 hex 私钥，
+  /// 展示为整段文字（不按空格拆成「一个词」），并改用专属风险说明。
+  final bool privateKey;
 
   @override
   State<_BackupSheetBody> createState() => _BackupSheetBodyState();
@@ -70,7 +79,9 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
             // 标题行居中；关闭钮由 SheetFrame 统一钉在弹层左上角
             Center(
               child: Text(
-                l10n.walletBackupRiskTitle,
+                widget.privateKey
+                    ? l10n.walletBackupPrivateKeyTitle
+                    : l10n.walletBackupRiskTitle,
                 style: const TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 16,
@@ -81,7 +92,9 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
             // （老板 2026-12-11：与其他弹层标题组统一，原 8 减半）
             const SizedBox(height: 4),
             Text(
-              l10n.walletBackupRiskHint,
+              widget.privateKey
+                  ? l10n.walletBackupPrivateKeyHint
+                  : l10n.walletBackupRiskHint,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 12,
@@ -89,6 +102,20 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
                 color: Colors.grey,
               ),
             ),
+            // 私钥账户：这串 hex 控制 EVM + BTC 全部资产，且无法从助记词恢复
+            if (widget.privateKey) ...[
+              const SizedBox(height: 6),
+              Text(
+                l10n.backupPrivateKeyNote,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 12,
+                  height: 1.4,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.orange,
+                ),
+              ),
+            ],
             // TON 原生助记词账户：明确该词只恢复 TON 链资产（并列账户方案）
             if (widget.tonNative) ...[
               const SizedBox(height: 6),
@@ -123,10 +150,15 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
                     SingleChildScrollView(
                       child: _showQr
                           ? _BlurredQr(data: widget.mnemonic, revealed: _revealed)
-                          : MnemonicWordsGrid(
-                              words: _words,
-                              revealed: _revealed,
-                            ),
+                          : widget.privateKey
+                              ? _BlurredPrivateKey(
+                                  keyHex: widget.mnemonic,
+                                  revealed: _revealed,
+                                )
+                              : MnemonicWordsGrid(
+                                  words: _words,
+                                  revealed: _revealed,
+                                ),
                     ),
                     // 模糊背景上的清晰提示浮层（老板 2026-12-14）：提示直接
                     // 写在模糊内容上，不用去别处找「怎么显示」；长按后随
@@ -219,6 +251,43 @@ class _BlurredQr extends StatelessWidget {
             data: data,
             size: 240,
             backgroundColor: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 私钥原文（私钥导入账户）：64 位 hex 是**一整串**而不是 24 个「词」，
+/// 用等宽字体整段展示（可换行），同样默认模糊+半透明，长按才清晰。
+class _BlurredPrivateKey extends StatelessWidget {
+  const _BlurredPrivateKey({required this.keyHex, required this.revealed});
+
+  final String keyHex;
+  final bool revealed;
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedOpacity(
+      opacity: revealed ? 1.0 : 0.55,
+      duration: const Duration(milliseconds: 120),
+      child: ImageFiltered(
+        imageFilter: revealed
+            ? ImageFilter.blur(sigmaX: 0, sigmaY: 0)
+            : ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(
+              keyHex,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 16,
+                height: 1.6,
+                letterSpacing: 0.5,
+              ),
+            ),
           ),
         ),
       ),

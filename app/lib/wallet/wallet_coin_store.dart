@@ -39,6 +39,15 @@ ChainNetwork chainNetwork(String chain) =>
 bool isTestnetChain(String chain) =>
     chainNetwork(chain) == ChainNetwork.testnet;
 
+/// 该链是否是 EVM 系（私钥导入账户只显示这些链 + BTC，不显示 TON）。
+/// 与 [isTestnetChain] 同款「唯一真相」，新增 EVM 链时只改这里。
+bool isEvmChain(String chain) => const {
+      'ethereum',
+      'sepolia',
+      'polygon',
+      'polygon-amoy',
+    }.contains(chain);
+
 /// 一个币种（原生币或合约代币）。
 class WalletCoin {
   const WalletCoin({

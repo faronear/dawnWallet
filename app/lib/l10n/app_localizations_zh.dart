@@ -293,7 +293,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardImportTitle => '导入助记词';
 
   @override
-  String get wizardImportHint => '输入你现有钱包的助记词（12或14词，空格分隔）或者私钥（无空格）';
+  String get wizardImportHint => '输入你现有钱包的助记词（12或24词，空格分隔）或者私钥（无空格）';
 
   @override
   String get wizardNameTitle => '命名你的钱包';
@@ -637,4 +637,40 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get setLockDialogTitleHasPin => '更改锁屏码';
+
+  @override
+  String get wizardPrivateKeyDisclosureTitle => '私钥导入说明';
+
+  @override
+  String get wizardPrivateKeyDisclosureBody =>
+      '检测到 32 字节私钥。导入后同一把私钥将控制 EVM（ETH/Sepolia/Polygon 及其代币）与 BTC（主网/测试网、四种地址格式）资产；TON 不支持。该私钥无法从任何助记词恢复，请务必自行离线备份——任何拿到它的人都能转走这些资产。';
+
+  @override
+  String get wizardPrivateKeyDisclosureConfirm => '我已备份并知晓风险，确认导入';
+
+  @override
+  String get wizardInvalidPrivateKey =>
+      '私钥无效：需为 32 字节十六进制（64 位十六进制字符），且不为 0、不超过 secp256k1 阶';
+
+  @override
+  String get wizardDuplicatePrivateKey => '该私钥对应的账户已存在';
+
+  @override
+  String get wizardPrivateKeyNote => '私钥账户仅显示 EVM 与 BTC，不显示 TON；请务必自行备份此私钥';
+
+  @override
+  String get backupPrivateKeyNote =>
+      '这是私钥原文而非助记词，控制上述 EVM/BTC 全部资产，且无法从任何助记词恢复；请离线抄写保管，丢失后 dawn 无法找回';
+
+  @override
+  String get walletBackupPrivateKeyTitle => '复现你的私钥';
+
+  @override
+  String get accountBadgePrivateKey => '私钥账户';
+
+  @override
+  String get walletBackupPrivateKeyHint => '任何人拿到这串私钥就能转走你的资产。请离线抄写，不要截图或联网保存。';
+
+  @override
+  String get walletBackupPrivateKeyAction => '复现私钥';
 }

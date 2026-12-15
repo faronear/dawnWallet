@@ -63,4 +63,38 @@ void main() {
     expect(errors, isEmpty,
         reason: '不应出现 Bottom overflowed: ${errors.map((e) => e.exceptionAsString())}');
   });
+
+  testWidgets('私钥账户：备份页显示整段 key 与专属说明，不走 12 词网格', (tester) async {
+    final keyHex = 'ab' * 32;
+    final account = WalletAccount(
+      id: 'pk-test',
+      name: '私钥账户',
+      mnemonic: keyHex,
+      nextIndex: 1,
+      mnemonicFormat: mnemonicFormatPrivateKey,
+    );
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      locale: const Locale('zh'),
+      home: Scaffold(
+        body: Center(
+          child: ElevatedButton(
+            onPressed: () => showMnemonicBackupSheet(
+                tester.element(find.byType(ElevatedButton)), account: account),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+
+    final l10n = AppLocalizations.of(tester.element(find.byType(ElevatedButton)))!;
+    expect(find.text(l10n.walletBackupPrivateKeyTitle), findsOneWidget);
+    expect(find.text(l10n.backupPrivateKeyNote), findsOneWidget);
+    expect(find.text(keyHex), findsOneWidget);
+    expect(find.byType(MnemonicWordsGrid), findsNothing,
+        reason: '64 位 hex 不是 12/24 词，不能塞进编号网格');
+  });
 }

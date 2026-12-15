@@ -337,7 +337,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardDone => 'Done';
 
   @override
-  String get wizardMnemonicLabel => 'Mnemonic';
+  String get wizardMnemonicLabel => 'Mnemonic or private key';
 
   @override
   String get wizardAccountNameLabel => 'Account name';
@@ -669,4 +669,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get setLockDialogTitleHasPin => 'Update PIN';
+
+  @override
+  String get wizardPrivateKeyDisclosureTitle => 'Private key import';
+
+  @override
+  String get wizardPrivateKeyDisclosureBody =>
+      'A 32-byte private key was detected. This same key will control your EVM (ETH/Sepolia/Polygon and their tokens) and BTC (mainnet/testnet, all four address formats) assets; TON is not supported. This key cannot be recovered from any mnemonic — back it up offline: anyone who has it can move those assets.';
+
+  @override
+  String get wizardPrivateKeyDisclosureConfirm =>
+      'I backed it up and understand, import';
+
+  @override
+  String get wizardInvalidPrivateKey =>
+      'Invalid private key: must be 32-byte hex (64 hex digits), non-zero and below the secp256k1 order';
+
+  @override
+  String get wizardDuplicatePrivateKey =>
+      'An account with this private key already exists';
+
+  @override
+  String get wizardPrivateKeyNote =>
+      'Private-key account shows EVM + BTC only, no TON; back up this key yourself';
+
+  @override
+  String get backupPrivateKeyNote =>
+      'This is the raw private key, not a mnemonic. It controls all the EVM/BTC assets above and cannot be recovered from any mnemonic. Copy it offline: dawn cannot recover it if lost.';
+
+  @override
+  String get walletBackupPrivateKeyTitle => 'Reveal your private key';
+
+  @override
+  String get accountBadgePrivateKey => 'Private key';
+
+  @override
+  String get walletBackupPrivateKeyHint =>
+      'Anyone with this key can move your assets. Copy it offline; never screenshot or store it in the cloud.';
+
+  @override
+  String get walletBackupPrivateKeyAction => 'Reveal private key';
 }

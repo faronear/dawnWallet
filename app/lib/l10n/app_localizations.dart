@@ -671,7 +671,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardMnemonicLabel.
   ///
   /// In en, this message translates to:
-  /// **'Mnemonic'**
+  /// **'Mnemonic or private key'**
   String get wizardMnemonicLabel;
 
   /// No description provided for @wizardAccountNameLabel.
@@ -1279,6 +1279,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update PIN'**
   String get setLockDialogTitleHasPin;
+
+  /// No description provided for @wizardPrivateKeyDisclosureTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Private key import'**
+  String get wizardPrivateKeyDisclosureTitle;
+
+  /// No description provided for @wizardPrivateKeyDisclosureBody.
+  ///
+  /// In en, this message translates to:
+  /// **'A 32-byte private key was detected. This same key will control your EVM (ETH/Sepolia/Polygon and their tokens) and BTC (mainnet/testnet, all four address formats) assets; TON is not supported. This key cannot be recovered from any mnemonic — back it up offline: anyone who has it can move those assets.'**
+  String get wizardPrivateKeyDisclosureBody;
+
+  /// No description provided for @wizardPrivateKeyDisclosureConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'I backed it up and understand, import'**
+  String get wizardPrivateKeyDisclosureConfirm;
+
+  /// No description provided for @wizardInvalidPrivateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid private key: must be 32-byte hex (64 hex digits), non-zero and below the secp256k1 order'**
+  String get wizardInvalidPrivateKey;
+
+  /// No description provided for @wizardDuplicatePrivateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'An account with this private key already exists'**
+  String get wizardDuplicatePrivateKey;
+
+  /// No description provided for @wizardPrivateKeyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Private-key account shows EVM + BTC only, no TON; back up this key yourself'**
+  String get wizardPrivateKeyNote;
+
+  /// No description provided for @backupPrivateKeyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'This is the raw private key, not a mnemonic. It controls all the EVM/BTC assets above and cannot be recovered from any mnemonic. Copy it offline: dawn cannot recover it if lost.'**
+  String get backupPrivateKeyNote;
+
+  /// No description provided for @walletBackupPrivateKeyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal your private key'**
+  String get walletBackupPrivateKeyTitle;
+
+  /// No description provided for @accountBadgePrivateKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Private key'**
+  String get accountBadgePrivateKey;
+
+  /// No description provided for @walletBackupPrivateKeyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone with this key can move your assets. Copy it offline; never screenshot or store it in the cloud.'**
+  String get walletBackupPrivateKeyHint;
+
+  /// No description provided for @walletBackupPrivateKeyAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal private key'**
+  String get walletBackupPrivateKeyAction;
 }
 
 class _AppLocalizationsDelegate

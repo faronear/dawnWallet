@@ -216,12 +216,15 @@ class _AssetPageState extends State<AssetPage>
               account.passphrase,
             )) {
       _derivedCache[account.id] = persisted; // 回填内存，后续免校验
-      // 持久化命中同样预热（首帧点卡片不该再等 PBKDF2）
-      warmAddressCache(
-        persisted,
-        account.mnemonic,
-        tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
-      );
+      // 持久化命中同样预热（首帧点卡片不该再等 PBKDF2）。
+      // 私钥账户不需要：key 直接构造私钥是微秒级，没有 PBKDF2 要预热。
+      if (!isPrivateKeyAccount(account)) {
+        warmAddressCache(
+          persisted,
+          account.mnemonic,
+          tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+        );
+      }
       return persisted;
     }
     return null;
@@ -235,19 +238,27 @@ class _AssetPageState extends State<AssetPage>
     if (ready != null) return Future.value(ready);
     // isolate 派生（_deriving 去重并发调用）；TON 原生账户只派生 TON 地址组
     return _deriving.putIfAbsent(account.id, () {
+      final privateKey = isPrivateKeyAccount(account);
       final future = compute(
         deriveAllAddressesFor,
-        (account.mnemonic, account.mnemonicFormat == mnemonicFormatTonNative),
+        (
+          mnemonic: account.mnemonic,
+          tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+          privateKey: privateKey,
+        ),
       );
       return future.then((set) {
         _derivedCache[account.id] = set;
         _deriving.remove(account.id);
         // 预热地址缓存：弹层首次打开也不用再跑一遍 PBKDF2（2026-12-13）
-        warmAddressCache(
-          set,
-          account.mnemonic,
-          tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
-        );
+        // 私钥账户跳过（地址派生是微秒级，预热反而会在缓存里多留一份 key）
+        if (!privateKey) {
+          warmAddressCache(
+            set,
+            account.mnemonic,
+            tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+          );
+        }
         if (mounted) setState(() {}); // 地址行/查询路径取缓存
         _persistDerived(account, set); // 异步回写，不挡本次返回
         return set;
@@ -286,17 +297,30 @@ class _AssetPageState extends State<AssetPage>
   /// 只派生 TON 地址，非 TON 币种在枚举层直接不出现。
   List<WalletCoin> get _visibleCoins => _coins
       .where((c) => !_hidden.contains(c.key))
-      .where((c) => !_isTonNative || c.chain.startsWith('ton'))
+      .where(_chainVisibleForAccount)
       .toList();
 
   /// 当前账户是否 TON 原生助记词（仅 TON 链）。
   bool get _isTonNative =>
       _current?.mnemonicFormat == mnemonicFormatTonNative;
 
-  /// 隐藏的币种（隐藏币托盘圆卡用）。TON 原生账户下同样只留 TON 系。
+  /// 当前账户是否私钥导入（EVM + BTC，不显示 TON）。
+  bool get _isPrivateKey =>
+      _current != null && isPrivateKeyAccount(_current!);
+
+  /// 账户级币种白名单（枚举层过滤，不进隐藏币机制）：
+  /// tonNative 只留 TON 系；私钥账户只排除 TON（EVM + BTC + ERC-20 都在）；
+  /// 标准 BIP39 账户全部显示。
+  bool _chainVisibleForAccount(WalletCoin coin) {
+    if (_isTonNative) return coin.chain.startsWith('ton');
+    if (_isPrivateKey) return !coin.chain.startsWith('ton');
+    return true;
+  }
+
+  /// 隐藏的币种（隐藏币托盘圆卡用），同样按账户级白名单过滤。
   List<WalletCoin> get _hiddenCoins => _coins
       .where((c) => _hidden.contains(c.key))
-      .where((c) => !_isTonNative || c.chain.startsWith('ton'))
+      .where(_chainVisibleForAccount)
       .toList();
 
   /// 弹层显示开关回调（老板 2026-12-08）：改内存集合 → 持久化 → 顶部通知
@@ -385,11 +409,14 @@ class _AssetPageState extends State<AssetPage>
       // 含文字输入：禁误触关闭，必须点取消/保存（老板 2026-12-09，
       // 与改名弹窗/pin_prompt 同一体验口径）；showEscDialog 让 Esc = 取消
       barrierDismissible: false,
-      // TON 原生账户只列 TON 系宿主链（2026-12-13 评审 P2）
+      // TON 原生账户只列 TON 系宿主链；私钥账户只列 EVM 宿主链
+      //（2026-12-13 / 2026-12-15 评审 P2：别让用户加一条永远不显示的代币）
       builder: (ctx) => AddCoinDialog(
         chains: _isTonNative
             ? addCoinChains.where((c) => c.startsWith('ton')).toList()
-            : addCoinChains,
+            : _isPrivateKey
+                ? addCoinChains.where(isEvmChain).toList()
+                : addCoinChains,
       ),
     );
     if (ok != true || !mounted) return;
@@ -407,8 +434,11 @@ class _AssetPageState extends State<AssetPage>
     final evmAddress = derived.evm;
     for (final coin in _coins.where((c) => c.contractAddress != null)) {
       // TON 原生账户：只刷 ton 家族代币（jetton），EVM 代币地址未派生
-      if (derived.tonNative &&
-          !coin.chain.startsWith('ton')) {
+      if (derived.tonNative && !coin.chain.startsWith('ton')) {
+        continue;
+      }
+      // 私钥账户反过来：TON 字段是空串，别拿空地址去查 jetton
+      if (derived.privateKey && coin.chain.startsWith('ton')) {
         continue;
       }
       try {
@@ -686,8 +716,8 @@ class _AssetPageState extends State<AssetPage>
         // Polygon Amoy 测试网余额
         _refreshPolygonAmoyBalance(account, epoch),
       ],
-      // TON 主网/测试网（toncenter 免 key）
-      _refreshTonBalances(account, epoch),
+      // TON 主网/测试网（toncenter 免 key）；私钥账户没有 TON 地址，跳过
+      if (!_isPrivateKey) _refreshTonBalances(account, epoch),
       // 合约代币（USDT 等）：原先只在 _loadCoins 里查，与 _load 竞跑清
       // 缓存会丢结果 → 卡片无限呼吸；并入主循环后每轮全量刷新都覆盖
       _refreshTokenBalances(account, epoch),
@@ -1373,6 +1403,21 @@ class _AssetPageState extends State<AssetPage>
                                                         'assets/coins/ton.png',
                                                         width: 18,
                                                         height: 18,
+                                                      ),
+                                                      const SizedBox(width: 6),
+                                                    ],
+                                                    // 私钥账户：钥匙图标标识（EVM + BTC）
+                                                    if (isPrivateKeyAccount(
+                                                        account)) ...[
+                                                      Semantics(
+                                                        label: AppLocalizations.of(
+                                                          context,
+                                                        )!
+                                                            .accountBadgePrivateKey,
+                                                        child: const Icon(
+                                                          Icons.key,
+                                                          size: 18,
+                                                        ),
                                                       ),
                                                       const SizedBox(width: 6),
                                                     ],
@@ -2982,6 +3027,14 @@ class _WalletCard extends StatelessWidget {
                             const SizedBox(height: 2),
                             Image.asset('assets/coins/ton.png',
                                 width: 18, height: 18),
+                          ],
+                          if (isPrivateKeyAccount(account)) ...[
+                            const SizedBox(height: 2),
+                            Semantics(
+                              label: AppLocalizations.of(context)!
+                                  .accountBadgePrivateKey,
+                              child: const Icon(Icons.key, size: 18),
+                            ),
                           ],
                         ],
                       ),

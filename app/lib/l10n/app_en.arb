@@ -189,7 +189,7 @@
   "wizardBack": "Back",
   "wizardNext": "Next",
   "wizardDone": "Done",
-  "wizardMnemonicLabel": "Mnemonic",
+  "wizardMnemonicLabel": "Mnemonic or private key",
   "wizardAccountNameLabel": "Account name",
   "wizardDefaultAccountName": "My Wallet",
   "wizardInvalidMnemonic": "Invalid mnemonic. Check spelling and word order.",
@@ -324,5 +324,16 @@
   "sendConfirmPinTitle": "Verify PIN",
   "sendConfirmPinHint": "To protect your assets, please enter your PIN to continue sending.",
   "setLockDialogTitleNoPin": "Create PIN",
-  "setLockDialogTitleHasPin": "Update PIN"
+  "setLockDialogTitleHasPin": "Update PIN",
+  "wizardPrivateKeyDisclosureTitle": "Private key import",
+  "wizardPrivateKeyDisclosureBody": "A 32-byte private key was detected. This same key will control your EVM (ETH/Sepolia/Polygon and their tokens) and BTC (mainnet/testnet, all four address formats) assets; TON is not supported. This key cannot be recovered from any mnemonic — back it up offline: anyone who has it can move those assets.",
+  "wizardPrivateKeyDisclosureConfirm": "I backed it up and understand, import",
+  "wizardInvalidPrivateKey": "Invalid private key: must be 32-byte hex (64 hex digits), non-zero and below the secp256k1 order",
+  "wizardDuplicatePrivateKey": "An account with this private key already exists",
+  "wizardPrivateKeyNote": "Private-key account shows EVM + BTC only, no TON; back up this key yourself",
+  "backupPrivateKeyNote": "This is the raw private key, not a mnemonic. It controls all the EVM/BTC assets above and cannot be recovered from any mnemonic. Copy it offline: dawn cannot recover it if lost.",
+  "walletBackupPrivateKeyTitle": "Reveal your private key",
+  "accountBadgePrivateKey": "Private key",
+  "walletBackupPrivateKeyHint": "Anyone with this key can move your assets. Copy it offline; never screenshot or store it in the cloud.",
+  "walletBackupPrivateKeyAction": "Reveal private key"
 }

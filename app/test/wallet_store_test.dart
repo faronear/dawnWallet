@@ -63,4 +63,21 @@ void main() {
     expect(saved.derivedAddresses?.evm, '0xevm');
     expect(saved.derivedFingerprint, WalletStore.derivedFingerprint(mnemonic, ''));
   });
+
+  test('私钥账户格式随账户 round-trip，copyWith 不丢', () async {
+    final keyHex = '11' * 32;
+    await WalletStore.saveAccount(WalletAccount(
+      id: 'pk-1',
+      name: '私钥账户',
+      mnemonic: keyHex,
+      nextIndex: 1,
+      mnemonicFormat: mnemonicFormatPrivateKey,
+    ));
+    final loaded = (await WalletStore.loadAccounts())['pk-1']!;
+    expect(isPrivateKeyAccount(loaded), isTrue);
+    expect(loaded.mnemonic, keyHex);
+    final renamed = loaded.copyWith(name: '改名');
+    expect(isPrivateKeyAccount(renamed), isTrue);
+    expect(renamed.mnemonic, keyHex);
+  });
 }

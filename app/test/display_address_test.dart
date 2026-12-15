@@ -53,4 +53,17 @@ void main() {
       expect(DerivedAddressSet.supportsChain(chain), isTrue, reason: chain);
     }
   });
+
+  test('私钥账户：EVM/BTC 正常展示，TON 一律 null', () {
+    final keyHex = '11' * 32;
+    final privateSet = deriveAllAddresses(keyHex, privateKey: true);
+    expect(privateSet.evm, startsWith('0x'));
+    expect(privateSet.btcSegwit, startsWith('bc1'));
+    for (final chain in ['ethereum', 'sepolia', 'polygon', 'polygon-amoy']) {
+      expect(privateSet.displayAddress(chain), privateSet.evm, reason: chain);
+    }
+    expect(privateSet.displayAddress('bitcoin'), privateSet.btcSegwit);
+    expect(privateSet.displayAddress('ton'), isNull);
+    expect(privateSet.displayAddress('ton-testnet'), isNull);
+  });
 }

@@ -232,7 +232,9 @@ class _SettingsSheetBody extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              l10n.walletBackupMnemonic,
+                              isPrivateKeyAccount(account)
+                                  ? l10n.walletBackupPrivateKeyAction
+                                  : l10n.walletBackupMnemonic,
                               style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w600,

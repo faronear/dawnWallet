@@ -148,9 +148,18 @@ class WalletStore {
 }
 
 /// 账户助记词格式（2026-12-13 并列账户方案）：bip39 = 标准多链账户；
-/// tonNative = TON 原生助记词（wallet.ton.org/Tonkeeper 同源），仅 TON 链。
+/// tonNative = TON 原生助记词（wallet.ton.org/Tonkeeper 同源），仅 TON 链；
+/// privateKey = 32 字节 secp256k1 私钥 hex（2026-12-15），EVM + BTC 两用，
+/// TON 不显示。三者都是「一个账户一份根凭据」的并列账号，共用 Keychain
+/// 里的 accounts 条目，不需要新字段——`mnemonic` 对私钥账户存的是规范化
+/// 的 64 位小写 hex（不是词）。
 const String mnemonicFormatBip39 = 'bip39';
 const String mnemonicFormatTonNative = 'tonNative';
+const String mnemonicFormatPrivateKey = 'privateKey';
+
+/// 私钥账户（[mnemonic] 存 hex 而非助记词）的单一判定入口。
+bool isPrivateKeyAccount(WalletAccount account) =>
+    account.mnemonicFormat == mnemonicFormatPrivateKey;
 
 /// 一个助记词账户的持久化元数据。助记词本体也在 JSON 里（整包进 Keychain）。
 class WalletAccount {

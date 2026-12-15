@@ -1780,7 +1780,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                             child: Container(
                               padding: const EdgeInsets.all(12),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                // 隐藏币弹层是暖灰蒙版：二维码跟底色一起变
+                                // 透明，别留一块白底抢眼（老板 2026-12-15）。
+                                // QrPainter 不传 emptyColor 时空格本就不绘制，
+                                // 透明底直接透出蒙版，深色码点仍可扫。
+                                color: widget.hidden
+                                    ? Colors.transparent
+                                    : Colors.white,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: colors.outlineVariant,
@@ -2359,6 +2365,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // 内容区块标题（老板 2026-12-15）：与其他两个 tab 同款 22px 品牌
+          // 深蓝居中；加载/失败/空态三种情况下都保留，别让历史 tab 一进来
+          // 就只剩列表而没有标题。
+          Text(
+            l10n.assetPageHistory,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1E2A44),
+            ),
+          ),
+          const SizedBox(height: 16),
           if (loading)
             const Padding(
               padding: EdgeInsets.all(24),

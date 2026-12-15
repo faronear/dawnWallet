@@ -153,14 +153,17 @@ void main() {
     }
 
     await open();
-    expect(find.text('新建锁屏码'), findsOneWidget);
-    expect(find.text('设置锁屏码'), findsNothing);
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(ElevatedButton)),
+    )!;
+    expect(find.text(l10n.setLockDialogTitleNoPin), findsOneWidget);
+    expect(find.text(l10n.setLockDialogTitleHasPin), findsNothing);
 
     await AppLockService(db).setPin('123456', payload: _payload);
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
     await open();
-    expect(find.text('锁屏码'), findsOneWidget);
-    expect(find.text('新建锁屏码'), findsNothing);
+    expect(find.text(l10n.setLockDialogTitleHasPin), findsOneWidget);
+    expect(find.text(l10n.setLockDialogTitleNoPin), findsNothing);
   });
 }

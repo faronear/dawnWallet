@@ -320,10 +320,9 @@
   "coinSheetHistoryLoadMore": "加载更多",
   "coinSheetHistorySelf": "本地址",
   "coinSheetFeeLabel": "手续费",
-  "lockAppBarLabel": "锁屏与锁屏码",
   "transferContinueSend": "继续发送",
   "sendConfirmPinTitle": "验证锁屏码",
   "sendConfirmPinHint": "保护您的资产安全，请输入您的锁屏码。",
   "setLockDialogTitleNoPin": "新建锁屏码",
-  "setLockDialogTitleHasPin": "锁屏码"
+  "setLockDialogTitleHasPin": "更改锁屏码"
 }

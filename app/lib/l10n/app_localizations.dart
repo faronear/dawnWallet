@@ -191,7 +191,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockHintHasPin.
   ///
   /// In en, this message translates to:
-  /// **'Change or stop the current PIN.'**
+  /// **'Update or stop the current PIN.'**
   String get chatPageSetLockHintHasPin;
 
   /// No description provided for @chatPageSetLockNewPinLabel.
@@ -209,7 +209,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockSubmitChange.
   ///
   /// In en, this message translates to:
-  /// **'Change'**
+  /// **'Update'**
   String get chatPageSetLockSubmitChange;
 
   /// No description provided for @chatPageSetLockDurationLabel.
@@ -329,7 +329,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPagePinLabel.
   ///
   /// In en, this message translates to:
-  /// **'Lock PIN'**
+  /// **'Lock-screen PIN'**
   String get chatPagePinLabel;
 
   /// No description provided for @chatPageBurnHeading.
@@ -1163,7 +1163,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupNoPinWarning.
   ///
   /// In en, this message translates to:
-  /// **'Strongly recommend setting a lock PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.'**
+  /// **'Strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.'**
   String get walletBackupNoPinWarning;
 
   /// No description provided for @walletBackupSetupPin.
@@ -1175,7 +1175,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupContinueView.
   ///
   /// In en, this message translates to:
-  /// **'Continue viewing'**
+  /// **'Reveal'**
   String get walletBackupContinueView;
 
   /// No description provided for @walletBackupGateTitle.
@@ -1250,12 +1250,6 @@ abstract class AppLocalizations {
   /// **'Fee'**
   String get coinSheetFeeLabel;
 
-  /// No description provided for @lockAppBarLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Lock screen & PIN'**
-  String get lockAppBarLabel;
-
   /// No description provided for @transferContinueSend.
   ///
   /// In en, this message translates to:
@@ -1283,7 +1277,7 @@ abstract class AppLocalizations {
   /// No description provided for @setLockDialogTitleHasPin.
   ///
   /// In en, this message translates to:
-  /// **'PIN'**
+  /// **'Update PIN'**
   String get setLockDialogTitleHasPin;
 }
 

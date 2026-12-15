@@ -58,7 +58,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Lock screen after being inactive for a while.';
 
   @override
-  String get chatPageSetLockHintHasPin => 'Change or stop the current PIN.';
+  String get chatPageSetLockHintHasPin => 'Update or stop the current PIN.';
 
   @override
   String get chatPageSetLockNewPinLabel => 'Set new PIN (optional)';
@@ -67,7 +67,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageSetLockNewPinLabelNoPin => 'PIN (at least 6 digits)';
 
   @override
-  String get chatPageSetLockSubmitChange => 'Change';
+  String get chatPageSetLockSubmitChange => 'Update';
 
   @override
   String get chatPageSetLockDurationLabel => 'Lock after inactivity';
@@ -136,7 +136,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageMenuLocaleLabel => 'Language';
 
   @override
-  String get chatPagePinLabel => 'Lock PIN';
+  String get chatPagePinLabel => 'Lock-screen PIN';
 
   @override
   String get chatPageBurnHeading => 'Burn-after-read';
@@ -608,13 +608,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletBackupNoPinWarning =>
-      'Strongly recommend setting a lock PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.';
+      'Strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.';
 
   @override
   String get walletBackupSetupPin => 'Set PIN';
 
   @override
-  String get walletBackupContinueView => 'Continue viewing';
+  String get walletBackupContinueView => 'Reveal';
 
   @override
   String get walletBackupGateTitle => 'Verify PIN';
@@ -655,9 +655,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coinSheetFeeLabel => 'Fee';
 
   @override
-  String get lockAppBarLabel => 'Lock screen & PIN';
-
-  @override
   String get transferContinueSend => 'Send';
 
   @override
@@ -671,5 +668,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setLockDialogTitleNoPin => 'Create PIN';
 
   @override
-  String get setLockDialogTitleHasPin => 'PIN';
+  String get setLockDialogTitleHasPin => 'Update PIN';
 }

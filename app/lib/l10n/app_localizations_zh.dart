@@ -624,9 +624,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coinSheetFeeLabel => '手续费';
 
   @override
-  String get lockAppBarLabel => '锁屏与锁屏码';
-
-  @override
   String get transferContinueSend => '继续发送';
 
   @override
@@ -639,5 +636,5 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setLockDialogTitleNoPin => '新建锁屏码';
 
   @override
-  String get setLockDialogTitleHasPin => '锁屏码';
+  String get setLockDialogTitleHasPin => '更改锁屏码';
 }

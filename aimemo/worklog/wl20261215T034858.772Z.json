@@ -1,0 +1,17 @@
+{
+  "utc": "20261215T034858.772Z",
+  "time": "2026-12-15 11:48+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    { "brief": "本轮 UI 调整与文案收尾", "detail": [
+      "隐藏币弹层里二维码容器底色改透明（widget.hidden 时 Colors.transparent，可见币仍白底）；QrPainter 本就不传 emptyColor，空格不绘制，深色码点仍可扫。",
+      "BTC 交易历史 tab 内容区补回 22px 品牌深蓝居中标题 l10n.assetPageHistory，加载/失败/空态都在标题下方。",
+      "顶栏锁屏钮的语义标签也删掉：lock_app_bar_button.dart 去掉 AppLocalizations import 与 Icon.semanticLabel；lockAppBarLabel 从两份 arb 和三份生成文件删除（现在既无 Tooltip 也无读屏标签）。",
+      "老板改了 arb 文案：setLockDialogTitleHasPin 改「更改锁屏码 / Update PIN」、sendConfirmPinHint 改「请输入您的锁屏码」。重新 gen-l10n 后 send_guard_test 里两处写死文案先失效，已改成用 AppLocalizations getter 取文案（注意 l10n 要在 pumpWidget 之后再取）。"
+    ] },
+    { "brief": "验证", "detail": "flutter gen-l10n 后 flutter analyze 干净；flutter test 全量 207 项通过。老板要求提交全部，未推送。" }
+  ]
+}

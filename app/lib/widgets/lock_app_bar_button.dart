@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../app_lock_enforcer.dart';
-import '../l10n/app_localizations.dart';
 import '../data/app_lock.dart';
 import '../data/local_database.dart';
 import '../data/lock_timer.dart' show kLockSeconds;
@@ -92,9 +91,6 @@ class _LockAppBarButtonState extends State<LockAppBarButton> {
     // 宿主没注入 onConfigure 且未设 PIN 时无任何响应路径，去掉点击光标
     // 避免可点击外观的死按钮。
     final interactive = _hasPin || widget.onConfigure != null;
-    // 不要悬浮提示（老板 2026-12-15）：只给读屏器一个语义标签，
-    // 鼠标移上去不弹 Tooltip。
-    final semanticLabel = AppLocalizations.of(context)?.lockAppBarLabel;
     return GestureDetector(
       onLongPress: widget.onConfigure == null ? null : _configure,
       child: InkWell(
@@ -109,7 +105,7 @@ class _LockAppBarButtonState extends State<LockAppBarButton> {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.lock_outline, size: 24, semanticLabel: semanticLabel),
+              const Icon(Icons.lock_outline, size: 24),
               // 时长徽标只在已设 PIN 时显示（无 PIN 就是裸锁图标）
               if (_hasPin) ...[
                 const SizedBox(width: 1),

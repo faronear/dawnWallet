@@ -1,0 +1,33 @@
+{
+  "utc": "20261215T005804.971Z",
+  "time": "2026-12-15 08:58+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "审查 d52c6eed 起的提交并修复 5 处问题",
+      "detail": [
+        "code_review 报 6 条（1 P2 + 5 P3），全部修复：",
+        "1) coin_sheet._onBalanceSatsMaybeChanged 首次观测直接 return 不记基准值，_lastBalanceSats 永远 null，31s 余额 tick 驱动历史失效是死代码——首次观测改为先记基准值",
+        "2) _feePulse 初始化即永久 repeat，IndexedStack 切走后 ticker 逐帧空转——去掉初始化 repeat，改为 initState 恢复 tab=1 或切进转账 tab 时 repeat、切走时 stop（与 _historyPulse 同款按需启停）",
+        "3) 历史交易行 onTap 用 explorerTxUrl(...) ?? '' 拼空 URL 调 launchUrl，未接浏览器的链会抛未处理异常——改为判空 return",
+        "4) 费率轴 maxRate 固定 fast*2，自定义费率超上限时碰轴被静默改写为 fast*2——maxRate 动态纳入当前自定义费率",
+        "5) lock_app_bar_button 未设 PIN 且宿主未传 onConfigure 时是无响应死按钮——interactive=false 时 mouseCursor 改 MouseCursor.defer"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter test coin_sheet_pager_test coin_sheet_send_enabled_test lock_app_bar_button_test 两轮全过（13/13，需 LIBSODIUM_PATH=/opt/homebrew/lib/libsodium.dylib）"
+    },
+    {
+      "brief": "补审追加修复 3 处",
+      "detail": [
+        "draft 恢复 FeeTier.custom 但自定义费率文本不在草稿里（控制器为空）→ 发送钮被禁且显示费率与实际不符；恢复时费率 <1 回退 normal",
+        "initState 只拉费率不拉 UTXO：草稿直开转账 tab 时费率估算整程为 null——补 _loadFeeUtxos()",
+        "费率吸附循环覆盖赋值，两档费率几乎相等时总吸到后面（更贵）的档——改为取距离最近的档"
+      ]
+    }
+  ]
+}

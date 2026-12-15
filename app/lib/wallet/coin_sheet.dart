@@ -675,17 +675,24 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 费率轴固定档标注的呼吸动画（老板 2026-12-15）：未选中的档位标注
   /// 半透明脉动暗示可点击，与锁屏码时长轴特定点同款。
+  /// 只在转账 tab 可见期间 repeat（与 _historyPulse 同款按需启停：永久
+  /// 循环会让列表逐帧重建，IndexedStack 切走后 ticker 仍白转）。
   late final AnimationController _feePulse = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1200),
-  )..repeat(reverse: true);
+  );
 
   /// 余额数值变化 → 历史过期（老板 2026-12-15 的构想）：历史变动几乎必
   /// 伴随确认余额变动，余额 31s tick 顺带当历史的变更探测器。BTC 专用的
   /// 历史也只对 BTC 有意义，其他币种不进这个分支。
   void _onBalanceSatsMaybeChanged(int sats) {
     if (!_isBtc) return;
-    if (_lastBalanceSats == null || _lastBalanceSats == sats) return;
+    // 首次观测只记基准值，不做变化判断（否则基准永远 null，变化检测成死代码）
+    if (_lastBalanceSats == null) {
+      _lastBalanceSats = sats;
+      return;
+    }
+    if (_lastBalanceSats == sats) return;
     _lastBalanceSats = sats;
     _historyStale = true;
     // 正看着 history 标签就立刻静默重拉；否则等切进去再拉
@@ -995,7 +1002,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 恢复顺序（2026-12-14 重构）：先恢复地址类型**选择器**（币种级草稿），
     // 得知当前地址后再取地址级草稿（表单内容）与余额槽——键都依赖地址。
     _sheetTab = _draft.tab ?? _sheetTab;
+    if (_sheetTab == 1 && _isBtc) _feePulse.repeat(reverse: true);
     _feeTier = _draft.feeTier ?? _feeTier;
+    // 草稿只存档位不存自定义费率文本：恢复出 custom 但费率无效（控制器
+    // 是新的空串）时回退 normal，避免发送钮被禁且显示费率与实际不符。
+    if (_feeTier == FeeTier.custom && (_customFeeRate ?? 0) < 1) {
+      _feeTier = FeeTier.normal;
+    }
     _btcAddressType = _draft.btcAddressType ?? _btcAddressType;
     // 默认版本与资产页共用 [WalletStore.tonVersionFor]（2026-12-14 评审，
     // 此前两处各自写死默认值，原生账户列表查 V5、弹层走 V4 而错位）：
@@ -1016,6 +1029,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 相邻页，那些页先显示列表带过来的初值，等真正翻到再查。
     if (widget.active) _refreshBalance();
     if (_isBtc) unawaited(_loadBtcFeeRates());
+    // 草稿直开转账 tab 时也要拉 UTXO 缓存：否则费率估算整程为 null，
+    // 只显示 sat/vB 没有具体金额（切走再切回才触发）
+    if (_sheetTab == 1 && _isBtc) unawaited(_loadFeeUtxos());
     _startAutoRefresh();
     // 必填项变化时刷新发送钮可用态（2026-12-14 老板拍板）
     _toController.addListener(_onRequiredChanged);
@@ -1825,6 +1841,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                   selected: {_sheetTab},
                   onSelectionChanged: (s) {
                     setState(() => _sheetTab = s.first);
+                    // 费率呼吸只在转账 tab 可见期间转（按需启停，避免
+                    // IndexedStack 切走后 ticker 仍逐帧空转）
+                    if (s.first == 1 && _isBtc) {
+                      _feePulse.repeat(reverse: true);
+                    } else {
+                      _feePulse.stop();
+                    }
                     // 切进 history 且数据已过期（发送过/标记过期）时补拉
                     //（老板 2026-12-15：无定时轮询，靠事件 + 入场检查）
                     if (s.first == 2 && _isBtc) _refreshHistory();
@@ -2099,7 +2122,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final rates =
         _btcFeeRates ?? BtcFeeRates.fallback(testnet: isTestnetChain(widget.coin.chain));
     final prefix = _btcFeeRates == null ? '≈' : '';
-    final maxRate = rates.fast * 2;
+    // 上限动态纳入当前自定义费率：行情回落使自定义费率超出快档×2 时，
+    // 仍保证它在轴上有确定位置，用户一碰轴不会被静默改写成快档×2。
+    final maxRate = math.max(rates.fast * 2,
+        _feeTier == FeeTier.custom ? _customFeeRate ?? 0 : 0);
 
     // 轴位置 → 费率（对数刻度）：min 1，max = 快档 ×2
     int rateForT(double t) {
@@ -2117,10 +2143,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
     void onAxisChanged(double t) {
       final rate = rateForT(t);
-      // 吸附：轴位置接近固定档就吸附成该档（无需手对准）
+      // 吸附：轴位置接近固定档就吸附成该档（无需手对准）。取**最近**的档
+      // 而非循环覆盖——行情使两档费率几乎相等时，覆盖式写法总是吸附到
+      // 后面的（更贵的）档。
       FeeTier? hit;
+      double bestDist = 0.05;
       for (final tier in const [FeeTier.slow, FeeTier.normal, FeeTier.fast]) {
-        if ((t - tForRate(rates.rateFor(tier))).abs() < 0.05) hit = tier;
+        final dist = (t - tForRate(rates.rateFor(tier))).abs();
+        if (dist < bestDist) {
+          bestDist = dist;
+          hit = tier;
+        }
       }
       setState(() {
         if (hit != null) {
@@ -2304,11 +2337,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               children: [
                 for (final tx in _historyTxs ?? const [])
                   InkWell(
-                    onTap: () => launchUrl(
-                      Uri.parse(
-                          explorerTxUrl(widget.coin.chain, tx.txid) ?? ''),
-                      mode: LaunchMode.externalApplication,
-                    ),
+                    onTap: () {
+                      // 该链未接浏览器时静默不响应（空 URL 跳转会在部分
+                      // 平台抛未处理异常）
+                      final url =
+                          explorerTxUrl(widget.coin.chain, tx.txid);
+                      if (url == null || url.isEmpty) return;
+                      launchUrl(Uri.parse(url),
+                          mode: LaunchMode.externalApplication);
+                    },
                     mouseCursor: SystemMouseCursors.click,
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 10),

@@ -88,10 +88,14 @@ class _LockAppBarButtonState extends State<LockAppBarButton> {
     //   锁图标右侧带时长徽标。
     // - 未设 PIN：恒显示裸锁图标（无徽标），单击/长按都进设置弹窗——
     //   无 PIN 无锁屏可言，按钮此刻就是设 PIN 的入口。
+    // 宿主没注入 onConfigure 且未设 PIN 时无任何响应路径，去掉点击光标
+    // 避免可点击外观的死按钮。
+    final interactive = _hasPin || widget.onConfigure != null;
     return GestureDetector(
       onLongPress: widget.onConfigure == null ? null : _configure,
       child: InkWell(
-        mouseCursor: SystemMouseCursors.click,
+        mouseCursor:
+            interactive ? SystemMouseCursors.click : MouseCursor.defer,
         borderRadius: BorderRadius.circular(16),
         onTap: _hasPin
             ? () => AppLockEnforcer.instance.lockNow()

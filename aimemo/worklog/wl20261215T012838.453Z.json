@@ -1,0 +1,51 @@
+{
+  "utc": "20261215T012838.453Z",
+  "time": "2026-12-15 09:28+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "审查范围",
+      "detail": "d52c6eed..5ad1fd3 共 8 commits（锁屏钮恒显、BTC 历史、费率轴、我的地址纯展示、审查修复、l10n 英文警告、历史 50 条分页）。flutter analyze 干净；lock_app_bar_button / coin_sheet_pager / coin_sheet_send_enabled / btc_client / fee_tier_selector 五个测试全绿。"
+    },
+    {
+      "brief": "P1 历史刷新卡死",
+      "detail": [
+        "_refreshHistory 用 _historyRefreshing 做防重入，但 await 后 `_historyAddress != addr` 早退时不清 _historyRefreshing（coin_sheet.dart:709-747）。",
+        "拉取途中切地址格式（SegWit/Legacy/P2SH/Taproot）→ 旧请求作废、标志永远 true → 该 tab 永久转圈（loading=true）且呼吸不停、后续再也不会重拉。",
+        "修法：早退分支也要清标志+停呼吸（或 try/finally），最好换成请求 token。"
+      ]
+    },
+    {
+      "brief": "P1 分页与实际数据源不符",
+      "detail": [
+        "Esplora /address/{a}/txs 只给前 25 条确认 + 最多 50 mempool；代码没走 /txs/chain/{last_seen_txid} 分页（btc_client.dart fetchBtcAddressTxs）。",
+        "所以 >25 条确认的历史永远看不到，「首屏 50 + 加载更多」实际只在 mempool 爆量时才生效。",
+        "要做真分页得按 txid 续拉 confirmed 页。"
+      ]
+    },
+    {
+      "brief": "P2 其他问题",
+      "detail": [
+        "收款交易也显示「手续费」——那是付款方付的，语义错（coin_sheet.dart:2422）。",
+        "2e42582 删掉了历史列表的 24px 水平/底部 padding 与空态文案：列表贴弹层边、无交易时是白板。",
+        "「加载更多（剩余 N 条）」硬编码中文，未走 l10n。",
+        "静默重拉成功把 _historyVisibleCount 重置 50：已展开的列表被收回，外层滚动位置跳变。",
+        "自转（sent==received）显示空 peerAddress → 'To: ' 空白 + '-0 BTC'。",
+        "_feeUtxos 发送成功后不失效，费率估算按旧 UTXO，偏低。",
+        "draft 只存 FeeTier 不存 custom 费率，重开丢自定义值（回退 normal）。",
+        "_feePulse 只看 tab，不看 widget.active：翻走的页面仍在逐帧呼吸。",
+        "_refreshHistory 的 force 参数无调用方（死参数）；fetchBtcAddressTxs 内部新建 http.Client 不 close（与既有 fetch* 同款）。",
+        "锁屏钮与费率的固定档标注缺 Tooltip/Semantics 无障碍标签。",
+        "lib/widgets/fee_tier_selector.dart 已无 lib 引用（只剩自测）= 死代码；fee_tier.dart 顶部注释仍写「三档」。",
+        "测试缺口：fetchBtcAddressTxs 解析、BtcAddressTx.amountSats 方向/净额、estimateBtcTxFee 全无测试。"
+      ]
+    },
+    {
+      "brief": "结论",
+      "detail": "结构清晰、注释到位、异常路径有兜底；两条 P1 都属于「真实网络时序 + 接口上限」类问题，建议下一轮先修历史刷新的标志泄漏，再补 Esplora confirmed 分页与解析单测。"
+    }
+  ]
+}

@@ -560,12 +560,6 @@ abstract class AppLocalizations {
   /// **'Address copied — paste it into the faucet page'**
   String get coinSheetFaucetCopied;
 
-  /// No description provided for @backupTonNativeNote.
-  ///
-  /// In en, this message translates to:
-  /// **'This mnemonic restores TON chain assets only.'**
-  String get backupTonNativeNote;
-
   /// No description provided for @assetPageContractBadge.
   ///
   /// In en, this message translates to:
@@ -1247,7 +1241,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupShowHint.
   ///
   /// In en, this message translates to:
-  /// **'Long-press to reveal your mnemonic'**
+  /// **'Long-press to show'**
   String get walletBackupShowHint;
 
   /// No description provided for @walletBackupSwitchToQr.
@@ -1265,7 +1259,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupQrShowHint.
   ///
   /// In en, this message translates to:
-  /// **'Long-press to reveal the QR code'**
+  /// **'Long-press to show'**
   String get walletBackupQrShowHint;
 
   /// No description provided for @coinSheetHistoryEmpty.
@@ -1325,7 +1319,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardPrivateKeyDisclosureTitle.
   ///
   /// In en, this message translates to:
-  /// **'Private key import'**
+  /// **'Import Private key'**
   String get wizardPrivateKeyDisclosureTitle;
 
   /// No description provided for @wizardPrivateKeyDisclosureBody.
@@ -1352,12 +1346,6 @@ abstract class AppLocalizations {
   /// **'A wallet with this private key already exists'**
   String get wizardDuplicatePrivateKey;
 
-  /// No description provided for @backupPrivateKeyNote.
-  ///
-  /// In en, this message translates to:
-  /// **'This is the raw private key, not a mnemonic. It controls all the EVM/BTC assets above and cannot be recovered from any mnemonic. Copy it offline: dawn cannot recover it if lost.'**
-  String get backupPrivateKeyNote;
-
   /// No description provided for @walletBackupPrivateKeyTitle.
   ///
   /// In en, this message translates to:
@@ -1373,7 +1361,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupPrivateKeyHint.
   ///
   /// In en, this message translates to:
-  /// **'Anyone with this key can control your assets. Copy it offline; never screenshot or store it in the cloud.'**
+  /// **'Keep it safe and secret! Never lose or leak it.'**
   String get walletBackupPrivateKeyHint;
 
   /// No description provided for @walletBackupPrivateKeyAction.

@@ -72,7 +72,7 @@ void main() {
     final l10n = AppLocalizations.of(
       tester.element(find.byType(ElevatedButton)),
     )!;
-    expect(find.text(l10n.walletBackupNoPinTitle), findsOneWidget);
+    expect(find.text(l10n.walletSendNoPinTitle), findsOneWidget);
     expect(find.text(l10n.walletBackupNoPinWarning), findsOneWidget,
         reason: '沿用无 PIN 警告文案');
     expect(find.text(l10n.transferContinueSend), findsOneWidget);

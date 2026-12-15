@@ -404,14 +404,23 @@ class _WalletWizardState extends State<WalletWizard> {
         // 首次启动的向导由启动门内嵌、无可弹路由，不显示（否则按钮点了没反应）
         automaticallyImplyLeading: false,
         leading: Navigator.of(context).canPop()
-            ? Semantics(
-                button: true,
-                label: l10n.back,
-                excludeSemantics: true,
-                child: IconButton(
-                  icon: const BackButtonIcon(),
-                  tooltip: '',
-                  onPressed: () => Navigator.of(context).maybePop(),
+            ? Padding(
+                // 高亮区离窗口边缘留 8px，并垂直居中成 48×48 圆形——与右侧
+                // 主菜单按钮同款（老板 2026-12-15：只加左内边距时 leading
+                // 槽高 56 会把 IconButton 拉成 48×56 的竖胶囊，顶部还贴着
+                // AppBar 上沿，按压背景直接顶到屏幕边角）
+                padding: const EdgeInsets.only(left: 8),
+                child: Center(
+                  child: Semantics(
+                    button: true,
+                    label: l10n.back,
+                    excludeSemantics: true,
+                    child: IconButton(
+                      icon: const BackButtonIcon(),
+                      tooltip: '',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                    ),
+                  ),
                 ),
               )
             : null,
@@ -831,21 +840,47 @@ class _WalletWizardState extends State<WalletWizard> {
     );
   }
 
+  /// 单次导入输入的最大字符数（2026-12-15）：24 词助记词最长约 215 字符，
+  /// 私钥 hex/WIF 约 52–66 字符；512 留足余量又能挡住误贴整篇文章。
+  static const int _maxImportChars = 512;
+
+  /// 程序化写入导入框（粘贴/扫码）：同样受最大字符数约束（手动输入由
+  /// TextField.maxLength 的格式化器即时截断，直接赋 text 会绕过去）。
+  void _setImportText(String value) {
+    _importController.text = value.length <= _maxImportChars
+        ? value
+        : value.substring(0, _maxImportChars);
+  }
+
   Widget _buildImportPage() {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _stepHeader(l10n.wizardImportTitle, l10n.wizardImportHint),
-          TextField(
+    // 不再整页滚动（老板 2026-12-15）：输入框随内容自动长高，长到白卡
+    // 可用空间上限（Back/Next 按钮上方）后转为输入框内部滚动。
+    // 关键：mainAxisSize.min——少了它 Column 会先吃满外层 Flexible 给的
+    // 全部高度，白卡一开始就占满整块可用区；加上后白卡先按内容收起，
+    // 随输入行数长高，直到顶住 Back/Next 才让 TextField 内部滚动。
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _stepHeader(l10n.wizardImportTitle, l10n.wizardImportHint),
+        const SizedBox(height: 12),
+        Flexible(
+          child: TextField(
             controller: _importController,
-            maxLines: 3,
+            // minLines 起步 3 行，maxLines null = 随内容生长；外层 Flexible
+            // 给到有界高度后，超出部分由输入框内部滚动
+            minLines: 3,
+            maxLines: null,
+            maxLength: _maxImportChars,
+            maxLengthEnforcement: MaxLengthEnforcement.enforced,
             autofocus: true,
             decoration: InputDecoration(
               labelText: l10n.wizardMnemonicLabel,
+              counterText: '', // 不显示字数计数器
             ),
             onChanged: (_) => setState(() => _error = null),
           ),
+        ),
           // 校验失败红字（老板 2026-12-15）：errorText 显示空间受限会截断
           // 长文案（如私钥格式说明），改为独立多行红字块自动换行
           if (_error != null) ...[
@@ -879,8 +914,7 @@ class _WalletWizardState extends State<WalletWizard> {
               ),
             ],
           ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -890,7 +924,7 @@ class _WalletWizardState extends State<WalletWizard> {
     final value = text?.text?.trim();
     if (value == null || value.isEmpty || !mounted) return;
     setState(() {
-      _importController.text = value;
+      _setImportText(value);
       _error = null; // 与 onChanged 同款：内容变了就清红字
     });
   }
@@ -906,7 +940,7 @@ class _WalletWizardState extends State<WalletWizard> {
     );
     if (code == null || code.trim().isEmpty || !mounted) return;
     setState(() {
-      _importController.text = code.trim();
+      _setImportText(code.trim());
       _error = null; // 与 onChanged 同款：内容变了就清红字
     });
   }

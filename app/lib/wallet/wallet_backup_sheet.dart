@@ -102,34 +102,8 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
                 color: Colors.grey,
               ),
             ),
-            // 私钥账户：这串 hex 控制 EVM + BTC 全部资产，且无法从助记词恢复
-            if (widget.privateKey) ...[
-              const SizedBox(height: 6),
-              Text(
-                l10n.backupPrivateKeyNote,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 12,
-                  height: 1.4,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.orange,
-                ),
-              ),
-            ],
-            // TON 原生助记词账户：明确该词只恢复 TON 链资产（并列账户方案）
-            if (widget.tonNative) ...[
-              const SizedBox(height: 6),
-              Text(
-                l10n.backupTonNativeNote,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 12,
-                  height: 1.4,
-                  fontWeight: FontWeight.w600,
-                  color: Colors.orange,
-                ),
-              ),
-            ],
+            // 私钥常驻提示已删（老板 2026-12-15）：backupPrivateKeyNote 不再显示
+            // TON 常驻提示同删（老板 2026-12-15）：backupTonNativeNote 不再显示
             const SizedBox(height: 8),
             // 12/24 词编号网格 / 二维码（老板 2026-12-14）：按下方文字按钮
             // 切换，不再用 PageView——它没有固有高度会撑满屏高把弹层顶到
@@ -276,16 +250,21 @@ class _BlurredPrivateKey extends StatelessWidget {
             ? ImageFilter.blur(sigmaX: 0, sigmaY: 0)
             : ImageFilter.blur(sigmaX: 6, sigmaY: 6),
         child: Center(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 16),
-            child: Text(
-              keyHex,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontFamily: 'monospace',
-                fontSize: 16,
-                height: 1.6,
-                letterSpacing: 0.5,
+          // 限宽到二维码同尺寸（老板 2026-12-15）：64 位 hex 不再拉满弹层
+          // 宽度，自然多分几行，视觉与旁边二维码区一致
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 240),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                keyHex,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 16,
+                  height: 1.6,
+                  letterSpacing: 0.5,
+                ),
               ),
             ),
           ),

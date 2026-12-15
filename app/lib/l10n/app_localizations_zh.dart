@@ -265,9 +265,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coinSheetFaucetCopied => '收款地址已复制，请粘贴到水龙头页面';
 
   @override
-  String get backupTonNativeNote => '此助记词仅恢复 TON 链资产。';
-
-  @override
   String get assetPageContractBadge => '合约';
 
   @override
@@ -594,14 +591,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupNeedPin => '请先创建锁屏码，保护助记词不被偷看。';
 
   @override
-  String get walletBackupNoPinTitle => '尚未设置锁屏码';
+  String get walletBackupNoPinTitle => '建议设置锁屏码';
 
   @override
   String get walletSendNoPinTitle => '不设锁屏码转账？';
 
   @override
   String get walletBackupNoPinWarning =>
-      '强烈推荐您设置本机锁屏码，否则任何人拿到您的设备就能偷走您的资产。如不设置，请确保只有您能使用本设备。';
+      '这很危险！强烈推荐您设置本机锁屏码，否则任何人拿到您的设备就能偷走您的资产。如不设置，请确保只有您能使用本设备。';
 
   @override
   String get walletBackupSetupPin => '设置锁屏码';
@@ -622,7 +619,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupRiskHint => '安全并机密保管这些词！绝不要丢失或泄漏！';
 
   @override
-  String get walletBackupShowHint => '长按显示助记词';
+  String get walletBackupShowHint => '长按显示';
 
   @override
   String get walletBackupSwitchToQr => '切换成二维码';
@@ -631,7 +628,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupSwitchToWords => '切换成助记词';
 
   @override
-  String get walletBackupQrShowHint => '长按显示二维码';
+  String get walletBackupQrShowHint => '长按显示';
 
   @override
   String get coinSheetHistoryEmpty => '暂无交易';
@@ -676,10 +673,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wizardDuplicatePrivateKey => '该私钥对应的钱包已存在';
-
-  @override
-  String get backupPrivateKeyNote =>
-      '这是私钥原文而非助记词，控制上述 EVM/BTC 全部资产，且无法从任何助记词恢复；请离线抄写保管，丢失后 dawn 无法找回';
 
   @override
   String get walletBackupPrivateKeyTitle => '复现你的私钥';

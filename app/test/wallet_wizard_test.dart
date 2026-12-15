@@ -180,4 +180,46 @@ void main() {
     expect(find.text(l10n.wizardUncompressedWif), findsOneWidget);
     expect(find.text(l10n.wizardImportTitle), findsOneWidget);
   });
+
+
+  testWidgets('导入页：白卡随输入长高，顶住导航后输入框内部滚动；最大 512 字符', (tester) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WalletWizard)),
+    )!;
+    await tester.tap(find.text(l10n.wizardImportCardTitle));
+    await tester.pumpAndSettle();
+
+    Finder card() => find.byWidgetPredicate((w) =>
+        w is Container &&
+        w.decoration is BoxDecoration &&
+        (w.decoration as BoxDecoration).color == Colors.white &&
+        (w.decoration as BoxDecoration).borderRadius ==
+            BorderRadius.circular(20));
+    final field = find.byType(TextField);
+    final emptyHeight = tester.getRect(card().first).height;
+
+    await tester.enterText(field, List.filled(60, 'word').join(' '));
+    await tester.pumpAndSettle();
+    final grownHeight = tester.getRect(card().first).height;
+    expect(grownHeight, greaterThan(emptyHeight),
+        reason: '白卡与输入框应随文字一起长高，而不是一开始就占满');
+
+    await tester.enterText(field, 'a' * 1000);
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller!.text.length, 512,
+        reason: '超过最大字符数要截断');
+    // 再长也顶在导航按钮上方，不压住按钮
+    expect(tester.getRect(card().first).bottom,
+        lessThanOrEqualTo(tester.getRect(find.text(l10n.wizardBack)).top));
+  });
 }

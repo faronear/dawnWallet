@@ -76,8 +76,9 @@ class _SettingsSheetBody extends StatelessWidget {
         builder: (context) => SheetFrame(
           child: SafeArea(
             child: Padding(
-              // 左上角贴边关闭钮占位：顶距给足，标题不被关闭钮压住
-              padding: const EdgeInsets.fromLTRB(24, 48, 24, 24),
+              // 标题上距 14 与其他弹层统一（老板 2026-12-15；backup 弹层
+              // 同款 14）：标题居中，不会压到左上角 32px 关闭钮
+              padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -95,7 +96,7 @@ class _SettingsSheetBody extends StatelessWidget {
                   Text(
                     l10n.walletBackupNoPinWarning,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 13, height: 1.5),
+                    style: const TextStyle(fontSize: 14, height: 1.5),
                   ),
                   const SizedBox(height: 20),
                   // 两个按钮左右横排、等宽等高（老板 2026-12-14）
@@ -110,7 +111,14 @@ class _SettingsSheetBody extends StatelessWidget {
                       ),
                       const SizedBox(width: 12),
                       Expanded(
-                        child: OutlinedButton(
+                        child: FilledButton(
+                          // 红色警示（老板 2026-12-15）：无 PIN 复现助记词
+                          // 是高风险动作，与发送弹窗的红色按钮同款
+                          style: FilledButton.styleFrom(
+                            backgroundColor:
+                                Theme.of(context).colorScheme.error,
+                            foregroundColor: Colors.white,
+                          ),
                           onPressed: () =>
                               Navigator.pop(context, _NoPinChoice.view),
                           child: Text(l10n.walletBackupContinueView),

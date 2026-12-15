@@ -1,0 +1,33 @@
+{
+  "utc": "20261215T094208.689Z",
+  "time": "2026-12-15 17:42+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "向导导入页：输入框与白卡随内容长高",
+      "detail": [
+        "根因：_buildImportPage 的 Column 缺 mainAxisSize.min，默认 max 直接吃满外层 Flexible 高度 → 白卡一进页就占满。",
+        "改 mainAxisSize.min：白卡按内容收起，随输入行数长高，顶住 Back/Next 上方后由 TextField 内部滚动（400×560 探针确认字段内 Scrollable 可滚）。",
+        "最大字符数 _maxImportChars=512（24 词约 215、hex/WIF 约 52–66），enforced 截断；粘贴/扫码走 _setImportText 同样截断，避免绕过 maxLength。",
+        "wallet_wizard_test 新增回归：白卡高度随长输入增大、1000 字符截到 512、卡片底边不压导航。"
+      ]
+    },
+    {
+      "brief": "向导顶栏返回箭头背景形状",
+      "detail": [
+        "AppBar leading 槽高 56，之前只 Padding(left:8) 让 IconButton 变 48×56 竖胶囊且上沿顶到 0；包 Center 后成 48×48 圆，rect (8,4)-(56,52)，与右侧主菜单 IconButton 完全一致。"
+      ]
+    },
+    {
+      "brief": "testAll 修复",
+      "detail": "send_guard_test 无 PIN 用例还在断言旧键 walletBackupNoPinTitle；发送弹窗已按 d7f8fe9 改用独立标题 walletSendNoPinTitle，改为断言新键。全量 flutter test 225 项通过，analyze 干净。"
+    },
+    {
+      "brief": "随同提交的他人未提交改动（老板指示提交所有修改）",
+      "detail": "l10n 文案调整与生成文件（walletBackupNoPinTitle 改「建议设置锁屏码」、删 backupPrivateKeyNote/backupTonNativeNote/backup…Hint 缩短等）、wallet_backup_sheet 去掉私钥/TON 常驻说明与私钥限宽 240、wallet_settings_sheet 相关调整、wallet_backup_sheet_test 同步。老板指令：提交后推送 github 触发 CI。"
+    }
+  ]
+}

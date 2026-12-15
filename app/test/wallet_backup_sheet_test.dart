@@ -92,7 +92,8 @@ void main() {
 
     final l10n = AppLocalizations.of(tester.element(find.byType(ElevatedButton)))!;
     expect(find.text(l10n.walletBackupPrivateKeyTitle), findsOneWidget);
-    expect(find.text(l10n.backupPrivateKeyNote), findsOneWidget);
+    // 私钥常驻提示已删（老板 2026-12-15）：backupPrivateKeyNote 不再显示
+    expect(find.text('这是私钥原文而非助记词'), findsNothing);
     expect(find.text(keyHex), findsOneWidget);
     expect(find.byType(MnemonicWordsGrid), findsNothing,
         reason: '64 位 hex 不是 12/24 词，不能塞进编号网格');

@@ -274,10 +274,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Address copied — paste it into the faucet page';
 
   @override
-  String get backupTonNativeNote =>
-      'This mnemonic restores TON chain assets only.';
-
-  @override
   String get assetPageContractBadge => 'Contract';
 
   @override
@@ -652,7 +648,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Keep it safe and secret! Never lose or leak it.';
 
   @override
-  String get walletBackupShowHint => 'Long-press to reveal your mnemonic';
+  String get walletBackupShowHint => 'Long-press to show';
 
   @override
   String get walletBackupSwitchToQr => 'Switch to QR code';
@@ -661,7 +657,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletBackupSwitchToWords => 'Switch to words';
 
   @override
-  String get walletBackupQrShowHint => 'Long-press to reveal the QR code';
+  String get walletBackupQrShowHint => 'Long-press to show';
 
   @override
   String get coinSheetHistoryEmpty => 'No transactions yet';
@@ -692,7 +688,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setLockDialogTitleHasPin => 'Update PIN';
 
   @override
-  String get wizardPrivateKeyDisclosureTitle => 'Private key import';
+  String get wizardPrivateKeyDisclosureTitle => 'Import Private key';
 
   @override
   String get wizardPrivateKeyDisclosureBody =>
@@ -710,10 +706,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'A wallet with this private key already exists';
 
   @override
-  String get backupPrivateKeyNote =>
-      'This is the raw private key, not a mnemonic. It controls all the EVM/BTC assets above and cannot be recovered from any mnemonic. Copy it offline: dawn cannot recover it if lost.';
-
-  @override
   String get walletBackupPrivateKeyTitle => 'Reveal your private key';
 
   @override
@@ -721,7 +713,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletBackupPrivateKeyHint =>
-      'Anyone with this key can control your assets. Copy it offline; never screenshot or store it in the cloud.';
+      'Keep it safe and secret! Never lose or leak it.';
 
   @override
   String get walletBackupPrivateKeyAction => 'Reveal private key';

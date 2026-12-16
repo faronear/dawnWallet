@@ -703,11 +703,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   String? _txExplorerUrl;
   String? _txExplorerText;
 
-  /// 交易历史（老板 2026-12-15，先做 BTC）：stale-while-revalidate——旧列表
-  /// 先显示，静默重拉后原地替换。刷新触发不走定时轮询（历史是低频数据）：
-  /// ① 余额刷新探测到数值变化（历史变动几乎必伴随确认余额变动）；
-  /// ② 发送广播成功 / 确认追踪到状态变化（未确认阶段余额不变，事件兜底）；
-  /// ③ 切进 history 标签时数据为空或已标记过期。
+  /// 交易历史（老板 2026-12-15 起，2026-12-17 改刷新机制）：stale-while-
+  /// revalidate——旧列表先显示，静默重拉后原地更新。刷新并入余额 31s tick：
+  /// ① 余额数值变化 → 强刷；
+  /// ② 余额没变但 history tab 激活 → 周期静默刷（补 mempool 盲区：pending
+  ///    不改 confirmed 余额，只靠余额变化探测会漏掉未确认交易）；
+  /// ③ 发送广播成功 / 确认追踪到状态变化（事件兜底）；
+  /// ④ 切进 history 标签 / 首次进入时补拉。
+  /// 拉回首页后按 txid 合并进现有列表顶部：新记录在前、已加载的后续页保留，
+  /// 不再整体替换——用户翻的页不会被打回第一页（老板 2026-12-17 拍板）。
   List<BtcAddressTx>? _historyTxs;
   String? _historyTxsAddress;
   bool _historyFailed = false;
@@ -923,9 +927,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     setState(() {});
   }
 
-  /// 余额数值变化 → 历史过期（老板 2026-12-15 的构想）：历史变动几乎必
-  /// 伴随确认余额变动，余额 31s tick 顺带当历史的变更探测器。BTC 专用的
-  /// 历史也只对 BTC 有意义，其他币种不进这个分支。
+  /// 余额 31s tick 顺带驱动历史刷新（老板 2026-12-17：与费率同款并入余额刷新）：
+  /// - 余额数值变了 → 打 stale 标记（供 tab 未激活时入场判断），不立刻强刷；
+  /// - 正看着 history tab → 每 tick 周期静默刷一次，补 mempool 盲区（pending
+  ///   不改 confirmed 余额，只看余额变化会漏掉未确认交易）。
+  /// 余额变没变都走同一条周期刷路径——强刷没有额外收益，只多一次呼吸动画。
+  /// BTC 专用，其他币种不进这个分支。
   void _onBalanceSatsMaybeChanged(int sats) {
     if (!_isBtc) return;
     // 首次观测只记基准值，不做变化判断（否则基准永远 null，变化检测成死代码）
@@ -933,32 +940,51 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       _lastBalanceSats = sats;
       return;
     }
-    if (_lastBalanceSats == sats) return;
-    _lastBalanceSats = sats;
-    _historyStale = true;
-    // 正看着 history 标签就立刻静默重拉；否则等切进去再拉
-    if (_sheetTab == 2 && widget.active) _refreshHistory();
+    if (_lastBalanceSats != sats) {
+      _lastBalanceSats = sats;
+      // tab 未激活时周期刷不跑；靠这个标记，切进 history 时补拉一次
+      _historyStale = true;
+    }
+    // history tab 激活：每 tick 静默刷（内部靠全局避让守卫避免重叠重复刷）
+    if (_sheetTab == 2 && widget.active) _refreshHistory(periodic: true);
   }
 
   /// 静默重拉当前地址的交易历史首页：旧数据保留显示，只有失败才置错误态
   /// （首次拉取除外——没有旧数据可保时按加载态转圈）。
   ///
+  /// 全局避让（老板 2026-12-17 定）：任何刷新入口——余额 tick 周期刷、切 tab、
+  /// 首次进入、广播/确认事件——都经过这里，顶部守卫保证同一时刻只刷一次，
+  /// 后来的直接让位给正在跑的那次（不再排队补刷）。
+  ///
+  /// [periodic]=true 余额 tick 的静默刷：不触发呼吸（31s 一次太频繁，且逐帧
+  /// 重建有 mouse_tracker 断言风险）。[force]=true 切进 history tab 的无条件
+  /// 刷：跳过 stale 判断以覆盖「停在别的 tab 时来了 pending 交易」的盲区。
+  /// 所有刷法都拉首页并按 txid 合并进现有列表——用户翻的页不会被打回首页。
+  ///
   /// 标志复位放在**所有**出口（2026-12-15 审查）：此前两个早退分支漏放
   /// `_historyRefreshing`——拉取途中切地址格式（SegWit/Legacy/P2SH/Taproot）
   /// 会让它永远为 true，列表永久转圈、呼吸不停，且此后再也不重拉。
-  Future<void> _refreshHistory() async {
-    if (_historyRefreshing) return;
+  Future<void> _refreshHistory({
+    bool periodic = false,
+    bool force = false,
+  }) async {
+    // 全局避让：已在刷（周期刷/强刷/加载更多）时，后来的一律让位
+    if (_historyRefreshing || _historyLoadingMore) return;
     final addr = _selectedAddress;
-    if (_historyTxsAddress == addr && !_historyStale) return;
+    if (!periodic && !force && _historyTxsAddress == addr && !_historyStale) {
+      return;
+    }
     _historyStale = false;
     setState(() {
       _historyRefreshing = true;
       _historyFailed = false;
     });
-    // 呼吸只在重拉期间转，结束即停（避免永久逐帧重建，见字段注释）
-    _historyPulse
-      ..value = 0
-      ..repeat(reverse: true);
+    // 呼吸只在强刷重拉期间转；周期静默刷不动，结束即停（见字段注释）
+    if (!periodic) {
+      _historyPulse
+        ..value = 0
+        ..repeat(reverse: true);
+    }
     BtcAddressTxsPage? page;
     try {
       page = await fetchBtcAddressTxs(
@@ -981,9 +1007,23 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         return;
       }
       if (page != null) {
-        _historyTxs = page.txs;
+        // 合并而非整体替换（老板 2026-12-17）：新拉的首页在前，现有列表里
+        // 已翻页加载、但首页没覆盖到的旧交易保留在后，按 txid 去重。这样
+        // 周期刷新不会把用户翻的页打回第一页，新交易还能出现在顶部。
+        final previous = _historyTxsAddress == addr ? _historyTxs : null;
+        if (previous != null && previous.isNotEmpty) {
+          final freshIds = page.txs.map((tx) => tx.txid).toSet();
+          _historyTxs = [
+            ...page.txs,
+            ...previous.where((tx) => !freshIds.contains(tx.txid)),
+          ];
+          // 游标保持翻到的最深处：首页只覆盖前 25 条确认，深层页已经拉过，
+          // 用首页游标会让「加载更多」重复拉已加载页。
+        } else {
+          _historyTxs = page.txs;
+          _historyNextCursor = page.nextCursor;
+        }
         _historyTxsAddress = addr;
-        _historyNextCursor = page.nextCursor;
       } else {
         // 旧数据保留显示：有数据只标记失败不覆盖；没数据才走错误重试态
         _historyFailed = _historyTxsAddress != addr || _historyTxs == null;
@@ -2270,8 +2310,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     setState(() => _sheetTab = index);
     // 费率呼吸只代表「正在拉费率」：切 tab 时按 loading 状态同步启停
     _syncFeePulse();
-    // 切进 history 且数据已过期时补拉（随时无定时轮询，靠事件+入场检查）
-    if (index == 2 && _isBtc) _refreshHistory();
+    // 切进 history 无条件补刷一次（覆盖「停在别的 tab 时来了 pending 交易」
+    // 的盲区）；若已有刷新在飞，全局避让守卫会让这次让位，只刷一次。
+    if (index == 2 && _isBtc) _refreshHistory(force: true);
     // 切进转账标签重新取行情 + UTXO 缓存，档位下才能换算出具体手续费金额
     if (index == 1 && _isBtc) {
       unawaited(_loadBtcFeeRates());

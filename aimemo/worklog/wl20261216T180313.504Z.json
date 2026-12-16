@@ -1,0 +1,13 @@
+{ "utc": "20261216T180313.504Z", "time": "2026-12-17 02:03+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "交易历史刷新机制改造（并入余额 tick + 全局避让）", "detail": [
+      "审查：旧设计历史无 timer，靠余额变化/切tab/build补拉三触发；盲区=confirmed 余额不随 mempool pending 变化，抓不到未确认交易",
+      "老板拍板：历史刷新并入余额 31s tick（与费率同款）；history tab 激活就每 tick 静默刷一次，补 mempool 盲区；周期刷不触发呼吸动画（31s 闪动太频繁+mouse_tracker 断言风险）",
+      "_onBalanceSatsMaybeChanged 最终版：余额变了只打 stale 标记（供 tab 未激活时入场判断），不立刻强刷；余额变没变都走同一条周期刷路径——强刷无额外收益，只多一次呼吸",
+      "全局避让（老板定：重叠只刷一次、后来的让位先来的）：所有刷新入口都过 _refreshHistory 顶部守卫 _historyRefreshing||_historyLoadingMore，正在刷则一律 return，不排队补刷",
+      "切进 history tab 用 _refreshHistory(force:true) 无条件刷一次（覆盖「停在别的 tab 时来了 pending 交易」盲区），force 只跳过 stale 判断、仍受全局避让守卫挡",
+      "关键设计（老板点子）：刷新不再整体替换列表，而是把首页新记录按 txid 合并进现有列表顶部、已加载后续页保留；「翻过页就跳过刷新」被否决，合并方案更优——新交易出现在顶部且不打回第一页；删掉 _historyPagedAddress",
+      "合并时游标保持最深处（首页只覆盖前25条确认，用首页游标会让加载更多重复拉已加载页）",
+      "验证：dart format + flutter analyze 无问题、LEVEL=1 app-mac-reload 热重载"
+    ] }
+  ] }

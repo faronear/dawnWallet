@@ -150,6 +150,7 @@ void main() {
       expect(selection.inputs.map((u) => u.value), [100000, 50000]);
       // 2 输入 2 输出 = 11 + 68*2 + 31*2 = 209 vB
       expect(selection.fee, 209 * 2);
+      expect(selection.vsize, 209);
       expect(
         selection.totalSats - 120000 - selection.fee,
         selection.change,
@@ -186,6 +187,8 @@ void main() {
       expect(selection.change, 0);
       // 141 vB 只付 141 sats，但 159 sats 的 dust 找零只能给矿工
       expect(selection.fee, 300);
+      // 无找零：只算收款输出，110 vB；dust 找零并入手续费所以 ≠ 110
+      expect(selection.vsize, 110);
       expect(selection.totalSats - 50000 - selection.fee, 0);
     });
 
@@ -715,7 +718,7 @@ void main() {
           amountSats: 50000,
           feeRate: 1,
           testnet: false,
-        ),
+        )!.fee,
         141,
       );
       // 地址/金额没填、UTXO 缓存为空：模拟输入仍走 selectBtcUtxos，
@@ -728,7 +731,7 @@ void main() {
           amountSats: null,
           feeRate: 1,
           testnet: false,
-        ),
+        )!.fee,
         141,
       );
       // 金额填得比余额大：退回代表性金额继续展示，别让金额消失
@@ -740,7 +743,7 @@ void main() {
           amountSats: 999999,
           feeRate: 1,
           testnet: false,
-        ),
+        )!.fee,
         141,
       );
       // 半截地址不该让金额消失
@@ -752,9 +755,21 @@ void main() {
           amountSats: 50000,
           feeRate: 0.5,
           testnet: false,
-        ),
+        )!.fee,
         71,
       );
+    });
+
+    test('estimateBtcFeeDetail 同时给出 vsize 与手续费', () {
+      final detail = estimateBtcFeeDetail(
+        utxos: [_utxo(100000)],
+        toAddress: recipient,
+        amountSats: 50000,
+        feeRate: 0.5,
+        testnet: false,
+      )!;
+      expect(detail.vsize, 141);
+      expect(detail.fee, 71); // ceil(141 × 0.5)
     });
 
     test('地址非法 / 余额不足：返回 null 让 UI 降级（只显示 sat/vB）', () {

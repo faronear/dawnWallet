@@ -1,0 +1,26 @@
+{
+  "utc": "20261216T002745.673Z",
+  "time": "2026-12-16 08:27+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "费率轴展示 vB 计算式",
+      "detail": [
+        "老板要求按 `x sat/vB * y vB = zzz sat` 展示手续费，让体积与取整可见。",
+        "btc_client.dart：BtcCoinSelection 增加 vsize 字段；selectBtcUtxos 分别计算有找零/无找零的 vsize（按输入脚本类型 + 收款输出真实 vB），dust 并入时 vsize 用无找零版本。",
+        "新增 estimateBtcFeeDetail 返回 (vsize, fee)；estimateBtcTxFee 变便捷包装；estimateBtcDisplayFee 改返回同一 record。",
+        "coin_sheet.dart：feeText 改为 `rate sat/vB * vsize vB = fee sat`；当 fee ≠ ceil(rate × vsize)（dust 并入）时用 ≈ 而不是 =，避免给出错误等式。"
+      ]
+    },
+    {
+      "brief": "测试与验证",
+      "detail": [
+        "btc_client_test.dart 增加/更新：selection.vsize 断言（209 / dust 场景 110）、estimateBtcFeeDetail 的 vsize+fee（141 vB、0.5 → 71 sat）、display 估算改用 record 字段。",
+        "flutter analyze 全库无问题；btc_client_test.dart 通过；已热重载 app。"
+      ]
+    }
+  ]
+}

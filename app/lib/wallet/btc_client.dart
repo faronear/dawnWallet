@@ -597,7 +597,7 @@ int estimateBtcVsize({
 /// 没填完（或 UTXO 缓存失败）时用一笔典型的 P2WPKH 模拟输入 + 自己的
 /// SegWit 地址 + 代表性金额继续跑同一模型，保证费率轴的金额仍在展示，
 /// 且随费率/输入类型变化（老板 2026-12-16）。
-int? estimateBtcDisplayFee({
+({int vsize, int fee})? estimateBtcDisplayFee({
   required List<BtcUtxo>? utxos,
   required String fallbackAddress,
   required String toAddress,
@@ -630,7 +630,8 @@ int? estimateBtcDisplayFee({
       : amountSats;
 
   final recipient = toAddress.trim().isEmpty ? fallbackAddress : toAddress.trim();
-  int? feeFor(String address, int sats) => estimateBtcTxFee(
+  ({int vsize, int fee})? feeFor(String address, int sats) =>
+      estimateBtcFeeDetail(
         utxos: effective,
         toAddress: address,
         amountSats: sats,
@@ -650,24 +651,28 @@ int? estimateBtcDisplayFee({
       (address: fallbackAddress, sats: representative),
   ];
   for (final candidate in candidates) {
-    final fee = feeFor(candidate.address, candidate.sats);
-    if (fee != null) return fee;
+    final detail = feeFor(candidate.address, candidate.sats);
+    if (detail != null) return detail;
   }
   return null;
 }
 
 /// 选币结果：`inputs 之和 - amountSats - fee == change`，不多不少。
 /// [fee] 是真实差额（含 dust 找零被并入的部分），可直接交给 builder。
+/// [vsize] 是本次交易所用体积模型算出的虚拟字节数，供 UI 展示
+/// `费率 × vsize = 手续费`（dust 并入时手续费会大于这个乘积）。
 class BtcCoinSelection {
   const BtcCoinSelection({
     required this.inputs,
     required this.fee,
     required this.change,
+    required this.vsize,
   });
 
   final List<BtcUtxo> inputs;
   final int fee;
   final int change;
+  final int vsize;
 
   int get totalSats => inputs.fold(0, (sum, utxo) => sum + utxo.value);
 }
@@ -676,7 +681,7 @@ class BtcCoinSelection {
 /// 档位下直接显示具体金额）。内部与 [sendBtcTransfer] 同一套选币与体积
 /// 模型，估算值就是实际会支付的手续费。任一步失败（地址非法/金额非法/
 /// 余额不足/UTXO 缺失）返回 null，由 UI 决定降级显示。
-int? estimateBtcTxFee({
+({int vsize, int fee})? estimateBtcFeeDetail({
   required List<BtcUtxo> utxos,
   required String toAddress,
   required int amountSats,
@@ -693,11 +698,28 @@ int? estimateBtcTxFee({
       recipientIsSegwit: recipient.isSegwit,
       recipientOutputVsize: recipient.outputVsize,
     );
-    return selection.fee;
+    return (vsize: selection.vsize, fee: selection.fee);
   } catch (_) {
     return null;
   }
 }
+
+/// 只取手续费（sat）的便捷包装；UI 要展示 `费率 × vsize` 时用
+/// [estimateBtcFeeDetail]。
+int? estimateBtcTxFee({
+  required List<BtcUtxo> utxos,
+  required String toAddress,
+  required int amountSats,
+  required double feeRate,
+  required bool testnet,
+}) =>
+    estimateBtcFeeDetail(
+      utxos: utxos,
+      toAddress: toAddress,
+      amountSats: amountSats,
+      feeRate: feeRate,
+      testnet: testnet,
+    )?.fee;
 
 /// 贪心选币：面额大到小（输入越少越省手续费），凑够「金额 + 手续费」。
 ///
@@ -727,24 +749,32 @@ BtcCoinSelection selectBtcUtxos({
   var total = 0;
   var index = 0;
 
-  // 有找零时：收款输出（按真实脚本大小计）+ 找零输出（P2WPKH 31）
-  int feeWithChange() {
-    final base = estimateBtcVsize(
-      segwitInputs: picked.where((u) => u.isSegwit).length,
-      p2shInputs: picked.where((u) => u.isP2sh).length,
-      taprootInputs: picked.where((u) => u.isTaproot).length,
-      legacyInputs: picked
-          .where((u) => !u.isSegwit && !u.isP2sh && !u.isTaproot)
-          .length,
-      segwitOutputs: recipientIsSegwit ? 2 : 1,
-      legacyOutputs: recipientIsSegwit ? 0 : 1,
-    );
-    // 收款输出与基础模型（31/34）的差额：P2TR/P2WSH 多 12，P2PKH/P2SH 相抵
-    final modelledRecipient = recipientIsSegwit ? 31 : 34;
-    // 费率是小数 sat/vB（低至 0.1，老板 2026-12-15），但手续费必须付整数
-    // sat：向上取整，保证实际费率不低于用户看到的那一档。
-    return ((base + recipientVsize - modelledRecipient) * feeRate).ceil();
-  }
+  // 收款输出与基础模型（31/34）的差额：P2TR/P2WSH 多 12，P2PKH/P2SH 相抵
+  final modelledRecipient = recipientIsSegwit ? 31 : 34;
+
+  int baseVsize({required bool withChange}) => estimateBtcVsize(
+        segwitInputs: picked.where((u) => u.isSegwit).length,
+        p2shInputs: picked.where((u) => u.isP2sh).length,
+        taprootInputs: picked.where((u) => u.isTaproot).length,
+        legacyInputs: picked
+            .where((u) => !u.isSegwit && !u.isP2sh && !u.isTaproot)
+            .length,
+        // 有找零：SegWit 收款 2 输出 / 非 SegWit 收款 + SegWit 找零各 1；
+        // 无找零：只留收款输出。
+        segwitOutputs: withChange
+            ? (recipientIsSegwit ? 2 : 1)
+            : (recipientIsSegwit ? 1 : 0),
+        legacyOutputs: recipientIsSegwit ? 0 : 1,
+      );
+
+  int vsizeWithChange() =>
+      baseVsize(withChange: true) + recipientVsize - modelledRecipient;
+  int vsizeNoChange() =>
+      baseVsize(withChange: false) + recipientVsize - modelledRecipient;
+
+  // 费率是小数 sat/vB（低至 0.1，老板 2026-12-15），但手续费必须付整数
+  // sat：向上取整，保证实际费率不低于用户看到的那一档。
+  int feeWithChange() => (vsizeWithChange() * feeRate).ceil();
 
   while (total < amountSats + feeWithChange()) {
     if (index >= sorted.length) {
@@ -760,12 +790,19 @@ BtcCoinSelection selectBtcUtxos({
 
   var fee = feeWithChange();
   var change = total - amountSats - fee;
+  var vsize = vsizeWithChange();
   if (change < btcDustThresholdP2wpkh) {
     // 找零不够 dust：不产生找零输出，零头全部给矿工
     change = 0;
     fee = total - amountSats;
+    vsize = vsizeNoChange();
   }
-  return BtcCoinSelection(inputs: picked, fee: fee, change: change);
+  return BtcCoinSelection(
+    inputs: picked,
+    fee: fee,
+    change: change,
+    vsize: vsize,
+  );
 }
 
 /// 构造、签名并广播一笔 BTC 转账（老板 2026-12-13 开工）。

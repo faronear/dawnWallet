@@ -2615,7 +2615,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 手续费金额始终展示：表单填齐时是「实际会付多少」；没填完/UTXO
     // 缓存失败时仍走同一套模拟真实转账的体积模型（不写死 vB），老板
     // 2026-12-16：把它看得见的金额算出来。
-    final fee = estimateBtcDisplayFee(
+    final feeDetail = estimateBtcDisplayFee(
       utxos: _feeUtxos,
       fallbackAddress: _btcSegwitAddress,
       toAddress: _toController.text,
@@ -2624,9 +2624,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       testnet: isTestnetChain(widget.coin.chain),
     );
     final rateText = _formatBtcFeeRate(current);
-    final feeText = fee == null
+    final feeText = feeDetail == null
         ? '$prefix$rateText sat/vB'
-        : '$prefix$rateText sat/vB ≈ ${satoshiToBtcString(fee)} ${widget.coin.symbol}';
+        // 正常情况 fee = ceil(rate × vsize)，显示等式；dust 并入时实际
+        // 手续费会大于乘积，改用 ≈ 免得给出错误的等式（老板 2026-12-16）
+        : '$prefix$rateText sat/vB * ${feeDetail.vsize} vB '
+            '${feeDetail.fee == (feeDetail.vsize * current).ceil() ? '=' : '≈'} '
+            '${feeDetail.fee} sat';
     return _buildFeeAxis(
       l10n: l10n,
       slowRate: rates.slow.toDouble(),

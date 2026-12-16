@@ -453,8 +453,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     return true;
   }
 
-  /// BTC 三档费率缓存；null = 还没取到（此时只显示档位名，转账用兜底档）。
+  /// BTC 三档费率缓存；null = 从没取到（显示兜底档 ≈ + 红色）。
   BtcFeeRates? _btcFeeRates;
+
+  /// 曾经取到过行情，但最近一次（借余额刷新的）拉取失败：按余额的显示
+  /// 规则——数值继承上一次成功的，只翻红，不回退成兜底值（老板 2026-12-16）。
+  bool _btcFeeRatesStale = false;
 
   /// EVM 三档 gas price（wei）缓存；null = 还没取到（显示兜底≈，发送交给节点）。
   EvmFeeRates? _evmFeeRates;
@@ -1236,6 +1240,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final slotKey = _feedbackKey;
     if (_loadingSlotKey == slotKey) return;
     _loadingSlotKey = slotKey;
+    // 费率借余额刷新一起拉（老板 2026-12-16）：31s tick / 手动点刷 / 下拉
+    // 都走这里，费率呼吸与余额刷新同步；并发由 _feeRatesLoading 挡住。
+    if (_isBtc) unawaited(_loadBtcFeeRates());
     // _balanceFailed 不在开始时清空（2026-12-13 拍板）：失败态（余额染红）
     // 保留到下次获取成功，刷新过程中红色持续可见。
     setState(() {
@@ -2302,10 +2309,20 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _beginFeeRatesLoad();
     try {
       final rates = await fetchBtcFeeRates(testnet: _isBtcTestnet);
-      if (!mounted || rates == null) return;
-      setState(() => _btcFeeRates = rates);
+      if (!mounted) return;
+      if (rates == null) {
+        if (_btcFeeRates != null) setState(() => _btcFeeRatesStale = true);
+        return;
+      }
+      setState(() {
+        _btcFeeRates = rates;
+        _btcFeeRatesStale = false;
+      });
     } catch (_) {
-      // 忽略：费率只是提示，不阻塞转账
+      // 余额同款语义：失败保留旧数值、只翻红；没旧数值就继续兜底
+      if (mounted && _btcFeeRates != null) {
+        setState(() => _btcFeeRatesStale = true);
+      }
     } finally {
       _endFeeRatesLoad();
     }
@@ -2382,6 +2399,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     required String feeText,
     required ValueChanged<double> onCustomRate,
     required ValueChanged<FeeTier> onTierSelected,
+    // 兜底/过期时档位标注染红（而非选中蓝）；EVM 不传保持原样。
+    bool approximate = false,
+    Color? feeTextColor,
+    String? fallbackNote,
   }) {
     final colors = Theme.of(context).colorScheme;
     final customRate = _feeTier == FeeTier.custom ? currentRate : 0.0;
@@ -2510,7 +2531,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           Center(
             child: Text(
               feeText,
-              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: feeTextColor,
+              ),
             ),
           ),
           // 滑块与三列标注共用同一水平内边距、同一宽度：滑块 padding 设 0
@@ -2560,9 +2585,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                 fontWeight: selected
                                     ? FontWeight.w700
                                     : FontWeight.normal,
-                                color: selected
-                                    ? const Color(0xFF2271F7)
-                                    : colors.onSurfaceVariant,
+                                color: approximate
+                                    ? colors.error
+                                    : (selected
+                                        ? const Color(0xFF2271F7)
+                                        : colors.onSurfaceVariant),
                               ),
                             ),
                             Text(
@@ -2574,9 +2601,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                 fontWeight: selected
                                     ? FontWeight.w600
                                     : FontWeight.normal,
-                                color: selected
-                                    ? const Color(0xFF2271F7)
-                                    : colors.onSurfaceVariant,
+                                color: approximate
+                                    ? colors.error
+                                    : (selected
+                                        ? const Color(0xFF2271F7)
+                                        : colors.onSurfaceVariant),
                               ),
                             ),
                           ],
@@ -2599,6 +2628,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               ],
             ),
           ),
+          // 兜底行情不是实时的：在轴线标签下方、边框内补一行小字提醒
+          if (fallbackNote != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                fallbackNote,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 10, color: colors.error),
+              ),
+            ),
         ],
       ),
     );
@@ -2608,7 +2647,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   Widget _buildBtcFeeTierSelector(AppLocalizations l10n) {
     final rates = _btcFeeRates ??
         BtcFeeRates.fallback(testnet: isTestnetChain(widget.coin.chain));
-    final prefix = _btcFeeRates == null ? '≈' : '';
+    // 兜底：红色 + ≈；曾连上但最近刷新失败：保留旧数值，只翻红（不加 ≈）
+    final isFallback = _btcFeeRates == null;
+    final isStale = _btcFeeRatesStale;
+    final prefix = isFallback ? '≈' : '';
     final double current = _feeTier == FeeTier.custom
         ? (_customFeeRate ?? rates.normal)
         : rates.rateFor(_feeTier).toDouble();
@@ -2640,7 +2682,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       // 起点放到最低中继费 0.1 sat/vB（老板 2026-12-15）：区间尽量宽，
       // 自由度留给用户；费率按 0.1 步进量化，再交给选币逻辑向上取整到 sat。
       minRate: btcMinFeeRate,
-      formatMark: (v) => _formatBtcFeeRate(v),
+      approximate: isFallback || isStale,
+      feeTextColor:
+          (isFallback || isStale) ? Theme.of(context).colorScheme.error : null,
+      // 这条提示只在中文 arb 还没归位前用语言码分流，避免动老板正在改的
+      // l10n 文件（老板 2026-12-16）；后续统一进 arb 时替换即可。
+      fallbackNote: isFallback
+          ? (Localizations.localeOf(context).languageCode == 'zh'
+              ? '暂无法获取最新情报，仅供参考'
+              : 'Latest fee data unavailable, for reference only')
+          : null,
+      formatMark: (v) => '${isFallback ? '≈' : ''}${_formatBtcFeeRate(v)}',
       quantizeRate: (v) {
         final q = (v * 10).round() / 10;
         return q < btcMinFeeRate ? btcMinFeeRate : q;

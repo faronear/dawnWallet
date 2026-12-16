@@ -1153,7 +1153,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 反馈区摘要块（老板 2026-12-14）：改成多行无时间戳格式——
   /// [From] 发起地址 / [To] 目标地址 / [Amount] 金额 / [Notes] 备注（有则附）。
-  /// 发送成功会清空全部输入，反馈区靠它保持自包含自解释。
+  /// 摘要含 From/To/Amount/Notes，反馈区自包含自解释（表单发送后不清空）。
   ///
   /// 收发地址/金额/备注一律由调用方传入发起瞬间的快照，不读控制器——
   /// 弹层中途关掉时控制器已被 dispose（2026-12-14 评审）。
@@ -3459,9 +3459,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final toText = _toController.text.trim();
     final amountText = _amountController.text.trim();
     final commentText = _commentController.text.trim();
-    // 误触保护（2026-12-14 老板拍板）：发送成功后地址/金额一起清空，必填
-    // 任一为空就属于误触——静默返回，别启动新一轮把上一轮的反馈史冲掉。
-    // （正常路径发送钮此时也已禁用，这里是双保险。）
+    // 误触保护（2026-12-14 老板拍板）：必填任一为空就静默返回，别启动新
+    // 一轮把上一轮的反馈史冲掉（正常路径发送钮此时也已禁用，双保险）。
+    // 表单发送后不清空，所以这里仍能读到内容；真正要重发由用户自己改。
     if (toText.isEmpty || amountText.isEmpty) {
       return;
     }
@@ -3488,7 +3488,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     SendProgressStore.startRound(targetKey, round);
     final l10n = AppLocalizations.of(context)!;
     // 摘要块（2026-12-14 老板拍板）：[From]/[To]/[Amount]/[Notes] 多行无
-    // 时间戳——发送成功清空全部输入后，反馈记录仍然自包含自解释。
+    // 时间戳——摘要自包含自解释；表单发送后不清空，由用户自己决定何时改。
     SendProgressStore.appendForRound(
       targetKey,
       round,
@@ -3517,22 +3517,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       }
     }
 
-    // 发送成功：清空全部输入（2026-12-14 老板拍板）——摘要行已记下发起/
-    // 目标/金额/备注，反馈区自包含；人若已切到别的地址类型，清的只是
-    // 发送地址的草稿，不碰当前表单。
-    void clearFormOnSuccess() {
-      CoinSheetFormDraftStore.clear(targetKey);
-      // 弹层已关掉（发送途中被关）：控制器随 dispose 一起销毁了，只清草稿，
-      // 别去碰控制器——debug 下会抛 used-after-disposed，被外层 catch 误判成
-      // 广播失败（2026-12-14 评审）。
-      if (!mounted) return;
-      if (_feedbackKey == targetKey) {
-        _toController.clear();
-        _amountController.clear();
-        _commentController.clear();
-      }
-    }
-
+    // 发送后不自动清空表单（老板 2026-12-16）：广播成功与链上最终结果
+    // 之间有时间差，期间用户可能已经在改写内容；自动清空/回填都会覆盖
+    // 用户的输入。摘要行已记下 From/To/Amount/Notes，表单留给用户自己决定。
     setState(() {
       _sendBusy = true;
       _sendFailed = false;
@@ -3619,7 +3606,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           });
           _refreshBalance();
         }
-        clearFormOnSuccess();
         // 通知统一走根 Overlay：与弹层生死无关，关闭前后通知序列一致
         showTopNoticeOn(
           _rootOverlay!,
@@ -3760,7 +3746,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           });
           _refreshBalance();
         }
-        clearFormOnSuccess();
         showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageTonBroadcastOk}');
         unawaited(_trackTonConfirmation(
           testnet: testnet,
@@ -3816,7 +3801,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         });
         _refreshBalance();
       }
-      clearFormOnSuccess();
       // 通知统一走根 Overlay：与弹层生死无关，关闭前后通知序列一致
       showTopNoticeOn(
         _rootOverlay!,

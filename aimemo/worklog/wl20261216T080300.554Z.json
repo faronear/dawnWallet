@@ -1,0 +1,23 @@
+{
+  "utc": "20261216T080300.554Z",
+  "time": "2026-12-16 16:03+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "链上执行失败时回填已清空的表单",
+      "detail": [
+        "根因：clearFormOnSuccess() 在广播被节点接受时就清空了收款地址/金额/附言及草稿，而 jetton 的 709 / EVM revert 是之后才在链上失败，用户输入已经没了。",
+        "新增 _sentFormSnapshot：清空前存下 (key, to, amount, comment)；新增实例方法 _restoreFormOnFailure(key)，在 EVM receipt.status=false 与 TON traces 判定 executionFailed 时回填控制器与地址级草稿。弹层已关只写草稿，重开仍在。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 无问题；全套测试通过；已热重载。"
+      ]
+    }
+  ]
+}

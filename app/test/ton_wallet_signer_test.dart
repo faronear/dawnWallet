@@ -277,6 +277,20 @@ void main() {
     );
   });
 
+  test('jetton 奇数长度 hex 载荷直接报错，不静默截断', () {
+    expect(
+      () => buildJettonTransferBody(
+        destinationAddress:
+            '0:2222222222222222222222222222222222222222222222222222222222222222',
+        amount: BigInt.one,
+        responseDestinationAddress:
+            '0:3333333333333333333333333333333333333333333333333333333333333333',
+        rawHexPayload: '5636000',
+      ),
+      throwsFormatException,
+    );
+  });
+
   test('jetton 押金量化到 0.01 TON 并精确换算 nanoton', () {
     expect(tonJettonDepositToNanoton(tonJettonDepositMin).toInt(), 10000000);
     expect(tonJettonDepositToNanoton(tonJettonDepositLow).toInt(), 30000000);

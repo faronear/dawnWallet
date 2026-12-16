@@ -81,8 +81,13 @@ String buildJettonTransferBody({
 }) {
   Cell? forwardPayload;
   if (rawHexPayload != null && rawHexPayload.isNotEmpty) {
+    // 奇数长度说明用户漏敲了一个 hex 字符：直接报错，别静默丢半字节
+    // 拼出错位的 op 转发给合约（审查 P3，老板 2026-12-16）
+    if (rawHexPayload.length.isOdd) {
+      throw FormatException('hex 载荷长度必须为偶数: $rawHexPayload');
+    }
     final bytes = <int>[];
-    for (var i = 0; i + 1 < rawHexPayload.length; i += 2) {
+    for (var i = 0; i < rawHexPayload.length; i += 2) {
       bytes.add(int.parse(rawHexPayload.substring(i, i + 2), radix: 16));
     }
     // 合约调用载荷：不带 comment/binary 前缀，整段作为 cell body 转发

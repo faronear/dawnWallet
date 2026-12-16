@@ -379,6 +379,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// initState 里等版本/格式草稿恢复后再取（槽键依赖地址类型）。
   late String _balance = widget.initialBalance ?? '...';
 
+  /// 当前 TON 地址的原生余额（nanoton）。jetton 表单的 [_balance] 是代币
+  /// 余额（按代币 decimals），押金却从 TON 原生余额扣——另存一份供
+  /// 「余额不足」校验（审查 P3，老板 2026-12-16）。null = 还没查到。
+  int? _tonNativeBalanceNanoton;
+
   /// 在途余额查询所属的地址槽：切换版本/格式后，旧地址的在途查询既不拦住
   /// 新地址的查询，也不覆盖新地址的显示（2026-12-14 老板实测：SegWit 未
   /// 结束切 Legacy，Legacy 余额被覆盖）。
@@ -584,7 +589,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   bool get _canSend =>
       _toController.text.trim().isNotEmpty &&
       _parsesPositiveAmount() &&
-      // 自定义档合法性按链校验（BTC ≥0.1 sat/vB / EVM >0 gwei / TON 押金区间）
+      // 自定义档合法性按链校验（BTC ≥0.1 sat/vB / EVM ≥ baseFee+tip /
+      // TON 押金 0.01..0.5 TON）
       _customFeeValid &&
       // 余额（含手续费/押金）不足时禁用发送（老板 2026-12-16）
       !_amountExceedsBalance;
@@ -799,14 +805,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       final rate = _feeTier == FeeTier.custom
           ? (_customFeeRate ?? rates.normal)
           : rates.rateFor(_feeTier);
-      final fee = estimateBtcTxFee(
-        utxos: utxos,
-        toAddress: to,
-        amountSats: amount,
-        feeRate: rate,
-        testnet: _isBtcTestnet,
-      );
-      return fee == null ? null : BigInt.from(fee);
+      // 复用 build 路径的估算缓存（审查 P3）：这里已确认 UTXO/地址/金额
+      // 齐全，_btcFeeDetailFor 走的就是真实选币，不会退到模拟 UTXO。
+      final detail = _btcFeeDetailFor(rate);
+      return detail == null ? null : BigInt.from(detail.fee);
     }
     if (_isEvm && !_isToken) {
       final rates = _evmFeeRates ?? EvmFeeRates.fallback();
@@ -831,6 +833,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       final entered = _parseAmount(amountText, widget.coin.decimals);
       final available = _parseAmount(_balance, widget.coin.decimals);
       if (entered > available) return true;
+      // jetton：代币金额已比过，押金走 TON 原生余额（单位不同，不能加到
+      // 代币最小单位上）。没查到 TON 余额时不拦，避免误报。
+      if (_isTon && _isToken) {
+        final tonBalance = _tonNativeBalanceNanoton;
+        if (tonBalance == null) return false;
+        return BigInt.from(tonBalance) <
+            tonJettonDepositToNanoton(_currentTonJettonDeposit);
+      }
       // BTC sat / EVM wei / 原生 TON nanoton 与金额同单位，直接相加
       final extra = _spendExtraBaseUnits;
       return extra != null && entered + extra > available;
@@ -1464,6 +1474,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             jetton.dispose();
           }
           display = formatTokenAmount(raw, widget.coin.decimals);
+          // 顺带查原生 TON 余额供押金校验；失败不影响代币余额显示/红字
+          try {
+            _tonNativeBalanceNanoton = await fetchTonBalanceNanoton(
+              _tonSelectedAddress,
+              testnet: testnet,
+            );
+          } catch (_) {}
         } else {
           // 原生 TON：toncenter v2（主网/测试网端点按 chain 选）
           final nanoton = await fetchTonBalanceNanoton(
@@ -2440,6 +2457,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           ({bool failed, bool verified})? outcome;
           if (txHash.isNotEmpty) {
             outcome = await fetchTonTraceOutcome(txHash, testnet: testnet);
+            // jetton 的下游交易（jetton wallet 内部转 / bounce）可能晚几秒
+            // 落链：首查只看外层 tx exit 0 就报确认，会重演 709 误报。
+            // 成功态隔几秒补查一次，以第二次为准（审查 P3，老板 2026-12-16）。
+            if (outcome != null &&
+                outcome.verified &&
+                !outcome.failed &&
+                _isToken) {
+              await Future<void>.delayed(const Duration(seconds: 3));
+              final second =
+                  await fetchTonTraceOutcome(txHash, testnet: testnet);
+              if (second != null) outcome = second;
+            }
           }
           final executionFailed = outcome?.failed ?? false;
           final verified = outcome?.verified ?? false;

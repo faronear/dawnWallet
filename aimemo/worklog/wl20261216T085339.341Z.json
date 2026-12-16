@@ -1,0 +1,46 @@
+{
+  "utc": "20261216T085339.341Z",
+  "time": "2026-12-16 16:53+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "新发现#1 核实不成立",
+      "detail": [
+        "审查称 BigInt.parse('0x1a') 会抛——实测 dart 返回 26（Dart 原生支持 0x 前缀）。baseFee 与 reward 已共用 BigInt.parse(value.toString())，无需再抽 helper。仅 '0x' 空串会抛，那是无效输入。"
+      ]
+    },
+    {
+      "brief": "新发现#2/#5 注释与 hex 边界",
+      "detail": [
+        "_canSend 注释改为 EVM >= baseFee+tip、押金 0.01..0.5。buildJettonTransferBody 对奇数长度 hex 直接抛 FormatException，不再静默丢半字节拼出错位 op。"
+      ]
+    },
+    {
+      "brief": "新发现#3 jetton 押金计入余额校验",
+      "detail": [
+        "新增 _tonNativeBalanceNanoton：jetton 余额刷新时顺带查一次原生 TON 余额（失败不影响代币余额显示）。_amountExceedsBalance 对 jetton 单独比『TON 余额 >= 押金 nanoton』——代币余额与 TON 单位不同，不能加到代币最小单位上；查不到 TON 余额时不拦避免误报。"
+      ]
+    },
+    {
+      "brief": "新发现#4 BTC 校验复用缓存",
+      "detail": [
+        "_spendExtraBaseUnits 的 BTC 分支改走 _btcFeeDetailFor(rate)，与 build 路径共用缓存；前面已确认 UTXO/地址/金额齐全，不会退到模拟 UTXO。"
+      ]
+    },
+    {
+      "brief": "新发现#6 jetton trace 补查",
+      "detail": [
+        "seqno 前进后首查 trace 若判定成功，隔 3 秒补查一次并以第二次为准——jetton 下游交易可能晚落链，避免只看外层 exit 0 就报 Confirmed 而实际下游 709 失败。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "新增奇数 hex 抛错单测；flutter analyze 无问题；全套测试通过；已热重载。"
+      ]
+    }
+  ]
+}

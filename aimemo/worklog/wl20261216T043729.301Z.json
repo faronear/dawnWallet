@@ -1,0 +1,26 @@
+{
+  "utc": "20261216T043729.301Z",
+  "time": "2026-12-16 12:37+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "调查 TON testnet 自制合约代币 999 转账失败",
+      "detail": [
+        "master=0:8a4a297c...c357（G / 9 位），from=0:c2a5...c6f，to=0:766c...a423。转账经 app 发出：from jetton wallet 0:1685...8437 收到 0.05 TON 的 transfer 消息，body 解析完全正确（op 0x0f8a7ea5、amount 999e9、destination=to、response=from、forwardTon=0.001、带 comment）。",
+        "但链上 trace 显示该 jetton wallet 交易 aborted：computePhase exit_code=709、gas_used=3014、success=false、out_msgs=[]——合约主动抛错，不是 gas 不足，也不是地址错。",
+        "exit 709 在标准 jetton-wallet.fc 里是 `msg_value > forward_ton_amount + fwd_count*fwd_fee + (2*gas_consumption + min_tons_for_storage)` 校验失败。标准常量 gas_consumption=0.01、min_tons_for_storage=0.01，需 >~0.031 TON，我们给的 0.05 本应够；但老板的自制合约（Tact 版）这类常量可能是 0.05/0.05（需 >~0.15 TON）——公开 issue 也建议 attach 0.5 TON。根因是**自制 jetton 合约的押金常数比标准高，0.05 TON 不够**。",
+        "收款 jetton wallet 0:e5dd...a19 仍是 uninitialized、余额 0，确认代币没到账；app 的 seqno 确认逻辑会把这种失败报成成功（已列入 bounce 检查待办）。"
+      ]
+    },
+    {
+      "brief": "建议",
+      "detail": [
+        "把 jetton 押金从 0.05 提到 0.2 或 0.5 TON（超额仍退回），可覆盖自定义合约的高常数；代价是转账期间临时占用更多余额。等老板确认后再改，本次未改代码。",
+        "排查用的临时测试文件已删除，工作区干净。"
+      ]
+    }
+  ]
+}

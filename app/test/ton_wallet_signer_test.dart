@@ -240,6 +240,15 @@ void main() {
     expect(slice.loadMaybeRef(), isNotNull); // forwardPayload(comment)
   });
 
+  test('jetton 押金量化到 0.01 TON 并精确换算 nanoton', () {
+    expect(tonJettonDepositToNanoton(tonJettonDepositMin).toInt(), 30000000);
+    expect(tonJettonDepositToNanoton(tonJettonDepositLow).toInt(), 50000000);
+    expect(tonJettonDepositToNanoton(tonJettonDepositNormal).toInt(), 100000000);
+    expect(tonJettonDepositToNanoton(tonJettonDepositHigh).toInt(), 200000000);
+    expect(tonJettonDepositToNanoton(tonJettonDepositMax).toInt(), 500000000);
+    expect(tonJettonReserveNanoton.toInt(), 50000000);
+  });
+
   test('V5 外部消息 body 以 op 魔数 0x7369676E 开头（HTTP 500 回归）', () async {
     // 回归（老板 2026-12-13 报 HTTP 500）：V5 合约 recv_external 先取 body
     // 前 32 位校验 op 魔数 0x7369676E，布局必须是「签名体在前、签名在后」；

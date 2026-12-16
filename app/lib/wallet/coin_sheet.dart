@@ -445,12 +445,39 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   double? get _customEvmFeeGwei =>
       double.tryParse(_customFeeCtrl.text.trim());
 
-  /// 自定义档是否合法（BTC 要求 >=0.1 sat/vB；EVM 要求 >0 gwei）。
+  /// TON jetton 自定义押金（TON）；与上面两个按链二选一，共用同一输入框。
+  double? get _customTonDeposit => double.tryParse(_customFeeCtrl.text.trim());
+
+  /// 自定义档是否合法（BTC >=0.1 sat/vB / EVM >0 gwei / TON jetton 押金在
+  /// 0.03..0.5 TON 之间）。
   bool get _customFeeValid {
     if (_feeTier != FeeTier.custom) return true;
     if (_isBtc) return (_customFeeRate ?? 0) >= btcMinFeeRate;
     if (_isEvm) return (_customEvmFeeGwei ?? 0) > 0;
+    if (_isTon && _isToken) {
+      final deposit = _customTonDeposit ?? 0;
+      return deposit >= tonJettonDepositMin && deposit <= tonJettonDepositMax;
+    }
     return true;
+  }
+
+  /// 当前 jetton 押金（TON）：固定档取三档值，自定义档取输入框（越界回退低档）。
+  double get _currentTonJettonDeposit {
+    if (_feeTier == FeeTier.custom) {
+      final custom = _customTonDeposit;
+      if (custom != null &&
+          custom >= tonJettonDepositMin &&
+          custom <= tonJettonDepositMax) {
+        return custom;
+      }
+      return tonJettonDepositLow;
+    }
+    return switch (_feeTier) {
+      FeeTier.slow => tonJettonDepositLow,
+      FeeTier.normal => tonJettonDepositNormal,
+      FeeTier.fast => tonJettonDepositHigh,
+      FeeTier.custom => tonJettonDepositLow,
+    };
   }
 
   /// BTC 三档费率缓存；null = 从没取到（显示兜底档 ≈ + 红色）。
@@ -699,7 +726,48 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     }
   }
 
-  /// 输入金额是否超过当前可用余额（不含手续费）：金额框右侧直接给红字
+  /// 原生币转账要额外付的手续费/押金（以该币最小单位计），金额框「余额不足」
+  /// 校验用。代币不叠加——它的手续费走链原生币，单位不同（老板 2026-12-16）。
+  BigInt? get _spendExtraBaseUnits {
+    if (_isBtc) {
+      final utxos = _feeUtxos;
+      final to = _toController.text.trim();
+      final amount = _amountSatsForEstimate;
+      if (utxos == null ||
+          utxos.isEmpty ||
+          to.isEmpty ||
+          amount == null ||
+          amount <= 0) {
+        return null;
+      }
+      final rates = _btcFeeRates ?? BtcFeeRates.fallback(testnet: _isBtcTestnet);
+      final rate = _feeTier == FeeTier.custom
+          ? (_customFeeRate ?? rates.normal)
+          : rates.rateFor(_feeTier);
+      final fee = estimateBtcTxFee(
+        utxos: utxos,
+        toAddress: to,
+        amountSats: amount,
+        feeRate: rate,
+        testnet: _isBtcTestnet,
+      );
+      return fee == null ? null : BigInt.from(fee);
+    }
+    if (_isEvm && !_isToken) {
+      final rates = _evmFeeRates ?? EvmFeeRates.fallback();
+      final gwei = _feeTier == FeeTier.custom
+          ? (_customEvmFeeGwei ?? evmWeiToGwei(rates.normalWei))
+          : evmWeiToGwei(rates.rateFor(_feeTier));
+      return _estimatedEvmFeeWei(gwei);
+    }
+    if (_isTon && !_isToken) {
+      // 原生 TON 典型 gas ~0.0005 TON = 500000 nanoton
+      return BigInt.from(500000);
+    }
+    return null;
+  }
+
+  /// 输入金额（含手续费/押金）是否超过当前可用余额：金额框右侧直接给红字
   /// 提示，避免用户等发送时才收到「余额不足」（老板 2026-12-16）。
   bool get _amountExceedsBalance {
     final amountText = _amountController.text.trim();
@@ -707,7 +775,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     try {
       final entered = _parseAmount(amountText, widget.coin.decimals);
       final available = _parseAmount(_balance, widget.coin.decimals);
-      return entered > available;
+      if (entered > available) return true;
+      // BTC sat / EVM wei / 原生 TON nanoton 与金额同单位，直接相加
+      final extra = _spendExtraBaseUnits;
+      return extra != null && entered + extra > available;
     } catch (_) {
       // 余额还是 '...' 占位或格式异常时不要误报
       return false;
@@ -1126,6 +1197,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 得知当前地址后再取地址级草稿（表单内容）与余额槽——键都依赖地址。
     _sheetTab = _draft.tab ?? _sheetTab;
     _feeTier = _draft.feeTier ?? _feeTier;
+    // TON jetton 押金默认停「低」档 0.05（够标准 jetton）；草稿有档位以草稿为准
+    if (_isTon && _isToken && _draft.feeTier == null) {
+      _feeTier = FeeTier.slow;
+    }
     // 自定义费率随草稿一起恢复（2026-12-15 审查）：只回来的档位没有数字
     // 就用不了；兜底仍回退 normal，避免发送钮被禁且显示费率与实际不符。
     final draftCustomRate = _draft.customFeeRate;
@@ -1135,6 +1210,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final draftEvmGwei = _draft.customEvmFeeGwei;
     if (_isEvm && draftEvmGwei != null && draftEvmGwei > 0) {
       _customFeeCtrl.text = _formatGwei(draftEvmGwei);
+    }
+    final draftTonDeposit = _draft.customTonDeposit;
+    if (_isTon &&
+        _isToken &&
+        draftTonDeposit != null &&
+        draftTonDeposit >= tonJettonDepositMin &&
+        draftTonDeposit <= tonJettonDepositMax) {
+      _customFeeCtrl.text = _formatTonDeposit(draftTonDeposit);
     }
     if (_feeTier == FeeTier.custom && !_customFeeValid) {
       _feeTier = FeeTier.normal;
@@ -1215,6 +1298,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       ..feeTier = _feeTier
       ..customFeeRate = _isBtc ? _customFeeRate : null
       ..customEvmFeeGwei = _isEvm ? _customEvmFeeGwei : null
+      ..customTonDeposit = (_isTon && _isToken) ? _customTonDeposit : null
       ..btcAddressType = _btcAddressType
       ..tonContractVersion = _tonContractVersion;
     // 选择器持久化：下次启动弹层停在上次选的抽屉（2026-12-14 老板拍板）
@@ -2385,6 +2469,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     }
   }
 
+  /// TON 押金显示：量化到 0.01，去尾零（0.10 -> 0.1）。
+  String _formatTonDeposit(double value) {
+    final text = value.toStringAsFixed(2);
+    return text.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
   /// 费率抓取时间 HH:MM:SS（本地时间，24 小时制）。
   String _formatFeeClock(DateTime? time) {
     final value = time ?? DateTime.now();
@@ -2448,6 +2538,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     String? fallbackNote,
     String? sourceNote,
     bool sourceStale = false,
+    // TON 押金轴：固定上限、自定义档名（低/标准/高）与中性底部备注；
+    // BTC/EVM 不传，保持原有快档×2 上限与慢/标准/快档名。
+    double? maxRate,
+    List<String>? tierLabels,
+    String? infoNote,
   }) {
     final colors = Theme.of(context).colorScheme;
     final customRate = _feeTier == FeeTier.custom ? currentRate : 0.0;
@@ -2457,7 +2552,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     var axisMin = minRate;
     if (customRate > 0 && customRate < axisMin) axisMin = customRate;
     final axisMax = math.max(
-      math.max(fastRate * 2, customRate),
+      math.max(maxRate ?? fastRate * 2, customRate),
       axisMin * 2,
     );
 
@@ -2665,11 +2760,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 );
               }
 
+                    final labels = tierLabels ?? [
+                      l10n.feeTierSlow,
+                      l10n.feeTierNormal,
+                      l10n.feeTierFast,
+                    ];
+
                     return Row(
                       children: [
-                        mark(FeeTier.slow, l10n.feeTierSlow),
-                        mark(FeeTier.normal, l10n.feeTierNormal),
-                        mark(FeeTier.fast, l10n.feeTierFast),
+                        mark(FeeTier.slow, labels[0]),
+                        mark(FeeTier.normal, labels[1]),
+                        mark(FeeTier.fast, labels[2]),
                       ],
                     );
                   },
@@ -2691,6 +2792,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                       ? colors.error
                       : colors.onSurfaceVariant,
                 ),
+              ),
+            ),
+          // 中性底部备注（TON 押金说明）：没有行情成功/失败语义，常显灰字
+          if (infoNote != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                infoNote,
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
               ),
             ),
         ],
@@ -2806,50 +2917,73 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     );
   }
 
-  /// TON 手续费只读展示：协议固定 gas price、没有 fee market，无法手动调。
+  /// TON 手续费：原生币协议固定 gas、只读；jetton 押金可调（老板 2026-12-16）。
   Widget _buildTonFeeBox(AppLocalizations l10n) {
     final colors = Theme.of(context).colorScheme;
     final isJetton = widget.coin.contractAddress != null;
     final symbol = isJetton ? 'GRAM' : widget.coin.symbol;
-    final reserveText = nanotonToTonString(tonJettonReserveNanoton.toInt());
-    return InputDecorator(
-      decoration: InputDecoration(
-        label: Text(l10n.coinSheetFeeLabel),
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+    if (!isJetton) {
+      return InputDecorator(
+        decoration: InputDecoration(
+          label: Text(l10n.coinSheetFeeLabel),
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
         ),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Center(
-            child: Text(
-              // 原生转账典型 ~0.0005；jetton 走消息链，随消息附带 0.05
-              // GRAM 押金（覆盖新地址部署费，未用部分退回）
-              isJetton ? '≈ $reserveText $symbol' : '≈ 0.0005 $symbol',
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Center(
+              child: Text(
+                '≈ 0.0005 $symbol',
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            isJetton
-                ? l10n.coinSheetTonJettonFeeHint(reserveText)
-                : l10n.coinSheetTonFeeFixedHint,
-            textAlign: TextAlign.center,
-            style: TextStyle(
-              fontSize: 11,
-              color: colors.onSurfaceVariant,
+            const SizedBox(height: 4),
+            Text(
+              l10n.coinSheetTonFeeFixedHint,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      );
+    }
+
+    // jetton：押金轴 0.03..0.5 TON，三档 0.05/0.1/0.2（低/标准/高），
+    // 默认低档 0.05；拖到非档位即自定义。底部常显「未用退回」说明。
+    final deposit = _currentTonJettonDeposit;
+    final depositText = _formatTonDeposit(deposit);
+    return _buildFeeAxis(
+      l10n: l10n,
+      slowRate: tonJettonDepositLow,
+      normalRate: tonJettonDepositNormal,
+      fastRate: tonJettonDepositHigh,
+      currentRate: deposit,
+      minRate: tonJettonDepositMin,
+      maxRate: tonJettonDepositMax,
+      tierLabels: [l10n.feeTierLow, l10n.feeTierNormal, l10n.feeTierHigh],
+      formatMark: _formatTonDeposit,
+      quantizeRate: (value) {
+        final q = (value * 100).round() / 100;
+        if (q < tonJettonDepositMin) return tonJettonDepositMin;
+        if (q > tonJettonDepositMax) return tonJettonDepositMax;
+        return q;
+      },
+      feeText: '$depositText $symbol',
+      infoNote: l10n.coinSheetTonJettonFeeHint(depositText),
+      onCustomRate: (rate) => setState(() {
+        _feeTier = FeeTier.custom;
+        _customFeeCtrl.text = _formatTonDeposit(rate);
+      }),
+      onTierSelected: (tier) => setState(() => _feeTier = tier),
     );
   }
 
@@ -3526,7 +3660,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           }
           transfer = TonTransfer(
             destAddress: ownerJettonWallet,
-            amountNanoton: tonJettonReserveNanoton,
+            amountNanoton: tonJettonDepositToNanoton(_currentTonJettonDeposit),
             body: buildJettonTransferBody(
               destinationAddress: toText,
               amount: amountNanoton,

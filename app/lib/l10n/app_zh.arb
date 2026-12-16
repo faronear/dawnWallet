@@ -216,6 +216,8 @@
   "feeTierSlow": "慢",
   "feeTierNormal": "标准",
   "feeTierFast": "快",
+  "feeTierLow": "低",
+  "feeTierHigh": "高",
   "walletErrorNetwork": "网络异常，请重试",
   "walletErrorQuery": "获取数据失败",
   "walletErrorBroadcast": "广播失败",

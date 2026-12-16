@@ -830,6 +830,18 @@ abstract class AppLocalizations {
   /// **'Fast'**
   String get feeTierFast;
 
+  /// No description provided for @feeTierLow.
+  ///
+  /// In en, this message translates to:
+  /// **'Low'**
+  String get feeTierLow;
+
+  /// No description provided for @feeTierHigh.
+  ///
+  /// In en, this message translates to:
+  /// **'High'**
+  String get feeTierHigh;
+
   /// No description provided for @walletErrorNetwork.
   ///
   /// In en, this message translates to:

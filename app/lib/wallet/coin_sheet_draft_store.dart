@@ -38,6 +38,9 @@ class CoinSheetDraft {
   /// 自定义档的 EVM gas price（gwei）；与 [customFeeRate] 按链二选一使用。
   double? customEvmFeeGwei;
 
+  /// 自定义档的 TON jetton 押金（TON）；与上面两个按链二选一使用。
+  double? customTonDeposit;
+
   /// BTC 收款地址格式 0=SegWit 1=Legacy 2=P2SH。
   int? btcAddressType;
 

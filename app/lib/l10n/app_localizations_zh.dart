@@ -406,6 +406,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get feeTierFast => '快';
 
   @override
+  String get feeTierLow => '低';
+
+  @override
+  String get feeTierHigh => '高';
+
+  @override
   String get walletErrorNetwork => '网络异常，请重试';
 
   @override

@@ -36,6 +36,16 @@ const _ton = WalletCoin(
   custom: false,
 );
 
+const _tonJetton = WalletCoin(
+  chain: 'ton',
+  symbol: 'JET',
+  name: 'Test Jetton',
+  custom: true,
+  contractAddress:
+      '0:8a4a297c2cea88109d8ef6ba4e8ec885e6f4e01801a5e26bcd7a0c61dc96c357',
+  decimals: 9,
+);
+
 Future<void> _openTransferTab(WidgetTester tester, {WalletCoin coin = _eth}) async {
   final account = WalletAccount(
     id: 'acc-1',
@@ -250,6 +260,37 @@ void main() {
     expect(find.textContaining('≈ 0.0005'), findsOneWidget);
     expect(find.byType(Slider), findsNothing,
         reason: 'TON 手续费不可调，不显示费率滑块');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('TON jetton 押金轴：低/标准/高三档，默认 0.05 可改', (tester) async {
+    await _openTransferTab(tester, coin: _tonJetton);
+
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(Scaffold).last),
+    )!;
+    expect(find.byType(Slider), findsOneWidget);
+    expect(find.text(l10n.feeTierLow), findsOneWidget);
+    expect(find.text(l10n.feeTierNormal), findsOneWidget);
+    expect(find.text(l10n.feeTierHigh), findsOneWidget);
+    expect(find.text('0.05 GRAM'), findsOneWidget);
+    expect(
+      tester.widget<Slider>(find.byType(Slider)).value,
+      closeTo(1 / 6, 0.001),
+      reason: '默认停「低」档 0.05',
+    );
+
+    await tester.ensureVisible(find.text(l10n.feeTierHigh));
+    await tester.pump();
+    await tester.tap(find.text(l10n.feeTierHigh));
+    await tester.pump();
+    expect(find.text('0.2 GRAM'), findsOneWidget);
+    expect(
+      tester.widget<Slider>(find.byType(Slider)).value,
+      closeTo(5 / 6, 0.001),
+    );
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

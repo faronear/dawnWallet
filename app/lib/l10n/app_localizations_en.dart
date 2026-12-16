@@ -423,6 +423,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get feeTierFast => 'Fast';
 
   @override
+  String get feeTierLow => 'Low';
+
+  @override
+  String get feeTierHigh => 'High';
+
+  @override
   String get walletErrorNetwork => 'Network error, please retry';
 
   @override

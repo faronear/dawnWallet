@@ -216,6 +216,8 @@
   "feeTierSlow": "Slow",
   "feeTierNormal": "Standard",
   "feeTierFast": "Fast",
+  "feeTierLow": "Low",
+  "feeTierHigh": "High",
   "walletErrorNetwork": "Network error, please retry",
   "walletErrorQuery": "Failed to fetch data",
   "walletErrorBroadcast": "Broadcast failed",

@@ -56,4 +56,37 @@ void main() {
       expect(isStaleBusy(const SendProgress(busy: false, failed: true)), isFalse);
     });
   });
+
+  test('逐行失败标记：只有报告失败的那条带 failed=true', () {
+    const key = 'acc-lines|ethereum';
+    final round = DateTime.now();
+    SendProgressStore.startRound(key, round);
+    SendProgressStore.appendForRound(
+      key,
+      round,
+      busy: true,
+      failed: false,
+      line: '准备中',
+    );
+    SendProgressStore.appendForRound(
+      key,
+      round,
+      busy: false,
+      failed: false,
+      line: '已广播',
+    );
+    SendProgressStore.appendForRound(
+      key,
+      round,
+      busy: false,
+      failed: true,
+      line: '链上执行失败',
+    );
+    final lines = SendProgressStore.get(key)!.lines;
+    // 新行加在开头；只有失败那条染色，其余保持正常
+    expect(lines.map((l) => l.text).toList(), ['链上执行失败', '已广播', '准备中']);
+    expect(lines[0].failed, isTrue);
+    expect(lines[1].failed, isFalse);
+    expect(lines[2].failed, isFalse);
+  });
 }

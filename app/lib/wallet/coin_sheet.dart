@@ -676,7 +676,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 转账上次失败：进度行红色显示错误信息（成功/进行中为青色，与领水
   /// 消息同款配色，老板 2026-12-13）。
-  bool _sendFailed = false;
 
   /// 确认成功的交易：区块浏览器链接 + 显示文本（完整 txid/hash；TON 的
   /// sendBoc 拿不到哈希，退而显示钱包地址的 tonviewer 页）。null = 无。
@@ -1244,7 +1243,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 里的 busy 会让重开的弹层发送钮永久禁用，只能重启进程。
     _sendBusy = (replay?.busy ?? false) && !isStaleBusy(replay);
     _sendProgress = replay?.text;
-    _sendFailed = replay?.failed ?? false;
     _txExplorerUrl = replay?.explorerUrl;
     _txExplorerText = replay?.explorerText;
 
@@ -2378,7 +2376,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           );
           if (mounted) {
             setState(() {
-              _sendFailed = true;
               _sendProgress = SendProgressStore.get(coinKey)?.text;
             });
           }
@@ -3512,17 +3509,31 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 ),
               ),
             ),
-          if (_sendProgress != null)
-            Text(
-              _sendProgress!,
-              style: TextStyle(
-                fontSize: 12,
-                height: 1.5,
-                color: _sendFailed ? Colors.red : const Color(0xFF00C2D1),
-              ),
-            ),
+          if (_sendProgress != null) _buildProgressText(),
         ],
       ),
+    );
+  }
+
+  /// 进度逐行渲染：只有报告失败的那条翻红，其余保持品牌色（老板 2026-12-16）。
+  /// store 里没有逐行数据时（旧轮次）回退成整块品牌色。
+  Widget _buildProgressText() {
+    const normal = Color(0xFF00C2D1);
+    const textStyle = TextStyle(fontSize: 12, height: 1.5);
+    final lines =
+        SendProgressStore.get(_feedbackKey)?.lines ?? const <ProgressLine>[];
+    if (lines.isEmpty) {
+      return Text(_sendProgress ?? '', style: textStyle.copyWith(color: normal));
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final line in lines)
+          Text(
+            line.text,
+            style: textStyle.copyWith(color: line.failed ? Colors.red : normal),
+          ),
+      ],
     );
   }
 
@@ -3600,7 +3611,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 用户的输入。摘要行已记下 From/To/Amount/Notes，表单留给用户自己决定。
     setState(() {
       _sendBusy = true;
-      _sendFailed = false;
       _sendProgress = SendProgressStore.get(targetKey)?.text;
       _txExplorerUrl = null;
       _txExplorerText = null;
@@ -3923,7 +3933,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       }
       setState(() {
         _sendBusy = false;
-        _sendFailed = true;
         _sendProgress = SendProgressStore.get(targetKey)?.text;
       });
     } finally {

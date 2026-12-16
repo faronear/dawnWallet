@@ -25,12 +25,21 @@ String buildProgressKey(String accountId, String coinKey, [String? address]) =>
         ? '$accountId|$coinKey'
         : '$accountId|$coinKey|$address';
 
+/// 一条进度记录及其失败态（老板 2026-12-16：失败只染那一行，不整块变色）。
+class ProgressLine {
+  const ProgressLine({required this.text, required this.failed});
+
+  final String text;
+  final bool failed;
+}
+
 /// 单个地址的发送进度快照。
 class SendProgress {
   const SendProgress({
     required this.busy,
     required this.failed,
     this.text,
+    this.lines = const [],
     this.round,
     this.txid,
     this.explorerUrl,
@@ -46,6 +55,10 @@ class SendProgress {
   /// 累积的进度文案，新的在前，多行显示（2026-12-14 老板拍板：进度行
   /// 累积而不是覆盖，直到下一次点击「发送」时清掉重新开始）。
   final String? text;
+
+  /// 逐行进度（新行在前），每行带自己的失败态。渲染时按行染色——只有
+  /// 报告失败的那条翻红，其余保持品牌色（老板 2026-12-16）。
+  final List<ProgressLine> lines;
 
   /// 本轮发送的代次标识（写回校验：只接受同轮的追加，旧挂死轮被拒）。
   final DateTime? round;
@@ -113,6 +126,9 @@ class SendProgressStore {
           : (current.text == null || current.text!.isEmpty
               ? line
               : '$line\n${current.text}'),
+      lines: line == null
+          ? current.lines
+          : [ProgressLine(text: line, failed: failed), ...current.lines],
       round: round,
       txid: txid ?? current.txid,
       explorerUrl: explorerUrl ?? current.explorerUrl,

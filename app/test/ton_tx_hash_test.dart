@@ -84,6 +84,33 @@ void main() {
       expect(outcome.failed, isTrue);
     });
 
+    test('有 description 但缺 compute_ph → 未核实，不当成成功（审查 P2）', () {
+      final outcome = parseTonTraceOutcome(traceOf({
+        'description': {'aborted': false, 'action': {'success': true}},
+      }));
+      expect(outcome.verified, isFalse);
+      expect(outcome.failed, isFalse);
+    });
+
+    test('兼容 result 键（官方文档口径）', () {
+      final outcome = parseTonTraceOutcome({
+        'result': [
+          {
+            'transactions': {
+              'tx1': {
+                'description': {
+                  'aborted': false,
+                  'compute_ph': {'exit_code': 0},
+                },
+              },
+            },
+          },
+        ],
+      });
+      expect(outcome.verified, isTrue);
+      expect(outcome.failed, isFalse);
+    });
+
     test('traces 为空 → 未核实，不当成成功', () {
       final outcome = parseTonTraceOutcome({'traces': []});
       expect(outcome.verified, isFalse);

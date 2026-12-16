@@ -279,7 +279,9 @@ Future<String> fetchTonLastTxHash(
 ({bool failed, bool verified}) parseTonTraceOutcome(
   Map<String, dynamic> json,
 ) {
-  final traces = json['traces'] as List?;
+  // toncenter v3 实测返回 traces，官方文档示例写 result——两种都接，避免
+  // 键名差异让所有转账永远停在「未验证」（审查 P2，老板 2026-12-16）。
+  final traces = (json['traces'] ?? json['result']) as List?;
   if (traces == null || traces.isEmpty) {
     return (failed: false, verified: false);
   }
@@ -298,7 +300,9 @@ Future<String> fetchTonLastTxHash(
     final compute = (description['compute_ph'] ??
             description['computePhase']) as Map<String, dynamic>? ??
         const <String, dynamic>{};
-    if (description.isEmpty && compute.isEmpty) continue;
+    // 只有拿到 compute phase 才算「验证过」：仅有 description（storage /
+    // tick-tock 等）的交易没有执行结果，不能据此报确认成功（审查 P2）。
+    if (compute.isEmpty) continue;
     verified = true;
     if (description['aborted'] == true) failed = true;
     final exitCode = compute['exit_code'] ?? compute['exitCode'];

@@ -235,6 +235,9 @@ class WalletCoinStore {
       symbol: 'GRAM',
       name: 'Gram',
       custom: false,
+      // TON 原生精度是 9（nanoton），不是 WalletCoin 默认的 18——金额解析
+      // 和余额校验都按它走（审查 P1，老板 2026-12-16）。
+      decimals: 9,
       iconAsset: 'assets/coins/ton.png',
     ),
     WalletCoin(
@@ -242,6 +245,7 @@ class WalletCoinStore {
       symbol: 'GRAM',
       name: 'Gram Testnet',
       custom: false,
+      decimals: 9,
       iconAsset: 'assets/coins/ton.png',
     ),
   ];

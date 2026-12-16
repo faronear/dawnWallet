@@ -34,6 +34,7 @@ const _ton = WalletCoin(
   symbol: 'GRAM',
   name: 'Gram',
   custom: false,
+  decimals: 9,
 );
 
 const _tonJetton = WalletCoin(
@@ -44,6 +45,17 @@ const _tonJetton = WalletCoin(
   contractAddress:
       '0:8a4a297c2cea88109d8ef6ba4e8ec885e6f4e01801a5e26bcd7a0c61dc96c357',
   decimals: 9,
+);
+
+/// USDT 类 jetton：6 位小数（审查 P1——不能按 TON 原生 9 位解析）
+const _usdtJetton = WalletCoin(
+  chain: 'ton',
+  symbol: 'USDT',
+  name: 'USD Tether',
+  custom: true,
+  contractAddress:
+      '0:8a4a297c2cea88109d8ef6ba4e8ec885e6f4e01801a5e26bcd7a0c61dc96c357',
+  decimals: 6,
 );
 
 Future<void> _openTransferTab(
@@ -281,6 +293,21 @@ void main() {
     // 地址清空后仍禁用（其它校验照常生效）
     await _fillForm(tester, to: '', amount: '0.0001');
     expect(_sendEnabled(tester), isFalse);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('jetton 按各自 decimals 校验金额精度（USDT 6 位）', (tester) async {
+    await _openTransferTab(tester, coin: _usdtJetton);
+
+    const to = 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    // 第 7 位小数超出 6 位精度 → 禁用（修复前按 9 位会误放行）
+    await _fillForm(tester, to: to, amount: '0.0000001');
+    expect(_sendEnabled(tester), isFalse);
+    // 6 位精度内 → 可发送
+    await _fillForm(tester, to: to, amount: '0.000001');
+    expect(_sendEnabled(tester), isTrue);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

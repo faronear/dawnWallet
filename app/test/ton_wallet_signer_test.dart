@@ -110,6 +110,16 @@ void main() {
         BigInt.parse('100000000123456789'));
     // 纯小数无整数位
     expect(parseTonAmountToNanoton('.5'), BigInt.from(500000000));
+    // jetton 按各自 decimals（USDT=6，审查 P1）：输 "1" = 1e6 最小单位，
+    // 不能沿用 TON 原生的 9 位（否则实转 1000 枚）
+    expect(
+      parseTonAmountToNanoton('1', decimals: 6),
+      BigInt.from(1000000),
+    );
+    expect(
+      parseTonAmountToNanoton('1.5', decimals: 6),
+      BigInt.from(1500000),
+    );
     // 边界：空/负/多小数点
     expect(() => parseTonAmountToNanoton(''), throwsA(anything));
     expect(() => parseTonAmountToNanoton('-1'), throwsA(anything));

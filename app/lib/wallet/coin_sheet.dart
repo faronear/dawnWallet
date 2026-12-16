@@ -449,12 +449,20 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// TON jetton 自定义押金（TON）；与上面两个按链二选一，共用同一输入框。
   double? get _customTonDeposit => double.tryParse(_customFeeCtrl.text.trim());
 
-  /// 自定义档是否合法（BTC >=0.1 sat/vB / EVM >0 gwei / TON jetton 押金在
-  /// 0.03..0.5 TON 之间）。
+  /// EVM 自定义 gas 的下限（gwei，向上量化到 0.01）：必须 ≥ baseFee + 最小
+  /// tip，否则交易永远进不了块却报广播成功（审查 P2，老板 2026-12-16）。
+  /// 校验与滑块量化共用同一口径，避免显示值与实付费率分叉。
+  double get _evmCustomFeeMinGwei {
+    final rates = _evmFeeRates ?? EvmFeeRates.fallback();
+    return ((evmAxisMinGwei(rates) * 100).ceil()) / 100;
+  }
+
+  /// 自定义档是否合法（BTC >=0.1 sat/vB / EVM >= baseFee+tip / TON jetton
+  /// 押金在 0.01..0.5 TON 之间）。
   bool get _customFeeValid {
     if (_feeTier != FeeTier.custom) return true;
     if (_isBtc) return (_customFeeRate ?? 0) >= btcMinFeeRate;
-    if (_isEvm) return (_customEvmFeeGwei ?? 0) > 0;
+    if (_isEvm) return (_customEvmFeeGwei ?? 0) >= _evmCustomFeeMinGwei;
     if (_isTon && _isToken) {
       final deposit = _customTonDeposit ?? 0;
       return deposit >= tonJettonDepositMin && deposit <= tonJettonDepositMax;
@@ -589,7 +597,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (text.isEmpty) return false;
     try {
       if (_isBtc) return parseBtcAmountToSats(text) > 0;
-      if (_isTon) return parseTonAmountToNanoton(text) > BigInt.zero;
+      if (_isTon) {
+        return parseTonAmountToNanoton(text, decimals: widget.coin.decimals) >
+            BigInt.zero;
+      }
       if (_isToken) {
         return _parseAmount(text, widget.coin.decimals) > BigInt.zero;
       }
@@ -2926,7 +2937,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       formatMark: (v) => '${_formatGwei(v)} gwei',
       quantizeRate: (v) {
         final q = (v * 100).round() / 100;
-        return q < 0.01 ? 0.01 : q;
+        return q < _evmCustomFeeMinGwei ? _evmCustomFeeMinGwei : q;
       },
       feeText: feeText,
       onCustomRate: (rate) => setState(() {
@@ -3652,7 +3663,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         // op 0x00000000）。留空 = 无 body。附言取发起瞬间的快照（见方法开头）。
         // 金额纯 BigInt 解析（老板 2026-12-11 评审：double 精度不够），
         // 解析失败直接抛给外层 catch 显示。
-        final amountNanoton = parseTonAmountToNanoton(amountText);
+        // jetton 的最小单位按各自 decimals（USDT=6），不能写死 9——否则
+        // 输 "1" 会转出 1000 枚（审查 P1，老板 2026-12-16）。
+        final amountNanoton = parseTonAmountToNanoton(
+          amountText,
+          decimals: widget.coin.decimals,
+        );
         final TonTransfer transfer;
         if (_isToken) {
           // TON 合约代币（jetton）：钱在 jetton wallet 合约里，transfer body

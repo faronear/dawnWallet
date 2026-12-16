@@ -1,0 +1,19 @@
+{
+  "utc": "20261216T192342.036Z",
+  "time": "2026-12-17 03:23+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "code_review 审查 c34bf11..HEAD 并修复三处问题",
+      "detail": [
+        "切 TON 版本/BTC 地址格式时 _balanceSource/_balanceUpdatedAt/_historyRefreshFailed 残留旧地址数据：两处 setState 补清空（审查项 2/4 同源）",
+        "balancePending 常量在 asset_page.dart 与 coin_sheet.dart 重复声明：删 asset_page 侧，统一从 coin_sheet.dart import",
+        "历史合并分支的游标不变量靠注释+省略维持：补 assert 与警示注释，防后续重构把游标更新挪出 else 分支",
+        "审查项 5（合并逻辑无测试覆盖）未处理，属可选改进，等老板决定是否抽纯函数补测试"
+      ]
+    }
+  ]
+}

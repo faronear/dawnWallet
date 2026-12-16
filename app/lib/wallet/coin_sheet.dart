@@ -1016,7 +1016,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             ...previous.where((tx) => !freshIds.contains(tx.txid)),
           ];
           // 游标保持翻到的最深处：首页只覆盖前 25 条确认，深层页已经拉过，
-          // 用首页游标会让「加载更多」重复拉已加载页。
+          // 用首页游标会让「加载更多」重复拉已加载页。这是刻意的不变量，
+          // 后续重构严禁把 else 分支里的游标更新挪出来（否则翻页会重复/错位）。
+          assert(_historyNextCursor != null || page.nextCursor == null,
+              '合并分支必须保留既有游标（最深处），不得被首页游标覆盖');
         } else {
           _historyTxs = page.txs;
           _historyNextCursor = page.nextCursor;
@@ -2277,6 +2280,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       final slot = CoinSheetRuntimeStore.get(_feedbackKey);
       _balance = slot?.lastText ?? balancePending;
       _balanceFailed = slot?.lastFailed ?? false;
+      // 旧地址的来源备注与历史三点状态不属于新地址，一并作废
+      _balanceSource = null;
+      _balanceUpdatedAt = null;
+      _historyRefreshFailed = false;
       _replayFeedback();
     });
     _loadFormDraft();
@@ -2295,6 +2302,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       final slot = CoinSheetRuntimeStore.get(_feedbackKey);
       _balance = slot?.lastText ?? balancePending;
       _balanceFailed = slot?.lastFailed ?? false;
+      // 旧地址的来源备注与历史三点状态不属于新地址，一并作废
+      _balanceSource = null;
+      _balanceUpdatedAt = null;
+      _historyRefreshFailed = false;
       _replayFeedback();
     });
     _loadFormDraft();

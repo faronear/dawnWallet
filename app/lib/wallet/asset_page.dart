@@ -50,8 +50,7 @@ import 'wallet_core.dart';
 import 'wallet_store.dart';
 import 'wallet_wizard.dart';
 
-/// 余额「尚未首次获取」占位（呼吸三点，老板 2026-12-11：不显示 0 或旧值）。
-const String balancePending = '...';
+// balancePending 常量统一在 coin_sheet.dart 声明（本文件已 import）。
 
 /// 一个钱包在本 session 内最近一次获取的余额快照（切走时留存、再入场
 /// 恢复显示用，老板 2026-12-11）。原始币串直接存展示值。

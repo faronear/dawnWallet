@@ -347,5 +347,13 @@
   "accountBadgeMnemonic": "Mnemonic wallet",
   "wizardScanQrTitle": "Scan QR code",
   "coinSheetTonFeeFixedHint": "TON network fee is fixed and cannot be adjusted.",
-  "coinSheetFeeFallbackNote": "Latest fee data unavailable, for reference only"
+  "coinSheetFeeFallbackNote": "Latest fee data unavailable, for reference only",
+  "coinSheetFeeUpdatedAt": "Updated at {time} from",
+  "@coinSheetFeeUpdatedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -464,6 +464,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 在费率框底部明示（老板 2026-12-16）。
   String? _btcFeeSource;
 
+  /// 最近一次成功取到费率的时间；余额同款语义：刷新失败时保留旧值。
+  DateTime? _btcFeeUpdatedAt;
+
   /// EVM 三档 gas price（wei）缓存；null = 还没取到（显示兜底≈，发送交给节点）。
   EvmFeeRates? _evmFeeRates;
 
@@ -2321,6 +2324,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       setState(() {
         _btcFeeRates = quote.rates;
         _btcFeeSource = quote.source;
+        _btcFeeUpdatedAt = DateTime.now();
         _btcFeeRatesStale = false;
       });
     } catch (_) {
@@ -2347,6 +2351,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     } finally {
       _endFeeRatesLoad();
     }
+  }
+
+  /// 费率抓取时间 HH:MM:SS（本地时间，24 小时制）。
+  String _formatFeeClock(DateTime? time) {
+    final value = time ?? DateTime.now();
+    String part(int n) => n.toString().padLeft(2, '0');
+    return '${part(value.hour)}:${part(value.minute)}:${part(value.second)}';
   }
 
   /// BTC 费率显示：最多 2 位小数、去尾零（2.0 -> 2，0.10 -> 0.1）。
@@ -2699,7 +2710,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       feeTextColor:
           (isFallback || isStale) ? Theme.of(context).colorScheme.error : null,
       fallbackNote: isFallback ? l10n.coinSheetFeeFallbackNote : null,
-      sourceNote: isFallback ? null : _btcFeeSource,
+      sourceNote: isFallback || _btcFeeSource == null
+          ? null
+          // 成功能力刷新时明示抓取时间与来源（老板 2026-12-16）
+          : '${l10n.coinSheetFeeUpdatedAt(_formatFeeClock(_btcFeeUpdatedAt))}\n'
+              '${_btcFeeSource!}',
       sourceStale: isStale,
       formatMark: (v) => '${isFallback ? '≈' : ''}${_formatBtcFeeRate(v)}',
       quantizeRate: (v) {

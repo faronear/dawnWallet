@@ -707,4 +707,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coinSheetFeeFallbackNote => '暂无法获取最新情报，仅供参考';
+
+  @override
+  String coinSheetFeeUpdatedAt(String time) {
+    return '更新于 $time，来源';
+  }
 }

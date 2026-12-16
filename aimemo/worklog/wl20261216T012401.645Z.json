@@ -1,0 +1,25 @@
+{
+  "utc": "20261216T012401.645Z",
+  "time": "2026-12-16 09:24+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "费率来源备注改为带更新时间",
+      "detail": [
+        "老板要求成功态底部显示 `Updated at HH:MM:SS from` 换行再显示 URL；中文为「更新于 HH:MM:SS，来源」。",
+        "新增 l10n key coinSheetFeeUpdatedAt(String time)，写入中英 arb 并 npm run l10n 重新生成。",
+        "coin_sheet.dart 新增 _btcFeeUpdatedAt，成功时记 DateTime.now()；刷新失败（stale）时沿用旧时间且整行翻红——老板确认这样即使中间几次连不上，也能从时间戳判断过期程度。",
+        "时间格式器 _formatFeeClock 用本地 24 小时 HH:MM:SS。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 全库无问题；btc_client_test.dart 通过；全套测试待跑完记录；已热重载 app。"
+      ]
+    }
+  ]
+}

@@ -742,4 +742,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get coinSheetFeeFallbackNote =>
       'Latest fee data unavailable, for reference only';
+
+  @override
+  String coinSheetFeeUpdatedAt(String time) {
+    return 'Updated at $time from';
+  }
 }

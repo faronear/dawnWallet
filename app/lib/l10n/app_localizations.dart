@@ -1411,6 +1411,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Latest fee data unavailable, for reference only'**
   String get coinSheetFeeFallbackNote;
+
+  /// No description provided for @coinSheetFeeUpdatedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated at {time} from'**
+  String coinSheetFeeUpdatedAt(String time);
 }
 
 class _AppLocalizationsDelegate

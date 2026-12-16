@@ -1,0 +1,40 @@
+{
+  "utc": "20261216T091830.763Z",
+  "time": "2026-12-16 17:18+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "主题A：TON 原生余额写回补足纪律",
+      "detail": [
+        "_tonNativeBalanceNanoton 原来在 seq 判定前赋值、且不随地址切换清空。改为：_runBalanceQuery 开头记 queryAddress + 局部变量 freshTonNativeBalance，查到的值先存局部，过 seq / 槽位 / 地址三重守卫后才写字段；_selectTonVersion 切 V5↔V4 时把字段置 null。避免旧地址在途查询拿别人账户余额判断押金。"
+      ]
+    },
+    {
+      "brief": "主题B：二次 trace 补查的错误处理",
+      "detail": [
+        "补查套独立 try/catch；第二次返回 null 或抛错时不再沿用首查的乐观成功，而是降级为 verified=false（未核实）。"
+      ]
+    },
+    {
+      "brief": "主题C #3：押金校验计入 gas",
+      "detail": [
+        "jetton 余额校验从『TON 余额 < 押金』改为『< 押金 + 500000 nanoton（~0.0005 TON gas）』，避免余额恰好等于押金时红字不显示却广播失败。"
+      ]
+    },
+    {
+      "brief": "主题C #7 核实不成立",
+      "detail": [
+        "_spendExtraBaseUnits 的 BTC 分支已有 to/amount/UTXO 前置校验，缺任一项直接返回 null；缓存 key 也含 to/amount，不会命中 build 路径用模拟 UTXO 算出的结果。无需改动。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 无问题；全套测试通过；已热重载。"
+      ]
+    }
+  ]
+}

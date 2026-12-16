@@ -837,8 +837,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       if (_isTon && _isToken) {
         final tonBalance = _tonNativeBalanceNanoton;
         if (tonBalance == null) return false;
+        // 押金之外还得留一点 TON 付外层 gas（~0.0005 TON = 500000 nanoton），
+        // 否则余额恰好等于押金时红字不显示、广播却因 gas 不足失败（主题 C）
         return BigInt.from(tonBalance) <
-            tonJettonDepositToNanoton(_currentTonJettonDeposit);
+            tonJettonDepositToNanoton(_currentTonJettonDeposit) +
+                BigInt.from(500000);
       }
       // BTC sat / EVM wei / 原生 TON nanoton 与金额同单位，直接相加
       final extra = _spendExtraBaseUnits;
@@ -1443,6 +1446,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // SendProgressStore.putForTx）。
     final slot = CoinSheetRuntimeStore.ensure(slotKey);
     final seq = ++slot.balanceQuerySeq;
+    // 写回纪律：记录查询时的地址；在途查询返回后必须确认仍是同一地址、
+    // 同一槽位、同一代次才允许覆盖字段（TON V5/V4 是不同账户）。
+    final queryAddress = _currentAddress;
+    int? freshTonNativeBalance;
     try {
       String display;
       if (_isBtc) {
@@ -1472,9 +1479,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             jetton.dispose();
           }
           display = formatTokenAmount(raw, widget.coin.decimals);
-          // 顺带查原生 TON 余额供押金校验；失败不影响代币余额显示/红字
+          // 顺带查原生 TON 余额供押金校验；失败不影响代币余额显示/红字。
+          // 先存局部变量，等下面 seq/槽位守卫通过后再写回字段——否则
+          // V5↔V4 切换时在途的旧查询会拿别人账户的余额覆盖当前值。
           try {
-            _tonNativeBalanceNanoton = await fetchTonBalanceNanoton(
+            freshTonNativeBalance = await fetchTonBalanceNanoton(
               _tonSelectedAddress,
               testnet: testnet,
             );
@@ -1502,6 +1511,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       // 槽位写回永远安全：查询钉在自己的地址槽上。代次已过期（同一地址
       // 有更新的查询在先）则整段跳过，旧数据不写回。
       if (seq != slot.balanceQuerySeq) return;
+      // 原生 TON 余额同样过守卫：只接受「本轮、本地址」的结果，且当前
+      // 显示的仍是发起查询时的地址（主题 A，老板 2026-12-16）。
+      if (freshTonNativeBalance != null &&
+          _feedbackKey == slotKey &&
+          queryAddress == _currentAddress) {
+        _tonNativeBalanceNanoton = freshTonNativeBalance;
+      }
       slot.lastText = display;
       slot.lastFailed = false;
       // 当前显示与列表回传只在查询的地址仍是当前选中地址时才允许覆盖——
@@ -2146,6 +2162,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     setState(() {
       _tonContractVersion = value;
       _draft.tonContractVersion = value;
+      // V5/V4 是不同账户：旧余额作废，等新地址查询回来再填，别拿旧值
+      // 判断新地址的押金够不够（主题 A，老板 2026-12-16）。
+      _tonNativeBalanceNanoton = null;
       final slot = CoinSheetRuntimeStore.get(_feedbackKey);
       _balance = slot?.lastText ?? '...';
       _balanceFailed = slot?.lastFailed ?? false;
@@ -2462,9 +2481,20 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 !outcome.failed &&
                 _isToken) {
               await Future<void>.delayed(const Duration(seconds: 3));
-              final second =
-                  await fetchTonTraceOutcome(txHash, testnet: testnet);
-              if (second != null) outcome = second;
+              try {
+                final second =
+                    await fetchTonTraceOutcome(txHash, testnet: testnet);
+                if (second != null) {
+                  outcome = second;
+                } else {
+                  // 补查没拿到结果：不拿首查的成功冒充「已确认」，降级为
+                  // 未核实（主题 B，老板 2026-12-16）
+                  outcome = (failed: false, verified: false);
+                }
+              } catch (_) {
+                // 同上：补查异常时也不回退到首查的乐观结果
+                outcome = (failed: false, verified: false);
+              }
             }
           }
           final executionFailed = outcome?.failed ?? false;

@@ -241,9 +241,9 @@ void main() {
   });
 
   test('jetton 押金量化到 0.01 TON 并精确换算 nanoton', () {
-    expect(tonJettonDepositToNanoton(tonJettonDepositMin).toInt(), 30000000);
-    expect(tonJettonDepositToNanoton(tonJettonDepositLow).toInt(), 50000000);
-    expect(tonJettonDepositToNanoton(tonJettonDepositNormal).toInt(), 100000000);
+    expect(tonJettonDepositToNanoton(tonJettonDepositMin).toInt(), 10000000);
+    expect(tonJettonDepositToNanoton(tonJettonDepositLow).toInt(), 30000000);
+    expect(tonJettonDepositToNanoton(tonJettonDepositNormal).toInt(), 50000000);
     expect(tonJettonDepositToNanoton(tonJettonDepositHigh).toInt(), 200000000);
     expect(tonJettonDepositToNanoton(tonJettonDepositMax).toInt(), 500000000);
     expect(tonJettonReserveNanoton.toInt(), 50000000);

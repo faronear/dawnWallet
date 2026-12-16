@@ -47,13 +47,14 @@ class TonSignerInput {
 /// jetton 转发费（0.001 TON）：jetton wallet 给收款方发通知消息的开销。
 final BigInt tonJettonForwardNanoton = BigInt.from(1000000);
 
-/// jetton 押金轴（TON，老板 2026-12-16 定）：起点 0.03（约等于标准 jetton
-/// 709 校验门槛）、三档 0.05/0.1/0.2（低/标准/高）、终点 0.5，默认 0.05。
+/// jetton 押金轴（TON，老板 2026-12-16 定）：起点 0.01、三档
+/// 0.03/0.05/0.2（低/标准/高）、终点 0.5，默认标准档 0.05。
 /// 这是随消息附带的**押金**而非手续费——链条没用完的部分通过 excess 退回
 /// [responseDestination]；标准 jetton 0.05 够，自定义合约常数更高可能要 0.2。
-const double tonJettonDepositMin = 0.03;
-const double tonJettonDepositLow = 0.05;
-const double tonJettonDepositNormal = 0.1;
+/// 注意 0.01–0.03 低于标准 jetton 的 709 门槛，选了会失败，但保留最大自由度。
+const double tonJettonDepositMin = 0.01;
+const double tonJettonDepositLow = 0.03;
+const double tonJettonDepositNormal = 0.05;
 const double tonJettonDepositHigh = 0.2;
 const double tonJettonDepositMax = 0.5;
 
@@ -63,7 +64,7 @@ BigInt tonJettonDepositToNanoton(double ton) =>
 
 /// 默认押金（0.05 TON）的 nanoton 值，保留给只需要默认值的调用方。
 final BigInt tonJettonReserveNanoton =
-    tonJettonDepositToNanoton(tonJettonDepositLow);
+    tonJettonDepositToNanoton(tonJettonDepositNormal);
 
 /// 构造 TEP-74 jetton transfer body（op 0x0f8a7ea5）。
 /// 调用方把这条 body 塞进发往**自己的 jetton wallet** 的内部消息，value 用

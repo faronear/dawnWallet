@@ -508,6 +508,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'Confirmation tracking timed out — check the block explorer later';
 
   @override
+  String get assetPageProgressTonExecutionFailed =>
+      'Execution failed on-chain (contract rejected or incomplete) — see the block explorer for details';
+
+  @override
+  String get assetPageProgressTonUnverified =>
+      'Submitted on-chain; execution result not verified — check the block explorer later';
+
+  @override
   String get assetPageTxReverted =>
       'Mined, but the transaction failed (reverted)';
 

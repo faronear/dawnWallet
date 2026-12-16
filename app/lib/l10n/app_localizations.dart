@@ -992,6 +992,18 @@ abstract class AppLocalizations {
   /// **'Confirmation tracking timed out — check the block explorer later'**
   String get assetPageProgressTrackTimeout;
 
+  /// No description provided for @assetPageProgressTonExecutionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Execution failed on-chain (contract rejected or incomplete) — see the block explorer for details'**
+  String get assetPageProgressTonExecutionFailed;
+
+  /// No description provided for @assetPageProgressTonUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitted on-chain; execution result not verified — check the block explorer later'**
+  String get assetPageProgressTonUnverified;
+
   /// No description provided for @assetPageTxReverted.
   ///
   /// In en, this message translates to:

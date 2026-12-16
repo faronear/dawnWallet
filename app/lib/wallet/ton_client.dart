@@ -269,3 +269,74 @@ Future<String> fetchTonLastTxHash(
   throw WalletError(
       WalletErrorCode.queryFailed, 'TON last tx hash: $lastError');
 }
+
+/// 解析 toncenter v3 `traces` 响应：检查整条消息链是否有交易 aborted /
+/// compute exit_code != 0 / 入站消息 bounced。
+///
+/// [verified] = 是否真的解析到了交易；取不到时不该当成「成功」，由调用方
+/// 降级为「已上链、结果待核实」（老板 2026-12-16）。
+({bool failed, bool verified}) parseTonTraceOutcome(
+  Map<String, dynamic> json,
+) {
+  final traces = json['traces'] as List?;
+  if (traces == null || traces.isEmpty) {
+    return (failed: false, verified: false);
+  }
+  final trace = traces.first as Map<String, dynamic>;
+  final transactions = trace['transactions'] as Map<String, dynamic>?;
+  if (transactions == null || transactions.isEmpty) {
+    return (failed: false, verified: false);
+  }
+
+  var verified = false;
+  var failed = false;
+  for (final value in transactions.values) {
+    final tx = value as Map<String, dynamic>;
+    final description = tx['description'] as Map<String, dynamic>? ?? {};
+    // v3 主网/测试网字段名可能是 compute_ph 或 computePhase，两种都认
+    final compute = (description['compute_ph'] ??
+            description['computePhase'] ??
+            {}) as Map<String, dynamic>;
+    if (description.isEmpty && compute.isEmpty) continue;
+    verified = true;
+    if (description['aborted'] == true) failed = true;
+    final exitCode = compute['exit_code'] ?? compute['exitCode'];
+    if (exitCode is num && exitCode != 0) failed = true;
+    if (exitCode is String && exitCode.isNotEmpty && exitCode != '0') {
+      failed = true;
+    }
+    final inMsg = tx['in_msg'] as Map<String, dynamic>? ?? {};
+    if (inMsg['bounced'] == true) failed = true;
+  }
+  return (failed: failed, verified: verified);
+}
+
+/// 用本次交易哈希查 toncenter v3 traces，判定整条消息链的执行结果。
+/// 网络/端点失败返回 null（不代表成功），由调用方降级处理。
+Future<({bool failed, bool verified})?> fetchTonTraceOutcome(
+  String txHashHex, {
+  bool testnet = false,
+}) async {
+  final uri = Uri.https(
+    testnet ? 'testnet.toncenter.com' : 'toncenter.com',
+    '/api/v3/traces',
+    {'tx_hash': txHashHex, 'limit': '1'},
+  );
+  try {
+    final res = await TonApiGate.instance.run<http.Response>(
+      uri.host,
+      () => http
+          .get(uri, headers: TonApiGate.headersFor(uri.host))
+          .timeout(_tonHttpTimeout),
+      rateLimited: (response) => response.statusCode == 429,
+      authRejected: (response) =>
+          response.statusCode == 401 || response.statusCode == 403,
+      markBadKeyOn: (response) => response.statusCode == 401,
+    );
+    if (res.statusCode != 200) return null;
+    final json = jsonDecode(res.body) as Map<String, dynamic>;
+    return parseTonTraceOutcome(json);
+  } catch (_) {
+    return null;
+  }
+}

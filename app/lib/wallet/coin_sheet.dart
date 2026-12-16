@@ -431,9 +431,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       ? ethWalletFromKeyHex(widget.account.mnemonic)
       : deriveEthereumCredentials(widget.account.mnemonic);
 
-  /// 转账手续费档位。TON jetton 押金默认「低」0.05 TON——满足大多数场景，
-  /// 也是 Tonkeeper 等钱包的默认；其余链默认「标准」（老板 2026-12-16）。
-  late FeeTier _feeTier = (_isTon && _isToken) ? FeeTier.slow : FeeTier.normal;
+  /// 转账手续费档位，默认「标准」。TON jetton 的标准档是 0.05 TON——满足
+  /// 大多数场景，也是 Tonkeeper 等钱包的默认（老板 2026-12-16）。
+  FeeTier _feeTier = FeeTier.normal;
 
   /// 自定义费率（sat/vB）输入（老板 2026-12-15）：仅 FeeTier.custom 时生效。
   final _customFeeCtrl = TextEditingController();
@@ -462,7 +462,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     return true;
   }
 
-  /// 当前 jetton 押金（TON）：固定档取三档值，自定义档取输入框（越界回退低档）。
+  /// 当前 jetton 押金（TON）：固定档取三档值，自定义档取输入框（越界回退默认档）。
   double get _currentTonJettonDeposit {
     if (_feeTier == FeeTier.custom) {
       final custom = _customTonDeposit;
@@ -471,13 +471,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           custom <= tonJettonDepositMax) {
         return custom;
       }
-      return tonJettonDepositLow;
+      return tonJettonDepositNormal;
     }
     return switch (_feeTier) {
       FeeTier.slow => tonJettonDepositLow,
       FeeTier.normal => tonJettonDepositNormal,
       FeeTier.fast => tonJettonDepositHigh,
-      FeeTier.custom => tonJettonDepositLow,
+      FeeTier.custom => tonJettonDepositNormal,
     };
   }
 
@@ -2371,6 +2371,22 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           try {
             txHash = await fetchTonLastTxHash(address, testnet: testnet);
           } catch (_) {}
+
+          // seqno 前进只说明外部消息被节点接受，不代表链上执行成功：jetton
+          // 内部 709、bounce 之类失败照样会推进 seqno。这里校验整条消息链
+          // 的 aborted / exit_code / bounced（老板 2026-12-16）。
+          ({bool failed, bool verified})? outcome;
+          if (txHash.isNotEmpty) {
+            outcome = await fetchTonTraceOutcome(txHash, testnet: testnet);
+          }
+          final executionFailed = outcome?.failed ?? false;
+          final verified = outcome?.verified ?? false;
+          final statusLine = executionFailed
+              ? l10n.assetPageProgressTonExecutionFailed
+              : (outcome == null || !verified)
+                  ? l10n.assetPageProgressTonUnverified
+                  : l10n.assetPageProgressConfirmed;
+
           final txLink = txHash.isEmpty
               ? 'https://${testnet ? 'testnet.' : ''}tonviewer.com/$address'
               : 'https://${testnet ? 'testnet.' : ''}tonviewer.com/transaction/$txHash';
@@ -2379,8 +2395,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             coinKey,
             round,
             busy: false,
-            failed: false,
-            line: _stamp(l10n.assetPageProgressConfirmed),
+            failed: executionFailed,
+            line: _stamp(statusLine),
             txid: myTxid,
             explorerUrl: txLink,
             explorerText: txHash.isEmpty ? address : txHash,
@@ -2392,7 +2408,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               _txExplorerText = txHash.isEmpty ? address : txHash;
             });
           }
-          showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressConfirmed}');
+          showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] $statusLine');
           if (mounted) _refreshBalance();
           return;
         }

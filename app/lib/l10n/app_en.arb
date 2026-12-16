@@ -243,6 +243,8 @@
   "assetPageProgressConfirming": "Broadcast ok. Waiting for on-chain confirmation…",
   "assetPageProgressConfirmed": "Confirmed on-chain",
   "assetPageProgressTrackTimeout": "Confirmation tracking timed out — check the block explorer later",
+  "assetPageProgressTonExecutionFailed": "Execution failed on-chain (contract rejected or incomplete) — see the block explorer for details",
+  "assetPageProgressTonUnverified": "Submitted on-chain; execution result not verified — check the block explorer later",
   "assetPageTxReverted": "Mined, but the transaction failed (reverted)",
   "assetPageReceiveAddress": "My receiving address",
   "assetPageReceiveAddressLabel": "To target address",

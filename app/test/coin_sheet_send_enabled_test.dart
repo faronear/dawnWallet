@@ -278,8 +278,8 @@ void main() {
     expect(find.text('≈ 0.05 GRAM'), findsOneWidget);
     expect(
       tester.widget<Slider>(find.byType(Slider)).value,
-      closeTo(1 / 6, 0.001),
-      reason: '默认停「低」档 0.05',
+      closeTo(0.5, 0.001),
+      reason: '默认停「标准」档 0.05',
     );
 
     // TON 附言不限长度：UI 默认 1 行，随输入长到最多 3 行再滚动

@@ -487,6 +487,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageProgressTrackTimeout => '确认追踪超时——结果请稍后到区块浏览器查看';
 
   @override
+  String get assetPageProgressTonExecutionFailed =>
+      '链上执行失败（合约拒绝或未完成），请到区块浏览器查看详情';
+
+  @override
+  String get assetPageProgressTonUnverified => '已上链，执行结果待核实——请稍后到区块浏览器查看';
+
+  @override
   String get assetPageTxReverted => '交易已上链，但执行失败（revert）';
 
   @override

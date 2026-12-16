@@ -38,4 +38,5 @@
 - [x] BTC：起点 0.1 sat/vB、多数据源兜底、来源 URL + 更新时间、失败翻红、sat/vB × vB = sat 等式
 - [x] EVM：baseFee + p10/p50/p90 小费、动态下界、来源 URL + 更新时间、gwei × gas = gwei 等式
 - [x] TON：jetton transfer + 0.05 GRAM 押金（覆盖新地址部署费，未用退回）
-- [ ] TON：确认轮询不能只看 seqno，需检查交易 bounce / computePhase exitCode / 收款方 jetton 余额，避免假阳性（老板 2026-12-16 要求列入待办）
+- [x] TON：seqno 前进后用 v3 traces 校验整条消息链的 aborted / compute exit_code / bounced，失败不再报「已确认」（老板 2026-12-16）
+- [ ] TON：进一步校验收款方 jetton 余额确实增加（当前只校验执行结果，不查收款账本）

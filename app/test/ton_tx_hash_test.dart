@@ -24,4 +24,53 @@ void main() {
   test('既不是 base64 也不是 32 字节：原样返回，不抛异常', () {
     expect(tonTxHashToHex('not-a-hash'), 'not-a-hash');
   });
+
+  group('parseTonTraceOutcome：seqno 前进后校验整条消息链', () {
+    Map<String, dynamic> traceOf(Map<String, dynamic> tx) => {
+          'traces': [
+            {'transactions': {'tx1': tx}},
+          ],
+        };
+
+    test('aborted + exit_code 709 → 失败（jetton 押金不足的真实样本）', () {
+      final outcome = parseTonTraceOutcome(traceOf({
+        'description': {
+          'aborted': true,
+          'compute_ph': {'exit_code': 709, 'success': false},
+        },
+        'in_msg': {'bounced': false},
+      }));
+      expect(outcome.verified, isTrue);
+      expect(outcome.failed, isTrue);
+    });
+
+    test('exit_code 0 且未 aborted → 成功', () {
+      final outcome = parseTonTraceOutcome(traceOf({
+        'description': {
+          'aborted': false,
+          'compute_ph': {'exit_code': 0, 'success': true},
+        },
+        'in_msg': {'bounced': false},
+      }));
+      expect(outcome.verified, isTrue);
+      expect(outcome.failed, isFalse);
+    });
+
+    test('入站 bounced → 失败；computePhase/exitCode 字符串口径也认', () {
+      final outcome = parseTonTraceOutcome(traceOf({
+        'description': {
+          'aborted': false,
+          'computePhase': {'exitCode': '37'},
+        },
+        'in_msg': {'bounced': true},
+      }));
+      expect(outcome.failed, isTrue);
+    });
+
+    test('traces 为空 → 未核实，不当成成功', () {
+      final outcome = parseTonTraceOutcome({'traces': []});
+      expect(outcome.verified, isFalse);
+      expect(outcome.failed, isFalse);
+    });
+  });
 }

@@ -2451,9 +2451,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   }) {
     final colors = Theme.of(context).colorScheme;
     final customRate = _feeTier == FeeTier.custom ? currentRate : 0.0;
-    // 轴下限至少比慢档低 10%，保证慢档在轴上有明确的非零位置；自定义
-    // 费率更小时再把下限让给它（避免被静默改写）。
-    var axisMin = math.min(minRate, slowRate * 0.9);
+    // 轴下限就是链规定的起点（BTC 0.1 sat/vB / EVM baseFee+0.01），不再
+    // 用 slowRate*0.9 往下探——那会把 EVM 起点压到 base fee 以下。用户
+    // 拖出更低自定义费率时再把下限让给它（避免被静默改写）。
+    var axisMin = minRate;
     if (customRate > 0 && customRate < axisMin) axisMin = customRate;
     final axisMax = math.max(
       math.max(fastRate * 2, customRate),
@@ -2505,10 +2506,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
     double tForRate(double rate) {
       final r = rate.clamp(axisMin, axisMax);
-      if (r <= slowRate && slowRate < normalRate) {
+      // 相邻两档费率相等时，相等的那段区间在 t 上宽度为零，不会被命中；
+      // 不能加 `slowRate < normalRate` 之类的守卫——那会让 slow==standard
+      // 时相同费率落到 standard 锚点（点左段就跳到标准）。invLog 在 a==b
+      // 时返回 1，本身是安全的。
+      if (r <= slowRate) {
         return invLog(axisMin, slowRate, r) * slowPos;
       }
-      if (r <= normalRate && normalRate < fastRate) {
+      if (r <= normalRate) {
         return slowPos + invLog(slowRate, normalRate, r) * (normalPos - slowPos);
       }
       if (r <= fastRate) {
@@ -3195,8 +3200,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                       widget.coin.symbol,
                       style: TextStyle(
                         color: Theme.of(context).colorScheme.onSurface,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],

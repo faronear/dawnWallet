@@ -166,8 +166,7 @@
   "assetPageNoAccounts": "No wallet",
   "assetPageMoreChainsSoon": "Coming soon",
   "assetPageTestnetBadge": "Test",
-  "coinSheetFaucetRequest": "Request test coins",
-  "coinSheetFaucetRequesting": "Requesting…",
+  "coinSheetFaucetRequest": "Test coins",
   "coinSheetFaucetQueued": "Request submitted, check balance to confirm arrival",
   "coinSheetFaucetOpen": "Open faucet page",
   "coinSheetFaucetCopied": "Address copied — paste it into the faucet page",
@@ -246,7 +245,7 @@
   "assetPageProgressTonExecutionFailed": "Execution failed on-chain (contract rejected or incomplete) — see the block explorer for details",
   "assetPageProgressTonUnverified": "Submitted on-chain; execution result not verified — check the block explorer later",
   "assetPageTxReverted": "Mined, but the transaction failed (reverted)",
-  "assetPageReceiveAddress": "My receiving address",
+  "assetPageReceiveAddress": "Receive",
   "assetPageReceiveAddressLabel": "To target address",
   "assetPagePasteAction": "Paste",
   "assetPageScanAction": "Scan",
@@ -354,7 +353,7 @@
   "coinSheetFeeFallbackNote": "Latest fee data unavailable, for reference only",
   "transferAmountInsufficient": "Insufficient funds",
   "coinSheetTonJettonFeeHint": "Jetton transfers require an upfront TON deposit; the typical cost is ~0.0013 TON to an existing address or ~0.0022 TON to a new one (including wallet deployment). Unused TON is refunded or retained for later use.",
-  "coinSheetFeeUpdatedAt": "Updated at {time} by",
+  "coinSheetFeeUpdatedAt": "Updated at {time}",
   "@coinSheetFeeUpdatedAt": {
     "placeholders": {
       "time": {

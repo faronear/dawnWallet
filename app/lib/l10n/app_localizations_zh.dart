@@ -253,9 +253,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coinSheetFaucetRequest => '申请测试币';
 
   @override
-  String get coinSheetFaucetRequesting => '正在申请…';
-
-  @override
   String get coinSheetFaucetQueued => '已提交申请，到账以余额刷新为准';
 
   @override
@@ -497,7 +494,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageTxReverted => '交易已上链，但执行失败（revert）';
 
   @override
-  String get assetPageReceiveAddress => '我的收款地址';
+  String get assetPageReceiveAddress => '收款';
 
   @override
   String get assetPageReceiveAddressLabel => '转给目标地址';
@@ -730,6 +727,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String coinSheetFeeUpdatedAt(String time) {
-    return '更新于 $time 来自';
+    return '更新于 $time';
   }
 }

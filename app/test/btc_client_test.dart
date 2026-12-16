@@ -856,4 +856,25 @@ void main() {
       );
     });
   });
+
+  test('fetchBtcBalanceSats 成功回报实际使用的端点 source', () async {
+    String? source;
+    final sats = await fetchBtcBalanceSats(
+      'bc1qtest',
+      bases: const ['https://node-a.example/api', 'https://node-b.example/api'],
+      client: MockClient((request) async {
+        // 第一个端点失败，第二个成功——source 应是真正用的那个
+        if (request.url.host == 'node-a.example') {
+          return http.Response('boom', 500);
+        }
+        return http.Response(
+          '{"chain_stats":{"funded_txo_sum":100000,"spent_txo_sum":40000}}',
+          200,
+        );
+      }),
+      onSource: (value) => source = value,
+    );
+    expect(sats, 60000);
+    expect(source, 'https://node-b.example/api');
+  });
 }

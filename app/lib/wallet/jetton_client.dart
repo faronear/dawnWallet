@@ -44,6 +44,9 @@ class TonJettonClient {
   late final TonProvider _provider;
   late final TonQuickClient _quick;
 
+  /// 实际使用的 toncenter 端点（供 UI 展示余额来源，老板 2026-12-16）。
+  String get sourceUrl => _baseUrl;
+
   /// 释放底层 HTTP 连接（复用实例时由持有方在 dispose 里调）。
   void dispose() => _http.close();
 

@@ -1,0 +1,22 @@
+{
+  "utc": "20261216T105048.996Z",
+  "time": "2026-12-16 18:50+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "领水 hover 尺寸恒定",
+      "detail": [
+        "老板反馈 hover 前后尺寸变化会把余额往下推、晃眼。把 padding 固定 18×6、字号固定 13、border 始终占 1px（透明→实色而非有→无）；hover 只过渡背景色/边框色/字重，布局零位移。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 无问题；定向测试通过；已热重载。"
+      ]
+    }
+  ]
+}

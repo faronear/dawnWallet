@@ -167,7 +167,6 @@
   "assetPageMoreChainsSoon": "即将支持",
   "assetPageTestnetBadge": "测试",
   "coinSheetFaucetRequest": "申请测试币",
-  "coinSheetFaucetRequesting": "正在申请…",
   "coinSheetFaucetQueued": "已提交申请，到账以余额刷新为准",
   "coinSheetFaucetOpen": "打开水龙头网页",
   "coinSheetFaucetCopied": "收款地址已复制，请粘贴到水龙头页面",
@@ -246,7 +245,7 @@
   "assetPageProgressTonExecutionFailed": "链上执行失败（合约拒绝或未完成），请到区块浏览器查看详情",
   "assetPageProgressTonUnverified": "已上链，执行结果待核实——请稍后到区块浏览器查看",
   "assetPageTxReverted": "交易已上链，但执行失败（revert）",
-  "assetPageReceiveAddress": "我的收款地址",
+  "assetPageReceiveAddress": "收款",
   "assetPageReceiveAddressLabel": "转给目标地址",
   "assetPagePasteAction": "粘贴",
   "assetPageScanAction": "扫码",
@@ -354,7 +353,7 @@
   "coinSheetFeeFallbackNote": "暂无法获取最新情报，仅供参考",
   "transferAmountInsufficient": "余额不足",
   "coinSheetTonJettonFeeHint": "TON 合约代币转账需要预扣押金；转给老地址实际耗费约 0.0013 TON、新地址约 0.0022 TON（含钱包部署），未用部分自动退回或留存以备后用",
-  "coinSheetFeeUpdatedAt": "更新于 {time} 来自",
+  "coinSheetFeeUpdatedAt": "更新于 {time}",
   "@coinSheetFeeUpdatedAt": {
     "placeholders": {
       "time": {

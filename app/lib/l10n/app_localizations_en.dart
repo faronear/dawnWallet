@@ -257,10 +257,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageTestnetBadge => 'Test';
 
   @override
-  String get coinSheetFaucetRequest => 'Request test coins';
-
-  @override
-  String get coinSheetFaucetRequesting => 'Requesting…';
+  String get coinSheetFaucetRequest => 'Test coins';
 
   @override
   String get coinSheetFaucetQueued =>
@@ -520,7 +517,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Mined, but the transaction failed (reverted)';
 
   @override
-  String get assetPageReceiveAddress => 'My receiving address';
+  String get assetPageReceiveAddress => 'Receive';
 
   @override
   String get assetPageReceiveAddressLabel => 'To target address';
@@ -766,6 +763,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String coinSheetFeeUpdatedAt(String time) {
-    return 'Updated at $time by';
+    return 'Updated at $time';
   }
 }

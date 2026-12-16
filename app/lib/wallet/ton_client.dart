@@ -39,6 +39,7 @@ Future<int> fetchTonBalanceNanoton(
   String address, {
   bool testnet = false,
   http.Client? client,
+  void Function(String source)? onSource,
 }) async {
   final http.Client c = client ?? http.Client();
   final bases = testnet ? tonTestnetApis : tonMainnetApis;
@@ -69,6 +70,7 @@ Future<int> fetchTonBalanceNanoton(
         throw Exception('toncenter: ${json['error']}');
       }
       final result = json['result'] as Map<String, dynamic>;
+      onSource?.call(base);
       return int.parse(result['balance'] as String);
     } catch (e) {
       lastError = e; // 换下一个端点

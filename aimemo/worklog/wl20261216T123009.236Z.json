@@ -1,0 +1,36 @@
+{
+  "utc": "20261216T123009.236Z",
+  "time": "2026-12-16 20:30+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "领水最终设计：Receive 标题行右侧链接",
+      "detail": [
+        "经多轮迭代定稿：三个 tab 内容标题（Receive/Transfer/History）保持居中；Test coins 纯链接样式放 Receive 标题行右侧，用 Stack+Positioned(right:0,bottom:0) 贴标题下沿（Align.bottomRight 在 Stack 里受 alignment:center 支配不生效，故改 Positioned）。",
+        "点击后文字不变（不再切 Requesting…），只在文字前加旋转图标；图标位常驻 14px 避免文字左右晃动。反馈信息放标题行下方、右对齐、间距 2px。",
+        "移除余额卡上方的旧领水块。"
+      ]
+    },
+    {
+      "brief": "余额来源与平衡端点回报",
+      "detail": [
+        "余额卡原领水位置改显余额查询来源『Updated at HH:MM:SS\\n网址』（不是费率来源）。给 fetchBtcBalanceSats/fetchTonBalanceNanoton 加可选 onSource 回报实际端点，EVM 用 currentUrlMasked，jetton client 加 sourceUrl getter；coin_sheet 在 _runBalanceQuery 成功后连同时间记入 _balanceSource/_balanceUpdatedAt 并过 seq/地址守卫，失败翻红。"
+      ]
+    },
+    {
+      "brief": "文案（含老板改动）",
+      "detail": [
+        "coinSheetFaucetRequest Request test coins → Test coins；assetPageReceiveAddress 我的收款地址 → 收款 / My receiving address → Receive；coinSheetFeeUpdatedAt 去掉尾部『来自/by』；删除不再使用的 coinSheetFaucetRequesting（正在申请…/Requesting…）。均已 regenerate l10n。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "新增 onSource 回报端点单测；flutter analyze 无问题；全套测试通过；已热重载。"
+      ]
+    }
+  ]
+}

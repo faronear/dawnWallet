@@ -395,6 +395,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 不在这里展示（转账失败走 _sendProgress，领水/刷新失败走顶部通知条）。
   late bool _balanceFailed = widget.initialFailed;
 
+  /// 余额查询来源与更新时间（老板 2026-12-16）：显示在余额卡原领水位置，
+  /// 成功「Updated at HH:MM:SS by\n网址」，失败/兜底翻红。
+  String? _balanceSource;
+  DateTime? _balanceUpdatedAt;
+
   /// 呼吸变色循环计数（老板 2026-12-12 修）：TweenAnimationBuilder 的
   /// tween.end 恒为 1 时 onEnd 的 setState 不会重启动画、呼吸会定格。
   /// 每轮在 1↔2 之间切换让 end 变化，_constructTweens 才重新起播；
@@ -1460,6 +1465,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 同一槽位、同一代次才允许覆盖字段（TON V5/V4 是不同账户）。
     final queryAddress = _currentAddress;
     int? freshTonNativeBalance;
+    String? freshBalanceSource;
     try {
       String display;
       if (_isBtc) {
@@ -1468,6 +1474,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         final sats = await fetchBtcBalanceSats(
           _btcAddress,
           testnet: _isBtcTestnet,
+          onSource: (source) => freshBalanceSource = source,
         );
         // 余额变化即历史过期（老板 2026-12-15 构想）：余额 31s tick 顺带
         // 探测，历史不再自己轮询
@@ -1485,6 +1492,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               widget.coin.contractAddress!,
               _tonSelectedAddress,
             );
+            freshBalanceSource = jetton.sourceUrl;
           } finally {
             jetton.dispose();
           }
@@ -1503,6 +1511,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           final nanoton = await fetchTonBalanceNanoton(
             _tonSelectedAddress,
             testnet: testnet,
+            onSource: (source) => freshBalanceSource = source,
           );
           display = nanotonToTonString(nanoton);
         }
@@ -1512,10 +1521,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           widget.coin.contractAddress!,
           _address,
         );
+        freshBalanceSource = _client.currentUrlMasked;
         display = formatTokenAmount(raw, widget.coin.decimals);
       } else {
         // 原生币（ETH）：getBalance
         final wei = await _client.getBalance(_address);
+        freshBalanceSource = _client.currentUrlMasked;
         display = wei.getInWei.toEtherString();
       }
       // 槽位写回永远安全：查询钉在自己的地址槽上。代次已过期（同一地址
@@ -1527,6 +1538,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           _feedbackKey == slotKey &&
           queryAddress == _currentAddress) {
         _tonNativeBalanceNanoton = freshTonNativeBalance;
+      }
+      if (freshBalanceSource != null &&
+          _feedbackKey == slotKey &&
+          queryAddress == _currentAddress) {
+        _balanceSource = freshBalanceSource;
+        _balanceUpdatedAt = DateTime.now();
       }
       slot.lastText = display;
       slot.lastFailed = false;
@@ -1648,20 +1665,46 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                         child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          // 收款 tab 内容标题（老板 2026-12-13 二次设计）：
-                          // 22px 加粗品牌深蓝——介于余额主数字（44px）与正文
-                          // 之间，作为中间段区块标题足够醒目
-                          Text(
-                            l10n.assetPageReceiveAddress,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 22,
-                              fontWeight: FontWeight.w700,
-                              // 标题不可点击：用深色，蓝色留给可点击的
-                              // 余额/地址（老板 2026-12-13）
-                              color: Color(0xFF1E2A44),
-                            ),
+                          // 收款 tab 内容标题：标题居中；Test coins 链接放
+                          // 标题行右侧（Stack 定位，不挤偏标题），反馈在
+                          // 标题行下方右对齐（老板 2026-12-16）。
+                          Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Text(
+                                l10n.assetPageReceiveAddress,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF1E2A44),
+                                ),
+                              ),
+                              // 用 Positioned 贴 Stack 底部——Align 在 Stack 里
+                              // 仍会被 Stack.alignment:center 居中，bottomRight
+                              // 不生效（Test coins 偏高就是这个原因）
+                              if (_isFaucetAvailable)
+                                Positioned(
+                                  right: 0,
+                                  bottom: 0,
+                                  child: _buildFaucetButton(l10n, colors),
+                                ),
+                            ],
                           ),
+                          if (_isFaucetAvailable && _faucetMessage != null) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              _faucetMessage!,
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 1.35,
+                                color: _faucetMessageFailed
+                                    ? Colors.red
+                                    : const Color(0xFF00A7B5),
+                              ),
+                            ),
+                          ],
                           const SizedBox(height: 16),
                           Center(
                             child: Container(
@@ -1742,8 +1785,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                   style: const TextStyle(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w700,
-                                    // 标题不可点击：用深色，蓝色留给可点击的
-                                    // 余额/地址（老板 2026-12-13）
                                     color: Color(0xFF1E2A44),
                                   ),
                                 ),
@@ -1773,10 +1814,65 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         );
   }
 
-  /// 上方板块（2026-12-15 布局重做）：从顶部到领水反馈，分成两个语义组：
-  /// ① 标题栏 + 币种抽屉标签（同一块：都用来标识/切换当前币种与地址版本）；
-  /// ② 余额 + 领水按钮及反馈（一张独立白卡，金额和操作收在一处）。
-  /// 顶部用淡蓝渐变收圆角，和下方白底内容区一眼分开，层次感更清楚。
+  /// 领水入口（老板 2026-12-16：放 Receive 标题行右侧，纯链接样式）。
+  /// 点击后文字不变，只在前面加旋转图标；图标位常驻以免文字左右晃动。
+  Widget _buildFaucetButton(AppLocalizations l10n, ColorScheme colors) {
+    final textColor = widget.hidden
+        ? colors.onSurface
+        : const Color(0xFF2271F7);
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: _faucetBusy ? null : _requestFaucet,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // 常驻 14px 图标位：忙时放 spinner，否则留空，文字位置不跳
+              SizedBox(
+                width: 14,
+                height: 14,
+                child: _faucetBusy
+                    ? CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: textColor,
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                _isEvmFaucetLink
+                    ? l10n.coinSheetFaucetOpen
+                    : l10n.coinSheetFaucetRequest,
+                style: TextStyle(fontSize: 13, color: textColor),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 余额卡内展示的余额查询来源：成功「Updated at HH:MM:SS by\n网址」，
+  /// 查询失败时翻红（老板 2026-12-16）。[-formatFeeClock] 是通用 HH:MM:SS
+  /// 格式化器，这里借来显示余额更新时间。
+  ({String text, bool failed})? _balanceSourceNote(AppLocalizations l10n) {
+    if (_balanceSource == null) {
+      // 从没成功取到过余额（仍在查或失败）：不显示，余额数字自身已染红
+      return null;
+    }
+    return (
+      text:
+          '${l10n.coinSheetFeeUpdatedAt(_formatFeeClock(_balanceUpdatedAt))}\n'
+          '$_balanceSource',
+      failed: _balanceFailed,
+    );
+  }
+
+  /// 上方板块：标题栏 + 抽屉标签 / 余额卡（老板 2026-12-16：领水已移到
+  /// Receive 标题行右侧，余额卡内显示余额来源）。
+  /// 顶部用淡蓝渐变收圆角，和下方浅灰内容区一眼分开，层次感更清楚。
   Widget _buildTopPanel(ColorScheme colors, AppLocalizations l10n) {
     final hidden = widget.hidden;
     return Container(
@@ -1899,7 +1995,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               ],
             ),
           ),
-          // ── 分组二：余额 + 领水入口及反馈 ──
+          // ── 分组二：余额大胶囊（领水已移到 Receive 标题行右侧）──
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
             child: Container(
@@ -2029,77 +2125,26 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                       ),
                     ),
                   ),
-                  // 测试网领水入口 + 结果反馈（同一组，贴在余额卡里）
-                  if (_isFaucetAvailable) ...[
-                    const SizedBox(height: 10),
-                    Center(
-                      child: _faucetBusy
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                const SizedBox(
-                                  width: 14,
-                                  height: 14,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  l10n.coinSheetFaucetRequesting,
-                                  style: TextStyle(
-                                    fontSize: 13,
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ],
-                            )
-                          : TextButton(
-                              onPressed: _requestFaucet,
-                              style: TextButton.styleFrom(
-                                backgroundColor: hidden
-                                    ? Colors.transparent
-                                    : const Color(0xFFEAF2FF),
-                                foregroundColor: const Color(0xFF2271F7),
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 18,
-                                  vertical: 6,
-                                ),
-                                shape: StadiumBorder(
-                                  side: BorderSide(
-                                    color: hidden
-                                        ? Colors.white.withValues(alpha: 0.25)
-                                        : const Color(0xFFCBDEFB),
-                                  ),
-                                ),
-                                textStyle: const TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              child: Text(
-                                _isEvmFaucetLink
-                                    ? l10n.coinSheetFaucetOpen
-                                    : l10n.coinSheetFaucetRequest,
-                              ),
-                            ),
-                    ),
-                    if (_faucetMessage != null) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        _faucetMessage!,
+                  // 领水原位置改放费率来源备注（老板 2026-12-16）：
+                  // 成功「Updated at HH:MM:SS by\n网址」，兜底/过期翻红。
+                  () {
+                    final source = _balanceSourceNote(l10n);
+                    if (source == null) return const SizedBox.shrink();
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Text(
+                        source.text,
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          fontSize: 12,
+                          fontSize: 10,
                           height: 1.35,
-                          color: _faucetMessageFailed
+                          color: source.failed
                               ? Colors.red
-                              : const Color(0xFF00A7B5),
+                              : colors.onSurfaceVariant,
                         ),
                       ),
-                    ],
-                  ],
+                    );
+                  }(),
                 ],
               ),
             ),
@@ -3354,16 +3399,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 转账 tab 内容标题（老板 2026-12-13）：与收款 tab 标题同款
-          // 22px 加粗品牌深蓝居中
+          // 转账 tab 内容标题：居中，与收款 tab 同款
           Text(
             l10n.assetPageSendTabTitle,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w700,
-              // 标题不可点击：用深色，蓝色留给可点击的余额/地址
-              // （老板 2026-12-13）
               color: Color(0xFF1E2A44),
             ),
           ),

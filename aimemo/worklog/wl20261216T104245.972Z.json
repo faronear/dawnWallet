@@ -1,0 +1,28 @@
+{
+  "utc": "20261216T104245.972Z",
+  "time": "2026-12-16 18:42+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "领水移到余额卡上方，默认低调 hover 才像按钮",
+      "detail": [
+        "_buildFaucetBlock 从余额卡抽出，移到余额大胶囊上方。按钮改为 MouseRegion+GestureDetector+AnimatedContainer：默认透明底无边框的小字链接，hover 才浮出胶囊按钮外观（老板 2026-12-16）。busy/结果反馈跟着一起移。"
+      ]
+    },
+    {
+      "brief": "余额卡原领水位置改放余额来源（不是费率来源）",
+      "detail": [
+        "老板纠正：要显示的是余额查询来源，不是费率来源。给 fetchBtcBalanceSats/fetchTonBalanceNanoton 加可选 onSource 回调回报实际端点，EVM 用 _client.currentUrlMasked，jetton client 加 sourceUrl getter；coin_sheet 在 _runBalanceQuery 成功后连同时间记入 _balanceSource/_balanceUpdatedAt 并过 seq/地址守卫。余额卡显示『Updated at HH:MM:SS by\\n网址』，查询失败翻红。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "新增 onSource 回报端点的单测（第一个端点失败、第二个成功，断言 source 是第二个）；flutter analyze 无问题；全套测试通过；已热重载。"
+      ]
+    }
+  ]
+}

@@ -51,6 +51,7 @@ Future<int> fetchBtcBalanceSats(
   http.Client? client,
   bool testnet = false,
   List<String>? bases,
+  void Function(String source)? onSource,
 }) async {
   final effective = bases ?? (testnet ? btcTestnetApiBases : btcApiBases);
   final http.Client c = client ?? http.Client();
@@ -67,6 +68,7 @@ Future<int> fetchBtcBalanceSats(
       final chain = json['chain_stats'] as Map<String, dynamic>? ?? {};
       final funded = (chain['funded_txo_sum'] as num?)?.toInt() ?? 0;
       final spent = (chain['spent_txo_sum'] as num?)?.toInt() ?? 0;
+      onSource?.call(base);
       return funded - spent;
     } catch (e) {
       lastError = e; // 换下一个端点

@@ -533,14 +533,8 @@ abstract class AppLocalizations {
   /// No description provided for @coinSheetFaucetRequest.
   ///
   /// In en, this message translates to:
-  /// **'Request test coins'**
+  /// **'Test coins'**
   String get coinSheetFaucetRequest;
-
-  /// No description provided for @coinSheetFaucetRequesting.
-  ///
-  /// In en, this message translates to:
-  /// **'Requesting…'**
-  String get coinSheetFaucetRequesting;
 
   /// No description provided for @coinSheetFaucetQueued.
   ///
@@ -1013,7 +1007,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageReceiveAddress.
   ///
   /// In en, this message translates to:
-  /// **'My receiving address'**
+  /// **'Receive'**
   String get assetPageReceiveAddress;
 
   /// No description provided for @assetPageReceiveAddressLabel.
@@ -1451,7 +1445,7 @@ abstract class AppLocalizations {
   /// No description provided for @coinSheetFeeUpdatedAt.
   ///
   /// In en, this message translates to:
-  /// **'Updated at {time} by'**
+  /// **'Updated at {time}'**
   String coinSheetFeeUpdatedAt(String time);
 }
 

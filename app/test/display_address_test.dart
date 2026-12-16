@@ -33,14 +33,16 @@ void main() {
     );
   });
 
-  test('TON → V5R1 raw 0:<64 hex>（主网/测试网各自哈希）', () {
+  test('TON → friendly non-bounceable UQ...（主网/测试网各自哈希）', () {
     final ton = deriveTonAddress(mnemonic, index: 0);
     final mainnet = set.displayAddress('ton');
     final testnet = set.displayAddress('ton-testnet');
-    expect(mainnet, ton.v5.rawAddress);
-    expect(testnet, ton.v5.testnetRawAddress);
-    expect(mainnet, matches(r'^0:[0-9a-f]{64}$'));
-    expect(testnet, matches(r'^0:[0-9a-f]{64}$'));
+    // 老板 2026-12-17：displayAddress 从 raw 0:<hex> 统一成 friendly
+    // non-bounceable（与币种弹层默认选中写法一致）
+    expect(mainnet, ton.v5.mainnetAddress);
+    expect(testnet, ton.v5.testnetAddress);
+    expect(mainnet, matches(r'^UQ[0-9A-Za-z_-]+$'));
+    expect(testnet, matches(r'^0Q[0-9A-Za-z_-]+$'));
     // V5 的 networkGlobalId 进 StateInit：主网/测试网是不同账户哈希
     expect(mainnet, isNot(testnet));
   });

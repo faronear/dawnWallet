@@ -1,0 +1,18 @@
+{
+ "utc": "20261216T191344.022Z",
+ "time": "2026-12-17 03:13+08:00",
+ "host": "doomship.local",
+ "os": "Darwin",
+ "user": "luk",
+ "agent": "atomcode",
+ "notes": [
+  {
+   "brief": "testAll 三处失败修复",
+   "detail": "① send_enabled 测试引用已删的 assetPageTonCommentLabel → 改为 assetPageTonCommentTitle（4fa5fd1 改名遗留）；② 扫码/拷贝钮右边距失配是既有回归（4fa5fd1 换 _AddressRow 紧凑钮所致，c8f81ef 上通过、HEAD 失败，worktree 二分定位），suffixIcon right padding 16→28.35 实测校准对齐；③ displayAddress TON 从 raw 0: 改 friendly（老板 2026-12-17 未提交改动）后两个测试断言旧格式 → 更新断言为 UQ.../0Q..."
+  },
+  {
+   "brief": "归因方法",
+   "detail": "用 git worktree 建干净 baseline 验证失败是否既有；testAll 中 app analyze 与 shared analyze 的失败也一并清零，最终 all 通过（app 259 用例 + shared 92 用例）"
+  }
+ ]
+}

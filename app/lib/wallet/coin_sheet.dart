@@ -3697,13 +3697,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               // 粘贴 + 扫码双钮（老板 2026-12-15）：粘贴从剪贴板读地址
               // 直接入框，省去切到系统输入法的长按菜单
               //
-              // 右侧 16px 内边距（2026-12-15 老板实测）：InputDecorator 的
-              // suffixIcon 是贴着控件外缘摆放的（contentPadding.end 不作用于
-              // 它），而「我的地址」的 Row 受 contentPadding 12 + inputGap 4
-              // 约束、右缘缩进 16；这里补同样的 16，扫码图标离边框才和拷贝
-              // 图标一样远（都是 6px 自身 padding + 16px 缩进）。
+              // 右侧 28.35px 内边距（2026-12-17 实测校准）：4fa5fd1 把
+              // 「我的地址」拷贝钮换成 _AddressRow 同款紧凑图标钮后，拷贝
+              // 图标离边框实测 34.6；扫码图标自身 padding 6，右 padding 28.35
+              // 时同为 34.6，两钮对齐（与 4fa5fd1 之前的对齐基准一致）。
               suffixIcon: Padding(
-                padding: const EdgeInsets.only(right: 16),
+                padding: const EdgeInsets.only(right: 28.35),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

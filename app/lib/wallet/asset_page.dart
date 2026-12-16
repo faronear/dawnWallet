@@ -53,7 +53,6 @@ import 'wallet_wizard.dart';
 /// 余额「尚未首次获取」占位（呼吸三点，老板 2026-12-11：不显示 0 或旧值）。
 const String balancePending = '...';
 
-
 /// 一个钱包在本 session 内最近一次获取的余额快照（切走时留存、再入场
 /// 恢复显示用，老板 2026-12-11）。原始币串直接存展示值。
 class _BalanceSnapshot {
@@ -163,9 +162,9 @@ class _AssetPageState extends State<AssetPage>
     final snap = newId == null ? null : _balanceCache[newId];
     if (snap == null) {
       _balancesForId = null;
-      _balance = _sepoliaBalance = _btcBalance = _btcTestnetBalance = _polygonBalance =
-          _polygonAmoyBalance = _tonBalance = _tonTestnetBalance =
-              balancePending;
+      _balance = _sepoliaBalance = _btcBalance = _btcTestnetBalance =
+          _polygonBalance = _polygonAmoyBalance = _tonBalance =
+              _tonTestnetBalance = balancePending;
       _tokenBalances.clear();
       return;
     }
@@ -241,14 +240,11 @@ class _AssetPageState extends State<AssetPage>
     // isolate 派生（_deriving 去重并发调用）；TON 原生账户只派生 TON 地址组
     return _deriving.putIfAbsent(account.id, () {
       final privateKey = isPrivateKeyAccount(account);
-      final future = compute(
-        deriveAllAddressesFor,
-        (
-          mnemonic: account.mnemonic,
-          tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
-          privateKey: privateKey,
-        ),
-      );
+      final future = compute(deriveAllAddressesFor, (
+        mnemonic: account.mnemonic,
+        tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+        privateKey: privateKey,
+      ));
       return future.then((set) {
         _derivedCache[account.id] = set;
         _deriving.remove(account.id);
@@ -303,12 +299,10 @@ class _AssetPageState extends State<AssetPage>
       .toList();
 
   /// 当前账户是否 TON 原生助记词（仅 TON 链）。
-  bool get _isTonNative =>
-      _current?.mnemonicFormat == mnemonicFormatTonNative;
+  bool get _isTonNative => _current?.mnemonicFormat == mnemonicFormatTonNative;
 
   /// 当前账户是否私钥导入（EVM + BTC，不显示 TON）。
-  bool get _isPrivateKey =>
-      _current != null && isPrivateKeyAccount(_current!);
+  bool get _isPrivateKey => _current != null && isPrivateKeyAccount(_current!);
 
   /// 账户级币种白名单（枚举层过滤，不进隐藏币机制）：
   /// tonNative 只留 TON 系；私钥账户只排除 TON（EVM + BTC + ERC-20 都在）；
@@ -417,8 +411,8 @@ class _AssetPageState extends State<AssetPage>
         chains: _isTonNative
             ? addCoinChains.where((c) => c.startsWith('ton')).toList()
             : _isPrivateKey
-                ? addCoinChains.where(isEvmChain).toList()
-                : addCoinChains,
+            ? addCoinChains.where(isEvmChain).toList()
+            : addCoinChains,
       ),
     );
     if (ok != true || !mounted) return;
@@ -464,13 +458,10 @@ class _AssetPageState extends State<AssetPage>
         }
         // 已切走钱包：本币结果丢弃（下同，各 helper 同款守卫）
         if (!valid()) return;
-        setState(
-          () {
-            _tokenBalances[coin.key] =
-                formatTokenAmount(raw, coin.decimals);
-            _balanceFailedKeys.remove(coin.key);
-          },
-        );
+        setState(() {
+          _tokenBalances[coin.key] = formatTokenAmount(raw, coin.decimals);
+          _balanceFailedKeys.remove(coin.key);
+        });
       } catch (_) {
         // 单个代币查询失败：保留数字/占位符原样，只把卡片余额染红，
         // 不打断其余卡片
@@ -788,8 +779,9 @@ class _AssetPageState extends State<AssetPage>
     bool testnet,
     DerivedAddressSet derived,
   ) {
-    final type = CoinSheetDraftStore.get(
-            buildProgressKey(account.id, coinKey))?.btcAddressType ??
+    final type =
+        CoinSheetDraftStore.get(buildProgressKey(account.id, coinKey))
+            ?.btcAddressType ??
         0;
     if (testnet) {
       return switch (type) {
@@ -1399,7 +1391,8 @@ class _AssetPageState extends State<AssetPage>
                                                     // TON 原生助记词账户：名称左侧挂
                                                     // TON 图标（2026-12-13 并列账户
                                                     // 方案，与选择卡同款标识）
-                                                    if (account.mnemonicFormat ==
+                                                    if (account
+                                                            .mnemonicFormat ==
                                                         mnemonicFormatTonNative) ...[
                                                       Image.asset(
                                                         'assets/coins/ton.png',
@@ -1410,12 +1403,12 @@ class _AssetPageState extends State<AssetPage>
                                                     ],
                                                     // 私钥账户：钥匙图标标识（EVM + BTC）
                                                     if (isPrivateKeyAccount(
-                                                        account)) ...[
+                                                      account,
+                                                    )) ...[
                                                       Semantics(
                                                         label: AppLocalizations.of(
                                                           context,
-                                                        )!
-                                                            .accountBadgePrivateKey,
+                                                        )!.accountBadgePrivateKey,
                                                         child: const Icon(
                                                           Icons.key,
                                                           size: 18,
@@ -1478,9 +1471,8 @@ class _AssetPageState extends State<AssetPage>
                                                 Icons.settings,
                                                 size: 18,
                                                 semanticLabel:
-                                                    AppLocalizations.of(
-                                                      context,
-                                                    )?.settings,
+                                                    AppLocalizations.of(context)
+                                                        ?.settings,
                                               ),
                                             ),
                                           ),
@@ -1497,14 +1489,13 @@ class _AssetPageState extends State<AssetPage>
                                       width: 34,
                                       height: 34,
                                       child: PopupMenuButton<String>(
-                                        key: const Key('assetPageAddMenuButton'),
+                                        key: const Key(
+                                          'assetPageAddMenuButton',
+                                        ),
                                         tooltip: '',
                                         padding: EdgeInsets.zero,
                                         position: PopupMenuPosition.under,
-                                        icon: const Icon(
-                                          Icons.add,
-                                          size: 18,
-                                        ),
+                                        icon: const Icon(Icons.add, size: 18),
                                         onSelected: (value) {
                                           // 等菜单 Route 完全关闭再动作，避免
                                           // MenuRoute/DialogRoute 交叉卸载
@@ -1521,10 +1512,12 @@ class _AssetPageState extends State<AssetPage>
                                           );
                                         },
                                         itemBuilder: (menuContext) {
-                                          final l10n =
-                                              AppLocalizations.of(menuContext)!;
-                                          final labelStyle =
-                                              menuLabelStyle(menuContext);
+                                          final l10n = AppLocalizations.of(
+                                            menuContext,
+                                          )!;
+                                          final labelStyle = menuLabelStyle(
+                                            menuContext,
+                                          );
                                           return [
                                             PopupMenuItem<String>(
                                               mouseCursor:
@@ -1596,9 +1589,8 @@ class _AssetPageState extends State<AssetPage>
                                                 Icons.refresh,
                                                 size: 18,
                                                 semanticLabel:
-                                                    AppLocalizations.of(
-                                                      context,
-                                                    )?.refresh,
+                                                    AppLocalizations.of(context)
+                                                        ?.refresh,
                                               ),
                                       ),
                                     ),
@@ -1771,13 +1763,17 @@ class _AssetPageState extends State<AssetPage>
                                                           .contains(coin.key),
                                                   // 弹层刷新结果回传：数字与失败色一起同步
                                                   // （老板 2026-12-11 / 2026-12-13）
-                                                  onBalanceResult: (coin, value,
-                                                          {required failed}) =>
-                                                      _onSheetBalanceChanged(
+                                                  onBalanceResult:
+                                                      (
                                                         coin,
-                                                        value,
-                                                        failed: failed,
-                                                      ),
+                                                        value, {
+                                                        required failed,
+                                                      }) =>
+                                                          _onSheetBalanceChanged(
+                                                            coin,
+                                                            value,
+                                                            failed: failed,
+                                                          ),
                                                   // 弹层内切显示开关：立即持久化 + 重载列表
                                                   // + 顶部通知（回调内部已做，无需在此重复重载）
                                                   // 弹层不会因眼睛切换而关闭（老板
@@ -1850,21 +1846,26 @@ class _AssetPageState extends State<AssetPage>
                                               coins: _hiddenCoins,
                                               // 按 key 定位（WalletCoin 未覆写 ==，
                                               // 后台重载后旧实例 indexOf 会是 -1）
-                                              initialIndex: _hiddenCoins.indexWhere(
-                                                (c) => c.key == coin.key,
-                                              ),
+                                              initialIndex: _hiddenCoins
+                                                  .indexWhere(
+                                                    (c) => c.key == coin.key,
+                                                  ),
                                               hidden: true,
                                               // 与可见币同口径：初值带金额与失败色，
                                               // 弹层打开那一下就和列表一致（2026-12-13）
                                               initialBalanceFor:
                                                   _coinBalanceText,
                                               initialFailedFor: (coin) =>
-                                                  _balanceFailedKeys
-                                                      .contains(coin.key),
+                                                  _balanceFailedKeys.contains(
+                                                    coin.key,
+                                                  ),
                                               // 弹层刷新结果回传：数字与失败色一起同步
-                                              onBalanceResult: (coin, value,
-                                                      {required failed}) =>
-                                                  _onSheetBalanceChanged(
+                                              onBalanceResult:
+                                                  (
+                                                    coin,
+                                                    value, {
+                                                    required failed,
+                                                  }) => _onSheetBalanceChanged(
                                                     coin,
                                                     value,
                                                     failed: failed,
@@ -2137,9 +2138,7 @@ class _HiddenCoinChip extends StatelessWidget {
       // 否则会残留一个纯色大圆 + 拖影小圆（一大一小两个，老板 2026-12-09）
       color: dimmed
           ? Colors.transparent
-          : (coin.custom
-                ? const Color(0xFFFFF4DB)
-                : Colors.white),
+          : (coin.custom ? const Color(0xFFFFF4DB) : Colors.white),
       shape: CircleBorder(
         side: BorderSide(
           color: dimmed ? Colors.transparent : borderColor,
@@ -2348,16 +2347,30 @@ class _CoinCard extends StatelessWidget {
                               ),
                             ),
                             // @ 链名小字（老板 2026-12-08：链名并入首行，
-                            // 原第二行副标题删除）；@ 后链名用第二行原小字样式
+                            // 原第二行副标题删除）。老板 2026-12-17：@ 链名
+                            // 包成灰色胶囊，方便一眼识别链名边界。
                             const SizedBox(width: 4),
                             Flexible(
-                              child: Text(
-                                name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: secondaryText,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.onSurfaceVariant.withValues(
+                                    alpha: 0.10,
+                                  ),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: secondaryText,
+                                  ),
                                 ),
                               ),
                             ),
@@ -2598,14 +2611,14 @@ class _PendingBalanceTextState extends State<_PendingBalanceText>
   }
 
   Text _text() => Text(
-        balancePending,
-        style: TextStyle(
-          fontSize: 16,
-          fontWeight: FontWeight.w600,
-          letterSpacing: 1.5,
-          color: widget.color,
-        ),
-      );
+    balancePending,
+    style: TextStyle(
+      fontSize: 16,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 1.5,
+      color: widget.color,
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {

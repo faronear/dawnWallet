@@ -128,7 +128,9 @@ void main() {
     expect(set.evm, isEmpty);
     expect(set.btcSegwit, isEmpty);
     expect(set.tonRaw, kVectorV4Raw);
-    expect(set.displayAddress('ton'), kVectorV4Raw);
+    // 老板 2026-12-17：displayAddress 统一成 friendly non-bounceable
+    expect(set.displayAddress('ton'), set.tonMainnetFriendly);
+    expect(set.displayAddress('ton'), matches(r'^UQ[0-9A-Za-z_-]+$'));
     expect(set.displayAddress('bitcoin'), isNull);
   });
 }

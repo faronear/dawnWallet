@@ -335,7 +335,7 @@ void main() {
       find.byWidgetPredicate(
         (widget) =>
             widget is TextField &&
-            widget.decoration?.labelText == l10n.assetPageTonCommentLabel,
+            widget.decoration?.labelText == l10n.assetPageTonCommentTitle,
       ),
     );
     expect(commentField.minLines, 1);

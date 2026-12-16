@@ -47,17 +47,20 @@ bool validateMnemonic(String mnemonic) {
 
 /// 助记词（+ 可选 passphrase，BIP39 第 25 词）→ 64 字节 BIP39 种子。
 Uint8List mnemonicToSeed(String mnemonic, {String passphrase = ''}) {
-  return bip39.mnemonicToSeed(mnemonic.trim().toLowerCase(),
-      passphrase: passphrase);
+  return bip39.mnemonicToSeed(
+    mnemonic.trim().toLowerCase(),
+    passphrase: passphrase,
+  );
 }
 
 /// 由助记词派生以太坊地址（BIP44 `m/44'/60'/0'/0/[index]`）。
 /// [index] 是卡号序号：同一份助记词派生多个地址，0 是默认卡号。
 /// 返回 EIP-55 校验和形式、带 0x 前缀。
 String deriveEthereumAddress(String mnemonic, {int index = 0}) {
-  final hex = deriveEthereumCredentials(mnemonic, index: index)
-      .address
-      .toString(); // toString() = EIP-55 但不带 0x（wallet 包行为）
+  final hex = deriveEthereumCredentials(
+    mnemonic,
+    index: index,
+  ).address.toString(); // toString() = EIP-55 但不带 0x（wallet 包行为）
   return hex.startsWith('0x') ? hex : '0x$hex';
 }
 
@@ -197,10 +200,12 @@ Uint8List _keyBytesFromHex(String keyHex) {
     throw ArgumentError.value(keyHex, 'keyHex', '不是合法的 secp256k1 私钥');
   }
   final hex = normalizePrivateKeyHex(keyHex);
-  return Uint8List.fromList(List<int>.generate(
-    32,
-    (i) => int.parse(hex.substring(i * 2, i * 2 + 2), radix: 16),
-  ));
+  return Uint8List.fromList(
+    List<int>.generate(
+      32,
+      (i) => int.parse(hex.substring(i * 2, i * 2 + 2), radix: 16),
+    ),
+  );
 }
 
 String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
@@ -219,7 +224,9 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
   Uint8List privateKeyBytes,
 ) {
   const coin = wallet.Bitcoin();
-  final publicKey = coin.createPublicKey(coin.createPrivateKey(privateKeyBytes));
+  final publicKey = coin.createPublicKey(
+    coin.createPrivateKey(privateKeyBytes),
+  );
   final ecPublic = btc.ECPublic.fromBytes(publicKey.value);
   return (
     legacy: ecPublic.toAddress().toAddress(btc.BitcoinNetwork.testnet),
@@ -233,7 +240,9 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
   Uint8List privateKeyBytes,
 ) {
   const coin = wallet.Bitcoin();
-  final publicKey = coin.createPublicKey(coin.createPrivateKey(privateKeyBytes));
+  final publicKey = coin.createPublicKey(
+    coin.createPrivateKey(privateKeyBytes),
+  );
   final ecPublic = btc.ECPublic.fromBytes(publicKey.value);
   return (
     mainnet: ecPublic.toP2wpkhInP2sh().toAddress(btc.BitcoinNetwork.mainnet),
@@ -247,7 +256,9 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
   Uint8List privateKeyBytes,
 ) {
   const coin = wallet.Bitcoin();
-  final publicKey = coin.createPublicKey(coin.createPrivateKey(privateKeyBytes));
+  final publicKey = coin.createPublicKey(
+    coin.createPrivateKey(privateKeyBytes),
+  );
   final ecPublic = btc.ECPublic.fromBytes(publicKey.value);
   return (
     mainnet: ecPublic.toTaprootAddress().toAddress(btc.BitcoinNetwork.mainnet),
@@ -309,16 +320,15 @@ TonWallet deriveTonAddressMemo(
   String mnemonic, {
   int index = 0,
   bool tonNative = false,
-}) =>
-    _tonWalletCache.putIfAbsent(
-      _derivationKey(mnemonic, index, tonNative ? 'ton-native' : 'ton-slip10'),
-      () => tonNative
-          ? deriveTonAddressFromNativeSeed(
-              deriveTonNativeSeed(mnemonic),
-              index: index,
-            )
-          : deriveTonAddress(mnemonic, index: index),
-    );
+}) => _tonWalletCache.putIfAbsent(
+  _derivationKey(mnemonic, index, tonNative ? 'ton-native' : 'ton-slip10'),
+  () => tonNative
+      ? deriveTonAddressFromNativeSeed(
+          deriveTonNativeSeed(mnemonic),
+          index: index,
+        )
+      : deriveTonAddress(mnemonic, index: index),
+);
 
 /// 用资产页（isolate 里算好）的派生结果预热缓存：同一个助记词的弹层
 /// 第一次打开也不用再跑一遍 PBKDF2。只预热 EVM/BTC——TON 的 V5+V4 全套
@@ -365,9 +375,7 @@ void warmAddressCache(
 /// 派生路径，供 bitcoin_base 签名交易用（老板 2026-12-13 BTC 转账上线）。
 String deriveBtcPrivateKeyHex(String mnemonic, {int index = 0}) {
   final node = _deriveBtcNode(mnemonic, index: index);
-  return BytesUtils.toHexString(
-    Uint8List.fromList(node.privateKey!),
-  );
+  return BytesUtils.toHexString(Uint8List.fromList(node.privateKey!));
 }
 
 /// BTC 卡号的 BIP32 节点（BIP44 `m/44'/0'/0'/0/[index]`）。
@@ -462,10 +470,11 @@ TonWallet deriveTonAddress(String mnemonic, {int index = 0}) {
 
 /// TON 原生助记词路径（2026-12-13 并列账户方案）：公钥来自 TON 原生
 /// 助记词算法（ton_native.dart），其余地址构造与 SLIP-0010 路径共用。
-TonWallet deriveTonAddressFromNativeSeed(List<int> nativeSeed,
-    {int index = 0}) {
-  final pub =
-      ED25519PrivateKey.fromBytes(nativeSeed).publicKey.toBytes();
+TonWallet deriveTonAddressFromNativeSeed(
+  List<int> nativeSeed, {
+  int index = 0,
+}) {
+  final pub = ED25519PrivateKey.fromBytes(nativeSeed).publicKey.toBytes();
   return _tonWalletFromPubKey(List<int>.from(pub), subwalletNumber: index);
 }
 
@@ -478,22 +487,22 @@ TonWallet _tonWalletFromPubKey(
   // WalletV5R1（basechain，non-bounceable，Tonkeeper 风格）：networkGlobalId
   // 进入 StateInit，故主网/测试网是不同的账户哈希。
   TonAddress walletV5(TonChainId chainId) => WalletV5R1.create(
-        context: V5R1ClientContext(
-          subwalletNumber: subwalletNumber,
-          chainId: chainId,
-          workchain: TonWorkChain.basechain,
-        ),
-        publicKey: pubBytes,
-        workchain: TonWorkChain.basechain,
-        chainId: chainId,
-      ).address;
+    context: V5R1ClientContext(
+      subwalletNumber: subwalletNumber,
+      chainId: chainId,
+      workchain: TonWorkChain.basechain,
+    ),
+    publicKey: pubBytes,
+    workchain: TonWorkChain.basechain,
+    chainId: chainId,
+  ).address;
 
   // WalletV4R2：主网/测试网共享同一账户哈希（chain 只影响编码旗）。
   TonAddress walletV4(TonChainId chainId) => WalletV4.create(
-        publicKey: pubBytes,
-        workchain: TonWorkChain.basechain,
-        chainId: chainId,
-      ).address;
+    publicKey: pubBytes,
+    workchain: TonWorkChain.basechain,
+    chainId: chainId,
+  ).address;
 
   // 基础地址是 non-bounceable friendly（UQ/0Q）；bounceable 变体（EQ/kQ）用
   // ovverideBounceable 重编码——同一账户哈希，只换友好编码的两面旗。
@@ -507,11 +516,15 @@ TonWallet _tonWalletFromPubKey(
       rawAddress: mainAddr.toRawAddress(),
       testnetRawAddress: testAddr.toRawAddress(),
       mainnetAddress: mainAddr.toString(),
-      mainnetBounceableAddress:
-          TonAddress(mainAddr.address, ovverideBounceable: true).toString(),
+      mainnetBounceableAddress: TonAddress(
+        mainAddr.address,
+        ovverideBounceable: true,
+      ).toString(),
       testnetAddress: testAddr.toString(),
-      testnetBounceableAddress:
-          TonAddress(testAddr.address, ovverideBounceable: true).toString(),
+      testnetBounceableAddress: TonAddress(
+        testAddr.address,
+        ovverideBounceable: true,
+      ).toString(),
     );
   }
 
@@ -623,7 +636,9 @@ class DerivedAddressSet {
   /// deriveDisplayAddress）。未上线的链返回 null。
   /// - EVM（含合约代币宿主链）：EIP-55 `0x`（各 EVM 链共用）
   /// - bitcoin：legacy `1...`（最通用）
-  /// - ton / ton-testnet：V5R1 raw `0:<hex>`（无 bounceable/网络旗歧义）
+  /// - ton / ton-testnet：friendly non-bounceable（`UQ...`/`0Q...`，短地址；
+  ///   与币种弹层默认选中写法一致。老板 2026-12-17：此前用 raw `0:<hex>`
+  ///   与弹层默认friendly不一致，统一成 friendly）
   String? displayAddress(String chain) {
     // TON 原生账户只支持 TON 系链（并列账户方案，2026-12-13）
     if (tonNative && !chain.startsWith('ton')) return null;
@@ -644,9 +659,9 @@ class DerivedAddressSet {
         // 测试网有自己的编码（tb1...），与主网 bc1... 不可互换
         return btcTestnetSegwit;
       case 'ton':
-        return tonRaw;
+        return tonMainnetFriendly;
       case 'ton-testnet':
-        return tonTestnetRaw;
+        return tonTestnetFriendly;
       default:
         return null;
     }
@@ -673,30 +688,30 @@ class DerivedAddressSet {
   /// 持久化到账户 JSON（地址缓存长期保存，老板 2026-12-12：免每次开 app
   /// 重算派生）。纯字符串 map，反序列化走 [fromJson]。
   Map<String, dynamic> toJson() => {
-        'evm': evm,
-        'btcLegacy': btcLegacy,
-        'btcSegwit': btcSegwit,
-        'btcTestnetLegacy': btcTestnetLegacy,
-        'btcTestnetSegwit': btcTestnetSegwit,
-        if (btcP2sh.isNotEmpty) 'btcP2sh': btcP2sh,
-        if (btcTestnetP2sh.isNotEmpty) 'btcTestnetP2sh': btcTestnetP2sh,
-        if (btcTaproot.isNotEmpty) 'btcTaproot': btcTaproot,
-        if (btcTestnetTaproot.isNotEmpty) 'btcTestnetTaproot': btcTestnetTaproot,
-        'tonRaw': tonRaw,
-        'tonTestnetRaw': tonTestnetRaw,
-        'tonMainnetFriendly': tonMainnetFriendly,
-        'tonTestnetFriendly': tonTestnetFriendly,
-        if (tonV5Mainnet.isNotEmpty) 'tonV5Mainnet': tonV5Mainnet,
-        if (tonV5MainnetBounce.isNotEmpty) 'tonV5MainnetBounce': tonV5MainnetBounce,
-        if (tonV5Testnet.isNotEmpty) 'tonV5Testnet': tonV5Testnet,
-        if (tonV5TestnetBounce.isNotEmpty) 'tonV5TestnetBounce': tonV5TestnetBounce,
-        if (tonV4Mainnet.isNotEmpty) 'tonV4Mainnet': tonV4Mainnet,
-        if (tonV4MainnetBounce.isNotEmpty) 'tonV4MainnetBounce': tonV4MainnetBounce,
-        if (tonV4Testnet.isNotEmpty) 'tonV4Testnet': tonV4Testnet,
-        if (tonV4TestnetBounce.isNotEmpty) 'tonV4TestnetBounce': tonV4TestnetBounce,
-        if (tonNative) 'tonNative': true,
-        if (privateKey) 'privateKey': true,
-      };
+    'evm': evm,
+    'btcLegacy': btcLegacy,
+    'btcSegwit': btcSegwit,
+    'btcTestnetLegacy': btcTestnetLegacy,
+    'btcTestnetSegwit': btcTestnetSegwit,
+    if (btcP2sh.isNotEmpty) 'btcP2sh': btcP2sh,
+    if (btcTestnetP2sh.isNotEmpty) 'btcTestnetP2sh': btcTestnetP2sh,
+    if (btcTaproot.isNotEmpty) 'btcTaproot': btcTaproot,
+    if (btcTestnetTaproot.isNotEmpty) 'btcTestnetTaproot': btcTestnetTaproot,
+    'tonRaw': tonRaw,
+    'tonTestnetRaw': tonTestnetRaw,
+    'tonMainnetFriendly': tonMainnetFriendly,
+    'tonTestnetFriendly': tonTestnetFriendly,
+    if (tonV5Mainnet.isNotEmpty) 'tonV5Mainnet': tonV5Mainnet,
+    if (tonV5MainnetBounce.isNotEmpty) 'tonV5MainnetBounce': tonV5MainnetBounce,
+    if (tonV5Testnet.isNotEmpty) 'tonV5Testnet': tonV5Testnet,
+    if (tonV5TestnetBounce.isNotEmpty) 'tonV5TestnetBounce': tonV5TestnetBounce,
+    if (tonV4Mainnet.isNotEmpty) 'tonV4Mainnet': tonV4Mainnet,
+    if (tonV4MainnetBounce.isNotEmpty) 'tonV4MainnetBounce': tonV4MainnetBounce,
+    if (tonV4Testnet.isNotEmpty) 'tonV4Testnet': tonV4Testnet,
+    if (tonV4TestnetBounce.isNotEmpty) 'tonV4TestnetBounce': tonV4TestnetBounce,
+    if (tonNative) 'tonNative': true,
+    if (privateKey) 'privateKey': true,
+  };
 
   factory DerivedAddressSet.fromJson(Map<String, dynamic> json) =>
       DerivedAddressSet(
@@ -738,15 +753,14 @@ TonAddressSet tonAddressSetFromFriendly({
   required String mainnetBounce,
   required String testnet,
   required String testnetBounce,
-}) =>
-    TonAddressSet(
-      rawAddress: TonAddress(mainnet).toRawAddress(),
-      testnetRawAddress: TonAddress(testnet).toRawAddress(),
-      mainnetAddress: mainnet,
-      mainnetBounceableAddress: mainnetBounce,
-      testnetAddress: testnet,
-      testnetBounceableAddress: testnetBounce,
-    );
+}) => TonAddressSet(
+  rawAddress: TonAddress(mainnet).toRawAddress(),
+  testnetRawAddress: TonAddress(testnet).toRawAddress(),
+  mainnetAddress: mainnet,
+  mainnetBounceableAddress: mainnetBounce,
+  testnetAddress: testnet,
+  testnetBounceableAddress: testnetBounce,
+);
 
 /// 从 [DerivedAddressSet] 的 8 个字段重建完整 [TonWallet]；字段不全（老缓存）
 /// 返回 null，调用方回退到现算。
@@ -773,8 +787,12 @@ TonWallet? tonWalletFromDerived(DerivedAddressSet set, {int index = 0}) {
 /// 三条派生链共享一次 BIP39 种子展开的代价远小于分别算三遍。
 /// [tonNative] = TON 原生助记词账户：只派生 TON 地址组，EVM/BTC 留空串
 /// （币种列表已在 UI 层过滤，这些字段不会被消费）。
-DerivedAddressSet deriveAllAddresses(String mnemonic,
-    {bool tonNative = false, bool privateKey = false, int index = 0}) {
+DerivedAddressSet deriveAllAddresses(
+  String mnemonic, {
+  bool tonNative = false,
+  bool privateKey = false,
+  int index = 0,
+}) {
   if (privateKey) {
     // 私钥导入（2026-12-15）：EVM 与 BTC 同用一把 secp256k1 key，TON 是
     // Ed25519、与这把 key 无数学关联，留空串由 UI 过滤掉。
@@ -800,7 +818,9 @@ DerivedAddressSet deriveAllAddresses(String mnemonic,
   }
   if (tonNative) {
     final ton = deriveTonAddressFromNativeSeed(
-        deriveTonNativeSeed(mnemonic), index: index);
+      deriveTonNativeSeed(mnemonic),
+      index: index,
+    );
     // 原生账户默认展示 V4R2（wallet.ton.org 同源口径）；V5 地址仍在
     // 币种弹层的 V5/V4 开关里可查
     return DerivedAddressSet(
@@ -857,9 +877,8 @@ DerivedAddressSet deriveAllAddresses(String mnemonic,
 /// 避免把私钥账户误当成助记词账户。
 DerivedAddressSet deriveAllAddressesFor(
   ({String mnemonic, bool tonNative, bool privateKey}) args,
-) =>
-    deriveAllAddresses(
-      args.mnemonic,
-      tonNative: args.tonNative,
-      privateKey: args.privateKey,
-    );
+) => deriveAllAddresses(
+  args.mnemonic,
+  tonNative: args.tonNative,
+  privateKey: args.privateKey,
+);

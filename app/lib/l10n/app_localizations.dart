@@ -872,11 +872,17 @@ abstract class AppLocalizations {
   /// **'TON transfer broadcast; balance updates after confirmation'**
   String get assetPageTonBroadcastOk;
 
-  /// No description provided for @assetPageTonCommentLabel.
+  /// No description provided for @assetPageTonCommentTitle.
   ///
   /// In en, this message translates to:
-  /// **'Comment or hex payload (0x..., optional)'**
-  String get assetPageTonCommentLabel;
+  /// **'Comment (Optional)'**
+  String get assetPageTonCommentTitle;
+
+  /// No description provided for @assetPageTonCommentHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain text or hex payload starting with 0x'**
+  String get assetPageTonCommentHint;
 
   /// No description provided for @assetPageTonV5Label.
   ///

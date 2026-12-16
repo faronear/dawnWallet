@@ -629,12 +629,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (mounted) setState(() {});
   }
 
-  /// 必填项 label：红色星号在最前（中文表单惯例，2026-12-14 老板确认）。
+  /// 必填项 label：红色星号在最前（中文表单惯例，2026-12-14 老板确认）；
+  /// 标题加粗（2026-12-16 老板要求，各框统一）。
   Widget _requiredLabel(String text) => Text.rich(
         TextSpan(
           children: [
-            const TextSpan(text: '* ', style: TextStyle(color: Colors.red)),
-            TextSpan(text: text),
+            const TextSpan(
+              text: '* ',
+              style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+            ),
+            TextSpan(
+              text: text,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
           ],
         ),
       );
@@ -2853,7 +2860,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 数值、滚轴、档位标注全部收进「手续费」边框内
     return InputDecorator(
       decoration: InputDecoration(
-        label: Text(l10n.coinSheetFeeLabel),
+        label: Text(
+          l10n.coinSheetFeeLabel,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
         floatingLabelBehavior: FloatingLabelBehavior.always,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -3111,7 +3121,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (!isJetton) {
       return InputDecorator(
         decoration: InputDecoration(
-          label: Text(l10n.coinSheetFeeLabel),
+          label: Text(
+            l10n.coinSheetFeeLabel,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
           floatingLabelBehavior: FloatingLabelBehavior.always,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
@@ -3413,33 +3426,26 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           // 我的当前地址（老板 2026-12-14）：纯展示 + 拷贝钮，From/To 信息
           // 更完整。不可编辑也不可选中（老板 2026-12-15：只读 TextField
           // 仍能点住拖动选择，改用普通文字 + 中省略）；地址随地址类型切换。
+          // 背景色去掉、保留外边框（老板 2026-12-16）：与下方 To 输入框
+          // 视觉对应；拷贝钮用收款区 _AddressRow 同款图标钮，紧跟地址，
+          // 不带 Copy 文字。
           InputDecorator(
             decoration: InputDecoration(
-              label: Text(l10n.assetPageSendFromLabel),
+              label: Text(
+                l10n.assetPageSendFromLabel,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
-              filled: true,
-              fillColor: Theme.of(context).colorScheme.outlineVariant,
               contentPadding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Expanded(
-                  child: MiddleEllipsisText(
-                    _currentAddress,
-                    style: monospaceStyle(
-                      Theme.of(context).textTheme.bodySmall,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 4),
-                _CopyFeedbackIcon(
-                  address: _currentAddress,
-                  label: l10n.assetPageCopyAction,
-                ),
-              ],
+            child: _AddressRow(
+              _currentAddress,
+              chain: widget.coin.chain,
+              // tonviewer 不认 raw `0:` 格式：三种写法同账户，跳转统一用
+              // friendly 格式（与收款区一致）。
+              linkAddress: _currentAddress,
             ),
           ),
           const SizedBox(height: 12),
@@ -3553,7 +3559,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               // op；oddsgame 合约调用填 0x 开头的 hex body（如 0x56360006
               // 回收 op）。
               decoration: InputDecoration(
-                labelText: l10n.assetPageTonCommentLabel,
+                labelText: l10n.assetPageTonCommentTitle,
+                labelStyle: const TextStyle(fontWeight: FontWeight.w600),
+                // 老板 2026-12-16：标签固定悬浮在上方，框内显现提示文字
+                floatingLabelBehavior: FloatingLabelBehavior.always,
+                hintText: l10n.assetPageTonCommentHint,
                 filled: true,
                 fillColor: Colors.white,
               ),
@@ -4080,22 +4090,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 }
 
 /// 转账表单的「图标 + 图标下小字标注」动作钮（老板 2026-12-15）：tooltip
-/// 悬停才有提示，小字标注一眼可读——Copy/Paste/Scan 三钮共用。
+/// 悬停才有提示，小字标注一眼可读——Paste/Scan 两钮共用。
 /// suffixIcon 默认 48px 高约束装不下两行，调用方用 suffixIconConstraints 放开。
 class _LabeledIconAction extends StatelessWidget {
   const _LabeledIconAction({
     required this.icon,
     required this.label,
     this.onPressed,
-    this.highlight = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback? onPressed;
-
-  /// true = 图标临时切换成对勾（复制成功反馈），1.2s 后由调用方还原。
-  final bool highlight;
 
   @override
   Widget build(BuildContext context) {
@@ -4109,11 +4115,7 @@ class _LabeledIconAction extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              highlight ? Icons.check : icon,
-              size: 20,
-              color: highlight ? Colors.green.shade700 : null,
-            ),
+            Icon(icon, size: 20),
             Text(
               label,
               style: TextStyle(
@@ -4124,49 +4126,6 @@ class _LabeledIconAction extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// 拷贝钮（老板 2026-12-14）：点击复制 [address]，图标短暂变对勾反馈，
-/// 1.2s 后还原——与收款区 _AddressRow 的复制反馈同款。
-class _CopyFeedbackIcon extends StatefulWidget {
-  const _CopyFeedbackIcon({required this.address, required this.label});
-
-  final String address;
-  final String label;
-
-  @override
-  State<_CopyFeedbackIcon> createState() => _CopyFeedbackIconState();
-}
-
-class _CopyFeedbackIconState extends State<_CopyFeedbackIcon> {
-  bool _copied = false;
-  Timer? _resetTimer;
-
-  @override
-  void dispose() {
-    _resetTimer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.address));
-    if (!mounted) return;
-    setState(() => _copied = true);
-    _resetTimer?.cancel();
-    _resetTimer = Timer(const Duration(milliseconds: 1200), () {
-      if (mounted) setState(() => _copied = false);
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return _LabeledIconAction(
-      icon: Icons.copy_rounded,
-      label: widget.label,
-      highlight: _copied,
-      onPressed: _copy,
     );
   }
 }

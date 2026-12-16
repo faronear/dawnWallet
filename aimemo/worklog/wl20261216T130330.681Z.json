@@ -1,0 +1,10 @@
+{ "utc": "20261216T130330.681Z", "time": "2026-12-16 21:03+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "转账表单样式统一", "detail": [
+      "From my address 去背景色、保留 14 圆角外边框与 To 框对应；拷贝钮换 _AddressRow 同款图标钮（无 Copy 文字、紧跟地址）",
+      "删除不再使用的 _CopyFeedbackIcon 及 _LabeledIconAction.highlight 参数",
+      "From/To/Amount/附言/手续费各框标题统一 w600 加粗",
+      "TON 附言框改为固定悬浮标签「附言」+ 框内提示文字（l10n 键 assetPageTonCommentTitle/assetPageTonCommentHint 替代旧 assetPageTonCommentLabel）"
+    ] },
+    { "brief": "热重载方式更新", "detail": "pid 文件名老板已改，热信号统一走 npm run app-mac-reload（LEVEL=1/2），einz_flutter.pid 废弃；已记 memory + userProfile" }
+  ] }

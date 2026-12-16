@@ -445,8 +445,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'TON transfer broadcast; balance updates after confirmation';
 
   @override
-  String get assetPageTonCommentLabel =>
-      'Comment or hex payload (0x..., optional)';
+  String get assetPageTonCommentTitle => 'Comment (Optional)';
+
+  @override
+  String get assetPageTonCommentHint =>
+      'Plain text or hex payload starting with 0x';
 
   @override
   String get assetPageTonV5Label => 'V5';

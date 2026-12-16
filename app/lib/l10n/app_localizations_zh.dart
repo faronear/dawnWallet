@@ -427,7 +427,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageTonBroadcastOk => 'TON 转账已广播，余额确认后自动更新';
 
   @override
-  String get assetPageTonCommentLabel => '附言或 hex 载荷（0x 开头，可选）';
+  String get assetPageTonCommentTitle => '备注（可选）';
+
+  @override
+  String get assetPageTonCommentHint => '普通文本或 0x 开头的十六进制载荷';
 
   @override
   String get assetPageTonV5Label => 'V5';

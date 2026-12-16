@@ -12,4 +12,4 @@
 - 2026-12-02：聊天功能彻底裁掉（不留隐藏入口）；界面用 DAWN navy 系；web3dart 一把梭。
 - macOS 仅 development 签名自用，公证暂不做。
 - golden 测试禁止自动重刷。
-- 自己在终端跑 flutter run（热重启方案 A），AI 改完代码发 USR2 信号。
+- 自己在终端跑 flutter run；AI 改完代码用 `npm run app-mac-reload` 发热信号（LEVEL=1 重载 / LEVEL=2 重启，iOS/Android 有对应 app-ios-reload / app-apk-reload）。pid 文件名以 package.json 里各 run script 为准（macOS 为 /tmp/dawnWallet_flutter_macos.pid）。不要再用老的 /tmp/einz_flutter.pid——已废弃多次，老板强调过。

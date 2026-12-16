@@ -346,5 +346,6 @@
   "accountBadgeTonNative": "TON 原生钱包",
   "accountBadgeMnemonic": "助记词钱包",
   "wizardScanQrTitle": "扫描二维码",
-  "coinSheetTonFeeFixedHint": "TON 网络手续费固定，无法手动调整"
+  "coinSheetTonFeeFixedHint": "TON 网络手续费固定，无法手动调整",
+  "coinSheetFeeFallbackNote": "暂无法获取最新情报，仅供参考"
 }

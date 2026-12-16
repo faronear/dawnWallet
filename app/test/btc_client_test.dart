@@ -39,8 +39,9 @@ void main() {
       expect(testnet.rateFor(FeeTier.fast), 3);
     });
 
-    test('解析 mempool 推荐费率：hour→慢 / halfHour→标准 / fastest→快', () async {
-      final rates = await fetchBtcFeeRates(
+    test('解析 mempool precise 费率：hour→慢 / halfHour→标准 / fastest→快',
+        () async {
+      final quote = await fetchBtcFeeRates(
         client: MockClient((request) async {
           expect(request.url.path, contains('/v1/fees/precise'));
           return http.Response(
@@ -49,36 +50,83 @@ void main() {
           );
         }),
       );
-      expect(rates, isNotNull);
-      expect(rates!.rateFor(FeeTier.slow), 6.2);
-      expect(rates.rateFor(FeeTier.normal), 12.3);
-      expect(rates.rateFor(FeeTier.fast), 18.4);
+      expect(quote, isNotNull);
+      expect(quote!.source, contains('mempool.space/api/v1/fees/precise'));
+      expect(quote.rates.rateFor(FeeTier.slow), 6.2);
+      expect(quote.rates.rateFor(FeeTier.normal), 12.3);
+      expect(quote.rates.rateFor(FeeTier.fast), 18.4);
     });
 
     test('测试网浮点三档：0.1 / 0.5 / 1（recommended 会把它们全取整成 1）',
         () async {
-      final rates = await fetchBtcFeeRates(
-        client: MockClient((_) async => http.Response(
-              '{"fastestFee":1,"halfHourFee":0.5,"hourFee":0.1,"minimumFee":0.1}',
-              200,
-            )),
+      final quote = await fetchBtcFeeRates(
+        testnet: true,
+        client: MockClient((request) async {
+          expect(request.url.host, 'mempool.space');
+          return http.Response(
+            '{"fastestFee":1,"halfHourFee":0.5,"hourFee":0.1,"minimumFee":0.1}',
+            200,
+          );
+        }),
       );
-      expect(rates!.rateFor(FeeTier.slow), 0.1);
-      expect(rates.rateFor(FeeTier.normal), 0.5);
-      expect(rates.rateFor(FeeTier.fast), 1);
+      expect(quote!.source, contains('mempool.space/testnet/api'));
+      expect(quote.rates.rateFor(FeeTier.slow), 0.1);
+      expect(quote.rates.rateFor(FeeTier.normal), 0.5);
+      expect(quote.rates.rateFor(FeeTier.fast), 1);
+    });
+
+    test('官方源失败 → 社区 mempool 实例兜底，并回报来源 URL', () async {
+      final quote = await fetchBtcFeeRates(
+        client: MockClient((request) async {
+          if (request.url.host == 'mempool.space') {
+            return http.Response('boom', 500);
+          }
+          expect(request.url.host, 'mempool.emzy.de');
+          return http.Response(
+            '{"fastestFee":3,"halfHourFee":1.5,"hourFee":0.7}',
+            200,
+          );
+        }),
+      );
+      expect(quote, isNotNull);
+      expect(quote!.source, contains('mempool.emzy.de'));
+      expect(quote.rates.rateFor(FeeTier.slow), 0.7);
+    });
+
+    test('社区源也失败 → Blockstream fee-estimates，测试网不封顶', () async {
+      final quote = await fetchBtcFeeRates(
+        testnet: true,
+        client: MockClient((request) async {
+          if (request.url.host == 'mempool.space') {
+            return http.Response('boom', 500);
+          }
+          expect(request.url.host, 'blockstream.info');
+          expect(request.url.path, contains('/fee-estimates'));
+          return http.Response(
+            '{"144":1.011,"6":2,"1":264.071}',
+            200,
+          );
+        }),
+      );
+      expect(quote, isNotNull);
+      expect(quote!.source, contains('blockstream.info/testnet/api'));
+      expect(quote.rates.slow, 1);
+      expect(quote.rates.normal, 2);
+      // 测试网不做封顶：真实源给出的 264 sat/vB 原样呈现
+      expect(quote.rates.fast, 264.1);
     });
 
     test('缺档用相邻档补；费率下限 0.1 sat/vB', () async {
-      final rates = await fetchBtcFeeRates(
+      final quote = await fetchBtcFeeRates(
         client: MockClient((request) async => http.Response(
               '{"fastestFee":0,"halfHourFee":0}',
               200,
             )),
       );
-      expect(rates, isNotNull);
-      expect(rates!.fast, 0.1); // 0 抬到下限
-      expect(rates.normal, 0.1);
-      expect(rates.slow, 0.1); // hourFee 缺失 → 用 normal
+      expect(quote, isNotNull);
+      expect(quote!.rates.fast, 0.1); // 0 抬到下限
+      expect(quote.rates.normal, 0.1);
+      expect(quote.rates.slow, 0.1); // hourFee 缺失 → 用 normal
     });
 
     test('响应里三档全缺 / 请求失败：返回 null，由调用方兜底', () async {

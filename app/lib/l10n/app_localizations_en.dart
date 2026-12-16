@@ -685,11 +685,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setLockDialogTitleHasPin => 'Update PIN';
 
   @override
-  String get wizardPrivateKeyDisclosureTitle => 'Import Private key';
+  String get wizardPrivateKeyDisclosureTitle => 'Import private key';
 
   @override
   String get wizardPrivateKeyDisclosureBody =>
-      'You entered a private key. This key can only import your EVM and BTC assets.';
+      'You entered a private key. This key can import your EVM and BTC assets.';
 
   @override
   String get wizardPrivateKeyDisclosureConfirm => 'Import';
@@ -738,4 +738,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get coinSheetTonFeeFixedHint =>
       'TON network fee is fixed and cannot be adjusted.';
+
+  @override
+  String get coinSheetFeeFallbackNote =>
+      'Latest fee data unavailable, for reference only';
 }

@@ -704,4 +704,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coinSheetTonFeeFixedHint => 'TON 网络手续费固定，无法手动调整';
+
+  @override
+  String get coinSheetFeeFallbackNote => '暂无法获取最新情报，仅供参考';
 }

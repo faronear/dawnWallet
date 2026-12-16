@@ -331,8 +331,8 @@
   "sendConfirmPinHint": "To protect your assets, please enter your PIN to continue sending.",
   "setLockDialogTitleNoPin": "Create PIN",
   "setLockDialogTitleHasPin": "Update PIN",
-  "wizardPrivateKeyDisclosureTitle": "Import Private key",
-  "wizardPrivateKeyDisclosureBody": "You entered a private key. This key can only import your EVM and BTC assets.",
+  "wizardPrivateKeyDisclosureTitle": "Import private key",
+  "wizardPrivateKeyDisclosureBody": "You entered a private key. This key can import your EVM and BTC assets.",
   "wizardPrivateKeyDisclosureConfirm": "Import",
   "wizardInvalidPrivateKey": "Invalid private key. A valid key must be 64 hex digits or a valid compressed WIF, no space, non-zero and below the secp256k1 order.",
   "wizardDuplicatePrivateKey": "A wallet with this private key already exists",
@@ -346,5 +346,6 @@
   "accountBadgeTonNative": "TON-native wallet",
   "accountBadgeMnemonic": "Mnemonic wallet",
   "wizardScanQrTitle": "Scan QR code",
-  "coinSheetTonFeeFixedHint": "TON network fee is fixed and cannot be adjusted."
+  "coinSheetTonFeeFixedHint": "TON network fee is fixed and cannot be adjusted.",
+  "coinSheetFeeFallbackNote": "Latest fee data unavailable, for reference only"
 }

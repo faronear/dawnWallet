@@ -460,6 +460,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 规则——数值继承上一次成功的，只翻红，不回退成兜底值（老板 2026-12-16）。
   bool _btcFeeRatesStale = false;
 
+  /// 本次费率来自哪个 API（官方 / 社区 mempool / Blockstream），成功时
+  /// 在费率框底部明示（老板 2026-12-16）。
+  String? _btcFeeSource;
+
   /// EVM 三档 gas price（wei）缓存；null = 还没取到（显示兜底≈，发送交给节点）。
   EvmFeeRates? _evmFeeRates;
 
@@ -2308,14 +2312,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (_feeRatesLoading) return;
     _beginFeeRatesLoad();
     try {
-      final rates = await fetchBtcFeeRates(testnet: _isBtcTestnet);
+      final quote = await fetchBtcFeeRates(testnet: _isBtcTestnet);
       if (!mounted) return;
-      if (rates == null) {
+      if (quote == null) {
         if (_btcFeeRates != null) setState(() => _btcFeeRatesStale = true);
         return;
       }
       setState(() {
-        _btcFeeRates = rates;
+        _btcFeeRates = quote.rates;
+        _btcFeeSource = quote.source;
         _btcFeeRatesStale = false;
       });
     } catch (_) {
@@ -2403,6 +2408,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     bool approximate = false,
     Color? feeTextColor,
     String? fallbackNote,
+    String? sourceNote,
+    bool sourceStale = false,
   }) {
     final colors = Theme.of(context).colorScheme;
     final customRate = _feeTier == FeeTier.custom ? currentRate : 0.0;
@@ -2628,14 +2635,20 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               ],
             ),
           ),
-          // 兜底行情不是实时的：在轴线标签下方、边框内补一行小字提醒
-          if (fallbackNote != null)
+          // 兜底行情不是实时的：在轴线标签下方、边框内补一行小字提醒；
+          // 取到行情时改为显示本次所用 API 路径（失败则灰色/红色小字）。
+          if (fallbackNote != null || sourceNote != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                fallbackNote,
+                fallbackNote ?? sourceNote!,
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 10, color: colors.error),
+                style: TextStyle(
+                  fontSize: 10,
+                  color: fallbackNote != null || sourceStale
+                      ? colors.error
+                      : colors.onSurfaceVariant,
+                ),
               ),
             ),
         ],
@@ -2685,13 +2698,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       approximate: isFallback || isStale,
       feeTextColor:
           (isFallback || isStale) ? Theme.of(context).colorScheme.error : null,
-      // 这条提示只在中文 arb 还没归位前用语言码分流，避免动老板正在改的
-      // l10n 文件（老板 2026-12-16）；后续统一进 arb 时替换即可。
-      fallbackNote: isFallback
-          ? (Localizations.localeOf(context).languageCode == 'zh'
-              ? '暂无法获取最新情报，仅供参考'
-              : 'Latest fee data unavailable, for reference only')
-          : null,
+      fallbackNote: isFallback ? l10n.coinSheetFeeFallbackNote : null,
+      sourceNote: isFallback ? null : _btcFeeSource,
+      sourceStale: isStale,
       formatMark: (v) => '${isFallback ? '≈' : ''}${_formatBtcFeeRate(v)}',
       quantizeRate: (v) {
         final q = (v * 10).round() / 10;

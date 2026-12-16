@@ -1313,13 +1313,13 @@ abstract class AppLocalizations {
   /// No description provided for @wizardPrivateKeyDisclosureTitle.
   ///
   /// In en, this message translates to:
-  /// **'Import Private key'**
+  /// **'Import private key'**
   String get wizardPrivateKeyDisclosureTitle;
 
   /// No description provided for @wizardPrivateKeyDisclosureBody.
   ///
   /// In en, this message translates to:
-  /// **'You entered a private key. This key can only import your EVM and BTC assets.'**
+  /// **'You entered a private key. This key can import your EVM and BTC assets.'**
   String get wizardPrivateKeyDisclosureBody;
 
   /// No description provided for @wizardPrivateKeyDisclosureConfirm.
@@ -1405,6 +1405,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'TON network fee is fixed and cannot be adjusted.'**
   String get coinSheetTonFeeFixedHint;
+
+  /// No description provided for @coinSheetFeeFallbackNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Latest fee data unavailable, for reference only'**
+  String get coinSheetFeeFallbackNote;
 }
 
 class _AppLocalizationsDelegate

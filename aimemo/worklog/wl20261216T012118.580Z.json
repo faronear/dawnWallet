@@ -1,0 +1,34 @@
+{
+  "utc": "20261216T012118.580Z",
+  "time": "2026-12-16 09:21+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "备注文案正式进 arb，连同老板的小文字改动一起提交",
+      "detail": [
+        "新增 key coinSheetFeeFallbackNote（zh：暂无法获取最新情报，仅供参考 / en：Latest fee data unavailable, for reference only），npm run l10n 重新生成四份 l10n 文件。",
+        "coin_sheet.dart 去掉语言码分流的临时字符串，改回 l10n.coinSheetFeeFallbackNote。",
+        "老板的 wizardPrivateKeyDisclosureTitle/Body 英文小改动保留在生成结果里，本次一并提交（老板授权）。"
+      ]
+    },
+    {
+      "brief": "费率多数据源 + 成功时展示 API 路径",
+      "detail": [
+        "fetchBtcFeeRates 返回 BtcFeeQuote = (rates, source)：依次尝试 mempool.space 官方 precise → 社区实例 mempool.emzy.de（仅主网）→ Blockstream Esplora /fee-estimates（映射 144/6/1 块为慢/标准/快）。",
+        "Blockstream 源不做测试网上限封顶（老板：测试网不花真钱、来源已展示、封顶未必长期有效）；只保留 0.1 下限。",
+        "UI 新增 _btcFeeSource：费率框底部展示本次实际成功的 URL；兜底态展示红色备注，过期态 URL 翻红。",
+        "余额与费率老代理下表现不同的原因：余额走 blockstream 主 + mempool 备（fetchBtcBalanceSats 的 btcApiBases），费率当时只走 mempool，代理挡掉 mempool 就只剩兜底。"
+      ]
+    },
+    {
+      "brief": "测试与验证",
+      "detail": [
+        "btc_client_test.dart：quote 化现有用例；新增社区实例兜底、Blockstream 兜底（测试网快档 264.1 不封顶）、来源 URL 断言。",
+        "flutter analyze 全库无问题；btc_client_test.dart 通过；全套测试待跑完记录；已热重载 app。"
+      ]
+    }
+  ]
+}

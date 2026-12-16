@@ -3330,57 +3330,42 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                   ? CrossAxisAlignment.end
                                   : CrossAxisAlignment.start,
                               children: [
-                                // 第一行：收入 = 金额 时间；支出 = 时间 手续费
-                                // 金额（老板 2026-12-16 撤回换行需求，固定一行）。
-                                Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: tx.isSent
-                                      ? [
-                                          Text(
-                                            tx.confirmed
-                                                ? _formatHistoryTime(
-                                                    tx.blockTime,
-                                                  )
-                                                : l10n.coinSheetHistoryUnconfirmed,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: tx.confirmed
-                                                  ? colors.onSurfaceVariant
-                                                  : Colors.orange,
-                                            ),
-                                          ),
-                                          if (tx.feeSats != null) ...[
-                                            const SizedBox(width: 8),
-                                            Text(
-                                              // 只显示数值：不带「手续费：」
-                                              // 与 BTC 单位；带负号表意扣除
-                                              '-${satoshiToBtcString(tx.feeSats!)}',
-                                              style: TextStyle(
-                                                fontSize: 11,
-                                                color: colors.onSurfaceVariant,
-                                              ),
-                                            ),
-                                          ],
-                                          const SizedBox(width: 8),
-                                          _historyAmountText(tx, colors),
-                                        ]
-                                      : [
-                                          _historyAmountText(tx, colors),
-                                          const SizedBox(width: 8),
-                                          Text(
-                                            tx.confirmed
-                                                ? _formatHistoryTime(
-                                                    tx.blockTime,
-                                                  )
-                                                : l10n.coinSheetHistoryUnconfirmed,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: tx.confirmed
-                                                  ? colors.onSurfaceVariant
-                                                  : Colors.orange,
-                                            ),
-                                          ),
-                                        ],
+                                // 第一行：金额 + 时间（+ 手续费，仅支出）——金额
+                                // 排第一个 child，借 rtl 让它贴住右侧卡片右边缘、
+                                // 左侧卡片左边缘，且自动换行时永远留在第一行（老板
+                                // 2026-12-17：金额要最靠边 + 总是第一个）。
+                                Wrap(
+                                  textDirection: tx.isSent
+                                      ? TextDirection.rtl
+                                      : TextDirection.ltr,
+                                  alignment: WrapAlignment.start,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  spacing: 8,
+                                  runSpacing: 3,
+                                  children: [
+                                    _historyAmountText(tx, colors),
+                                    if (tx.isSent && tx.feeSats != null)
+                                      Text(
+                                        // 只显示数值：不带「手续费：」与 BTC 单位；
+                                        // 带负号表意扣除
+                                        '-${satoshiToBtcString(tx.feeSats!)}',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: colors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    Text(
+                                      tx.confirmed
+                                          ? _formatHistoryTime(tx.blockTime)
+                                          : l10n.coinSheetHistoryUnconfirmed,
+                                      style: TextStyle(
+                                        fontSize: 11,
+                                        color: tx.confirmed
+                                            ? colors.onSurfaceVariant
+                                            : Colors.orange,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                                 const SizedBox(height: 3),
                                 // 第二行：对方地址——链接（跳浏览器）+ 拷贝钮

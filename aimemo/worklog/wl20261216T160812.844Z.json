@@ -1,0 +1,10 @@
+{ "utc": "20261216T160812.844Z", "time": "2026-12-17 00:08+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "BTC 历史首行金额贴边 + 自动换行", "detail": [
+      "支出卡片第一行由 Row 改 Wrap 自动换行，解决「时间 手续费 金额」过长从气泡右侧顶出、app 报 RIGHT OVERFLOWED by xx pixels",
+      "金额排第一个 child，Wrap 按方向设 textDirection：支出 rtl（金额贴右边缘）、收入 ltr（金额贴左边缘）；金额既最靠边又永远在第一行",
+      "children 顺序改为 金额→手续费→时间；rtl 下视觉顺序仍是原来的「时间 手续费 金额」，手续费仅 tx.isSent 且有值时显示",
+      "先试 mainAxisSize.min + mainAxisAlignment.end 让左侧顶出，老板反馈未生效仍右溢出，故改 Wrap 方案",
+      "老板 2026-12-17 验收通过：顺序对了、方法不错，要求提交"
+    ] }
+  ] }

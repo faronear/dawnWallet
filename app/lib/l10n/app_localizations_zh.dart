@@ -713,7 +713,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String coinSheetTonJettonFeeHint(Object amount) {
-    return '合约代币转账附带 $amount GRAM 押金，覆盖新地址部署费，未用部分自动退回';
+    return '合约代币转账附带 $amount GRAM 押金；老地址实际约 0.0013 GRAM、新地址约 0.0022 GRAM（含钱包部署），未用部分自动退回';
   }
 
   @override

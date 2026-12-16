@@ -33,3 +33,9 @@
 - [ ] docs/README 清理
 - [ ] aimemo.einz/ 归档去留
 - [x] logo/ 目录旧 einz logo 清理（68742fd0，老板手动删除）
+
+## 阶段 5 · 手续费体系 `[进行中]`
+- [x] BTC：起点 0.1 sat/vB、多数据源兜底、来源 URL + 更新时间、失败翻红、sat/vB × vB = sat 等式
+- [x] EVM：baseFee + p10/p50/p90 小费、动态下界、来源 URL + 更新时间、gwei × gas = gwei 等式
+- [x] TON：jetton transfer + 0.05 GRAM 押金（覆盖新地址部署费，未用退回）
+- [ ] TON：确认轮询不能只看 seqno，需检查交易 bounce / computePhase exitCode / 收款方 jetton 余额，避免假阳性（老板 2026-12-16 要求列入待办）

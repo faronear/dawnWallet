@@ -1421,7 +1421,7 @@ abstract class AppLocalizations {
   /// No description provided for @coinSheetTonJettonFeeHint.
   ///
   /// In en, this message translates to:
-  /// **'Jetton transfer attaches {amount} GRAM as a deposit to cover new-address deployment; unused amount is refunded'**
+  /// **'Jetton transfer attaches {amount} GRAM as a deposit; typical cost is ~0.0013 GRAM (existing address) or ~0.0022 GRAM (new address, including wallet deployment); unused amount is refunded'**
   String coinSheetTonJettonFeeHint(Object amount);
 
   /// No description provided for @coinSheetFeeUpdatedAt.

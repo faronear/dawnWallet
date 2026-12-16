@@ -748,7 +748,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String coinSheetTonJettonFeeHint(Object amount) {
-    return 'Jetton transfer attaches $amount GRAM as a deposit to cover new-address deployment; unused amount is refunded';
+    return 'Jetton transfer attaches $amount GRAM as a deposit; typical cost is ~0.0013 GRAM (existing address) or ~0.0022 GRAM (new address, including wallet deployment); unused amount is refunded';
   }
 
   @override

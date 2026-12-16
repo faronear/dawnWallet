@@ -726,7 +726,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coinSheetTonJettonFeeHint =>
-      'TON 合约代币转账需要预扣押金；转给老地址实际耗费约 0.0013 GRAM、新地址约 0.0022 GRAM（含钱包部署），未用部分自动退回或留存以备后用';
+      'TON 合约代币转账需要预扣押金；转给老地址实际耗费约 0.0013 TON、新地址约 0.0022 TON（含钱包部署），未用部分自动退回或留存以备后用';
 
   @override
   String coinSheetFeeUpdatedAt(String time) {

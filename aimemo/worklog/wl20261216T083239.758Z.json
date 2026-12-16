@@ -1,0 +1,49 @@
+{
+  "utc": "20261216T083239.758Z",
+  "time": "2026-12-16 16:32+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "P3 jetton 0x 载荷真正透传",
+      "detail": [
+        "buildJettonTransferBody 新增 rawHexPayload：0x 开头的合约调用按字节解析后作为 forward_payload（无前缀）透传，不再传 null 静默丢弃。发送处把 0x 载荷传给该参数；纯文本仍走 comment op。",
+        "新增单测验证 oddsgame 风格 0x56360006 出现在 forward_payload ref 里。"
+      ]
+    },
+    {
+      "brief": "P3 文案与注释",
+      "detail": [
+        "jetton 手续费框符号 GRAM → TON，中英 l10n 说明里的 GRAM 一并改 TON；widget 断言同步。",
+        "_customFeeValid 注释补「0.01–0.03 低于标准 jetton 709 门槛、选了会失败，老板保留自由度」；押金轴注释改正为 0.01..0.5、三档 0.03/0.05/0.2。"
+      ]
+    },
+    {
+      "brief": "P3 EVM 兜底与 baseFee 容错",
+      "detail": [
+        "fromGasPrice 慢档不再 ×0.9（低于节点建议价可能卡 mempool），改为慢/标准同为节点价、快 1.25x；evm_fee_test 与轴测试同步。",
+        "fromFeeHistory 的 baseFee 由 as BigInt 改为与 reward 一致的容错解析（BigInt/十进制/0x 字符串）。"
+      ]
+    },
+    {
+      "brief": "P3 BTC 手续费估算缓存",
+      "detail": [
+        "_btcFeeDetailFor 按 UTXO 列表引用 + 收款地址 + 金额 + 费率 + testnet 缓存 estimateBtcDisplayFee 结果（含 null 结果），避免 build 路径反复跑最多 4 轮选币。"
+      ]
+    },
+    {
+      "brief": "P3 竞态防护（#13）",
+      "detail": [
+        "_beginFeeRatesLoad 开头加 if (!mounted) return，与 _endFeeRatesLoad 对称，挡住 dispose 后异步回调触碰已释放的 _feePulse。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 无问题；全套测试通过；已热重载。"
+      ]
+    }
+  ]
+}

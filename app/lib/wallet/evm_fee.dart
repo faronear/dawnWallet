@@ -44,10 +44,12 @@ class EvmFeeRates {
         FeeTier.custom => normalWei,
       };
 
-  /// 由节点当前 gas price 派生三档：标准 = 节点价，慢 = 0.9x，快 = 1.25x。
+  /// 由节点当前 gas price 派生三档：标准 = 节点价，快 = 1.25x；慢档不再
+  /// 打 0.9 折——拿不到 feeHistory 时没有 baseFee 信息，低于节点建议价
+  /// 可能直接卡在 mempool 永不确认（审查 P3，老板 2026-12-16）。
   factory EvmFeeRates.fromGasPrice(BigInt gasPriceWei) {
     final normal = gasPriceWei > BigInt.zero ? gasPriceWei : evmWeiPerGwei;
-    final slow = normal * BigInt.from(9) ~/ BigInt.from(10);
+    final slow = normal;
     final fast = normal * BigInt.from(125) ~/ BigInt.from(100);
     return EvmFeeRates(
       slowWei: slow > BigInt.zero ? slow : BigInt.one,
@@ -63,7 +65,12 @@ class EvmFeeRates {
     if (baseFees == null || baseFees.isEmpty) {
       throw const FormatException('feeHistory missing baseFeePerGas');
     }
-    final baseFee = baseFees.last as BigInt;
+    // 与下面 reward 的解析口径一致：web3dart 多数返回 BigInt，但部分节点
+    // 给十进制/0x 字符串，硬转 as BigInt 会抛异常并静默降级到 gasPrice 路径
+    final rawBaseFee = baseFees.last;
+    final baseFee = rawBaseFee is BigInt
+        ? rawBaseFee
+        : BigInt.parse(rawBaseFee.toString());
     final rewards = history['reward'] as List?;
     final minTip = evmWeiPerGwei ~/ BigInt.from(100); // 0.01 gwei
     BigInt tipAt(int column) {

@@ -1445,7 +1445,7 @@ abstract class AppLocalizations {
   /// No description provided for @coinSheetTonJettonFeeHint.
   ///
   /// In en, this message translates to:
-  /// **'Jetton transfers require an upfront TON deposit; the typical cost is ~0.0013 GRAM to an existing address or ~0.0022 GRAM to a new one (including wallet deployment). Unused TON is refunded or retained for later use.'**
+  /// **'Jetton transfers require an upfront TON deposit; the typical cost is ~0.0013 TON to an existing address or ~0.0022 TON to a new one (including wallet deployment). Unused TON is refunded or retained for later use.'**
   String get coinSheetTonJettonFeeHint;
 
   /// No description provided for @coinSheetFeeUpdatedAt.

@@ -353,7 +353,7 @@
   "coinSheetTonFeeFixedHint": "TON network fee is fixed and cannot be adjusted.",
   "coinSheetFeeFallbackNote": "Latest fee data unavailable, for reference only",
   "transferAmountInsufficient": "Insufficient funds",
-  "coinSheetTonJettonFeeHint": "Jetton transfers require an upfront TON deposit; the typical cost is ~0.0013 GRAM to an existing address or ~0.0022 GRAM to a new one (including wallet deployment). Unused TON is refunded or retained for later use.",
+  "coinSheetTonJettonFeeHint": "Jetton transfers require an upfront TON deposit; the typical cost is ~0.0013 TON to an existing address or ~0.0022 TON to a new one (including wallet deployment). Unused TON is refunded or retained for later use.",
   "coinSheetFeeUpdatedAt": "Updated at {time} by",
   "@coinSheetFeeUpdatedAt": {
     "placeholders": {

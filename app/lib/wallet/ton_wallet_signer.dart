@@ -68,16 +68,26 @@ final BigInt tonJettonReserveNanoton =
 
 /// 构造 TEP-74 jetton transfer body（op 0x0f8a7ea5）。
 /// 调用方把这条 body 塞进发往**自己的 jetton wallet** 的内部消息，value 用
-/// [tonJettonReserveNanoton]，而不是直接把代币数量当 TON 发给收款人。
+/// 当前押金档位换算的 TON（见 [tonJettonDepositToNanoton]），而不是把代币
+/// 数量当 TON 发给收款人。[rawHexPayload] 是 0x 开头的合约调用载荷，按
+/// TEP-74 作为 forward_payload 原样透传（无前缀，老板 2026-12-16）。
 String buildJettonTransferBody({
   required String destinationAddress,
   required BigInt amount,
   required String responseDestinationAddress,
   BigInt? forwardTonAmount,
   String? comment,
+  String? rawHexPayload,
 }) {
   Cell? forwardPayload;
-  if (comment != null && comment.isNotEmpty) {
+  if (rawHexPayload != null && rawHexPayload.isNotEmpty) {
+    final bytes = <int>[];
+    for (var i = 0; i + 1 < rawHexPayload.length; i += 2) {
+      bytes.add(int.parse(rawHexPayload.substring(i, i + 2), radix: 16));
+    }
+    // 合约调用载荷：不带 comment/binary 前缀，整段作为 cell body 转发
+    forwardPayload = beginCell().storeBuffer(bytes).endCell();
+  } else if (comment != null && comment.isNotEmpty) {
     forwardPayload = beginCell()
         .storeUint(0, 32) // comment op
         .storeStringTail(comment)

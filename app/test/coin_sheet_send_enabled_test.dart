@@ -237,8 +237,8 @@ void main() {
     expect(find.text('慢'), findsOneWidget);
     expect(find.text('标准'), findsOneWidget);
     expect(find.text('快'), findsOneWidget);
-    expect(find.text('0.9 gwei'), findsOneWidget);
-    expect(find.text('1 gwei'), findsOneWidget);
+    // gasPrice 兜底：慢档不再打 0.9 折，慢/标准同为 1 gwei
+    expect(find.text('1 gwei'), findsNWidgets(2));
     expect(find.text('1.25 gwei'), findsOneWidget);
     // 三档标注等宽横排，不能再叠在一起；且与滑块轨道上对应位置对齐
     final slowCenter = tester.getCenter(find.text('慢'));
@@ -323,7 +323,7 @@ void main() {
     expect(find.text(l10n.feeTierLow), findsOneWidget);
     expect(find.text(l10n.feeTierNormal), findsOneWidget);
     expect(find.text(l10n.feeTierHigh), findsOneWidget);
-    expect(find.text('≈ 0.05 GRAM'), findsOneWidget);
+    expect(find.text('≈ 0.05 TON'), findsOneWidget);
     expect(
       tester.widget<Slider>(find.byType(Slider)).value,
       closeTo(0.5, 0.001),
@@ -346,7 +346,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text(l10n.feeTierHigh));
     await tester.pump();
-    expect(find.text('≈ 0.2 GRAM'), findsOneWidget);
+    expect(find.text('≈ 0.2 TON'), findsOneWidget);
     expect(
       tester.widget<Slider>(find.byType(Slider)).value,
       closeTo(5 / 6, 0.001),

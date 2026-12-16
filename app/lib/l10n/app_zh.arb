@@ -353,7 +353,7 @@
   "coinSheetTonFeeFixedHint": "TON 网络手续费固定，无法手动调整",
   "coinSheetFeeFallbackNote": "暂无法获取最新情报，仅供参考",
   "transferAmountInsufficient": "余额不足",
-  "coinSheetTonJettonFeeHint": "TON 合约代币转账需要预扣押金；转给老地址实际耗费约 0.0013 GRAM、新地址约 0.0022 GRAM（含钱包部署），未用部分自动退回或留存以备后用",
+  "coinSheetTonJettonFeeHint": "TON 合约代币转账需要预扣押金；转给老地址实际耗费约 0.0013 TON、新地址约 0.0022 TON（含钱包部署），未用部分自动退回或留存以备后用",
   "coinSheetFeeUpdatedAt": "更新于 {time} 来自",
   "@coinSheetFeeUpdatedAt": {
     "placeholders": {

@@ -458,7 +458,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   }
 
   /// 自定义档是否合法（BTC >=0.1 sat/vB / EVM >= baseFee+tip / TON jetton
-  /// 押金在 0.01..0.5 TON 之间）。
+  /// 押金在 0.01..0.5 TON 之间）。注意 0.01–0.03 低于标准 jetton 的 709
+  /// 门槛，选了会失败——老板拍板保留最大自由度，这里只校验区间不拦截。
   bool get _customFeeValid {
     if (_feeTier != FeeTier.custom) return true;
     if (_isBtc) return (_customFeeRate ?? 0) >= btcMinFeeRate;
@@ -700,6 +701,46 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   List<BtcUtxo>? _feeUtxos;
   bool _feeUtxosLoading = false;
 
+  /// 手续费估算缓存（审查 P3）：estimateBtcDisplayFee 会跑最多 4 轮选币，
+  /// 放在 build 路径上、UTXO 多时会卡。参数没变就复用上次结果。
+  List<BtcUtxo>? _cachedFeeUtxos;
+  String? _cachedFeeTo;
+  int? _cachedFeeAmount;
+  double? _cachedFeeRate;
+  bool? _cachedFeeTestnet;
+  bool _hasCachedBtcFeeDetail = false;
+  ({int vsize, int fee})? _cachedBtcFeeDetail;
+
+  ({int vsize, int fee})? _btcFeeDetailFor(double rate) {
+    final to = _toController.text.trim();
+    final amount = _amountSatsForEstimate;
+    final testnet = isTestnetChain(widget.coin.chain);
+    if (_hasCachedBtcFeeDetail &&
+        identical(_cachedFeeUtxos, _feeUtxos) &&
+        _cachedFeeTo == to &&
+        _cachedFeeAmount == amount &&
+        _cachedFeeRate == rate &&
+        _cachedFeeTestnet == testnet) {
+      return _cachedBtcFeeDetail;
+    }
+    final detail = estimateBtcDisplayFee(
+      utxos: _feeUtxos,
+      fallbackAddress: _btcSegwitAddress,
+      toAddress: to,
+      amountSats: amount,
+      feeRate: rate,
+      testnet: testnet,
+    );
+    _cachedFeeUtxos = _feeUtxos;
+    _cachedFeeTo = to;
+    _cachedFeeAmount = amount;
+    _cachedFeeRate = rate;
+    _cachedFeeTestnet = testnet;
+    _cachedBtcFeeDetail = detail;
+    _hasCachedBtcFeeDetail = true;
+    return detail;
+  }
+
   /// 拉当前卡号四种地址格式的 UTXO（与发送流程同一取法），供费率估算。
   Future<void> _loadFeeUtxos() async {
     if (_feeUtxosLoading) return;
@@ -833,6 +874,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   }
 
   void _beginFeeRatesLoad() {
+    // 对称防护：_endFeeRatesLoad 已有 mounted 检查，begin 也要挡住 dispose
+    // 后的异步回调——否则会碰已释放的 _feePulse（审查 P3 备注，低风险）。
+    if (!mounted) return;
     _feeRatesLoading = true;
     _syncFeePulse();
   }
@@ -2854,14 +2898,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 手续费金额始终展示：表单填齐时是「实际会付多少」；没填完/UTXO
     // 缓存失败时仍走同一套模拟真实转账的体积模型（不写死 vB），老板
     // 2026-12-16：把它看得见的金额算出来。
-    final feeDetail = estimateBtcDisplayFee(
-      utxos: _feeUtxos,
-      fallbackAddress: _btcSegwitAddress,
-      toAddress: _toController.text,
-      amountSats: _amountSatsForEstimate,
-      feeRate: current,
-      testnet: isTestnetChain(widget.coin.chain),
-    );
+    final feeDetail = _btcFeeDetailFor(current);
     final rateText = _formatBtcFeeRate(current);
     final feeText = feeDetail == null
         ? '$prefix$rateText sat/vB'
@@ -2952,7 +2989,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   Widget _buildTonFeeBox(AppLocalizations l10n) {
     final colors = Theme.of(context).colorScheme;
     final isJetton = widget.coin.contractAddress != null;
-    final symbol = isJetton ? 'GRAM' : widget.coin.symbol;
+    // jetton 手续费付的是链原生币 TON（不是代币符号，也不再写旧称 GRAM）
+    final symbol = isJetton ? 'TON' : widget.coin.symbol;
     if (!isJetton) {
       return InputDecorator(
         decoration: InputDecoration(
@@ -2988,8 +3026,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       );
     }
 
-    // jetton：押金轴 0.03..0.5 TON，三档 0.05/0.1/0.2（低/标准/高），
-    // 默认低档 0.05；拖到非档位即自定义。底部常显「未用退回」说明。
+    // jetton：押金轴 0.01..0.5 TON，三档 0.03/0.05/0.2（低/标准/高），
+    // 默认标准档 0.05；拖到非档位即自定义。底部常显「未用退回」说明。
     final deposit = _currentTonJettonDeposit;
     final depositText = _formatTonDeposit(deposit);
     return _buildFeeAxis(
@@ -3692,7 +3730,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               destinationAddress: toText,
               amount: amountNanoton,
               responseDestinationAddress: seqnoAddress,
+              // 0x 开头是合约调用载荷，经 forward_payload 原样透传；否则按
+              // 纯文本 comment（TEP-74）——不再静默丢弃（审查 P3）
               comment: commentText.startsWith('0x') ? null : commentText,
+              rawHexPayload: commentText.startsWith('0x')
+                  ? commentText.substring(2)
+                  : null,
             ),
           );
         } else if (commentText.startsWith('0x')) {

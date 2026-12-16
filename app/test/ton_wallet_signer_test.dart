@@ -250,6 +250,33 @@ void main() {
     expect(slice.loadMaybeRef(), isNotNull); // forwardPayload(comment)
   });
 
+  test('jetton 0x 合约载荷透传到 forward_payload（不再静默丢弃）', () {
+    const destination =
+        '0:2222222222222222222222222222222222222222222222222222222222222222';
+    const response =
+        '0:3333333333333333333333333333333333333333333333333333333333333333';
+    final body = buildJettonTransferBody(
+      destinationAddress: destination,
+      amount: BigInt.from(1),
+      responseDestinationAddress: response,
+      rawHexPayload: '56360006',
+    );
+    final slice = Cell.fromBase64(body).beginParse();
+    slice.loadUint(32); // op
+    slice.loadUint(64); // queryId
+    slice.loadCoins(); // amount
+    slice.loadAddress(); // destination
+    slice.loadMaybeAddress(); // responseDestination
+    slice.loadMaybeRef(); // customPayload
+    slice.loadCoins(); // forwardTonAmount
+    final payload = slice.loadMaybeRef();
+    expect(payload, isNotNull, reason: '0x 载荷必须作为 forward_payload 透传');
+    expect(
+      payload!.beginParse().loadUint(32),
+      int.parse('56360006', radix: 16),
+    );
+  });
+
   test('jetton 押金量化到 0.01 TON 并精确换算 nanoton', () {
     expect(tonJettonDepositToNanoton(tonJettonDepositMin).toInt(), 10000000);
     expect(tonJettonDepositToNanoton(tonJettonDepositLow).toInt(), 30000000);

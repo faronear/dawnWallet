@@ -2138,7 +2138,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     final source = _balanceSourceNote(l10n);
                     if (source == null) return const SizedBox.shrink();
                     return Padding(
-                      padding: const EdgeInsets.only(top: 10),
+                      // 间距 5（老板 2026-12-16）：原 10 太空，缩一半
+                      padding: const EdgeInsets.only(top: 5),
                       child: Text(
                         source.text,
                         textAlign: TextAlign.center,
@@ -3497,6 +3498,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           TextField(
             controller: _amountController,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            // 金额数字与右侧 symbol 同款等宽字体，字号放大到 20——比 symbol
+            // 更大最显眼（2026-12-16 老板要求）；数字居左。
+            style: monospaceStyle(
+              Theme.of(context).textTheme.bodyMedium,
+            ).copyWith(fontSize: 20, fontWeight: FontWeight.w700),
             // 只允许数字和小数点（2026-12-14 老板拍板）
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
@@ -3506,15 +3512,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               label: _requiredLabel(l10n.assetPageAmountLabel),
               filled: true,
               fillColor: Colors.white,
-              // 所有币种金额右侧都带自己的 symbol；和地址输入框右侧
-              // 图标用同一套 right:16 padding + minHeight:48，保证对齐
-              // （老板 2026-12-16）。余额不足时红字跟在 symbol 右侧。
+              // 右侧 symbol（老板 2026-12-16）：与地址输入框右侧图标同套
+              // right:16 padding + minHeight:48，保证对齐。余额不足红字
+              // 跟在 symbol 左侧（原方案）。
               suffixIcon: Padding(
                 padding: const EdgeInsets.only(right: 16),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // 红字放 symbol 左侧：symbol 常驻，出现/消失提示时不晃
                     if (_amountExceedsBalance) ...[
                       Text(
                         l10n.transferAmountInsufficient,
@@ -3527,7 +3532,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     ],
                     Text(
                       widget.coin.symbol,
-                      style: TextStyle(
+                      style: monospaceStyle(
+                        Theme.of(context).textTheme.bodyMedium,
+                      ).copyWith(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
@@ -3561,9 +3568,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               decoration: InputDecoration(
                 labelText: l10n.assetPageTonCommentTitle,
                 labelStyle: const TextStyle(fontWeight: FontWeight.w600),
-                // 老板 2026-12-16：标签固定悬浮在上方，框内显现提示文字
+                // 老板 2026-12-16：标签固定悬浮在上方，框内显现提示文字；
+                // hint 缩小一号（13）弱于正文（老板 2026-12-16 反馈太大）
                 floatingLabelBehavior: FloatingLabelBehavior.always,
                 hintText: l10n.assetPageTonCommentHint,
+                hintStyle: TextStyle(
+                  fontSize: 13,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
                 filled: true,
                 fillColor: Colors.white,
               ),

@@ -1,0 +1,9 @@
+{ "utc": "20261216T132457.928Z", "time": "2026-12-16 21:24+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "金额输入框视觉强化", "detail": [
+      "金额数字等宽字体、字号 20（大于 symbol 16）、w700 居左；symbol 同套等宽字体",
+      "余额不足红字维持跟在 symbol 左侧（居中/框内居左两方案试过均回退）",
+      "附言 hint 显式缩小到 13 号次要色（默认 16 太大）",
+      "余额与 Updated at 间距 10→5"
+    ] }
+  ] }

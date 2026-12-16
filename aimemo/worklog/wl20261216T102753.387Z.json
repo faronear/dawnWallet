@@ -1,0 +1,37 @@
+{
+  "utc": "20261216T102753.387Z",
+  "time": "2026-12-16 18:27+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "复核 abf31d5（AtomCode 的进度同源修复）",
+      "detail": [
+        "核心思路正确：_buildProgressText 原来用实时 _feedbackKey 读 lines，而 _sendProgress 文本来自发起时的 key，两者可能不一致；改用钉住的 _sendProgressKey 后同源。",
+        "核对全部 11 个 _sendProgress 写入点：回放、BTC/EVM/TON 跟踪、发送路径都已同步写 key；_replayFeedback 里两者同用 _feedbackKey，切换地址后仍同源。",
+        "_tonTypicalGasNanoton 常量提取与 lines 不变量注释都无误。"
+      ]
+    },
+    {
+      "brief": "复核中发现并修正的小问题",
+      "detail": [
+        "3987 行 _sendProgressKey 赋值多两个空格（缩进错位），已修正。",
+        "progress() 局部函数写 _sendProgress 却没同步 key——当前所有调用都在外层 setState 钉住 key 之后，不构成实际 bug，但已补上 key 写入保持对称、防未来回归。"
+      ]
+    },
+    {
+      "brief": "一个口径澄清",
+      "detail": [
+        "对方称『广播途中切 V5↔V4/SegWit↔Legacy 不再串位、失败红字不再丢失』：实际切换时 _replayFeedback 会用新地址 store 覆盖进度，显示会暂时消失，切回原地址才恢复。本次修复解决的是文本与行染色 key 不一致，不是『切换后仍显示发起进度』——但切到别的地址本就该看别的地址，不算缺陷。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 无问题；全套 258 测试通过（对方 worklog 记『未跑 UI 测试』，本次补跑）；已热重载。"
+      ]
+    }
+  ]
+}

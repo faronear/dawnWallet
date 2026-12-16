@@ -3648,6 +3648,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       if (mounted) {
         setState(() {
           _sendProgress = SendProgressStore.get(targetKey)?.text ?? line;
+          // 与全局写入点同源：progress 内的文本也钉在同一 key 上
+          _sendProgressKey = targetKey;
         });
       }
     }
@@ -3984,7 +3986,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       setState(() {
         _sendBusy = false;
         _sendProgress = SendProgressStore.get(targetKey)?.text;
-          _sendProgressKey = targetKey;
+        _sendProgressKey = targetKey;
       });
     } finally {
       // 发送流程已终结（成功或失败）：busy 无论页面是否还挂载都要清掉，

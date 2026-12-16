@@ -1,0 +1,26 @@
+{
+  "utc": "20261216T095134.625Z",
+  "time": "2026-12-16 17:51+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "进度渲染同源修复",
+      "detail": "coin_sheet 新增 _sendProgressKey：发送发起/回放/跟踪各赋值点同步钉住 targetKey/coinKey，_buildProgressText 改用它读行数据，不再用实时 _feedbackKey——发送途中切 V5↔V4/SegWit↔Legacy 时进度行不再串位、失败红字不再丢失"
+    },
+    {
+      "brief": "TON gas 余量提常量",
+      "detail": "500000 nanoton 内联魔法数提为 static const _tonTypicalGasNanoton，jetton 押金校验与原生 TON 花费估算共用单一来源"
+    },
+    {
+      "brief": "SendProgress.lines 不变量注释",
+      "detail": "send_progress_store 注明 lines 必须与 text 在 appendForRound 同步追加，新增写入方务必走 appendForRound"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；改动未跑 UI 测试（golden 政策：UI 改动不重刷）"
+    }
+  ]
+}

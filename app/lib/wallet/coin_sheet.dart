@@ -643,6 +643,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 每条写入时经 [_stamp] 打上时间戳前缀（老板 2026-12-14）。
   String? _sendProgress;
 
+  /// 进度所属的地址键（2026-12-16 评审）：发送发起/回放时钉住当时的
+  /// [_feedbackKey]，渲染行数据（[_buildProgressText]）与 [_sendProgress]
+  /// 文本必须同源——广播途中切 V5/V4、SegWit/Legacy 时，实时 key 已指向
+  /// 别的地址，不能拿它读进度行（会串位/丢失失败红字）。
+  String? _sendProgressKey;
+
+  /// 原生 TON 转账典型 gas（~0.0005 TON）：余额充足性校验的统一余量，
+  /// 押金校验与原生 TON 花费估算共用同一来源，避免两处数字各自漂移。
+  static const int _tonTypicalGasNanoton = 500000;
+
   /// 进度行时间戳前缀（老板 2026-12-14）：弹层内转账/领水每条反馈带上生成
   /// 时刻 `[yyyy-MM-dd HH:MM:SS]`，关掉重开回放（SendProgressStore /
   /// FaucetFeedbackStore 存的是已打戳的文案）能分辨先后；顶部通知条不改
@@ -817,8 +827,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       return _estimatedEvmFeeWei(gwei);
     }
     if (_isTon && !_isToken) {
-      // 原生 TON 典型 gas ~0.0005 TON = 500000 nanoton
-      return BigInt.from(500000);
+      return BigInt.from(_tonTypicalGasNanoton);
     }
     return null;
   }
@@ -837,11 +846,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       if (_isTon && _isToken) {
         final tonBalance = _tonNativeBalanceNanoton;
         if (tonBalance == null) return false;
-        // 押金之外还得留一点 TON 付外层 gas（~0.0005 TON = 500000 nanoton），
-        // 否则余额恰好等于押金时红字不显示、广播却因 gas 不足失败（主题 C）
+        // 押金之外还得留一点 TON 付外层 gas（典型 ~0.0005 TON），否则
+        // 余额恰好等于押金时红字不显示、广播却因 gas 不足失败（主题 C）
         return BigInt.from(tonBalance) <
             tonJettonDepositToNanoton(_currentTonJettonDeposit) +
-                BigInt.from(500000);
+                BigInt.from(_tonTypicalGasNanoton);
       }
       // BTC sat / EVM wei / 原生 TON nanoton 与金额同单位，直接相加
       final extra = _spendExtraBaseUnits;
@@ -1246,6 +1255,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 里的 busy 会让重开的弹层发送钮永久禁用，只能重启进程。
     _sendBusy = (replay?.busy ?? false) && !isStaleBusy(replay);
     _sendProgress = replay?.text;
+    _sendProgressKey = _feedbackKey;
     _txExplorerUrl = replay?.explorerUrl;
     _txExplorerText = replay?.explorerText;
 
@@ -2343,6 +2353,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           if (mounted) {
             setState(() {
               _sendProgress = SendProgressStore.get(coinKey)?.text;
+              _sendProgressKey = coinKey;
               _txExplorerUrl =
                   'https://mempool.space${testnet ? '/testnet' : ''}/tx/$txid';
               _txExplorerText = txid;
@@ -2396,6 +2407,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           if (mounted) {
             setState(() {
               _sendProgress = SendProgressStore.get(coinKey)?.text;
+              _sendProgressKey = coinKey;
             });
           }
           showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageTxReverted}');
@@ -2414,6 +2426,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           if (mounted) {
             setState(() {
               _sendProgress = SendProgressStore.get(coinKey)?.text;
+              _sendProgressKey = coinKey;
               _txExplorerUrl =
                   '${widget.coin.chain == 'sepolia' ? 'https://sepolia.etherscan.io' : 'https://etherscan.io'}/tx/$hash';
               _txExplorerText = hash;
@@ -2522,6 +2535,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           if (mounted) {
             setState(() {
               _sendProgress = SendProgressStore.get(coinKey)?.text;
+              _sendProgressKey = coinKey;
               _txExplorerUrl = txLink;
               _txExplorerText = txHash.isEmpty ? address : txHash;
             });
@@ -3550,8 +3564,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   Widget _buildProgressText() {
     const normal = Color(0xFF00C2D1);
     const textStyle = TextStyle(fontSize: 12, height: 1.5);
-    final lines =
-        SendProgressStore.get(_feedbackKey)?.lines ?? const <ProgressLine>[];
+    // 与 _sendProgress 同源：用发送发起时钉住的 key 读行数据（见
+    // _sendProgressKey 注释），不用实时 _feedbackKey。
+    final lines = SendProgressStore.get(_sendProgressKey ?? '')?.lines ??
+        const <ProgressLine>[];
     if (lines.isEmpty) {
       return Text(_sendProgress ?? '', style: textStyle.copyWith(color: normal));
     }
@@ -3642,6 +3658,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     setState(() {
       _sendBusy = true;
       _sendProgress = SendProgressStore.get(targetKey)?.text;
+      _sendProgressKey = targetKey;
       _txExplorerUrl = null;
       _txExplorerText = null;
     });
@@ -3719,6 +3736,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           setState(() {
             _sendBusy = false;
             _sendProgress = SendProgressStore.get(targetKey)?.text;
+            _sendProgressKey = targetKey;
             _txExplorerUrl = explorerTxUrl(widget.coin.chain, txid);
             _txExplorerText = txid;
           });
@@ -3868,6 +3886,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           setState(() {
             _sendBusy = false;
             _sendProgress = SendProgressStore.get(targetKey)?.text;
+            _sendProgressKey = targetKey;
             _txExplorerUrl =
                 'https://${testnet ? 'testnet.' : ''}tonviewer.com/$seqnoAddress';
             _txExplorerText = seqnoAddress;
@@ -3924,6 +3943,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         setState(() {
           _sendBusy = false;
           _sendProgress = SendProgressStore.get(targetKey)?.text;
+          _sendProgressKey = targetKey;
           _txExplorerUrl = explorerTxUrl(widget.coin.chain, hash);
           _txExplorerText = hash;
         });
@@ -3964,6 +3984,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       setState(() {
         _sendBusy = false;
         _sendProgress = SendProgressStore.get(targetKey)?.text;
+          _sendProgressKey = targetKey;
       });
     } finally {
       // 发送流程已终结（成功或失败）：busy 无论页面是否还挂载都要清掉，

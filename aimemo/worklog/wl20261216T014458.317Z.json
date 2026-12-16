@@ -1,0 +1,25 @@
+{
+  "utc": "20261216T014458.317Z",
+  "time": "2026-12-16 09:44+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "金额框右侧加「金额不足」红字",
+      "detail": [
+        "老板明确：不改手续费模块，余额不足时直接在转账金额输入框右侧给红字提示。",
+        "新增 l10n key transferAmountInsufficient（zh：金额不足 / en：Insufficient amount），写入 arb 并重新生成。",
+        "coin_sheet.dart 新增 _amountExceedsBalance：把输入金额与当前余额文本按 coin.decimals 解析后比较（不含手续费），余额占位/失败态不误报；金额 TextField 的 suffixIcon 在不足时显示红字。",
+        "清掉排查用的临时 test/tmp_debug_test.dart。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 全库无问题；btc_client_test.dart 通过；全套测试待跑完记录；已热重载 app。"
+      ]
+    }
+  ]
+}

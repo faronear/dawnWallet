@@ -348,6 +348,7 @@
   "wizardScanQrTitle": "Scan QR code",
   "coinSheetTonFeeFixedHint": "TON network fee is fixed and cannot be adjusted.",
   "coinSheetFeeFallbackNote": "Latest fee data unavailable, for reference only",
+  "transferAmountInsufficient": "Insufficient amount",
   "coinSheetFeeUpdatedAt": "Updated at {time} from",
   "@coinSheetFeeUpdatedAt": {
     "placeholders": {

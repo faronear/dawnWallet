@@ -1412,6 +1412,12 @@ abstract class AppLocalizations {
   /// **'Latest fee data unavailable, for reference only'**
   String get coinSheetFeeFallbackNote;
 
+  /// No description provided for @transferAmountInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient amount'**
+  String get transferAmountInsufficient;
+
   /// No description provided for @coinSheetFeeUpdatedAt.
   ///
   /// In en, this message translates to:

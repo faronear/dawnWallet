@@ -694,6 +694,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     }
   }
 
+  /// 输入金额是否超过当前可用余额（不含手续费）：金额框右侧直接给红字
+  /// 提示，避免用户等发送时才收到「余额不足」（老板 2026-12-16）。
+  bool get _amountExceedsBalance {
+    final amountText = _amountController.text.trim();
+    if (amountText.isEmpty || _balanceFailed) return false;
+    try {
+      final entered = _parseAmount(amountText, widget.coin.decimals);
+      final available = _parseAmount(_balance, widget.coin.decimals);
+      return entered > available;
+    } catch (_) {
+      // 余额还是 '...' 占位或格式异常时不要误报
+      return false;
+    }
+  }
+
   /// 上一轮余额查询的 BTC 数值（satoshi）：余额 tick 用它探测变化，变化即
   /// 历史过期（见 _onBalanceSatsMaybeChanged）。
   int? _lastBalanceSats;
@@ -3136,6 +3151,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               label: _requiredLabel(l10n.assetPageAmountLabel),
               filled: true,
               fillColor: Colors.white,
+              // 金额超过可用余额：输入右侧直接红字提示（老板 2026-12-16）
+              suffixIcon: _amountExceedsBalance
+                  ? Padding(
+                      padding: const EdgeInsets.only(right: 16),
+                      child: Text(
+                        l10n.transferAmountInsufficient,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.error,
+                          fontSize: 12,
+                        ),
+                      ),
+                    )
+                  : null,
             ),
           ),
           if (_isBtc) ...[

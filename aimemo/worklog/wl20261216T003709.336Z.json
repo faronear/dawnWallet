@@ -1,0 +1,33 @@
+{
+  "utc": "20261216T003709.336Z",
+  "time": "2026-12-16 08:37+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "三档行情改用 /v1/fees/precise，保留小数",
+      "detail": [
+        "老板问 recommended 是否为老式接口、precise 是否更好：两者都是 mempool.space 的估算端点；recommended 把费率取整到整数 sat/vB，在 0.1/0.5/1 的低费环境下三档会全挤成 1，precise 保留小数，我们已支持小数费率所以更合适。",
+        "btc_client.dart：BtcFeeRates.slow/normal/fast 改 double，rateFor 返回 double；fetchBtcFeeRates 改取 /v1/fees/precise，读到的小数按 0.1 量化，下限从 1 改为共享常量 btcMinFeeRate=0.1。",
+        "coin_sheet.dart 的 0.1 字面量统一换用 btcMinFeeRate；去掉 rates.*.toDouble()。"
+      ]
+    },
+    {
+      "brief": "现场核对 app 所用节点的费率下限",
+      "detail": [
+        "app 端点：blockstream.info 主 / mempool.space 备（btc_client.dart:25-32）。",
+        "mempool.space 主网与测试网实时 init-data 均显示 minrelaytxfee=0.000001 BTC/kvB=0.1 sat/vB、mempoolminfee 同为 0.1；测试网 precise 实时为 fastest 1 / halfHour 0.5 / hour 0.1。",
+        "Blockstream 已公开把最低中继费降到 0.1 sat/vB；其 /fee-estimates 仍给出 ~1 sat/vB 地板是估算器滞后，不是广播拒绝线。"
+      ]
+    },
+    {
+      "brief": "测试与验证",
+      "detail": [
+        "btc_client_test.dart：mock 路径改 precise；新增测试网浮点三档 0.1/0.5/1；下限测试改为 0.1；浮点解析用例 18.4/12.3/6.2。",
+        "flutter analyze 全库无问题；btc_client_test.dart 通过；已热重载 app。"
+      ]
+    }
+  ]
+}

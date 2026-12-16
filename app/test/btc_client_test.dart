@@ -42,20 +42,33 @@ void main() {
     test('解析 mempool 推荐费率：hour→慢 / halfHour→标准 / fastest→快', () async {
       final rates = await fetchBtcFeeRates(
         client: MockClient((request) async {
-          expect(request.url.path, contains('/v1/fees/recommended'));
+          expect(request.url.path, contains('/v1/fees/precise'));
           return http.Response(
-            '{"fastestFee":18,"halfHourFee":12,"hourFee":6,"economyFee":3,"minimumFee":1}',
+            '{"fastestFee":18.4,"halfHourFee":12.3,"hourFee":6.2,"economyFee":3.1,"minimumFee":0.1}',
             200,
           );
         }),
       );
       expect(rates, isNotNull);
-      expect(rates!.rateFor(FeeTier.slow), 6);
-      expect(rates.rateFor(FeeTier.normal), 12);
-      expect(rates.rateFor(FeeTier.fast), 18);
+      expect(rates!.rateFor(FeeTier.slow), 6.2);
+      expect(rates.rateFor(FeeTier.normal), 12.3);
+      expect(rates.rateFor(FeeTier.fast), 18.4);
     });
 
-    test('缺档用相邻档补；费率下限 1 sat/vB', () async {
+    test('测试网浮点三档：0.1 / 0.5 / 1（recommended 会把它们全取整成 1）',
+        () async {
+      final rates = await fetchBtcFeeRates(
+        client: MockClient((_) async => http.Response(
+              '{"fastestFee":1,"halfHourFee":0.5,"hourFee":0.1,"minimumFee":0.1}',
+              200,
+            )),
+      );
+      expect(rates!.rateFor(FeeTier.slow), 0.1);
+      expect(rates.rateFor(FeeTier.normal), 0.5);
+      expect(rates.rateFor(FeeTier.fast), 1);
+    });
+
+    test('缺档用相邻档补；费率下限 0.1 sat/vB', () async {
       final rates = await fetchBtcFeeRates(
         client: MockClient((request) async => http.Response(
               '{"fastestFee":0,"halfHourFee":0}',
@@ -63,9 +76,9 @@ void main() {
             )),
       );
       expect(rates, isNotNull);
-      expect(rates!.fast, 1); // 0 抬到下限
-      expect(rates.normal, 1);
-      expect(rates.slow, 1); // hourFee 缺失 → 用 normal
+      expect(rates!.fast, 0.1); // 0 抬到下限
+      expect(rates.normal, 0.1);
+      expect(rates.slow, 0.1); // hourFee 缺失 → 用 normal
     });
 
     test('响应里三档全缺 / 请求失败：返回 null，由调用方兜底', () async {

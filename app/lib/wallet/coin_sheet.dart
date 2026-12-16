@@ -448,7 +448,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 自定义档是否合法（BTC 要求 >=0.1 sat/vB；EVM 要求 >0 gwei）。
   bool get _customFeeValid {
     if (_feeTier != FeeTier.custom) return true;
-    if (_isBtc) return (_customFeeRate ?? 0) >= 0.1;
+    if (_isBtc) return (_customFeeRate ?? 0) >= btcMinFeeRate;
     if (_isEvm) return (_customEvmFeeGwei ?? 0) > 0;
     return true;
   }
@@ -1098,7 +1098,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 自定义费率随草稿一起恢复（2026-12-15 审查）：只回来的档位没有数字
     // 就用不了；兜底仍回退 normal，避免发送钮被禁且显示费率与实际不符。
     final draftCustomRate = _draft.customFeeRate;
-    if (_isBtc && draftCustomRate != null && draftCustomRate >= 0.1) {
+    if (_isBtc && draftCustomRate != null && draftCustomRate >= btcMinFeeRate) {
       _customFeeCtrl.text = _formatBtcFeeRate(draftCustomRate);
     }
     final draftEvmGwei = _draft.customEvmFeeGwei;
@@ -2610,7 +2610,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         BtcFeeRates.fallback(testnet: isTestnetChain(widget.coin.chain));
     final prefix = _btcFeeRates == null ? '≈' : '';
     final double current = _feeTier == FeeTier.custom
-        ? (_customFeeRate ?? rates.normal.toDouble())
+        ? (_customFeeRate ?? rates.normal)
         : rates.rateFor(_feeTier).toDouble();
     // 手续费金额始终展示：表单填齐时是「实际会付多少」；没填完/UTXO
     // 缓存失败时仍走同一套模拟真实转账的体积模型（不写死 vB），老板
@@ -2633,17 +2633,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             '${feeDetail.fee} sat';
     return _buildFeeAxis(
       l10n: l10n,
-      slowRate: rates.slow.toDouble(),
-      normalRate: rates.normal.toDouble(),
-      fastRate: rates.fast.toDouble(),
+      slowRate: rates.slow,
+      normalRate: rates.normal,
+      fastRate: rates.fast,
       currentRate: current.toDouble(),
       // 起点放到最低中继费 0.1 sat/vB（老板 2026-12-15）：区间尽量宽，
       // 自由度留给用户；费率按 0.1 步进量化，再交给选币逻辑向上取整到 sat。
-      minRate: 0.1,
+      minRate: btcMinFeeRate,
       formatMark: (v) => _formatBtcFeeRate(v),
       quantizeRate: (v) {
         final q = (v * 10).round() / 10;
-        return q < 0.1 ? 0.1 : q;
+        return q < btcMinFeeRate ? btcMinFeeRate : q;
       },
       feeText: feeText,
       onCustomRate: (rate) => setState(() {

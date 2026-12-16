@@ -323,7 +323,12 @@ Future<List<BtcUtxo>> fetchBtcUtxos(
   throw WalletError(WalletErrorCode.queryFailed, 'BTC utxo: $lastError');
 }
 
-/// BTC 三档费率（sat/vB）。对应 mempool.space 的 hour / halfHour / fastest。
+/// BTC 最低可选费率（sat/vB）：当前 Bitcoin Core / mempool.space / Blockstream
+/// 的默认最低中继费，也是费率轴的左端点（老板 2026-12-15 拍板）。
+const double btcMinFeeRate = 0.1;
+
+/// BTC 三档费率（sat/vB，可为小数）。对应 mempool.space 的
+/// hour / halfHour / fastest（取自 /v1/fees/precise）。
 class BtcFeeRates {
   const BtcFeeRates({
     required this.slow,
@@ -331,11 +336,11 @@ class BtcFeeRates {
     required this.fast,
   });
 
-  final int slow;
-  final int normal;
-  final int fast;
+  final double slow;
+  final double normal;
+  final double fast;
 
-  int rateFor(FeeTier tier) => switch (tier) {
+  double rateFor(FeeTier tier) => switch (tier) {
         FeeTier.slow => slow,
         FeeTier.normal => normal,
         FeeTier.fast => fast,
@@ -349,9 +354,12 @@ class BtcFeeRates {
       : const BtcFeeRates(slow: 2, normal: 5, fast: 10);
 }
 
-/// 三档推荐费率（sat/vB）：mempool.space `/v1/fees/recommended` 的
-/// hourFee / halfHourFee / fastestFee。该端点仅 mempool.space 有（blockstream
-/// 无），失败回 null 由调用方用 [BtcFeeRates.fallback] 兜底。
+/// 三档推荐费率（sat/vB）：mempool.space `/v1/fees/precise` 的
+/// hourFee / halfHourFee / fastestFee。用 precise 而不是老的 recommended：
+/// 后者把费率取整到整数 sat/vB，测试网 0.1/0.5/1 三档会全挤成 1（老板
+/// 2026-12-16）。precise 保留小数，这里再按 0.1 量化让展示与实付一致。
+/// 该端点仅 mempool.space 有（blockstream 无），失败回 null 由调用方用
+/// [BtcFeeRates.fallback] 兜底。
 ///
 /// 测试网必须查测试网端点（2026-12-13 评审）：主网费率在测试网毫无意义，
 /// 拿主网 fastestFee（常见 20+）去付测试网交易等于白烧币。
@@ -361,21 +369,27 @@ Future<BtcFeeRates?> fetchBtcFeeRates({
 }) async {
   final http.Client c = client ?? http.Client();
   final url = testnet
-      ? 'https://mempool.space/testnet/api/v1/fees/recommended'
-      : 'https://mempool.space/api/v1/fees/recommended';
+      ? 'https://mempool.space/testnet/api/v1/fees/precise'
+      : 'https://mempool.space/api/v1/fees/precise';
   try {
     final res =
         await c.get(Uri.parse(url)).timeout(const Duration(seconds: 8));
     if (res.statusCode != 200) return null;
     final json = jsonDecode(res.body) as Map<String, dynamic>;
-    int? read(String key) => (json[key] as num?)?.toInt();
+    double? read(String key) {
+      final value = (json[key] as num?)?.toDouble();
+      if (value == null) return null;
+      // 按 0.1 量化：费率轴的展示值与实付费率是同一组数字
+      return (value * 10).round() / 10;
+    }
+
     final fastest = read('fastestFee');
     final halfHour = read('halfHourFee');
     final hour = read('hourFee');
     if (fastest == null && halfHour == null && hour == null) return null;
-    // 缺档时用相邻档补（老端点/异常响应也还能用）；最低 1 sat/vB
-    int clamp(int? value, int fallback) =>
-        (value ?? fallback).clamp(1, 1000);
+    // 缺档时用相邻档补（异常响应也还能用）；下限 btcMinFeeRate
+    double clamp(double? value, double fallback) =>
+        (value ?? fallback).clamp(btcMinFeeRate, 1000);
     final fast = clamp(fastest, halfHour ?? 10);
     final normal = clamp(halfHour, fastest ?? 5);
     final slow = clamp(hour, normal);
@@ -841,8 +855,8 @@ Future<String> sendBtcTransfer({
       await fetchBtcFeeRates(testnet: testnet) ??
       BtcFeeRates.fallback(testnet: testnet);
   final double feeRate = feeTier == FeeTier.custom
-      ? (customFeeRate ?? fees.normal.toDouble())
-      : fees.rateFor(feeTier).toDouble();
+      ? (customFeeRate ?? fees.normal)
+      : fees.rateFor(feeTier);
   final selection = selectBtcUtxos(
     utxos: utxos,
     amountSats: amountSats,

@@ -1525,11 +1525,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               // ===== 上方板块：标题/抽屉标签 + 余额/领水 =====
               _buildTopPanel(colors, l10n),
               // ===== 下方板块：内容区（从 tab 标题起）+ 底部切换标签 =====
-              // 上方渐变板块收圆角，下方保持白底（隐藏币走透明透出蒙版）；
-              // IndexedStack 各 tab 独立保状态，转账表单填一半切走再切回不丢。
+              // 内容区浅灰底（老板 2026-12-16）：与上方白卡分层，输入框和
+              // 费用框自身白底，一眼看清要填什么；底部标签条另包白底不跟着
+              // 变色。隐藏币仍走透明透出蒙版；IndexedStack 各 tab 独立保状态。
               Expanded(
                 child: Container(
-                  color: widget.hidden ? Colors.transparent : Colors.white,
+                  color: widget.hidden
+                      ? Colors.transparent
+                      : const Color(0xFFF5F6F8),
                   child: Column(
                     children: [
                       Expanded(
@@ -1660,6 +1663,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 ),
               ),
                       ),
+                      // 底部标签栏外部跟着内容区的浅灰底，只有三个标签的
+                      // 圆角胶囊保持白底（老板 2026-12-16）
                       _buildBottomTabBar(l10n),
                     ],
                   ),

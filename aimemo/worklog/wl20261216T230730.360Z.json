@@ -1,0 +1,18 @@
+{
+  "utc": "20261216T230730.360Z",
+  "time": "2026-12-17 07:07+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "BTC 历史合并逻辑抽纯函数 mergeBtcAddressTxs 并补单测",
+      "detail": [
+        "coin_sheet.dart 的 txid 合并内联代码抽到 btc_client.dart 顶层函数 mergeBtcAddressTxs(fresh, previous)，游标语义（合并分支不碰游标）写进函数 doc",
+        "btc_client_test.dart 补 5 个用例：null/空替换、翻页后周期刷保留深层页+去重、两边都有按 txid 去重 fresh 优先、fresh 空保留 previous、previous 自带重复不扩散",
+        "46 个测试全过，analyze 无问题；此前遗留的重复 main 结构整理为单 main + 局部 fakeTx 工厂"
+      ]
+    }
+  ]
+}

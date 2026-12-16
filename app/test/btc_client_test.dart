@@ -877,4 +877,59 @@ void main() {
     expect(sats, 60000);
     expect(source, 'https://node-b.example/api');
   });
+
+  BtcAddressTx fakeTx(String txid) => BtcAddressTx(
+      txid: txid,
+      confirmed: true,
+      sentSats: 0,
+      receivedSats: 1,
+      peerAddress: '',
+    );
+
+  group('mergeBtcAddressTxs', () {
+    test('previous 为 null 或空：整体替换（返回 fresh 本体）', () {
+      final fresh = [fakeTx('a'), fakeTx('b')];
+      expect(mergeBtcAddressTxs(fresh, null), same(fresh));
+      expect(mergeBtcAddressTxs(fresh, []), same(fresh));
+    });
+
+    test('翻页后周期刷：新首页在前，深层旧交易保留在后', () {
+      // previous = 首页 25 条 + 翻页拉到的第 26~30 条；fresh = 新首页（含 1 条新交易）
+      final previous = [
+        for (var i = 2; i <= 30; i++) fakeTx('tx$i'),
+      ];
+      final fresh = [fakeTx('tx1-new'), for (var i = 2; i <= 25; i++) fakeTx('tx$i')];
+      final merged = mergeBtcAddressTxs(fresh, previous);
+      expect(merged.take(3).map((t) => t.txid).toList(),
+          ['tx1-new', 'tx2', 'tx3']);
+      // 首页覆盖不到的深层页交易不被打回
+      for (var i = 26; i <= 30; i++) {
+        expect(merged.any((t) => t.txid == 'tx$i'), isTrue, reason: 'tx$i 丢失');
+      }
+      // 无重复、总数 = fresh + previous 独有
+      expect(merged.map((t) => t.txid).toSet().length, merged.length);
+      expect(merged.length, fresh.length + 5);
+    });
+
+    test('同一笔交易在两边都有：按 txid 去重，fresh 顺序优先', () {
+      final previous = [fakeTx('old1'), fakeTx('old2')];
+      final fresh = [fakeTx('old2'), fakeTx('old3')];
+      final merged = mergeBtcAddressTxs(fresh, previous);
+      expect(merged.map((t) => t.txid).toList(), ['old2', 'old3', 'old1']);
+    });
+
+    test('fresh 为空（地址暂无交易）：previous 全部保留', () {
+      final previous = [fakeTx('old1'), fakeTx('old2')];
+      final merged = mergeBtcAddressTxs(<BtcAddressTx>[], previous);
+      expect(merged.map((t) => t.txid).toList(), ['old1', 'old2']);
+    });
+
+    test('previous 里本身有重复 txid 时不会引入新重复', () {
+      final previous = [fakeTx('old1'), fakeTx('old1'), fakeTx('old2')];
+      final fresh = [fakeTx('new1')];
+      final merged = mergeBtcAddressTxs(fresh, previous);
+      expect(merged.map((t) => t.txid).toList(),
+          ['new1', 'old1', 'old1', 'old2']);
+    });
+  });
 }

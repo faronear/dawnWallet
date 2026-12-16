@@ -153,6 +153,25 @@ class BtcAddressTxsPage {
   bool get hasMore => nextCursor != null;
 }
 
+/// 周期刷新的历史合并（老板 2026-12-17）：新拉的首页在前，已有列表里已
+/// 翻页加载、但首页没覆盖到的旧交易保留在后，按 txid 去重。这样周期刷新
+/// 不会把用户翻的页打回第一页，新交易还能出现在顶部。
+///
+/// [previous] 为 null（首次拉取或换了地址）或空时直接返回 [fresh]，语义
+/// 等同整体替换。调用方负责游标：合并分支刻意不碰既有游标（保持翻到的
+/// 最深处，含全部翻完后的 null），只有替换分支才用首页游标覆盖。
+List<BtcAddressTx> mergeBtcAddressTxs(
+  List<BtcAddressTx> fresh,
+  List<BtcAddressTx>? previous,
+) {
+  if (previous == null || previous.isEmpty) return fresh;
+  final freshIds = fresh.map((tx) => tx.txid).toSet();
+  return [
+    ...fresh,
+    ...previous.where((tx) => !freshIds.contains(tx.txid)),
+  ];
+}
+
 /// 拉取地址的交易历史（双 base 兜底），按接口返回序（新→旧）。
 ///
 /// [afterTxid] 为 null 取首页（mempool + 前 25 条确认）；非 null 取该 txid

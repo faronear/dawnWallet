@@ -3180,15 +3180,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      widget.coin.symbol,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
-                    ),
+                    // 红字放 symbol 左侧：symbol 常驻，出现/消失提示时不晃
                     if (_amountExceedsBalance) ...[
-                      const SizedBox(width: 6),
                       Text(
                         l10n.transferAmountInsufficient,
                         style: TextStyle(
@@ -3196,7 +3189,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                           fontSize: 12,
                         ),
                       ),
+                      const SizedBox(width: 6),
                     ],
+                    Text(
+                      widget.coin.symbol,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ),
               ),

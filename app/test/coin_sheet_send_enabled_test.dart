@@ -275,18 +275,30 @@ void main() {
     expect(find.text(l10n.feeTierLow), findsOneWidget);
     expect(find.text(l10n.feeTierNormal), findsOneWidget);
     expect(find.text(l10n.feeTierHigh), findsOneWidget);
-    expect(find.text('0.05 GRAM'), findsOneWidget);
+    expect(find.text('≈ 0.05 GRAM'), findsOneWidget);
     expect(
       tester.widget<Slider>(find.byType(Slider)).value,
       closeTo(1 / 6, 0.001),
       reason: '默认停「低」档 0.05',
     );
 
+    // TON 附言不限长度：UI 默认 1 行，随输入长到最多 3 行再滚动
+    final commentField = tester.widget<TextField>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField &&
+            widget.decoration?.labelText == l10n.assetPageTonCommentLabel,
+      ),
+    );
+    expect(commentField.minLines, 1);
+    expect(commentField.maxLines, 3);
+    expect(commentField.maxLength, isNull);
+
     await tester.ensureVisible(find.text(l10n.feeTierHigh));
     await tester.pump();
     await tester.tap(find.text(l10n.feeTierHigh));
     await tester.pump();
-    expect(find.text('0.2 GRAM'), findsOneWidget);
+    expect(find.text('≈ 0.2 GRAM'), findsOneWidget);
     expect(
       tester.widget<Slider>(find.byType(Slider)).value,
       closeTo(5 / 6, 0.001),

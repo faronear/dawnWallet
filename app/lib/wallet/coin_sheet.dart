@@ -2974,7 +2974,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         if (q > tonJettonDepositMax) return tonJettonDepositMax;
         return q;
       },
-      feeText: '$depositText $symbol',
+      // 与原生 TON 的 ≈0.0005 同款：押金是预扣估值，带约等号（老板 2026-12-16）
+      feeText: '≈ $depositText $symbol',
       infoNote: l10n.coinSheetTonJettonFeeHint,
       onCustomRate: (rate) => setState(() {
         _feeTier = FeeTier.custom;
@@ -3359,6 +3360,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             // 附言框放在手续费框上面（老板 2026-12-16）：先填备注，再看押金。
             TextField(
               controller: _commentController,
+              // 默认 1 行，随输入长到最多 3 行，再多就内部滚动（老板 2026-12-16）
+              minLines: 1,
+              maxLines: 3,
               // TON 附言（老板 2026-12-11）：纯文本走 0x00000000 comment
               // op；oddsgame 合约调用填 0x 开头的 hex body（如 0x56360006
               // 回收 op）。

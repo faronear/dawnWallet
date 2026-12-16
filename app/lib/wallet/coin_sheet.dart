@@ -2429,12 +2429,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     return evmGweiToWei(gwei) * BigInt.from(_evmGasUnits);
   }
 
-  /// 当前链原生 gas 代币符号（ERC-20 手续费付的是 ETH/POL，不是代币本身）。
-  String get _evmNativeSymbol => switch (widget.coin.chain) {
-        'polygon' || 'polygon-amoy' => 'POL',
-        _ => 'ETH',
-      };
-
   /// 通用手续费费率轴（2026-12-15 从 BTC 专用抽出）：固定三档 + 自定义合一。
   /// 对数刻度（minRate..快档×2），固定档可点/吸附，拖到非档位即自定义档。
   Widget _buildFeeAxis({
@@ -2776,8 +2770,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 与 BTC 同款展示计算式：费率 × gas 数 = 手续费（wei 是整数，无需取整）
     final feeText = feeWei == null
         ? '$prefix${_formatGwei(current)} gwei'
+        // 总额也用 gwei：像 210 gwei 比 0.00000021 ETH 好读得多
         : '$prefix${_formatGwei(current)} gwei * $_evmGasUnits gas = '
-            '${feeWei.toEtherString(fractionDigits: 8)} $_evmNativeSymbol';
+            '${_formatGwei(evmWeiToGwei(feeWei))} gwei';
     return _buildFeeAxis(
       l10n: l10n,
       slowRate: slow,

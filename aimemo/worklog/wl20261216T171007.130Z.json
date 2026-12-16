@@ -1,0 +1,29 @@
+{ "utc": "20261216T171007.130Z", "time": "2026-12-17 01:10+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "BTC 历史气泡整体重设计（四层结构）", "detail": [
+      "气泡内部改为四层：① 气泡外头像（↑发送/↓收款 圆形头像+下方 in/out 小字，中文收入/支出，按 locale 判断）② 金额+胶囊行 ③ 对方地址行 ④ TXID 行",
+      "金额字色匹配底色：收入深金 0xC98200、支出深绿 green.shade800；底色收入浅黄 0xFFFFD466@0.18、支出浅绿 green@0.08",
+      "元信息用 _HistoryTag 统一胶囊（圆角6+可选前置图标+11/w600）：手续费只留加油图标+负值（去掉「手续费」字样）、时间胶囊灰底时钟图标",
+      "特殊分支移入金额行的互斥徽标：待确认(橙点)/挖矿奖励(金星)/本地址(灰环)；手续费缺失不占位",
+      "金额仍是第一个 child、贴边、自动换行；外层 Row 用 children 顺序摆左右（不用 textDirection 以免地址/txid 被 RTL 镜像），仅金额 Wrap 自带 rtl",
+      "_HistoryBubbleLinkRow.copyText 改可空，挖矿奖励/自转隐藏拷贝钮，修复复制空串"
+    ] },
+    { "brief": "头像贴弹层外侧边", "detail": [
+      "历史 tab 外层有 24px 水平留白，用 Transform.translate 把整行外推 20px，让头像距弹层边留 4px（不贴死）",
+      "头像↔气泡间距 4px、头像尺寸 26px；两侧间距一致",
+      "SheetFrame 无额外 padding，24px 即全部内缩来源；用 Transform 而非删 padding，避免标题/地址/空态也贴边"
+    ] },
+    { "brief": "验收与验证", "detail": [
+      "dart format 通过、flutter analyze 无问题、每步 LEVEL=1 npm run app-mac-reload 热重载",
+      "老板逐步验收通过：去掉手续费字样、箭头移气泡外当头像、头像贴弹层边留间距、头像26间距4"
+    ] },
+    { "brief": "运行时精修（并入同一特性提交）", "detail": [
+      "头像箭头换粗实心 _ThickArrow（CustomPaint 画 24 网格闭合路径），与静态展示页一致，替代细的 Icons.arrow_*",
+      "挖矿奖励/自转不再渲染单独对方地址行，特殊情况只用金额行徽标表达",
+      "自转徽标由「本地址」改名「自付自收 / Self-spend」（按 locale）",
+      "新增 design/history_states.html 静态展示页：6 种状态 mock 渲染，配色/尺寸与代码一致，发布链接 https://workbuddy.link/p/NPw055awvvlP67zWddNTKw",
+      "新增 design/history_infocard.html 信息卡式方案预览（整行卡+标题条+大金额+胶囊网格），发布链接 https://workbuddy.link/p/hT5ZWGMrI3rNevZDWZh5xu",
+      "金额字体借鉴信息卡：_historyAmountText 改 Text.rich，数字 17/w800、币种符号 12/w400，突出金额",
+      "金额行基线对齐：金额/币名与各胶囊共用 _historyLineStrut（font17/h1.3/forceStrutHeight），消除「金额币名下坠」；币名改 w600 与时间戳/手续费同字重"
+    ] }
+  ] }

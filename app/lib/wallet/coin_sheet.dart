@@ -3298,115 +3298,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                         style: TextStyle(color: colors.onSurfaceVariant),
                       ),
                     ),
+                  // 聊天式左右气泡（老板 2026-12-17 精修）：详见
+                  // _buildHistoryBubble——头像 / 金额+胶囊 / 地址 / txid 四层。
+                  // 本 tab 外层有 24px 水平留白，这里把整行往外推 20px，让头像
+                  // 距弹层外侧边留 4px（与头像-气泡间距一致，不全贴死，老板
+                  // 2026-12-17「贴边=贴弹层外侧边，两侧间距 4」）。
                   for (final tx in _historyTxs ?? const <BtcAddressTx>[])
-                    // 聊天式左右布局（老板 2026-12-16）：收款靠左、支出靠右，
-                    // 气泡式三行——收入第一行「金额 时间」，支出第一行
-                    // 「时间 手续费 金额」；第二行对方地址，第三行 txid。
-                    Padding(
-                      // 气泡间距（老板 2026-12-16）：连续同向气泡底色同色，
-                      // 不留缝会粘成一块
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Align(
-                        alignment: tx.isSent
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
-                        child: FractionallySizedBox(
-                          // 气泡宽度跟列表宽走（老板 2026-12-16）：80%，
-                          // 不用固定 maxWidth
-                          widthFactor: 0.8,
-                          child: Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: tx.isSent
-                                  ? const Color(0xFF2271F7)
-                                        .withValues(alpha: 0.08)
-                                  : Colors.green.shade700.withValues(
-                                      alpha: 0.08,
-                                    ),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: tx.isSent
-                                  ? CrossAxisAlignment.end
-                                  : CrossAxisAlignment.start,
-                              children: [
-                                // 第一行：金额 + 时间（+ 手续费，仅支出）——金额
-                                // 排第一个 child，借 rtl 让它贴住右侧卡片右边缘、
-                                // 左侧卡片左边缘，且自动换行时永远留在第一行（老板
-                                // 2026-12-17：金额要最靠边 + 总是第一个）。
-                                Wrap(
-                                  textDirection: tx.isSent
-                                      ? TextDirection.rtl
-                                      : TextDirection.ltr,
-                                  alignment: WrapAlignment.start,
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: 8,
-                                  runSpacing: 3,
-                                  children: [
-                                    _historyAmountText(tx, colors),
-                                    if (tx.isSent && tx.feeSats != null)
-                                      Text(
-                                        // 只显示数值：不带「手续费：」与 BTC 单位；
-                                        // 带负号表意扣除
-                                        '-${satoshiToBtcString(tx.feeSats!)}',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: colors.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    Text(
-                                      tx.confirmed
-                                          ? _formatHistoryTime(tx.blockTime)
-                                          : l10n.coinSheetHistoryUnconfirmed,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: tx.confirmed
-                                            ? colors.onSurfaceVariant
-                                            : Colors.orange,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 3),
-                                // 第二行：对方地址——链接（跳浏览器）+ 拷贝钮
-                                // （老板 2026-12-16）；自转/coinbase 无链接。
-                                _HistoryBubbleLinkRow(
-                                  text: tx.isCoinbase
-                                      ? l10n.coinSheetHistoryCoinbase
-                                      : (tx.peerAddress.isEmpty
-                                            ? l10n.coinSheetHistorySelf
-                                            : tx.peerAddress),
-                                  // 徽标（老板 2026-12-16）：收入标 From、
-                                  // 支出标 To；自转/coinbase 不标
-                                  tag: tx.isCoinbase || tx.peerAddress.isEmpty
-                                      ? null
-                                      : (tx.isSent ? 'To' : 'From'),
-                                  url: tx.isCoinbase || tx.peerAddress.isEmpty
-                                      ? null
-                                      : explorerAddressUrl(
-                                          widget.coin.chain,
-                                          tx.peerAddress,
-                                        ),
-                                  copyText: tx.peerAddress,
-                                  colors: colors,
-                                ),
-                                const SizedBox(height: 2),
-                                // 第三行：txid——链接 + 拷贝钮
-                                _HistoryBubbleLinkRow(
-                                  text: tx.txid,
-                                  tag: 'TX',
-                                  url: explorerTxUrl(
-                                    widget.coin.chain,
-                                    tx.txid,
-                                  ),
-                                  copyText: tx.txid,
-                                  colors: colors,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
+                    Transform.translate(
+                      offset: Offset(tx.isSent ? 20 : -20, 0),
+                      child: _buildHistoryBubble(tx, colors, l10n),
                     ),
                   // 「加载更多」：还有确认历史没拉完时出，按游标续一页
                   if (_historyNextCursor != null)
@@ -3437,19 +3337,208 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     );
   }
 
-  /// 历史交易金额文字（气泡第一行用）：收入 +绿、支出 -蓝。
-  Widget _historyAmountText(BtcAddressTx tx, ColorScheme colors) {
-    return Text(
-      '${tx.isSent ? '-' : '+'}'
-      '${satoshiToBtcString(tx.amountSats)}'
-      ' ${widget.coin.symbol}',
-      style: TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w700,
-        color: tx.isSent ? const Color(0xFF2271F7) : Colors.green.shade700,
+  /// 单个历史交易气泡（老板 2026-12-17 精修）：气泡外头像（↑发送 / ↓收款）
+  /// + 气泡内「金额 + 特殊徽标 + 手续费 + 时间」胶囊行 → 对方地址行 → TXID 行。
+  Widget _buildHistoryBubble(
+    BtcAddressTx tx,
+    ColorScheme colors,
+    AppLocalizations l10n,
+  ) {
+    final isSent = tx.isSent;
+    final noPeer = tx.peerAddress.isEmpty;
+    // 语义色（头像/徽标/胶囊统一在这里定义，调用处只读）
+    final dirBg = isSent
+        ? Colors.green.shade600.withValues(alpha: 0.22)
+        : const Color(0xFFFFD466).withValues(alpha: 0.5);
+    final dirFg = isSent ? Colors.green.shade900 : const Color(0xFF8A5A00);
+    final amberBg = const Color(0xFFFFD466).withValues(alpha: 0.35);
+    final amberFg = const Color(0xFF8A5A00);
+    final warnBg = Colors.orange.withValues(alpha: 0.16);
+    final warnFg = Colors.orange.shade800;
+    final muteBg = colors.onSurfaceVariant.withValues(alpha: 0.12);
+    final muteFg = colors.onSurfaceVariant;
+    final feeBg = Colors.green.shade600.withValues(alpha: 0.14);
+    final feeFg = Colors.green.shade800;
+
+    // 头像（老板 2026-12-17）：箭头放气泡外，像聊天气泡旁的用户头像，
+    // 但信息量低故做小、贴边不占空间；下方小字标收入/支出（in/out）。
+    // 收入=↓、支出=↑，圆形底色比气泡略深便于区分。
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
+    final avatar = SizedBox(
+      width: 26,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 26,
+            height: 26,
+            decoration: BoxDecoration(color: dirBg, shape: BoxShape.circle),
+            child: _ThickArrow(up: isSent, color: dirFg),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            zh ? (isSent ? '支出' : '收入') : (isSent ? 'out' : 'in'),
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: dirFg,
+            ),
+          ),
+        ],
+      ),
+    );
+
+    // 气泡本体（内部保持 LTR，地址/txid 不被镜像；仅金额 Wrap 自带 rtl 贴边）
+    final bubble = Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          // 收入浅黄、支出浅绿（老板 2026-12-17）：浅黄取品牌金
+          color: isSent
+              ? Colors.green.shade700.withValues(alpha: 0.08)
+              : const Color(0xFFFFD466).withValues(alpha: 0.18),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: isSent
+              ? CrossAxisAlignment.end
+              : CrossAxisAlignment.start,
+          children: [
+            // ① 金额 + 胶囊行：金额第一（贴边、永远第一行、自动换行）；
+            // 其后依次是特殊状态徽标 / 手续费 / 时间，用不同色区分。
+            Wrap(
+              textDirection: isSent ? TextDirection.rtl : TextDirection.ltr,
+              alignment: WrapAlignment.start,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                _historyAmountText(tx, colors),
+                // 特殊分支徽标（互斥只出一个）：待确认 / 挖矿奖励 / 自付自收
+                if (!tx.confirmed)
+                  _HistoryTag(
+                    text: l10n.coinSheetHistoryUnconfirmed,
+                    bg: warnBg,
+                    fg: warnFg,
+                    icon: Icons.circle,
+                  )
+                else if (tx.isCoinbase)
+                  _HistoryTag(
+                    text: l10n.coinSheetHistoryCoinbase,
+                    bg: amberBg,
+                    fg: amberFg,
+                    icon: Icons.star_rounded,
+                  )
+                else if (noPeer)
+                  _HistoryTag(
+                    // 自转：改标「自付自收 / Self-spend」（老板 2026-12-17）
+                    text: zh ? '自付自收' : 'Self-spend',
+                    bg: muteBg,
+                    fg: muteFg,
+                    icon: Icons.loop_rounded,
+                  ),
+                if (isSent && tx.feeSats != null)
+                  _HistoryTag(
+                    // 只留加油图标 + 数值（老板 2026-12-17：不要「手续费」字样）
+                    text: '-${satoshiToBtcString(tx.feeSats!)}',
+                    bg: feeBg,
+                    fg: feeFg,
+                    icon: Icons.local_gas_station_rounded,
+                  ),
+                if (tx.confirmed)
+                  _HistoryTag(
+                    text: _formatHistoryTime(tx.blockTime),
+                    bg: muteBg,
+                    fg: muteFg,
+                    icon: Icons.schedule_rounded,
+                  ),
+              ],
+            ),
+            // ② 对方地址行（老板 2026-12-17）：只有真实对方地址才显示。
+            // 挖矿奖励/自转没有对方，整行不渲染（特殊情况已在金额行用徽标表达）。
+            if (!tx.isCoinbase && !noPeer) ...[
+              const SizedBox(height: 6),
+              _HistoryBubbleLinkRow(
+                text: tx.peerAddress,
+                tag: isSent ? 'To' : 'From',
+                url: explorerAddressUrl(widget.coin.chain, tx.peerAddress),
+                copyText: tx.peerAddress,
+                colors: colors,
+              ),
+            ],
+            const SizedBox(height: 3),
+            // ③ TXID 行：始终可跳浏览器+拷贝
+            _HistoryBubbleLinkRow(
+              text: tx.txid,
+              tag: 'TX',
+              url: explorerTxUrl(widget.coin.chain, tx.txid),
+              copyText: tx.txid,
+              colors: colors,
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Align(
+        alignment: isSent ? Alignment.centerRight : Alignment.centerLeft,
+        child: FractionallySizedBox(
+          // 头像 + 气泡整体宽度；气泡用 Expanded 吃掉头像以外的空间
+          widthFactor: 0.86,
+          // 用 children 顺序摆左右（不用 Row.textDirection，避免气泡内地址/txid
+          // 被整体 RTL 镜像）：支出=气泡在左头像在右，收入=头像在左气泡在右。
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: isSent
+                ? [bubble, const SizedBox(width: 4), avatar]
+                : [avatar, const SizedBox(width: 4), bubble],
+          ),
+        ),
       ),
     );
   }
+
+  /// 历史交易金额文字（气泡第一行用）：字色匹配底色——收入深金、支出深绿。
+  /// 数字放大加粗、币种符号小一号但与时间戳/手续费同字重（w600）。
+  /// 用 [_historyLineStrut] 强制金额行统一行高，使金额/币名与各胶囊基线对齐
+  /// （老板 2026-12-17：金额和币名视觉下坠，改为这一行文字都对齐）。
+  /// [colors] 保留在签名里，供未来按主题取色，当前用固定语义色。
+  Widget _historyAmountText(BtcAddressTx tx, ColorScheme colors) {
+    final color = tx.isSent ? Colors.green.shade800 : const Color(0xFFC98200);
+    return Text.rich(
+      TextSpan(
+        children: [
+          // 数字：明显大于币种名、加粗
+          TextSpan(
+            text:
+                '${tx.isSent ? '-' : '+'}'
+                '${satoshiToBtcString(tx.amountSats)}',
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+          // 币种：小一号，但字重与时间戳/手续费一致（w600）
+          TextSpan(
+            text: ' ${widget.coin.symbol}',
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+      style: TextStyle(color: color),
+      strutStyle: _historyLineStrut,
+    );
+  }
+
+  /// 金额行统一行高（老板 2026-12-17）：金额 Text.rich 与各 _HistoryTag 胶囊
+  /// 共用同一个 strut，强制相同行盒与基线，Wrap 居中后文字基线才能对齐，
+  /// 不会「金额/币名往下坠」。
+  static const StrutStyle _historyLineStrut = StrutStyle(
+    fontSize: 17,
+    height: 1.3,
+    forceStrutHeight: true,
+  );
 
   /// 交易时间格式化：Unix 秒 → yyyy-MM-dd HH:mm（本地时区）。
   String _formatHistoryTime(int? unixSeconds) {
@@ -4165,6 +4254,128 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   }
 }
 
+/// 头像里的粗实心箭头（老板 2026-12-17）：与静态展示页一致，比 Material 的
+/// 细箭头 Icons.arrow_* 更醒目。用画布按 24×24 网格画一条闭合实心路径。
+class _ThickArrow extends StatelessWidget {
+  const _ThickArrow({required this.up, required this.color});
+
+  /// up=true 支出（↑发送），false 收入（↓收款）。
+  final bool up;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: const Size.square(16),
+      painter: _ThickArrowPainter(up: up, color: color),
+    );
+  }
+}
+
+class _ThickArrowPainter extends CustomPainter {
+  const _ThickArrowPainter({required this.up, required this.color});
+
+  final bool up;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width / 24; // 设计网格 24，缩放到 16px
+    Path pathOf(List<(double, double)> pts) {
+      final p = Path()..moveTo(pts.first.$1 * s, pts.first.$2 * s);
+      for (final pt in pts.skip(1)) {
+        p.lineTo(pt.$1 * s, pt.$2 * s);
+      }
+      return p..close();
+    }
+
+    // 与展示页 SVG 一致的粗箭头：宽头（14 格）+ 粗杆（5 格）
+    final path = up
+        ? pathOf([
+            (12, 4),
+            (19, 11),
+            (14.5, 11),
+            (14.5, 18),
+            (9.5, 18),
+            (9.5, 11),
+            (5, 11),
+          ])
+        : pathOf([
+            (12, 20),
+            (5, 13),
+            (9.5, 13),
+            (9.5, 6),
+            (14.5, 6),
+            (14.5, 13),
+            (19, 13),
+          ]);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = color
+        ..style = PaintingStyle.fill,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _ThickArrowPainter old) =>
+      old.up != up || old.color != color;
+}
+
+/// 历史交易气泡里的小胶囊徽标（老板 2026-12-17）：方向（收款/发送）、
+/// 状态（待确认/挖矿奖励/自付自收）、以及元信息（手续费/时间）统一用它。
+/// 颜色由调用方按语义传入，样式只在这里定一处。
+class _HistoryTag extends StatelessWidget {
+  const _HistoryTag({
+    required this.text,
+    required this.bg,
+    required this.fg,
+    this.icon,
+  });
+
+  final String text;
+  final Color bg;
+  final Color fg;
+
+  /// 前置小图标（待确认的小圆点、收款/发送的箭头等），可为 null。
+  final IconData? icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 11, color: fg),
+            const SizedBox(width: 3),
+          ],
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: fg,
+            ),
+            // 与金额行同 strut 基线（老板 2026-12-17：整行文字对齐，不坠）
+            strutStyle: const StrutStyle(
+              fontSize: 17,
+              height: 1.3,
+              forceStrutHeight: true,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// 历史交易气泡里的「链接文字 + 拷贝钮」行（老板 2026-12-16）：对方地址/
 /// txid 都可点跳浏览器（缺省链接=不可点只拷贝），尾部小号拷贝图标带对勾
 /// 反馈（与 _AddressRow 同款交互）。
@@ -4179,7 +4390,10 @@ class _HistoryBubbleLinkRow extends StatefulWidget {
 
   final String text;
   final String? url;
-  final String copyText;
+
+  /// 可拷贝文本；null / 空串时不显示拷贝钮（挖矿奖励/自转没有真实对方地址，
+  /// 避免复制空串）。
+  final String? copyText;
   final ColorScheme colors;
 
   /// 链接正文前的类型徽标（如「From」「TX」）：半透明底色与正文区分。
@@ -4200,7 +4414,9 @@ class _HistoryBubbleLinkRowState extends State<_HistoryBubbleLinkRow> {
   }
 
   Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.copyText));
+    final text = widget.copyText;
+    if (text == null || text.isEmpty) return;
+    await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
     setState(() => _copied = true);
     _resetTimer?.cancel();
@@ -4260,21 +4476,23 @@ class _HistoryBubbleLinkRowState extends State<_HistoryBubbleLinkRow> {
             ),
           ),
         ),
-        const SizedBox(width: 4),
-        IconButton(
-          onPressed: _copy,
-          icon: Icon(
-            _copied ? Icons.check : Icons.copy_rounded,
-            size: 14,
-            color: _copied
-                ? widget.colors.primary
-                : widget.colors.onSurfaceVariant,
-            semanticLabel: AppLocalizations.of(context)?.assetPageCopyAction,
+        if (widget.copyText != null && widget.copyText!.isNotEmpty) ...[
+          const SizedBox(width: 4),
+          IconButton(
+            onPressed: _copy,
+            icon: Icon(
+              _copied ? Icons.check : Icons.copy_rounded,
+              size: 14,
+              color: _copied
+                  ? widget.colors.primary
+                  : widget.colors.onSurfaceVariant,
+              semanticLabel: AppLocalizations.of(context)?.assetPageCopyAction,
+            ),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+            visualDensity: VisualDensity.compact,
           ),
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-          visualDensity: VisualDensity.compact,
-        ),
+        ],
       ],
     );
   }

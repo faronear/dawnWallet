@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BTC 交易历史 · 状态展示（含例外情况）</title>
+<style>
+  :root {
+    --sheet: #F5F6F8;
+    --gold: #FFD466;
+    --gold-fg: #8A5A00;
+    --green600: #43A047;
+    --green700: #388E3C;
+    --green800: #2E7D32;
+    --green900: #1B5E20;
+    --orange: #FF9800;
+    --orange800: #BF360C;
+    --link: #2271F7;
+    --amount-in: #C98200;
+    --muted: #5F6368;
+    --title: #1E2A44;
+    --page: #EEF0F4;
+    --ink: #2A2E38;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    line-height: 1.55;
+    padding: 32px 20px 80px;
+  }
+
+  .wrap { max-width: 1080px; margin: 0 auto; }
+
+  header h1 {
+    font-size: 24px;
+    color: var(--title);
+    margin: 0 0 8px;
+  }
+  header p { margin: 0; color: var(--muted); font-size: 14px; max-width: 760px; }
+  .note {
+    margin-top: 14px;
+    background: #FFF8E1;
+    border: 1px solid #FFE0A0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #7A5A00;
+    max-width: 760px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(480px, 1fr));
+    gap: 22px;
+    margin-top: 28px;
+  }
+
+  .case {
+    background: #fff;
+    border: 1px solid #E2E5EC;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 10px rgba(30, 42, 68, 0.04);
+  }
+  .case-head {
+    padding: 14px 16px 12px;
+    border-bottom: 1px solid #EEF0F4;
+  }
+  .case-head .idx {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    background: var(--title);
+    border-radius: 6px;
+    padding: 1px 7px;
+    margin-right: 8px;
+  }
+  .case-head h2 { display: inline; font-size: 16px; margin: 0; color: var(--title); }
+  .case-head .cond {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 6px;
+    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+  }
+  .case-head .desc { font-size: 13px; color: #444; margin-top: 6px; }
+
+  /* ---- 模拟弹层内容区 ---- */
+  .sheet {
+    background: var(--sheet);
+    padding: 16px 0 18px;
+    position: relative;
+  }
+  .sheet-title {
+    text-align: center;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--title);
+    margin: 0 0 12px;
+  }
+  .sheet-addr {
+    text-align: center;
+    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--link);
+    margin-bottom: 6px;
+  }
+
+  .bubble-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 4px 8px;
+  }
+  .bubble-row.in  { justify-content: flex-start; }
+  .bubble-row.out { justify-content: flex-end; }
+
+  /* 头像（气泡外） */
+  .avatar {
+    width: 26px;
+    min-width: 26px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .avatar .circle {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .avatar .cap {
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .avatar.in .circle { background: rgba(255, 212, 102, 0.5); color: var(--gold-fg); }
+  .avatar.in .cap    { color: var(--gold-fg); }
+  .avatar.out .circle { background: rgba(67, 160, 71, 0.22); color: var(--green900); }
+  .avatar.out .cap    { color: var(--green900); }
+
+  /* 气泡本体 */
+  .bubble {
+    max-width: calc(100% - 60px);
+    padding: 10px;
+    border-radius: 12px;
+  }
+  .bubble.in  { background: rgba(255, 212, 102, 0.18); }
+  .bubble.out { background: rgba(56, 142, 60, 0.08); }
+  .bubble.in .col  { align-items: flex-start; }
+  .bubble.out .col { align-items: flex-end; }
+
+  .col { display: flex; flex-direction: column; gap: 6px; }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    max-width: 100%;
+  }
+
+  .amount {
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .amount.in  { color: var(--amount-in); }
+  .amount.out { color: var(--green800); }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 5px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .chip svg { width: 11px; height: 11px; flex: none; }
+  .chip.mute { background: rgba(95, 99, 104, 0.12); color: var(--muted); }
+  .chip.fee  { background: rgba(67, 160, 71, 0.14); color: var(--green800); }
+  .chip.warn { background: rgba(255, 152, 0, 0.16); color: var(--orange800); }
+  .chip.amber { background: rgba(255, 212, 102, 0.35); color: var(--gold-fg); }
+
+  .linkrow {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+  }
+  .tag {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    background: rgba(95, 99, 104, 0.15);
+    flex: none;
+  }
+  .addr {
+    font-family: "SFMono-Regular", Menlo, Consolas, monospace;
+    font-size: 11px;
+    color: var(--link);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .addr.plain { color: var(--muted); }
+  .copy {
+    width: 14px; height: 14px; flex: none; color: var(--muted);
+  }
+
+  .legend {
+    margin-top: 28px;
+    background: #fff;
+    border: 1px solid #E2E5EC;
+    border-radius: 16px;
+    padding: 16px 18px;
+  }
+  .legend h2 { font-size: 16px; color: var(--title); margin: 0 0 12px; }
+  .legend table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .legend th, .legend td { text-align: left; padding: 7px 10px; border-bottom: 1px solid #EEF0F4; vertical-align: top; }
+  .legend th { color: var(--muted); font-weight: 600; }
+  .legend code { font-family: "SFMono-Regular", Menlo, Consolas, monospace; color: #A04000; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>BTC 交易历史 · 全状态展示</h1>
+    <p>静态预览页，用于查看平时难以碰到的例外交易形态。所有气泡的配色、尺寸、间距、徽标与 <code>app/lib/wallet/coin_sheet.dart</code> 的实现一致；数据为 mock，仅用于演示样式。</p>
+    <div class="note">
+      说明：① 收入气泡在左（浅黄底、头像↓「收入」），支出气泡在右（浅绿底、头像↑「支出」）；
+      ② 头像距弹层边 4px、距气泡 4px；③ 金额永远是第一行第一个、贴边，过长自动换行；
+      ④ 特殊徽标互斥只出一个，放在金额后面的胶囊行。
+    </div>
+  </header>
+
+  <div class="grid">
+
+    <!-- 1 普通收入 -->
+    <section class="case">
+      <div class="case-head">
+        <span class="idx">1</span><h2>普通收入</h2>
+        <div class="cond">isSent=false · confirmed=true · peerAddress≠空 · feeSats=null</div>
+        <div class="desc">最常见的收款。金额深金、时间胶囊、From 徽标可跳浏览器+拷贝。</div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-title">交易历史</div>
+        <div class="sheet-addr">bc1q…current…address</div>
+        <div class="bubble-row in">
+          <div class="avatar in">
+            <div class="circle">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l-7 7h4.5v7h5v-7H19z"/></svg>
+            </div>
+            <div class="cap">收入</div>
+          </div>
+          <div class="bubble in">
+            <div class="col">
+              <div class="meta">
+                <span class="amount in">+0.02340000 BTC</span>
+                <span class="chip mute">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 10.6l4.2 2.5-.9 1.5L11 13V6h2z"/></svg>
+                  2026-12-16 14:30
+                </span>
+              </div>
+              <div class="linkrow">
+                <span class="tag">From</span>
+                <span class="addr">bc1q9x8y7z6w5v4u3t2s1r0q9p8n7m6k5j4h3g2f1</span>
+                <svg class="copy" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 00-2 2v14h2V3h12zM19 5H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z"/></svg>
+              </div>
+              <div class="linkrow">
+                <span class="tag">TX</span>
+                <span class="addr">a3f1c9d2e8b7a6f5e4d3c2b1a09f8e7d6c5b4a3928f1e0d</span>
+                <svg class="copy" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 00-2 2v14h2V3h12zM19 5H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 普通支出 -->
+    <section class="case">
+      <div class="case-head">
+        <span class="idx">2</span><h2>普通支出</h2>
+        <div class="cond">isSent=true · confirmed=true · peerAddress≠空 · feeSats≠null</div>
+        <div class="desc">最常见的转账。金额深绿，手续费只显示加油图标+负值，To 徽标可跳可拷。</div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-title">交易历史</div>
+        <div class="sheet-addr">bc1q…current…address</div>
+        <div class="bubble-row out">
+          <div class="bubble out">
+            <div class="col">
+              <div class="meta">
+                <span class="chip mute">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 10.6l4.2 2.5-.9 1.5L11 13V6h2z"/></svg>
+                  2026-12-15 09:12
+                </span>
+                <span class="chip fee">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.8 7.2L17 4.4V3H7v1.4L4.2 7.2A4 4 0 003 10v7a2 2 0 002 2h14a2 2 0 002-2v-7a4 4 0 00-1.2-2.8zM11 18H8v-6h3zm5 0h-3v-6h3z"/></svg>
+                  -0.00001234
+                </span>
+                <span class="amount out">-0.01500000 BTC</span>
+              </div>
+              <div class="linkrow">
+                <span class="tag">To</span>
+                <span class="addr">bc1q4d3f2e1d0c9b8a79685746352413f2e1d0c9b8</span>
+                <svg class="copy" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 00-2 2v14h2V3h12zM19 5H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z"/></svg>
+              </div>
+              <div class="linkrow">
+                <span class="tag">TX</span>
+                <span class="addr">f9e8d7c6b5a4938271605f4e3d2c1b0a9f8e7d6c5b4a3</span>
+                <svg class="copy" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 00-2 2v14h2V3h12zM19 5H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="avatar out">
+            <div class="circle">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l7-7h-4.5V6h-5v7H5z"/></svg>
+            </div>
+            <div class="cap">支出</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3 待确认 -->
+    <section class="case">
+      <div class="case-head">
+        <span class="idx">3</span><h2>待确认</h2>
+        <div class="cond">confirmed=false（交易还在 mempool，未上块）</div>
+        <div class="desc">橙色「●待确认」徽标；因无打包时间，时间胶囊不显示。刚广播的转账会短暂停留此态。</div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-title">交易历史</div>
+        <div class="sheet-addr">bc1q…current…address</div>
+        <div class="bubble-row out">
+          <div class="bubble out">
+            <div class="col">
+              <div class="meta">
+                <span class="chip warn">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="6"/></svg>
+                  待确认
+                </span>
+                <span class="chip fee">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19.8 7.2L17 4.4V3H7v1.4L4.2 7.2A4 4 0 003 10v7a2 2 0 002 2h14a2 2 0 002-2v-7a4 4 0 00-1.2-2.8zM11 18H8v-6h3zm5 0h-3v-6h3z"/></svg>
+                  -0.00000876
+                </span>
+                <span class="amount out">-0.04000000 BTC</span>
+              </div>
+              <div class="linkrow">
+                <span class="tag">To</span>
+                <span class="addr">bc1q1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c</span>
+                <svg class="copy" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 00-2 2v14h2V3h12zM19 5H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z"/></svg>
+              </div>
+              <div class="linkrow">
+                <span class="tag">TX</span>
+                <span class="addr">c2b1a09f8e7d6c5b4a39281706f5e4d3c2b1a09f8e7d</span>
+                <svg class="copy" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 00-2 2v14h2V3h12zM19 5H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="avatar out">
+            <div class="circle">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l7-7h-4.5V6h-5v7H5z"/></svg>
+            </div>
+            <div class="cap">支出</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4 挖矿奖励 -->
+    <section class="case">
+      <div class="case-head">
+        <span class="idx">4</span><h2>挖矿奖励（coinbase）</h2>
+        <div class="cond">isCoinbase=true · 收入 · 无真实对方地址</div>
+        <div class="desc">金色「★挖矿奖励」徽标；不显示对方地址行，无 From 徽标、不跳浏览器、不显示拷贝钮。</div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-title">交易历史</div>
+        <div class="sheet-addr">bc1q…current…address</div>
+        <div class="bubble-row in">
+          <div class="avatar in">
+            <div class="circle">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l-7 7h4.5v7h5v-7H19z"/></svg>
+            </div>
+            <div class="cap">收入</div>
+          </div>
+          <div class="bubble in">
+            <div class="col">
+              <div class="meta">
+                <span class="amount in">+6.25000000 BTC</span>
+                <span class="chip amber">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.3 6 20.6l1.4-6.8L2.3 9.1l6.9-.8z"/></svg>
+                  挖矿奖励
+                </span>
+                <span class="chip mute">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 10.6l4.2 2.5-.9 1.5L11 13V6h2z"/></svg>
+                  2019-05-03 02:17
+                </span>
+              </div>
+              <div class="linkrow">
+                <span class="tag">TX</span>
+                <span class="addr">000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f</span>
+                <svg class="copy" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 00-2 2v14h2V3h12zM19 5H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5 自转 / 本地址 -->
+    <section class="case">
+      <div class="case-head">
+        <span class="idx">5</span><h2>自转 / 自付自收</h2>
+        <div class="cond">peerAddress=空（自己转自己，无外部对方）</div>
+        <div class="desc">灰色「↻自付自收 / Self-spend」徽标；无对方地址行，无徽标、不跳浏览器、不显示拷贝钮。</div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-title">交易历史</div>
+        <div class="sheet-addr">bc1q…current…address</div>
+        <div class="bubble-row in">
+          <div class="avatar in">
+            <div class="circle">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4l-7 7h4.5v7h5v-7H19z"/></svg>
+            </div>
+            <div class="cap">收入</div>
+          </div>
+          <div class="bubble in">
+            <div class="col">
+              <div class="meta">
+                <span class="amount in">+0.10000000 BTC</span>
+                <span class="chip mute">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 4V1L8 5l4 4V6a6 6 0 11-6 6H4a8 8 0 108-8z"/></svg>
+                  自付自收
+                </span>
+                <span class="chip mute">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 10.6l4.2 2.5-.9 1.5L11 13V6h2z"/></svg>
+                  2026-12-14 11:05
+                </span>
+              </div>
+              <div class="linkrow">
+                <span class="tag">TX</span>
+                <span class="addr">9a8b7c6d5e4f3021edcbaf09876543210fedcba9876543210abcdef</span>
+                <svg class="copy" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 00-2 2v14h2V3h12zM19 5H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6 手续费缺失 -->
+    <section class="case">
+      <div class="case-head">
+        <span class="idx">6</span><h2>手续费缺失</h2>
+        <div class="cond">isSent=true · feeSats=null（接口未返回手续费）</div>
+        <div class="desc">支出但没有手续费胶囊，也不留空位；金额后直接跟时间胶囊。</div>
+      </div>
+      <div class="sheet">
+        <div class="sheet-title">交易历史</div>
+        <div class="sheet-addr">bc1q…current…address</div>
+        <div class="bubble-row out">
+          <div class="bubble out">
+            <div class="col">
+              <div class="meta">
+                <span class="chip mute">
+                  <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 100 20 10 10 0 000-20zm1 10.6l4.2 2.5-.9 1.5L11 13V6h2z"/></svg>
+                  2026-12-12 18:44
+                </span>
+                <span class="amount out">-0.00750000 BTC</span>
+              </div>
+              <div class="linkrow">
+                <span class="tag">To</span>
+                <span class="addr">bc1qzzxxyywwvvuutssrrqqppoonnmmllkkjjiihhgg</span>
+                <svg class="copy" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 00-2 2v14h2V3h12zM19 5H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z"/></svg>
+              </div>
+              <div class="linkrow">
+                <span class="tag">TX</span>
+                <span class="addr">11223344556677889900aabbccddeeff00112233445566778899aabbccddeeff</span>
+                <svg class="copy" viewBox="0 0 24 24" fill="currentColor"><path d="M16 1H4a2 2 0 00-2 2v14h2V3h12zM19 5H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11z"/></svg>
+              </div>
+            </div>
+          </div>
+          <div class="avatar out">
+            <div class="circle">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20l7-7h-4.5V6h-5v7H5z"/></svg>
+            </div>
+            <div class="cap">支出</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="legend">
+    <h2>分支与判定对照（源码）</h2>
+    <table>
+      <thead><tr><th>状态</th><th>判定条件</th><th>UI 表现</th></tr></thead>
+      <tbody>
+        <tr><td>普通收入</td><td><code>!isSent && confirmed</code></td><td>左气泡、浅黄底、深金金额、时间胶囊、From</td></tr>
+        <tr><td>普通支出</td><td><code>isSent && confirmed</code></td><td>右气泡、浅绿底、深绿金额、手续费+时间胶囊、To</td></tr>
+        <tr><td>待确认</td><td><code>!confirmed</code></td><td>橙色「●待确认」徽标，隐藏时间胶囊</td></tr>
+        <tr><td>挖矿奖励</td><td><code>isCoinbase</code></td><td>金色「★挖矿奖励」徽标，不显示对方地址行</td></tr>
+        <tr><td>自转 / 自付自收</td><td><code>peerAddress.isEmpty</code></td><td>灰色「↻自付自收」徽标，不显示对方地址行</td></tr>
+        <tr><td>手续费缺失</td><td><code>feeSats == null</code></td><td>不显示手续费胶囊，不占位</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</body>
+</html>

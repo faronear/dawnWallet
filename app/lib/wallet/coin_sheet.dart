@@ -575,8 +575,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   bool get _canSend =>
       _toController.text.trim().isNotEmpty &&
       _parsesPositiveAmount() &&
-      // 自定义档合法性按链校验（BTC ≥0.1 sat/vB / EVM >0 gwei）
-      _customFeeValid;
+      // 自定义档合法性按链校验（BTC ≥0.1 sat/vB / EVM >0 gwei / TON 押金区间）
+      _customFeeValid &&
+      // 余额（含手续费/押金）不足时禁用发送（老板 2026-12-16）
+      !_amountExceedsBalance;
 
   /// 金额能否解析成「> 0」的最小单位：解析器与真正发送时用的是同一套
   /// （BTC satoshi / TON nanoton / 代币按 decimals / EVM wei），解析失败或

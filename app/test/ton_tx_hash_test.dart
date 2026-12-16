@@ -67,6 +67,23 @@ void main() {
       expect(outcome.failed, isTrue);
     });
 
+    test('compute exit_code=0 但 action.no_funds=true → 失败（原生转账余额不足）', () {
+      final outcome = parseTonTraceOutcome(traceOf({
+        'description': {
+          'aborted': false,
+          'compute_ph': {'exit_code': 0, 'success': true},
+          'action': {
+            'success': false,
+            'no_funds': true,
+            'result_code': 37,
+          },
+        },
+        'in_msg': {'bounced': false},
+      }));
+      expect(outcome.verified, isTrue);
+      expect(outcome.failed, isTrue);
+    });
+
     test('traces 为空 → 未核实，不当成成功', () {
       final outcome = parseTonTraceOutcome({'traces': []});
       expect(outcome.verified, isFalse);

@@ -271,7 +271,8 @@ Future<String> fetchTonLastTxHash(
 }
 
 /// 解析 toncenter v3 `traces` 响应：检查整条消息链是否有交易 aborted /
-/// compute exit_code != 0 / 入站消息 bounced。
+/// compute exit_code != 0 / **action 失败**（余额不足时 compute 成功但发消息
+/// 的 action 阶段失败）/ 入站消息 bounced。
 ///
 /// [verified] = 是否真的解析到了交易；取不到时不该当成「成功」，由调用方
 /// 降级为「已上链、结果待核实」（老板 2026-12-16）。
@@ -295,8 +296,8 @@ Future<String> fetchTonLastTxHash(
     final description = tx['description'] as Map<String, dynamic>? ?? {};
     // v3 主网/测试网字段名可能是 compute_ph 或 computePhase，两种都认
     final compute = (description['compute_ph'] ??
-            description['computePhase'] ??
-            {}) as Map<String, dynamic>;
+            description['computePhase']) as Map<String, dynamic>? ??
+        const <String, dynamic>{};
     if (description.isEmpty && compute.isEmpty) continue;
     verified = true;
     if (description['aborted'] == true) failed = true;
@@ -305,6 +306,19 @@ Future<String> fetchTonLastTxHash(
     if (exitCode is String && exitCode.isNotEmpty && exitCode != '0') {
       failed = true;
     }
+    // action 阶段：余额不足时 compute exit_code 仍是 0，但 action.success=false /
+    // no_funds=true / result_code != 0——TON 原生转账余额不足正是这种（老板
+    // 2026-12-16 实测：探浏览器 failed，我们却报 Confirmed）。
+    final action = (description['action'] ??
+            description['action_phase']) as Map<String, dynamic>? ??
+        const <String, dynamic>{};
+    if (action['success'] == false || action['no_funds'] == true) failed = true;
+    final resultCode = action['result_code'];
+    if (resultCode is num && resultCode != 0) failed = true;
+    if (resultCode is String && resultCode.isNotEmpty && resultCode != '0') {
+      failed = true;
+    }
+
     final inMsg = tx['in_msg'] as Map<String, dynamic>? ?? {};
     if (inMsg['bounced'] == true) failed = true;
   }

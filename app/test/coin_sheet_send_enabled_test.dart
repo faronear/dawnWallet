@@ -46,7 +46,11 @@ const _tonJetton = WalletCoin(
   decimals: 9,
 );
 
-Future<void> _openTransferTab(WidgetTester tester, {WalletCoin coin = _eth}) async {
+Future<void> _openTransferTab(
+  WidgetTester tester, {
+  WalletCoin coin = _eth,
+  String? initialBalance,
+}) async {
   final account = WalletAccount(
     id: 'acc-1',
     name: 'T',
@@ -67,6 +71,8 @@ Future<void> _openTransferTab(WidgetTester tester, {WalletCoin coin = _eth}) asy
                 context,
                 account: account,
                 coins: [coin],
+                initialBalanceFor:
+                    initialBalance == null ? null : (_) => initialBalance,
               ),
               child: const Text('open'),
             ),
@@ -260,6 +266,21 @@ void main() {
     expect(find.textContaining('≈ 0.0005'), findsOneWidget);
     expect(find.byType(Slider), findsNothing,
         reason: 'TON 手续费不可调，不显示费率滑块');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('余额不足时发送按钮禁用（原生 TON 含手续费）', (tester) async {
+    await _openTransferTab(tester, coin: _ton, initialBalance: '0.001');
+
+    // 0.01 + 典型 gas 0.0005 远超余额 0.001
+    await _fillForm(tester, to: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', amount: '0.01');
+    expect(_sendEnabled(tester), isFalse, reason: '余额不足不该可点');
+
+    // 地址清空后仍禁用（其它校验照常生效）
+    await _fillForm(tester, to: '', amount: '0.0001');
+    expect(_sendEnabled(tester), isFalse);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

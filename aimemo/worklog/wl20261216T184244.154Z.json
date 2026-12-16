@@ -1,0 +1,11 @@
+{ "utc": "20261216T184244.154Z", "time": "2026-12-17 02:42+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "历史刷新三点指示器 + 金额行对齐 + 占位常量", "detail": [
+      "标题/地址下方、气泡上方加刷新指示：普通三点文字 balancePending（22px/w700 贴近标题、醒目），替代原先 18px 小图标；可点按 _refreshHistory(force:true) 强刷，命中区加 padding；正刷时品牌蓝深↔浅呼吸、最近失败翻红、成功回蓝",
+      "呼吸用 TweenAnimationBuilder + _historyBreathCycle（onEnd ++ 让 tween.end 变化才重播）；新增独立 _historyRefreshFailed 标志：有缓存数据时周期刷失败也翻红，独立于 _historyFailed（后者只在无旧数据时切错误重试态）",
+      "移除历史列表本身的呼吸闪烁（AnimatedBuilder+Opacity 脉动）：刷新反馈全交给三点，列表静止，避免逐帧重建/mouse_tracker 断言；_historyPulse 字段/启停/dispose 全删",
+      "金额行对齐修正：根因是给 11px 胶囊文字套了 17px forceStrutHeight 导致字下沉、图标看似偏上。改法：新增 kHistoryAmountLineHeight=22，金额 strut 用 height=22/17；胶囊 Container 固定 height=22、去掉文字 strut、图标与文字 Row 居中，Wrap 居中后整行对齐",
+      "硬编码 '...' 提取为 const String balancePending='...'（与 asset_page.dart 同款），coin_sheet 三处 _balance 占位全替换",
+      "验证：dart format + flutter analyze 无问题、LEVEL=1 app-mac-reload 热重载"
+    ] }
+  ] }

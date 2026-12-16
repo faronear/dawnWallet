@@ -45,6 +45,10 @@ import 'send_progress_store.dart';
 import 'wallet_coin_store.dart';
 import 'wallet_store.dart';
 
+/// 余额/历史「尚未获取或正在刷新」的呼吸三点占位（与 asset_page.dart 的
+/// balancePending 同款；老板 2026-12-17：统一用常量，别在多处硬编码 '...'）。
+const String balancePending = '...';
+
 /// 链 id → 区块链浏览器「交易页」基址（老板 2026-12-14：广播成功就挂
 /// 链接，用户第一时间去浏览器看进度）；null = 该链未接浏览器。TON 交易
 /// 哈希广播时拿不到（sendBoc 无返回），不走这里。
@@ -376,7 +380,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 初值优先级：列表页已知余额 → 三个点占位。地址槽位的结果在
   /// initState 里等版本/格式草稿恢复后再取（槽键依赖地址类型）。
-  late String _balance = widget.initialBalance ?? '...';
+  late String _balance = widget.initialBalance ?? balancePending;
 
   /// 当前 TON 地址的原生余额（nanoton）。jetton 表单的 [_balance] 是代币
   /// 余额（按代币 decimals），押金却从 TON 原生余额扣——另存一份供
@@ -718,6 +722,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   bool _historyRefreshing = false;
   bool _historyStale = false;
 
+  /// 历史刷新指示（老板 2026-12-17）：标题/地址下方的三点图标——
+  /// 正在刷时呼吸、最近一次失败翻红、成功后回品牌蓝。
+  /// 独立于 [_historyFailed]（那个只在「无旧数据」时切错误重试态），
+  /// 有缓存数据时周期刷失败也要让三点翻红。
+  bool _historyRefreshFailed = false;
+
+  /// 三点呼吸的循环计数（同余额 [_breathCycle]）：onEnd 时 ++ 让 tween 的
+  /// end 变化、动画重播，否则定格。
+  int _historyBreathCycle = 0;
+
   /// 下一页游标（Esplora 确认历史 25 条/页）：null = 没有更多确认历史。
   /// 首页由 /txs 取，续页靠它走 /txs/chain/{last_seen_txid}。
   String? _historyNextCursor;
@@ -881,14 +895,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 历史过期（见 _onBalanceSatsMaybeChanged）。
   int? _lastBalanceSats;
 
-  /// 静默重拉期间的呼吸动画：列表半透明脉动，与余额卡刷新同款语义。
-  /// 只在重拉期间 repeat（老板 2026-12-15 实测：永久循环会让列表逐帧
-  /// 重建，指针事件处理期间打断 MouseRegion 触发 mouse_tracker 断言）。
-  late final AnimationController _historyPulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 900),
-  );
-
   /// 费率轴固定档标注的呼吸动画（老板 2026-12-15 拍板）：呼吸统一表示
   /// 「正在拉数据」——只在拉取/刷新手续费行情期间 repeat，结束即停；静止时
   /// 选中档实心、未选中档半透明，不再用呼吸暗示可点击。
@@ -979,12 +985,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       _historyRefreshing = true;
       _historyFailed = false;
     });
-    // 呼吸只在强刷重拉期间转；周期静默刷不动，结束即停（见字段注释）
-    if (!periodic) {
-      _historyPulse
-        ..value = 0
-        ..repeat(reverse: true);
-    }
     BtcAddressTxsPage? page;
     try {
       page = await fetchBtcAddressTxs(
@@ -996,8 +996,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     }
     // 页面已销毁：标志随 State 一起没了，无需收尾
     if (!mounted) return;
-    _historyPulse.stop();
-    _historyPulse.value = 1.0;
     setState(() {
       _historyRefreshing = false;
       _historyLoadingMore = false;
@@ -1024,7 +1022,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           _historyNextCursor = page.nextCursor;
         }
         _historyTxsAddress = addr;
+        _historyRefreshFailed = false; // 成功→三点回品牌蓝
       } else {
+        // 失败→三点翻红（独立于 _historyFailed，有缓存也翻）
+        _historyRefreshFailed = true;
         // 旧数据保留显示：有数据只标记失败不覆盖；没数据才走错误重试态
         _historyFailed = _historyTxsAddress != addr || _historyTxs == null;
       }
@@ -1449,7 +1450,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _amountController.dispose();
     _commentController.dispose();
     _customFeeCtrl.dispose();
-    _historyPulse.dispose();
     _feePulse.dispose();
     super.dispose();
   }
@@ -2275,7 +2275,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       // 判断新地址的押金够不够（主题 A，老板 2026-12-16）。
       _tonNativeBalanceNanoton = null;
       final slot = CoinSheetRuntimeStore.get(_feedbackKey);
-      _balance = slot?.lastText ?? '...';
+      _balance = slot?.lastText ?? balancePending;
       _balanceFailed = slot?.lastFailed ?? false;
       _replayFeedback();
     });
@@ -2293,7 +2293,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       _btcAddressType = value;
       _draft.btcAddressType = value;
       final slot = CoinSheetRuntimeStore.get(_feedbackKey);
-      _balance = slot?.lastText ?? '...';
+      _balance = slot?.lastText ?? balancePending;
       _balanceFailed = slot?.lastFailed ?? false;
       _replayFeedback();
     });
@@ -3292,6 +3292,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               linkAddress: addr,
             ),
           ),
+          // 刷新指示三点（老板 2026-12-17）：标题/地址下、气泡上方，与余额
+          // 首次刷新同款呼吸——正在刷则呼吸，最近失败翻红、成功回品牌蓝。
+          _buildHistoryRefreshDots(colors),
           const SizedBox(height: 8),
           if (loading)
             const Padding(
@@ -3314,66 +3317,108 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               ),
             )
           else ...[
-            // 静默重拉期间呼吸：列表半透明脉动，完成后恢复不透明。
             // 注意不能用 Expanded + 内层滚动（老板 2026-12-15 实测）：本 tab
             // 已在 _topMinScroll 的滚动视图里，垂直方向无界，Expanded 直接报
             // unbounded 渲染错误；滚动交给外层，这里自然收缩即可。
-            AnimatedBuilder(
-              animation: _historyPulse,
-              builder: (context, child) => Opacity(
-                opacity: _historyRefreshing
-                    ? 0.4 + 0.6 * _historyPulse.value
-                    : 1.0,
-                child: child,
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // 没有交易（新地址/刚清空）：给一句空态，别留一片白板
-                  if (_historyTxs != null && _historyTxs!.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Text(
-                        l10n.coinSheetHistoryEmpty,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: colors.onSurfaceVariant),
-                      ),
+            // 列表呼吸已移除（老板 2026-12-17）：刷新反馈改由标题下的三点
+            // 图标承担，列表保持静止，避免逐帧重建与 mouse_tracker 断言。
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // 没有交易（新地址/刚清空）：给一句空态，别留一片白板
+                if (_historyTxs != null && _historyTxs!.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      l10n.coinSheetHistoryEmpty,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: colors.onSurfaceVariant),
                     ),
-                  // 聊天式左右气泡（老板 2026-12-17 精修）：详见
-                  // _buildHistoryBubble——头像 / 金额+胶囊 / 地址 / txid 四层。
-                  // 本 tab 外层有 24px 水平留白，这里把整行往外推 20px，让头像
-                  // 距弹层外侧边留 4px（与头像-气泡间距一致，不全贴死，老板
-                  // 2026-12-17「贴边=贴弹层外侧边，两侧间距 4」）。
-                  for (final tx in _historyTxs ?? const <BtcAddressTx>[])
-                    Transform.translate(
-                      offset: Offset(tx.isSent ? 20 : -20, 0),
-                      child: _buildHistoryBubble(tx, colors, l10n),
-                    ),
-                  // 「加载更多」：还有确认历史没拉完时出，按游标续一页
-                  if (_historyNextCursor != null)
-                    Align(
-                      alignment: Alignment.center,
-                      child: _historyLoadingMore
-                          ? const Padding(
-                              padding: EdgeInsets.all(12),
-                              child: SizedBox(
-                                width: 18,
-                                height: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              ),
-                            )
-                          : TextButton(
-                              onPressed: _loadMoreHistory,
-                              child: Text(l10n.coinSheetHistoryLoadMore),
+                  ),
+                // 聊天式左右气泡（老板 2026-12-17 精修）：详见
+                // _buildHistoryBubble——头像 / 金额+胶囊 / 地址 / txid 四层。
+                // 本 tab 外层有 24px 水平留白，这里把整行往外推 20px，让头像
+                // 距弹层外侧边留 4px（与头像-气泡间距一致，不全贴死，老板
+                // 2026-12-17「贴边=贴弹层外侧边，两侧间距 4」）。
+                for (final tx in _historyTxs ?? const <BtcAddressTx>[])
+                  Transform.translate(
+                    offset: Offset(tx.isSent ? 20 : -20, 0),
+                    child: _buildHistoryBubble(tx, colors, l10n),
+                  ),
+                // 「加载更多」：还有确认历史没拉完时出，按游标续一页
+                if (_historyNextCursor != null)
+                  Align(
+                    alignment: Alignment.center,
+                    child: _historyLoadingMore
+                        ? const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             ),
-                    ),
-                ],
-              ),
+                          )
+                        : TextButton(
+                            onPressed: _loadMoreHistory,
+                            child: Text(l10n.coinSheetHistoryLoadMore),
+                          ),
+                  ),
+              ],
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  /// 历史刷新指示三点（老板 2026-12-17）：标题/地址下方、气泡上方。用与余额
+  /// 同款的普通三点文字 [balancePending]（不再是小图标），字号贴近「历史交易」
+  /// 标题以更显眼。点按强制刷新（走全局避让：正在刷则让位）。
+  /// 正在刷时品牌蓝深↔浅呼吸；最近失败翻红、成功回品牌蓝。
+  /// 呼吸用 TweenAnimationBuilder + [_historyBreathCycle] 驱动（同 [_breathCycle]
+  /// 的做法：onEnd 时 ++ 让 tween.end 变化才重播，否则定格）。
+  Widget _buildHistoryRefreshDots(ColorScheme colors) {
+    const brandBlue = Color(0xFF2271F7);
+    return Center(
+      child: GestureDetector(
+        // 点按强制刷一次；已在刷时 _refreshHistory 顶部守卫会让位（全局避让）
+        onTap: () => _refreshHistory(force: true),
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Padding(
+            // 加大命中区，点三点好按
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+            child: TweenAnimationBuilder<double>(
+              key: ValueKey(_historyRefreshing),
+              tween: Tween(
+                begin: _historyBreathCycle.isEven ? 0.0 : 1.0,
+                end: _historyBreathCycle.isEven ? 1.0 : 2.0,
+              ),
+              duration: const Duration(milliseconds: 900),
+              onEnd: () {
+                if (_historyRefreshing && mounted) {
+                  setState(() => _historyBreathCycle++);
+                }
+              },
+              builder: (context, t, _) {
+                final breath = 0.5 - 0.5 * math.cos(t * 2 * math.pi);
+                final base = _historyRefreshFailed ? Colors.red : brandBlue;
+                final color = _historyRefreshing
+                    ? Color.lerp(base, base.withValues(alpha: 0.35), breath)!
+                    : base;
+                return Text(
+                  balancePending,
+                  style: TextStyle(
+                    fontSize: 22, // 与「历史交易」标题同号，醒目
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 2,
+                    color: color,
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -3572,12 +3617,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     );
   }
 
-  /// 金额行统一行高（老板 2026-12-17）：金额 Text.rich 与各 _HistoryTag 胶囊
-  /// 共用同一个 strut，强制相同行盒与基线，Wrap 居中后文字基线才能对齐，
-  /// 不会「金额/币名往下坠」。
+  /// 金额行统一行高（老板 2026-12-17）：金额 Text.rich 用此 strut 把行盒
+  /// 撑到 [kHistoryAmountLineHeight]，_HistoryTag 胶囊用同高，Wrap 居中后
+  /// 金额与各胶囊整体对齐，不会「金额/币名往下坠」。
   static const StrutStyle _historyLineStrut = StrutStyle(
     fontSize: 17,
-    height: 1.3,
+    height: kHistoryAmountLineHeight / 17,
     forceStrutHeight: true,
   );
 
@@ -4363,6 +4408,10 @@ class _ThickArrowPainter extends CustomPainter {
       old.up != up || old.color != color;
 }
 
+/// 金额行统一行高（老板 2026-12-17）：金额 Text.rich 的 strut 与各胶囊共用
+/// 这个高度，Wrap 居中后整行基线一致；胶囊图标/文字也据此垂直居中。
+const double kHistoryAmountLineHeight = 22;
+
 /// 历史交易气泡里的小胶囊徽标（老板 2026-12-17）：方向（收款/发送）、
 /// 状态（待确认/挖矿奖励/自付自收）、以及元信息（手续费/时间）统一用它。
 /// 颜色由调用方按语义传入，样式只在这里定一处。
@@ -4383,8 +4432,12 @@ class _HistoryTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 固定行高与金额行一致（老板 2026-12-17）：胶囊内图标与文字都按这个
+    // 高度垂直居中，文字不再套 17px strut（那会把 11px 字压到行盒下方，
+    // 显得图标偏上）。Wrap 居中后胶囊与金额整行基线对齐。
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      height: kHistoryAmountLineHeight,
+      padding: const EdgeInsets.symmetric(horizontal: 5),
       decoration: BoxDecoration(
         color: bg,
         borderRadius: BorderRadius.circular(6),
@@ -4403,12 +4456,6 @@ class _HistoryTag extends StatelessWidget {
               fontSize: 11,
               fontWeight: FontWeight.w600,
               color: fg,
-            ),
-            // 与金额行同 strut 基线（老板 2026-12-17：整行文字对齐，不坠）
-            strutStyle: const StrutStyle(
-              fontSize: 17,
-              height: 1.3,
-              forceStrutHeight: true,
             ),
           ),
         ],

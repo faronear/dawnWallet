@@ -220,6 +220,26 @@ void main() {
     );
   });
 
+  test('jetton transfer body 是 TEP-74 op 0x0f8a7ea5 且带押金参数', () {
+    const destination = '0:2222222222222222222222222222222222222222222222222222222222222222';
+    const response = '0:3333333333333333333333333333333333333333333333333333333333333333';
+    final body = buildJettonTransferBody(
+      destinationAddress: destination,
+      amount: BigInt.from(123456),
+      responseDestinationAddress: response,
+      comment: 'hello',
+    );
+    final slice = Cell.fromBase64(body).beginParse();
+    expect(slice.loadUint(32), JettonWalletConst.transfer);
+    expect(slice.loadUint(64), 0); // queryId
+    expect(slice.loadCoins(), BigInt.from(123456));
+    expect(slice.loadAddress().toRawAddress(), destination);
+    expect(slice.loadMaybeAddress()?.toRawAddress(), response);
+    expect(slice.loadMaybeRef(), isNull); // customPayload
+    expect(slice.loadCoins(), tonJettonForwardNanoton);
+    expect(slice.loadMaybeRef(), isNotNull); // forwardPayload(comment)
+  });
+
   test('V5 外部消息 body 以 op 魔数 0x7369676E 开头（HTTP 500 回归）', () async {
     // 回归（老板 2026-12-13 报 HTTP 500）：V5 合约 recv_external 先取 body
     // 前 32 位校验 op 魔数 0x7369676E，布局必须是「签名体在前、签名在后」；

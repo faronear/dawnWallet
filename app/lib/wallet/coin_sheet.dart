@@ -2809,8 +2809,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// TON 手续费只读展示：协议固定 gas price、没有 fee market，无法手动调。
   Widget _buildTonFeeBox(AppLocalizations l10n) {
     final colors = Theme.of(context).colorScheme;
-    final symbol =
-        widget.coin.contractAddress == null ? widget.coin.symbol : 'GRAM';
+    final isJetton = widget.coin.contractAddress != null;
+    final symbol = isJetton ? 'GRAM' : widget.coin.symbol;
+    final reserveText = nanotonToTonString(tonJettonReserveNanoton.toInt());
     return InputDecorator(
       decoration: InputDecoration(
         label: Text(l10n.coinSheetFeeLabel),
@@ -2827,7 +2828,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         children: [
           Center(
             child: Text(
-              '≈ 0.005 $symbol',
+              // 原生转账典型 ~0.0005；jetton 走消息链，随消息附带 0.05
+              // GRAM 押金（覆盖新地址部署费，未用部分退回）
+              isJetton ? '≈ $reserveText $symbol' : '≈ 0.0005 $symbol',
               style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -2836,7 +2839,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           ),
           const SizedBox(height: 4),
           Text(
-            l10n.coinSheetTonFeeFixedHint,
+            isJetton
+                ? l10n.coinSheetTonJettonFeeHint(reserveText)
+                : l10n.coinSheetTonFeeFixedHint,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 11,
@@ -3504,7 +3509,32 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         // 解析失败直接抛给外层 catch 显示。
         final amountNanoton = parseTonAmountToNanoton(amountText);
         final TonTransfer transfer;
-        if (commentText.startsWith('0x')) {
+        if (_isToken) {
+          // TON 合约代币（jetton）：钱在 jetton wallet 合约里，transfer body
+          // 必须发往**自己的** jetton wallet；随消息附带 TON 押金覆盖多跳
+          // 转发费与收款方新建 jetton wallet 的部署费，未用部分自动退回。
+          final jetton = TonJettonClient(testnet: testnet);
+          late final String ownerJettonWallet;
+          try {
+            ownerJettonWallet = await jetton.fetchWalletAddress(
+              widget.coin.contractAddress!,
+              seqnoAddress,
+              testnet: testnet,
+            );
+          } finally {
+            jetton.dispose();
+          }
+          transfer = TonTransfer(
+            destAddress: ownerJettonWallet,
+            amountNanoton: tonJettonReserveNanoton,
+            body: buildJettonTransferBody(
+              destinationAddress: toText,
+              amount: amountNanoton,
+              responseDestinationAddress: seqnoAddress,
+              comment: commentText.startsWith('0x') ? null : commentText,
+            ),
+          );
+        } else if (commentText.startsWith('0x')) {
           final hex = commentText.substring(2);
           final bytes = <int>[];
           for (var i = 0; i + 1 < hex.length; i += 2) {

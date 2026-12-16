@@ -95,10 +95,9 @@ class TonJettonClient {
     throw const FormatException('unsupported jetton content');
   }
 
-  /// 持有者在 [masterAddress] 下的 jetton 余额（最小单位）。
-  /// 流程：master.get_wallet_address(owner) → jetton wallet.get_wallet_data()。
-  /// 持有者从未收款时 wallet 合约未部署，runGetMethod 会失败——返回 0。
-  Future<BigInt> fetchBalance(
+  /// 持有者在 [masterAddress] 下的 jetton wallet 合约地址（raw）。
+  /// 转账必须把 transfer 消息发给这个合约，而不是直接发给收款人。
+  Future<String> fetchWalletAddress(
     String masterAddress,
     String ownerAddress, {
     bool testnet = false,
@@ -110,9 +109,24 @@ class TonJettonClient {
       method: 'get_wallet_address',
       stack: [TupleItemSlice(beginCell().storeAddress(owner).endCell())],
     );
-    final walletAddress = walletResponse.reader().readAddress();
+    return walletResponse.reader().readAddress().toRawAddress();
+  }
+
+  /// 持有者在 [masterAddress] 下的 jetton 余额（最小单位）。
+  /// 流程：master.get_wallet_address(owner) → jetton wallet.get_wallet_data()。
+  /// 持有者从未收款时 wallet 合约未部署，runGetMethod 会失败——返回 0。
+  Future<BigInt> fetchBalance(
+    String masterAddress,
+    String ownerAddress, {
+    bool testnet = false,
+  }) async {
+    final walletAddress = await fetchWalletAddress(
+      masterAddress,
+      ownerAddress,
+      testnet: testnet,
+    );
     try {
-      final data = await _contract(walletAddress).getStateStack(
+      final data = await _contract(TonAddress(walletAddress)).getStateStack(
             client: _quick,
             method: 'get_wallet_data',
           );

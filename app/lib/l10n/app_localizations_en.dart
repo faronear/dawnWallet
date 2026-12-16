@@ -747,6 +747,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferAmountInsufficient => 'Insufficient funds';
 
   @override
+  String coinSheetTonJettonFeeHint(Object amount) {
+    return 'Jetton transfer attaches $amount GRAM as a deposit to cover new-address deployment; unused amount is refunded';
+  }
+
+  @override
   String coinSheetFeeUpdatedAt(String time) {
     return 'Updated at $time from';
   }

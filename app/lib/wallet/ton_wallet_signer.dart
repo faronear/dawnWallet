@@ -44,6 +44,41 @@ class TonSignerInput {
   final int subwalletNumber;
 }
 
+/// jetton 转发费（0.001 TON）：jetton wallet 给收款方发通知消息的开销。
+final BigInt tonJettonForwardNanoton = BigInt.from(1000000);
+
+/// jetton 转账随消息附带的 TON 押金（0.05 TON）：覆盖发送方 gas、转发费，
+/// 以及收款方首次收款时部署 jetton wallet 的费用；链条没用完的部分会通过
+/// excess 消息退回 [responseDestination]。TON 没有竞价手续费市场，这是押金
+/// 而不是小费（老板 2026-12-16）。
+final BigInt tonJettonReserveNanoton = BigInt.from(50000000);
+
+/// 构造 TEP-74 jetton transfer body（op 0x0f8a7ea5）。
+/// 调用方把这条 body 塞进发往**自己的 jetton wallet** 的内部消息，value 用
+/// [tonJettonReserveNanoton]，而不是直接把代币数量当 TON 发给收款人。
+String buildJettonTransferBody({
+  required String destinationAddress,
+  required BigInt amount,
+  required String responseDestinationAddress,
+  BigInt? forwardTonAmount,
+  String? comment,
+}) {
+  Cell? forwardPayload;
+  if (comment != null && comment.isNotEmpty) {
+    forwardPayload = beginCell()
+        .storeUint(0, 32) // comment op
+        .storeStringTail(comment)
+        .endCell();
+  }
+  return JettonWalletTransfer(
+    amount: amount,
+    destination: TonAddress(destinationAddress),
+    responseDestination: TonAddress(responseDestinationAddress),
+    forwardTonAmount: forwardTonAmount ?? tonJettonForwardNanoton,
+    forwardPayload: forwardPayload,
+  ).toBody().toBase64();
+}
+
 /// 单笔转账参数。
 class TonTransfer {
   const TonTransfer({

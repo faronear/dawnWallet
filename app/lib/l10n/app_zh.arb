@@ -349,6 +349,7 @@
   "coinSheetTonFeeFixedHint": "TON 网络手续费固定，无法手动调整",
   "coinSheetFeeFallbackNote": "暂无法获取最新情报，仅供参考",
   "transferAmountInsufficient": "余额不足",
+  "coinSheetTonJettonFeeHint": "合约代币转账附带 {amount} GRAM 押金，覆盖新地址部署费，未用部分自动退回",
   "coinSheetFeeUpdatedAt": "更新于 {time}，来源",
   "@coinSheetFeeUpdatedAt": {
     "placeholders": {

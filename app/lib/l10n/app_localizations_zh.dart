@@ -712,6 +712,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transferAmountInsufficient => '余额不足';
 
   @override
+  String coinSheetTonJettonFeeHint(Object amount) {
+    return '合约代币转账附带 $amount GRAM 押金，覆盖新地址部署费，未用部分自动退回';
+  }
+
+  @override
   String coinSheetFeeUpdatedAt(String time) {
     return '更新于 $time，来源';
   }

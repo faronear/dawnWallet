@@ -1418,6 +1418,12 @@ abstract class AppLocalizations {
   /// **'Insufficient funds'**
   String get transferAmountInsufficient;
 
+  /// No description provided for @coinSheetTonJettonFeeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Jetton transfer attaches {amount} GRAM as a deposit to cover new-address deployment; unused amount is refunded'**
+  String coinSheetTonJettonFeeHint(Object amount);
+
   /// No description provided for @coinSheetFeeUpdatedAt.
   ///
   /// In en, this message translates to:

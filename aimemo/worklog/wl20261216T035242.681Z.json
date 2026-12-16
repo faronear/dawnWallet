@@ -1,0 +1,35 @@
+{
+  "utc": "20261216T035242.681Z",
+  "time": "2026-12-16 11:52+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "TON 费率机制评估：没有竞价三档",
+      "detail": [
+        "TON 费用 = compute(gas×配置价) + forward(消息 cell/bit) + storage，gas price 由网络配置设定、变动缓慢，没有 mempool 竞价与 priority tip，所以慢/标准/快三档不存在。",
+        "老板在 oddsgame 自建模合约代币转新地址失败，根因是收款方 jetton wallet 合约未部署（TEP-74 每持有人独立合约），转账要顺带部署，标准手续费预留不够。",
+        "评估还发现本 app 此前对 TON jetton 币的发送走的是原生 TON 转账分支——会把代币数量当 TON 直接发给收款地址，属于错误行为，本次一并修正。"
+      ]
+    },
+    {
+      "brief": "实现 jetton transfer 与押金",
+      "detail": [
+        "jetton_client.dart 新增 fetchWalletAddress：master.get_wallet_address(owner) 取持有者自己的 jetton wallet 合约地址。",
+        "ton_wallet_signer.dart 新增 buildJettonTransferBody（TEP-74 op 0x0f8a7ea5）、转发费 0.001 TON、转账押金 0.05 TON；押金覆盖多跳转发与收款方新地址部署费，未用部分通过 responseDestination 退回。",
+        "coin_sheet.dart：TON 合约代币发送改为把 transfer body 发往自己的 jetton wallet、value 用 0.05 TON 押金；原生仍按原逻辑。费率框按 jetton/原生分别显示 0.05 押金 / 0.0005 TON 并给出说明。",
+        "新增 l10n key coinSheetTonJettonFeeHint（中/英）并重新生成。",
+        "已知限制：jetton 转账的 0x 原始 hex forward payload 暂未透传（按纯文本 comment 透传），需要在后续按需补。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "ton_wallet_signer_test.dart 新增 TEP-74 body 解析断言（op/amount/destination/response/forward fee/comment ref）。",
+        "flutter analyze 全库无问题；全套测试待跑完记录；已热重载 app。"
+      ]
+    }
+  ]
+}

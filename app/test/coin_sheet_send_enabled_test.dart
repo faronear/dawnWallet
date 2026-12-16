@@ -247,7 +247,7 @@ void main() {
       tester.element(find.byType(Scaffold).last),
     )!;
     expect(find.text(l10n.coinSheetTonFeeFixedHint), findsOneWidget);
-    expect(find.textContaining('≈ 0.005'), findsOneWidget);
+    expect(find.textContaining('≈ 0.0005'), findsOneWidget);
     expect(find.byType(Slider), findsNothing,
         reason: 'TON 手续费不可调，不显示费率滑块');
 

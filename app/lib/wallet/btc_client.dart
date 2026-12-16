@@ -590,6 +590,72 @@ int estimateBtcVsize({
     31 * segwitOutputs +
     34 * legacyOutputs;
 
+/// 手续费展示用估算：永远走 [estimateBtcTxFee] → [selectBtcUtxos] 这套
+/// 「模拟真实转账选币 + 按输入脚本类型算体积」的模型，不写死 vB。
+///
+/// 表单填齐时用真实 UTXO、收款地址、金额，结果就是实际会付的手续费；
+/// 没填完（或 UTXO 缓存失败）时用一笔典型的 P2WPKH 模拟输入 + 自己的
+/// SegWit 地址 + 代表性金额继续跑同一模型，保证费率轴的金额仍在展示，
+/// 且随费率/输入类型变化（老板 2026-12-16）。
+int? estimateBtcDisplayFee({
+  required List<BtcUtxo>? utxos,
+  required String fallbackAddress,
+  required String toAddress,
+  required int? amountSats,
+  required double feeRate,
+  required bool testnet,
+}) {
+  final List<BtcUtxo> effective;
+  if (utxos != null && utxos.isNotEmpty) {
+    effective = utxos;
+  } else {
+    effective = [
+      BtcUtxo(
+        txHash: '00' * 32,
+        vout: 0,
+        value: 1000000,
+        address: fallbackAddress,
+      ),
+    ];
+  }
+
+  var largest = 0;
+  for (final utxo in effective) {
+    if (utxo.value > largest) largest = utxo.value;
+  }
+  final representative = largest ~/ 2;
+  if (representative <= 0) return null;
+  final amount = (amountSats == null || amountSats <= 0)
+      ? representative
+      : amountSats;
+
+  final recipient = toAddress.trim().isEmpty ? fallbackAddress : toAddress.trim();
+  int? feeFor(String address, int sats) => estimateBtcTxFee(
+        utxos: effective,
+        toAddress: address,
+        amountSats: sats,
+        feeRate: feeRate,
+        testnet: testnet,
+      );
+
+  // 依次尝试：用户填的真实数据 → 自己的地址（半截地址）→ 代表性金额
+  // （金额还没填或地址合法但余额不足）。任何一步成功都走同一套体积模型。
+  final candidates = <({String address, int sats})>[
+    (address: recipient, sats: amount),
+    if (recipient != fallbackAddress)
+      (address: fallbackAddress, sats: amount),
+    if (amount != representative)
+      (address: recipient, sats: representative),
+    if (amount != representative && recipient != fallbackAddress)
+      (address: fallbackAddress, sats: representative),
+  ];
+  for (final candidate in candidates) {
+    final fee = feeFor(candidate.address, candidate.sats);
+    if (fee != null) return fee;
+  }
+  return null;
+}
+
 /// 选币结果：`inputs 之和 - amountSats - fee == change`，不多不少。
 /// [fee] 是真实差额（含 dust 找零被并入的部分），可直接交给 builder。
 class BtcCoinSelection {

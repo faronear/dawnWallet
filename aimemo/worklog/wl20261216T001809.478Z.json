@@ -1,0 +1,32 @@
+{
+  "utc": "20261216T001809.478Z",
+  "time": "2026-12-16 08:18+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "手续费金额展示消失：不是 commit 删的",
+      "detail": [
+        "查 git 历史：金额展示从 df7362d（BTC 费率轴）引入，经 f7feb66 抽出通用轴、1a69339 改小数费率，代码一直在 coin_sheet 的 feeText 里，没有被删。",
+        "真正原因：_estimatedFeeFor 要求 UTXO 缓存 + 收款地址 + 金额三者齐全，缺一项就返回 null，UI 只剩『x sat/vB』；昨天现场很可能是地址/金额未填或 UTXO 拉取失败。"
+      ]
+    },
+    {
+      "brief": "改为始终展示，且仍走模拟真实转账的体积模型",
+      "detail": [
+        "老板纠正：不要退回写死 141 vB 的粗估，要用『模拟真实 transfer 算 vB』那套模型。",
+        "btc_client.dart 新增 estimateBtcDisplayFee：优先用真实 UTXO/地址/金额跑 estimateBtcTxFee → selectBtcUtxos；缺项时依次回退到自己的 SegWit 地址、同地址+代表性金额（最大 UTXO 的一半）；UTXO 缓存为空时构造一笔典型 P2WPKH 模拟输入继续跑同一模型。",
+        "coin_sheet.dart 费率轴的 feeText 改调该函数，金额始终显示（用 ≈ 表达估算），删掉旧的 _estimatedFeeFor。"
+      ]
+    },
+    {
+      "brief": "测试与验证",
+      "detail": [
+        "btc_client_test.dart 覆盖：表单填齐 = 实际手续费（141 vB×rate）；空地址/金额且无 UTXO = 同模型 141；半截地址、金额超余额仍能展示（141/71）。",
+        "flutter analyze 全库无问题；btc_client_test.dart 通过；已热重载 app。"
+      ]
+    }
+  ]
+}

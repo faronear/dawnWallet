@@ -683,23 +683,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     }
   }
 
-  /// 某一档费率下的估算手续费（satoshi）：需要 UTXO 缓存 + 金额 + 对方地址
-  /// 都齐了才算得出来，缺任一项返回 null（UI 降级只显示 sat/vB）。
-  int? _estimatedFeeFor(double rate) {
-    final utxos = _feeUtxos;
-    final to = _toController.text.trim();
-    if (utxos == null || to.isEmpty) return null;
-    final amount = _amountSatsForEstimate;
-    if (amount == null || amount <= 0) return null;
-    return estimateBtcTxFee(
-      utxos: utxos,
-      toAddress: to,
-      amountSats: amount,
-      feeRate: rate,
-      testnet: isTestnetChain(widget.coin.chain),
-    );
-  }
-
   /// 上一轮余额查询的 BTC 数值（satoshi）：余额 tick 用它探测变化，变化即
   /// 历史过期（见 _onBalanceSatsMaybeChanged）。
   int? _lastBalanceSats;
@@ -2629,7 +2612,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final double current = _feeTier == FeeTier.custom
         ? (_customFeeRate ?? rates.normal.toDouble())
         : rates.rateFor(_feeTier).toDouble();
-    final fee = _estimatedFeeFor(current);
+    // 手续费金额始终展示：表单填齐时是「实际会付多少」；没填完/UTXO
+    // 缓存失败时仍走同一套模拟真实转账的体积模型（不写死 vB），老板
+    // 2026-12-16：把它看得见的金额算出来。
+    final fee = estimateBtcDisplayFee(
+      utxos: _feeUtxos,
+      fallbackAddress: _btcSegwitAddress,
+      toAddress: _toController.text,
+      amountSats: _amountSatsForEstimate,
+      feeRate: current,
+      testnet: isTestnetChain(widget.coin.chain),
+    );
     final rateText = _formatBtcFeeRate(current);
     final feeText = fee == null
         ? '$prefix$rateText sat/vB'

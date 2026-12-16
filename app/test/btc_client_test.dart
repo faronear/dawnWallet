@@ -704,6 +704,59 @@ void main() {
       expect(fee, 15);
     });
 
+    test('展示用估算：没填地址/金额或 UTXO 失败时仍走真实体积模型', () {
+      const recipient = 'bc1qmxrw6qdh5g3ztfcwm0et5l8mvws4eva24kmp8m';
+      // 表单填齐：就是实际会付的手续费（141 vB × 1）
+      expect(
+        estimateBtcDisplayFee(
+          utxos: [_utxo(100000)],
+          fallbackAddress: recipient,
+          toAddress: recipient,
+          amountSats: 50000,
+          feeRate: 1,
+          testnet: false,
+        ),
+        141,
+      );
+      // 地址/金额没填、UTXO 缓存为空：模拟输入仍走 selectBtcUtxos，
+      // 得到同一套 141 vB 模型的结果，而不是写死的常数
+      expect(
+        estimateBtcDisplayFee(
+          utxos: null,
+          fallbackAddress: recipient,
+          toAddress: '',
+          amountSats: null,
+          feeRate: 1,
+          testnet: false,
+        ),
+        141,
+      );
+      // 金额填得比余额大：退回代表性金额继续展示，别让金额消失
+      expect(
+        estimateBtcDisplayFee(
+          utxos: [_utxo(100000)],
+          fallbackAddress: recipient,
+          toAddress: recipient,
+          amountSats: 999999,
+          feeRate: 1,
+          testnet: false,
+        ),
+        141,
+      );
+      // 半截地址不该让金额消失
+      expect(
+        estimateBtcDisplayFee(
+          utxos: [_utxo(100000)],
+          fallbackAddress: recipient,
+          toAddress: 'bc1qhalf',
+          amountSats: 50000,
+          feeRate: 0.5,
+          testnet: false,
+        ),
+        71,
+      );
+    });
+
     test('地址非法 / 余额不足：返回 null 让 UI 降级（只显示 sat/vB）', () {
       expect(
         estimateBtcTxFee(

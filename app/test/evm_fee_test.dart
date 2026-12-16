@@ -23,6 +23,37 @@ void main() {
     expect(EvmFeeRates.fallback().normalWei, evmWeiPerGwei);
   });
 
+  test('fromFeeHistory：baseFee + 小费 p10/p50/p90 派生三档', () {
+    final history = <String, dynamic>{
+      'baseFeePerGas': [
+        evmGweiToWei(0.04),
+        evmGweiToWei(0.05), // 最后一项 = 下一块 base fee
+      ],
+      'reward': [
+        [
+          evmGweiToWei(0.01),
+          evmGweiToWei(0.05),
+          evmGweiToWei(0.2),
+        ],
+      ],
+    };
+    final rates = EvmFeeRates.fromFeeHistory(history);
+    expect(rates.baseFeeWei, evmGweiToWei(0.05));
+    expect(evmWeiToGwei(rates.slowWei), closeTo(0.06, 1e-9));
+    expect(evmWeiToGwei(rates.normalWei), closeTo(0.1, 1e-9));
+    expect(evmWeiToGwei(rates.fastWei), closeTo(0.25, 1e-9));
+    // 轴起点 = baseFee + 0.01 gwei，不会低于协议底价
+    expect(evmAxisMinGwei(rates), closeTo(0.06, 1e-9));
+  });
+
+  test('feeHistory 缺小费时每档至少 baseFee + 0.01 gwei', () {
+    final rates = EvmFeeRates.fromFeeHistory(<String, dynamic>{
+      'baseFeePerGas': [evmGweiToWei(0.05)],
+    });
+    expect(evmWeiToGwei(rates.slowWei), closeTo(0.06, 1e-9));
+    expect(evmWeiToGwei(rates.fastWei), closeTo(0.06, 1e-9));
+  });
+
   test('gwei/wei 换算', () {
     expect(evmGweiToWei(12.5), BigInt.from(12500000000));
     expect(evmWeiToGwei(BigInt.from(12500000000)), 12.5);

@@ -275,6 +275,18 @@ class EthRpcClient {
   /// 当前 gas 价格。
   Future<EtherAmount> getGasPrice() => _run((client) => client.getGasPrice());
 
+  /// 当前首选端点（API key 已掩），供 UI 展示数据来源。
+  String get currentUrlMasked => _maskApiKey(_urls.first);
+
+  /// EIP-1559 费率历史：最近 10 块的 baseFee + 小费 p10/p50/p90。
+  Future<Map<String, dynamic>> getFeeHistory() => _run(
+        (client) => client.getFeeHistory(
+          10,
+          atBlock: eth.BlockNum.current(),
+          rewardPercentiles: const [10, 50, 90],
+        ),
+      );
+
   /// 签名并发送 ETH 转账。返回 tx hash。
   ///
   /// [wallet] 出自 wallet_core.deriveEthereumCredentials；[toHex] 收款地址；

@@ -1,7 +1,9 @@
 /// EVM 系列（ethereum / sepolia / polygon / polygon-amoy）手续费估算（2026-12-15）。
 ///
-/// 参照 BTC 的三档 + 自定义费率轴：以节点 eth_gasPrice 作为「标准」档，
-/// 慢 = 0.9x、快 = 1.25x（不接第三方 gas oracle，全链/测试网通用，无需 key）。
+/// 参照 BTC 的三档 + 自定义费率轴（2026-12-16 改造）：三档来自节点的
+/// eth_feeHistory —— 下一块 baseFeePerGas + 小费 p10/p50/p90；取不到时
+/// 退回 eth_gasPrice 的 0.9x/1x/1.25x 老口径。base fee 是协议动态下限，
+/// 交易有效 gas price 必须 >= 它，否则永远进不了块。
 /// 内部统一用 wei（BigInt），UI 层按 gwei 展示。
 library;
 
@@ -24,11 +26,16 @@ class EvmFeeRates {
     required this.slowWei,
     required this.normalWei,
     required this.fastWei,
+    this.baseFeeWei,
   });
 
   final BigInt slowWei;
   final BigInt normalWei;
   final BigInt fastWei;
+
+  /// 下一块的 base fee（eth_feeHistory 给出）；null = 老 gasPrice 回退，
+  /// 此时轴下界按慢档比例估算。
+  final BigInt? baseFeeWei;
 
   BigInt rateFor(FeeTier tier) => switch (tier) {
         FeeTier.slow => slowWei,
@@ -49,18 +56,76 @@ class EvmFeeRates {
     );
   }
 
+  /// 由 eth_feeHistory 派生三档：下一块 baseFee + 小费 p10/p50/p90。
+  /// 小费至少 0.01 gwei（与 UI 量化步长一致），并保证慢 <= 标准 <= 快。
+  factory EvmFeeRates.fromFeeHistory(Map<String, dynamic> history) {
+    final baseFees = history['baseFeePerGas'] as List?;
+    if (baseFees == null || baseFees.isEmpty) {
+      throw const FormatException('feeHistory missing baseFeePerGas');
+    }
+    final baseFee = baseFees.last as BigInt;
+    final rewards = history['reward'] as List?;
+    final minTip = evmWeiPerGwei ~/ BigInt.from(100); // 0.01 gwei
+    BigInt tipAt(int column) {
+      if (rewards == null || rewards.isEmpty) return minTip;
+      final row = rewards.last as List;
+      if (column >= row.length) return minTip;
+      final value = row[column];
+      final tip = value is BigInt ? value : BigInt.parse(value.toString());
+      return tip < minTip ? minTip : tip;
+    }
+
+    var slow = baseFee + tipAt(0);
+    var normal = baseFee + tipAt(1);
+    var fast = baseFee + tipAt(2);
+    if (normal < slow) normal = slow;
+    if (fast < normal) fast = normal;
+    return EvmFeeRates(
+      slowWei: slow,
+      normalWei: normal,
+      fastWei: fast,
+      baseFeeWei: baseFee,
+    );
+  }
+
   /// 取不到节点行情时的兜底（主网/测试网通用：1 gwei 标准）。
   factory EvmFeeRates.fallback() => EvmFeeRates.fromGasPrice(evmWeiPerGwei);
 }
 
-/// 从节点拉一次当前 gas price 并派生三档；失败返回 null，由调用方降级。
-Future<EvmFeeRates?> fetchEvmFeeRates(EthRpcClient client) async {
+/// 一次成功的 EVM 行情及其来源（含 RPC 方法与已掩 key 的 URL）。
+typedef EvmFeeQuote = ({EvmFeeRates rates, String source});
+
+/// 优先 eth_feeHistory（baseFee + p10/p50/p90 小费），失败退 eth_gasPrice；
+/// 两者都失败返回 null，由调用方用兜底档。
+Future<EvmFeeQuote?> fetchEvmFeeRates(EthRpcClient client) async {
   try {
-    final gasPrice = await client.getGasPrice();
-    return EvmFeeRates.fromGasPrice(gasPrice.getInWei);
+    final history = await client.getFeeHistory();
+    return (
+      rates: EvmFeeRates.fromFeeHistory(history),
+      source: '${client.currentUrlMasked} · eth_feeHistory(p10/p50/p90)',
+    );
   } catch (_) {
-    return null;
+    try {
+      final gasPrice = await client.getGasPrice();
+      return (
+        rates: EvmFeeRates.fromGasPrice(gasPrice.getInWei),
+        source: '${client.currentUrlMasked} · eth_gasPrice',
+      );
+    } catch (_) {
+      return null;
+    }
   }
+}
+
+/// EVM 费率轴下界（gwei）：有 base fee 时 = baseFee + 0.01 gwei，保证
+/// 最小的自定义档也不会低于协议底价；老 gasPrice 回退时按慢档 0.9 倍估。
+double evmAxisMinGwei(EvmFeeRates rates) {
+  final base = rates.baseFeeWei;
+  if (base != null) {
+    return evmWeiToGwei(base + evmWeiPerGwei ~/ BigInt.from(100));
+  }
+  final estimate = evmWeiToGwei(rates.slowWei) * 0.9;
+  return estimate < 0.01 ? 0.01 : estimate;
 }
 
 double evmWeiToGwei(BigInt wei) => wei.toDouble() / 1e9;

@@ -470,6 +470,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// EVM 三档 gas price（wei）缓存；null = 还没取到（显示兜底≈，发送交给节点）。
   EvmFeeRates? _evmFeeRates;
 
+  /// EVM 行情来源与更新时间（与 BTC 同款展示）；失败时保留旧值翻红。
+  String? _evmFeeSource;
+  DateTime? _evmFeeUpdatedAt;
+  bool _evmFeeRatesStale = false;
+
   /// BTC 地址对（legacy + segwit，主网/测试网各一套，index 0）。
   /// 缓存一次：每次 build 重算是 BIP39 种子（PBKDF2 2048 轮）+ BIP32，
   /// 200ms 级别的开销砸在 UI 线程上（2026-12-13 评审 P2）。弹层生命周期内
@@ -1265,6 +1270,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 费率借余额刷新一起拉（老板 2026-12-16）：31s tick / 手动点刷 / 下拉
     // 都走这里，费率呼吸与余额刷新同步；并发由 _feeRatesLoading 挡住。
     if (_isBtc) unawaited(_loadBtcFeeRates());
+    if (_isEvm) unawaited(_loadEvmFeeRates());
     // _balanceFailed 不在开始时清空（2026-12-13 拍板）：失败态（余额染红）
     // 保留到下次获取成功，刷新过程中红色持续可见。
     setState(() {
@@ -2358,11 +2364,22 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (_feeRatesLoading) return;
     _beginFeeRatesLoad();
     try {
-      final rates = await fetchEvmFeeRates(_client);
-      if (!mounted || rates == null) return;
-      setState(() => _evmFeeRates = rates);
+      final quote = await fetchEvmFeeRates(_client);
+      if (!mounted) return;
+      if (quote == null) {
+        if (_evmFeeRates != null) setState(() => _evmFeeRatesStale = true);
+        return;
+      }
+      setState(() {
+        _evmFeeRates = quote.rates;
+        _evmFeeSource = quote.source;
+        _evmFeeUpdatedAt = DateTime.now();
+        _evmFeeRatesStale = false;
+      });
     } catch (_) {
-      // 忽略：费率只是提示，不阻塞转账
+      if (mounted && _evmFeeRates != null) {
+        setState(() => _evmFeeRatesStale = true);
+      }
     } finally {
       _endFeeRatesLoad();
     }
@@ -2744,7 +2761,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// EVM 费率轴（gwei）：三档由节点 gasPrice 派生，自定义档按 gwei 拖动。
   Widget _buildEvmFeeTierSelector(AppLocalizations l10n) {
     final rates = _evmFeeRates ?? EvmFeeRates.fallback();
-    final prefix = _evmFeeRates == null ? '≈' : '';
+    final isFallback = _evmFeeRates == null;
+    final isStale = _evmFeeRatesStale;
+    final prefix = isFallback ? '≈' : '';
     final slow = evmWeiToGwei(rates.slowWei);
     final normal = evmWeiToGwei(rates.normalWei);
     final fast = evmWeiToGwei(rates.fastWei);
@@ -2761,7 +2780,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       normalRate: normal,
       fastRate: fast,
       currentRate: current,
-      minRate: math.max(slow / 10, 0.01),
+      minRate: evmAxisMinGwei(rates),
+      approximate: isFallback || isStale,
+      fallbackNote: isFallback ? l10n.coinSheetFeeFallbackNote : null,
+      sourceNote: isFallback || _evmFeeSource == null
+          ? null
+          : '${l10n.coinSheetFeeUpdatedAt(_formatFeeClock(_evmFeeUpdatedAt))}\n'
+              '${_evmFeeSource!}',
+      sourceStale: isStale,
       formatMark: (v) => '${_formatGwei(v)} gwei',
       quantizeRate: (v) {
         final q = (v * 100).round() / 100;

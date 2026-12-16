@@ -1,0 +1,25 @@
+{
+  "utc": "20261216T020929.017Z",
+  "time": "2026-12-16 10:09+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "EVM 费率改造：动态 baseFee + p10/p50/p90 小费",
+      "detail": [
+        "术语澄清：p10/p50/p90 是 eth_feeHistory 的 priority fee 百分位，属 RPC 标准字段（EIP-1559），用它们作三档是常见钱包启发式；老的 0.9/1/1.25 倍数是我们自己的设计。",
+        "rpc_client.dart：EthRpcClient 新增 getFeeHistory()（最近 10 块，rewardPercentiles [10,50,90]）与 currentUrlMasked（掩 Alchemy key）。",
+        "evm_fee.dart：EvmFeeRates 增加 baseFeeWei；fromFeeHistory 用下一块 baseFee + p10/p50/p90（小费至少 0.01 gwei，保证慢<=标准<=快）；fetchEvmFeeRates 返回 EvmFeeQuote(rates, source)，优先 feeHistory、失败退 eth_gasPrice 老口径并标注来源；新增 evmAxisMinGwei（有 baseFee 时为 baseFee+0.01 gwei，不会低于协议底价）。",
+        "coin_sheet.dart：EVM 增加来源/更新时间/过期态，随余额刷新，档位标签呼吸、兜底红色≈、底部备注与其它链同款；轴起点改 evmAxisMinGwei。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "evm_fee_test.dart 新增 fromFeeHistory 三档与轴下界、缺小费兜底用例；flutter analyze 全库无问题；全套测试待跑完记录；已热重载 app。"
+      ]
+    }
+  ]
+}

@@ -196,15 +196,6 @@ eval "$("${NODE}" "${REPO_ROOT}/scripts/appVersion.js")"
 # 所以用 || true，别让 set -e 把整个打包打断。
 find "${APP_DIR}/build/ios" -name '*.sbak' -print -delete 2>/dev/null || true
 
-# 语音通话的 TURN 配置（可选）：`app/localConfig.turn.json` 存在就带上。
-# 它带 TURN 地址与凭据（gitignore 覆盖，不进仓库）；**没有它照样能打包**，
-# 只是产物跨网打不通（ICE 打不了洞）——所以缺文件时只提示，不拦。
-# 统一实现 scripts/turnDefineArgs.sh（与 apk/macos 打包脚本同口径，2026-10-11 抽取）。
-TURN_DEFINE_ARGS=()
-while IFS= read -r arg; do
-  [[ -n "$arg" ]] && TURN_DEFINE_ARGS+=("$arg")
-done < <(bash "${SCRIPT_DIR}/../../scripts/turnDefineArgs.sh")
-
 # 语音转写模型：默认不打包（VOICE_MODEL=true 才拉取+注入 pubspec 声明，
 # scripts/insertVoiceModel.sh 包装 flutter build，见下方；运行时自动回落
 # 下载兜底）。2026-10-25 改：此前无条件 fetchVoiceModel.sh，模型默默进包。
@@ -213,8 +204,7 @@ echo "▶ 构建 ${CHANNEL} IPA（版本 ${APP_BUILD_NAME} / 构建号 ${APP_BUI
 bash "${SCRIPT_DIR}/../../scripts/insertVoiceModel.sh" "${FLUTTER}" build ipa --release \
   --build-name="${APP_BUILD_NAME}" \
   --build-number="${APP_BUILD_NUMBER}" \
-  --export-options-plist="${PLIST}" \
-  "${TURN_DEFINE_ARGS[@]}"
+  --export-options-plist="${PLIST}"
 IPA="${APP_DIR}/build/ios/ipa/dawn.ipa"
 [[ -f "${IPA}" ]] || { echo "❌ 没找到产物 ${IPA}" >&2; exit 1; }
 echo "✅ IPA: ${IPA} ($(du -h "${IPA}" | cut -f1))"

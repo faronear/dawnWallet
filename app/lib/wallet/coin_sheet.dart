@@ -32,6 +32,7 @@ import 'coin_sheet_runtime_store.dart';
 import 'evm_fee.dart';
 import 'faucet_feedback_store.dart';
 import 'fee_tier.dart';
+import 'history_client.dart';
 import 'jetton_client.dart';
 import 'private_key.dart';
 import 'ton_client.dart';
@@ -716,7 +717,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// ④ 切进 history 标签 / 首次进入时补拉。
   /// 拉回首页后按 txid 合并进现有列表顶部：新记录在前、已加载的后续页保留，
   /// 不再整体替换——用户翻的页不会被打回第一页（老板 2026-12-17 拍板）。
-  List<BtcAddressTx>? _historyTxs;
+  List<AddressTx>? _historyTxs;
   String? _historyTxsAddress;
   bool _historyFailed = false;
   bool _historyRefreshing = false;
@@ -985,11 +986,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       _historyRefreshing = true;
       _historyFailed = false;
     });
-    BtcAddressTxsPage? page;
+    AddressTxsPage? page;
     try {
-      page = await fetchBtcAddressTxs(
+      page = await fetchAddressTxs(
         addr,
-        testnet: isTestnetChain(widget.coin.chain),
+        chain: widget.coin.chain,
+        symbol: widget.coin.symbol,
+        contractAddress: widget.coin.contractAddress,
       );
     } catch (_) {
       page = null; // 失败：旧列表保留显示，只标记失败态
@@ -1010,7 +1013,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         // 周期刷新不会把用户翻的页打回第一页，新交易还能出现在顶部。
         final previous = _historyTxsAddress == addr ? _historyTxs : null;
         if (previous != null && previous.isNotEmpty) {
-          _historyTxs = mergeBtcAddressTxs(page.txs, previous);
+          _historyTxs = mergeAddressTxs(page.txs, previous);
           // 游标保持翻到的最深处：首页只覆盖前 25 条确认，深层页已经拉过，
           // 用首页游标会让「加载更多」重复拉已加载页。合并分支刻意不碰
           // _historyNextCursor（含全部翻完后的 null），后续重构严禁把
@@ -1038,10 +1041,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (cursor == null || addr == null || _historyLoadingMore) return;
     setState(() => _historyLoadingMore = true);
     try {
-      final page = await fetchBtcAddressTxs(
+      final page = await fetchAddressTxs(
         addr,
-        testnet: isTestnetChain(widget.coin.chain),
-        afterTxid: cursor,
+        chain: widget.coin.chain,
+        symbol: widget.coin.symbol,
+        contractAddress: widget.coin.contractAddress,
+        cursor: cursor,
       );
       if (!mounted) return;
       setState(() {
@@ -1049,7 +1054,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         // 期间发生过静默重拉（游标已换）：这一页作废，别把旧页接在
         // 新列表后面，否则会出现重复/错位的交易
         if (_historyNextCursor != cursor) return;
-        _historyTxs = [...(_historyTxs ?? const <BtcAddressTx>[]), ...page.txs];
+        _historyTxs = [...(_historyTxs ?? const <AddressTx>[]), ...page.txs];
         _historyNextCursor = page.nextCursor;
       });
     } catch (_) {
@@ -1605,6 +1610,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         _balance = display;
         _balanceFailed = false; // 成功即清除失败态（余额恢复品牌蓝）
       });
+      // EVM 的历史周期刷也搭这次 31s 余额 tick（BTC 已在
+      // _onBalanceSatsMaybeChanged 里做）：history tab 激活就静默刷，
+      // 补 Alchemy getAssetTransfers 的新交易（全局避让守卫防重叠）。
+      if (_isEvm && _sheetTab == 2 && widget.active) {
+        _refreshHistory(periodic: true);
+      }
     } catch (_) {
       // 代次已过期：失败也不写回，避免旧轮把新轮的正常状态染红。
       if (seq != slot.balanceQuerySeq) return;
@@ -1823,11 +1834,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                           ),
                           // ── 转账 tab：表单迁入（原 _showSendDialog AlertDialog）──
                           _topMinScroll(_buildSendTab()),
-                          // ── 交易历史 tab（老板 2026-12-15）：先做 BTC——
-                          // mempool.space/blockstream 免 key 接口，主/测试网通吃；
-                          // 其他币种维持占位提示 ──
+                          // ── 交易历史 tab（老板 2026-12-15 起）：BTC 走
+                          // Esplora 免 key 接口；EVM 走 Alchemy getAssetTransfers
+                          // （代币弹层跟自己合约的 erc20）；其余（TON）占位 ──
                           _topMinScroll(
-                            _isBtc
+                            _isBtc || _isEvm
                                 ? _buildBtcHistoryTab(colors)
                                 : Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -2318,7 +2329,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _syncFeePulse();
     // 切进 history 无条件补刷一次（覆盖「停在别的 tab 时来了 pending 交易」
     // 的盲区）；若已有刷新在飞，全局避让守卫会让这次让位，只刷一次。
-    if (index == 2 && _isBtc) _refreshHistory(force: true);
+    if (index == 2 && (_isBtc || _isEvm)) _refreshHistory(force: true);
     // 切进转账标签重新取行情 + UTXO 缓存，档位下才能换算出具体手续费金额
     if (index == 1 && _isBtc) {
       unawaited(_loadBtcFeeRates());
@@ -3346,7 +3357,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 // 本 tab 外层有 24px 水平留白，这里把整行往外推 20px，让头像
                 // 距弹层外侧边留 4px（与头像-气泡间距一致，不全贴死，老板
                 // 2026-12-17「贴边=贴弹层外侧边，两侧间距 4」）。
-                for (final tx in _historyTxs ?? const <BtcAddressTx>[])
+                for (final tx in _historyTxs ?? const <AddressTx>[])
                   Transform.translate(
                     offset: Offset(tx.isSent ? 20 : -20, 0),
                     child: _buildHistoryBubble(tx, colors, l10n),
@@ -3432,7 +3443,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 单个历史交易气泡（老板 2026-12-17 精修）：气泡外头像（↑发送 / ↓收款）
   /// + 气泡内「金额 + 特殊徽标 + 手续费 + 时间」胶囊行 → 对方地址行 → TXID 行。
   Widget _buildHistoryBubble(
-    BtcAddressTx tx,
+    AddressTx tx,
     ColorScheme colors,
     AppLocalizations l10n,
   ) {
@@ -3531,10 +3542,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     fg: muteFg,
                     icon: Icons.loop_rounded,
                   ),
-                if (isSent && tx.feeSats != null)
+                if (isSent && tx.feeText != null)
                   _HistoryTag(
                     // 只留加油图标 + 数值（老板 2026-12-17：不要「手续费」字样）
-                    text: '-${satoshiToBtcString(tx.feeSats!)}',
+                    text: '-${tx.feeText}',
                     bg: feeBg,
                     fg: feeFg,
                     icon: Icons.local_gas_station_rounded,
@@ -3599,7 +3610,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 用 [_historyLineStrut] 强制金额行统一行高，使金额/币名与各胶囊基线对齐
   /// （老板 2026-12-17：金额和币名视觉下坠，改为这一行文字都对齐）。
   /// [colors] 保留在签名里，供未来按主题取色，当前用固定语义色。
-  Widget _historyAmountText(BtcAddressTx tx, ColorScheme colors) {
+  Widget _historyAmountText(AddressTx tx, ColorScheme colors) {
     final color = tx.isSent ? Colors.green.shade800 : const Color(0xFFC98200);
     return Text.rich(
       TextSpan(
@@ -3608,12 +3619,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           TextSpan(
             text:
                 '${tx.isSent ? '-' : '+'}'
-                '${satoshiToBtcString(tx.amountSats)}',
+                '${tx.amountText}',
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
           ),
           // 币种：小一号，但字重与时间戳/手续费一致（w600）
           TextSpan(
-            text: ' ${widget.coin.symbol}',
+            text: ' ${tx.symbol}',
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ],
@@ -4248,6 +4259,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         explorerUrl: explorerTxUrl(widget.coin.chain, hash),
         explorerText: hash,
       );
+      // 广播成功即标记历史过期（同 BTC）：pending 阶段余额不变，靠这里
+      // 显式失效，重进 history 标签即拉到这笔新交易
+      _historyStale = true;
       if (mounted) {
         setState(() {
           _sendBusy = false;

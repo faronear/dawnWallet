@@ -1,0 +1,296 @@
+/// 交易历史的统一模型与 EVM 数据层（2026-12-17）。
+///
+/// EVM 侧：Alchemy 的 `alchemy_getAssetTransfers` 按地址拉历史转账（原生币
+/// external/internal + ERC-20），是 BTC Esplora `/address/{a}/txs` 的等价物。
+/// 用编译期烘入的 APIKEY_ALCHEMY（见 rpc_client.dart），CI 各平台已注入该
+/// define。key 未配置时端点不可用，UI 会显示加载失败态（不静默造假数据）。
+library;
+
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+import 'btc_client.dart';
+import 'rpc_client.dart';
+import 'wallet_coin_store.dart' show formatTokenAmount;
+import 'wallet_error.dart';
+
+/// 一条地址交易（BTC / EVM 共用）。金额/手续费为**已格式化的显示文本**
+/// （不含正负号与单位，正负号由 UI 按 isSent 加，单位由 symbol 给）。
+class AddressTx {
+  const AddressTx({
+    required this.txid,
+    required this.confirmed,
+    this.blockTime,
+    required this.isSent,
+    required this.peerAddress,
+    required this.amountText,
+    required this.symbol,
+    this.feeText,
+    this.isCoinbase = false,
+  });
+
+  final String txid;
+  final bool confirmed;
+
+  /// 区块时间（Unix 秒）；未上块为 null。
+  final int? blockTime;
+
+  /// 是否支出（从本地址转出）。
+  final bool isSent;
+
+  /// 对方地址：支出取 to、收入取 from；自转/无对方为空串。
+  final String peerAddress;
+
+  /// 净变动（格式化文本，绝对值，如 "0.0234"）。符号由 UI 加。
+  final String amountText;
+
+  /// 单位符号（BTC / ETH / 代币 symbol）。
+  final String symbol;
+
+  /// 手续费（格式化文本，绝对值）；拿不到为 null（UI 不显示）。
+  final String? feeText;
+
+  /// 是否挖矿奖励（BTC coinbase）；EVM 恒 false。
+  final bool isCoinbase;
+}
+
+/// BTC 交易 → 统一模型。金额/手续费沿用 satoshiToBtcString。
+AddressTx addressTxFromBtc(BtcAddressTx tx, String symbol) => AddressTx(
+  txid: tx.txid,
+  confirmed: tx.confirmed,
+  blockTime: tx.blockTime,
+  isSent: tx.isSent,
+  peerAddress: tx.peerAddress,
+  amountText: satoshiToBtcString(tx.amountSats),
+  symbol: symbol,
+  feeText: tx.feeSats == null ? null : satoshiToBtcString(tx.feeSats!),
+  isCoinbase: tx.isCoinbase,
+);
+
+/// EVM 一页历史 + 下一页游标（Alchemy pageKey）。
+class EvmAddressTxsPage {
+  const EvmAddressTxsPage({required this.txs, this.nextCursor});
+
+  final List<AddressTx> txs;
+
+  /// Alchemy pageKey（10 分钟 TTL）；null = 没有更多。
+  final String? nextCursor;
+}
+
+/// 两路（收发）查询的中间结果。
+class _TransferQuery {
+  const _TransferQuery(this.transfers, this.pageKey);
+
+  final List<dynamic> transfers;
+  final String? pageKey;
+}
+
+/// chain 名 → Alchemy 网络 key（alchemyRpcUrl 的入参）。ethereum 走 mainnet。
+String _alchemyNetwork(String chain) => switch (chain) {
+  'ethereum' => 'mainnet',
+  'sepolia' => 'sepolia',
+  'polygon' => 'polygon',
+  'polygon-amoy' => 'polygon-amoy',
+  _ => 'mainnet',
+};
+
+/// 用 Alchemy `alchemy_getAssetTransfers` 按地址拉历史（新→旧）。
+///
+/// [address] 本地址（0x...）。[chain] 决定 Alchemy 端点。
+/// [contractAddress] 非空时只取该 ERC-20 合约的 transfer（代币弹层跟自己的
+/// 历史）；null 表示原生币弹层（external + internal + 全部 erc20）。
+/// [pageKey] 续页游标，null 取首页。
+///
+/// 收发两路分别查（Alchemy 的 fromAddress/toAddress 是「与」关系，不能一次
+/// 拿全），按 hash+from+to+asset+uniqueId 去重后按时间倒序合并。
+Future<EvmAddressTxsPage> fetchEvmAddressTxs(
+  String address, {
+  required String chain,
+  String? contractAddress,
+  String? pageKey,
+  int maxCount = 50,
+}) async {
+  final url = alchemyRpcUrl(_alchemyNetwork(chain));
+  if (url == null) {
+    throw const WalletError(
+      WalletErrorCode.queryFailed,
+      'Alchemy API key 未配置，无法拉取历史',
+    );
+  }
+
+  final categories = contractAddress == null
+      ? ['external', 'internal', 'erc20']
+      : ['erc20'];
+  final contractFilter = contractAddress == null
+      ? null
+      : <String>[contractAddress.toLowerCase()];
+
+  Future<_TransferQuery> query({required String dir, String? cursor}) async {
+    final params = <String, dynamic>{
+      'fromBlock': '0x0',
+      'toBlock': 'latest',
+      'category': categories,
+      'withMetadata': true,
+      'maxCount': '0x${maxCount.toRadixString(16)}',
+      'order': 'desc',
+    };
+    // dir: 'from' = 本地址转出, 'to' = 本地址收入
+    if (dir == 'from') {
+      params['fromAddress'] = address.toLowerCase();
+    } else {
+      params['toAddress'] = address.toLowerCase();
+    }
+    if (contractFilter != null) params['contractAddresses'] = contractFilter;
+    if (cursor != null) params['pageKey'] = cursor;
+
+    final body = jsonEncode({
+      'jsonrpc': '2.0',
+      'id': 1,
+      'method': 'alchemy_getAssetTransfers',
+      'params': [params],
+    });
+    final res = await http
+        .post(
+          Uri.parse(url),
+          headers: {'Content-Type': 'application/json'},
+          body: body,
+        )
+        .timeout(const Duration(seconds: 20));
+    if (res.statusCode != 200) {
+      throw WalletError(
+        WalletErrorCode.queryFailed,
+        'Alchemy HTTP ${res.statusCode}',
+      );
+    }
+    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+    final error = decoded['error'] as Map<String, dynamic>?;
+    if (error != null) {
+      throw WalletError(
+        WalletErrorCode.queryFailed,
+        'Alchemy RPC: ${error['message'] ?? error['code']}',
+      );
+    }
+    final result = decoded['result'] as Map<String, dynamic>? ?? {};
+    return _TransferQuery(
+      result['transfers'] as List<dynamic>? ?? const [],
+      result['pageKey'] as String?,
+    );
+  }
+
+  // 收发两路。首页两路都用同一个 pageKey（有则续，null 则首页）。
+  final sent = await query(dir: 'from', cursor: pageKey);
+  final received = await query(dir: 'to', cursor: pageKey);
+
+  final seen = <String>{};
+  final raw = <Map<String, dynamic>>[];
+  for (final item in [...sent.transfers, ...received.transfers]) {
+    final m = item as Map<String, dynamic>;
+    final key =
+        '${m['hash']}|${m['from']}|${m['to']}|${m['asset']}|${m['uniqueId']}';
+    if (seen.add(key)) raw.add(m);
+  }
+
+  final me = address.toLowerCase();
+  final txs = raw.map((m) {
+    final from = (m['from'] as String?) ?? '';
+    final to = (m['to'] as String?) ?? '';
+    final isSent = from.toLowerCase() == me;
+    final peer = isSent ? to : from;
+
+    // 金额：优先 rawContract.value（十六进制最小单位，精度无损），回退 value
+    // （Alchemy 已按 decimals 转好的 double，可能丢精度）。
+    final rawContract = m['rawContract'] as Map<String, dynamic>? ?? {};
+    final rawValue = rawContract['value'] as String?;
+    final decimals = rawContract['decimal'] != null
+        ? int.tryParse(rawContract['decimal'] as String) ?? 18
+        : 18;
+    final valueDouble = m['value'] as num? ?? 0;
+    final amountText = rawValue != null
+        ? formatTokenAmount(BigInt.parse(rawValue), decimals)
+        : valueDouble.toString();
+
+    // 时间：Alchemy 返回 ISO 8601（withMetadata=true）→ Unix 秒。
+    final meta = m['metadata'] as Map<String, dynamic>? ?? {};
+    final ts = meta['blockTimestamp'] as String?;
+    final blockTime = ts == null ? null : _parseIsoSeconds(ts);
+    final blockNumHex = m['blockNum'] as String?;
+
+    return AddressTx(
+      txid: (m['hash'] as String?) ?? '',
+      confirmed: blockNumHex != null,
+      blockTime: blockTime,
+      isSent: isSent,
+      peerAddress: peer,
+      amountText: amountText,
+      symbol:
+          (m['asset'] as String?) ??
+          (contractAddress != null ? 'TOKEN' : 'ETH'),
+    );
+  }).toList()..sort((a, b) => (b.blockTime ?? 0).compareTo(a.blockTime ?? 0));
+
+  // 游标：任一路有 pageKey 就给（下次两路都带它续）。简化处理：优先 sent，
+  // 否则 received——覆盖「只有收入还有更多」的场景。
+  return EvmAddressTxsPage(
+    txs: txs,
+    nextCursor: sent.pageKey ?? received.pageKey,
+  );
+}
+
+/// ISO 8601（含 Z / 毫秒）→ Unix 秒。Alchemy 形如 2024-06-15T10:30:00.000Z。
+int? _parseIsoSeconds(String iso) {
+  final t = DateTime.tryParse(iso);
+  return t == null ? null : t.millisecondsSinceEpoch ~/ 1000;
+}
+
+/// 通用历史页（BTC/EVM 统一，供 UI 使用）。
+class AddressTxsPage {
+  const AddressTxsPage({required this.txs, this.nextCursor});
+
+  final List<AddressTx> txs;
+  final String? nextCursor;
+}
+
+/// 按币种链分发拉取历史首页/续页：BTC 走 Esplora、EVM 走 Alchemy。
+///
+/// [address] 当前地址。[chain] 币种链。[symbol] 币种符号（BTC 换算用）。
+/// [contractAddress] 代币合约（EVM 代币弹层跟自己的历史；原生币 null）。
+/// [cursor] 续页游标（BTC=txid、EVM=pageKey），null 取首页。
+Future<AddressTxsPage> fetchAddressTxs(
+  String address, {
+  required String chain,
+  required String symbol,
+  String? contractAddress,
+  String? cursor,
+}) async {
+  if (chain.startsWith('bitcoin')) {
+    final page = await fetchBtcAddressTxs(
+      address,
+      testnet: chain == 'bitcoin-testnet',
+      afterTxid: cursor,
+    );
+    return AddressTxsPage(
+      txs: page.txs.map((tx) => addressTxFromBtc(tx, symbol)).toList(),
+      nextCursor: page.nextCursor,
+    );
+  }
+  // EVM（含代币宿主链与 jetton 之外的所有非 BTC 链；本方法只在 EVM 调用）
+  final page = await fetchEvmAddressTxs(
+    address,
+    chain: chain,
+    contractAddress: contractAddress,
+    pageKey: cursor,
+  );
+  return AddressTxsPage(txs: page.txs, nextCursor: page.nextCursor);
+}
+
+/// 通用历史合并（老板 2026-12-17）：新页在前、旧页保留在后，按 txid 去重。
+/// BTC 与 EVM 统一走这里（替换掉原来的 mergeBtcAddressTxs 调用）。
+List<AddressTx> mergeAddressTxs(
+  List<AddressTx> fresh,
+  List<AddressTx>? previous,
+) {
+  if (previous == null || previous.isEmpty) return fresh;
+  final freshIds = fresh.map((tx) => tx.txid).toSet();
+  return [...fresh, ...previous.where((tx) => !freshIds.contains(tx.txid))];
+}

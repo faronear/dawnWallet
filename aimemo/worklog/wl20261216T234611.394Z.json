@@ -1,0 +1,11 @@
+{ "utc": "20261216T234611.394Z", "time": "2026-12-17 07:46+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "BTC 历史模块同步到 EVM + 删 TURN 死配置 + CI 注入 Alchemy key", "detail": [
+      "调研结论：Alchemy 已有 APIKEY_ALCHEMY（CI 此前未注入，正式版只用公共端点）；alchemy_getAssetTransfers 按地址拉原生+erc20 历史、带时间/pageKey 分页，正是 BTC Esplora 的 EVM 等价物。老板确认 GitHub secrets 已设 APIKEY_ALCHEMY/TONCENTER/TONCENTER_TESTNET。按方案1：CI 注入 key，后期再考虑自建/代理后端",
+      "CI buildMultiPlatform.yml 五平台（android/windows/macos/linux/ios）release 构建加 --dart-define=APIKEY_ALCHEMY=${{ secrets.APIKEY_ALCHEMY }}；YAML 校验通过",
+      "删 TURN：VOICE_TURN_* 无任何 Dart 代码读取、无 webrtc 依赖，属 Einz 语音通话遗留死配置。删除 workflow 两处 env/define 逻辑、package.json 三脚本 turnDefineArgs、buildMacos.sh/buildIos.sh 的 TURN_ARGS、scripts/turnDefineArgs.sh、docs/TURN.md、localConfig.turn.json、DEPLOYMENT.md coturn 段",
+      "新增 history_client.dart：统一 AddressTx 模型（携带格式化金额/手续费文本+symbol）；addressTxFromBtc 转换；fetchEvmAddressTxs 用 alchemy_getAssetTransfers（收发两路查后按 hash/from/to/asset/uniqueId 去重、按时间倒序、rawContract.value 十六进制保精度、ISO8601 时间转 Unix）；fetchAddressTxs 按链分发；mergeAddressTxs 通用合并",
+      "coin_sheet.dart 泛化：_historyTxs 改 List<AddressTx>；_refreshHistory/_loadMoreHistory 走 fetchAddressTxs+mergeAddressTxs；历史 tab gating 放开到 _isEvm；EVM 余额 tick 与广播成功都挂 stale 钩子；气泡/金额文字改用 AddressTx 字段（amountText/feeText/symbol）",
+      "测试：新增 history_client_test.dart 5 项（btc 转换/合并）；全量 flutter analyze 无问题、flutter test 264+5 项全过、LEVEL=1 app-mac-reload 热重载"
+    ] }
+  ] }

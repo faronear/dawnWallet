@@ -256,11 +256,6 @@ server/
     └── .env                # 本地化密钥/配置（gitignore）
 ```
 
-> **coturn/ 已移出 docker/**（2026-10-27）：现为 `server/coturn/`——TURN 独立
-> compose + 配置（项目名 einz-turn，host 网络，可单独启停；`npm run
-> coturn-run-docker` 在此启动；turnserver.conf.example cp 成 turnserver.conf 填
-> 密码/realm/external-ip）。
-
 > **Node dev 与 Docker 共用同一份运行根**（老板 2026-10-23 定）：`config/` `data/`
 > `models/` 都在 `server/` 下，`npm run dev` 与 `docker compose` 跑的是同一份数据/
 > 配置/模型——同一时刻只能跑一个实例（共享同一个 SQLite）。

@@ -753,12 +753,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferAmountInsufficient => 'Insufficient funds';
 
   @override
-  String coinSheetTonJettonFeeHint(Object amount) {
-    return 'Jetton transfer attaches $amount GRAM as a deposit; typical cost is ~0.0013 GRAM (existing address) or ~0.0022 GRAM (new address, including wallet deployment); unused amount is refunded';
-  }
+  String get coinSheetTonJettonFeeHint =>
+      'Jetton transfers require an upfront TON deposit; the typical cost is ~0.0013 GRAM to an existing address or ~0.0022 GRAM to a new one (including wallet deployment). Unused TON is refunded or retained for later use.';
 
   @override
   String coinSheetFeeUpdatedAt(String time) {
-    return 'Updated at $time from';
+    return 'Updated at $time by';
   }
 }

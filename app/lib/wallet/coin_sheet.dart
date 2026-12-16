@@ -431,8 +431,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       ? ethWalletFromKeyHex(widget.account.mnemonic)
       : deriveEthereumCredentials(widget.account.mnemonic);
 
-  /// 转账手续费档位（通用模型：BTC 先用，EVM/TON 将来复用同一档位语义）。
-  FeeTier _feeTier = FeeTier.normal;
+  /// 转账手续费档位。TON jetton 押金默认「低」0.05 TON——满足大多数场景，
+  /// 也是 Tonkeeper 等钱包的默认；其余链默认「标准」（老板 2026-12-16）。
+  late FeeTier _feeTier = (_isTon && _isToken) ? FeeTier.slow : FeeTier.normal;
 
   /// 自定义费率（sat/vB）输入（老板 2026-12-15）：仅 FeeTier.custom 时生效。
   final _customFeeCtrl = TextEditingController();
@@ -1197,10 +1198,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 得知当前地址后再取地址级草稿（表单内容）与余额槽——键都依赖地址。
     _sheetTab = _draft.tab ?? _sheetTab;
     _feeTier = _draft.feeTier ?? _feeTier;
-    // TON jetton 押金默认停「低」档 0.05（够标准 jetton）；草稿有档位以草稿为准
-    if (_isTon && _isToken && _draft.feeTier == null) {
-      _feeTier = FeeTier.slow;
-    }
     // 自定义费率随草稿一起恢复（2026-12-15 审查）：只回来的档位没有数字
     // 就用不了；兜底仍回退 normal，避免发送钮被禁且显示费率与实际不符。
     final draftCustomRate = _draft.customFeeRate;
@@ -2978,7 +2975,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         return q;
       },
       feeText: '$depositText $symbol',
-      infoNote: l10n.coinSheetTonJettonFeeHint(depositText),
+      infoNote: l10n.coinSheetTonJettonFeeHint,
       onCustomRate: (rate) => setState(() {
         _feeTier = FeeTier.custom;
         _customFeeCtrl.text = _formatTonDeposit(rate);
@@ -3359,8 +3356,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           ],
           if (_isTon) ...[
             const SizedBox(height: 12),
-            _buildTonFeeBox(l10n),
-            const SizedBox(height: 12),
+            // 附言框放在手续费框上面（老板 2026-12-16）：先填备注，再看押金。
             TextField(
               controller: _commentController,
               // TON 附言（老板 2026-12-11）：纯文本走 0x00000000 comment
@@ -3372,6 +3368,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 fillColor: Colors.white,
               ),
             ),
+            const SizedBox(height: 12),
+            _buildTonFeeBox(l10n),
           ],
           const SizedBox(height: 16),
           Row(

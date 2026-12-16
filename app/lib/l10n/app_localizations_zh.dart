@@ -718,12 +718,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transferAmountInsufficient => '余额不足';
 
   @override
-  String coinSheetTonJettonFeeHint(Object amount) {
-    return '合约代币转账附带 $amount GRAM 押金；老地址实际约 0.0013 GRAM、新地址约 0.0022 GRAM（含钱包部署），未用部分自动退回';
-  }
+  String get coinSheetTonJettonFeeHint =>
+      'TON 合约代币转账需要预扣押金；转给老地址实际耗费约 0.0013 GRAM、新地址约 0.0022 GRAM（含钱包部署），未用部分自动退回或留存以备后用';
 
   @override
   String coinSheetFeeUpdatedAt(String time) {
-    return '更新于 $time，来源';
+    return '更新于 $time 来自';
   }
 }

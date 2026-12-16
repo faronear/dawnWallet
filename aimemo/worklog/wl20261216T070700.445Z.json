@@ -1,0 +1,35 @@
+{
+  "utc": "20261216T070700.445Z",
+  "time": "2026-12-16 15:07+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "同步 jetton 押金说明文案并去掉参数",
+      "detail": [
+        "老板改了中文 coinSheetTonJettonFeeHint（不再插 {amount}）：改为「TON 合约代币转账需要预扣押金；转给老地址实际耗费约 0.0013 GRAM、新地址约 0.0022 GRAM（含钱包部署），未用部分自动退回或留存以备后用」。",
+        "英文同步为无占位版本并 npm run l10n 重新生成；coin_sheet.dart 里 l10n.coinSheetTonJettonFeeHint(depositText) 改为无参 getter。"
+      ]
+    },
+    {
+      "brief": "TON jetton 默认档位改为低 0.05",
+      "detail": [
+        "_feeTier 初始值由固定 FeeTier.normal 改为 late 求值：TON jetton 取 FeeTier.slow（0.05 TON，满足大多数场景、也是 Tonkeeper 等钱包默认），其余链仍 standard。删掉 initState 里那段重复覆盖。"
+      ]
+    },
+    {
+      "brief": "附言框移到手续费框上面",
+      "detail": [
+        "TON 转账 tab 顺序改为：收款地址 → 金额 → 附言 → 手续费/押金框（老板 2026-12-16）。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 无问题；coin_sheet_send_enabled_test.dart 全套通过（含 jetton 默认 0.05 断言）；全套测试与热重载完成。"
+      ]
+    }
+  ]
+}

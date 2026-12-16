@@ -97,11 +97,14 @@ Future<void> _pumpAssetPage(
 /// 状态条四个图标都必须完整落在窗口内；三个图标钮还要保持 34×34
 /// （压缩的是名字，不是图标）。
 void _expectStatusIconsVisible(WidgetTester tester, double width) {
-  // .first：列表里也有同款加号图标，状态条的在树里靠前
+  // 添加钮现在是下拉菜单（图标换成不带圆环的加号）：顶栏和列表里也有
+  // Icons.add，用专属 key 定位，别再用 find.byIcon 取 .first
+  final addButton = find.byKey(const Key('assetPageAddMenuButton'));
+  expect(addButton, findsOneWidget, reason: '状态条添加钮应存在');
+
   for (final icon in [
     Icons.expand_more,
     Icons.settings,
-    Icons.add_circle_outline,
     Icons.refresh,
   ]) {
     final finder = find.byIcon(icon).first;
@@ -114,12 +117,12 @@ void _expectStatusIconsVisible(WidgetTester tester, double width) {
       reason: '图标 ${icon.codePoint} 被挤出窗口',
     );
   }
-  // 设置 / 添加币种 / 刷新 三个图标钮定宽 34×34（胶囊里的箭头不是钮）
-  for (final icon in [
-    Icons.settings,
-    Icons.add_circle_outline,
-    Icons.refresh,
-  ]) {
+  final addRect = tester.getRect(addButton);
+  expect(addRect.left, greaterThanOrEqualTo(0));
+  expect(addRect.right, lessThanOrEqualTo(width), reason: '添加钮被挤出窗口');
+
+  // 设置 / 添加 / 刷新 三个图标钮定宽 34×34（胶囊里的箭头不是钮）
+  for (final icon in [Icons.settings, Icons.refresh]) {
     final button = tester.getSize(
       find
           .ancestor(
@@ -131,6 +134,7 @@ void _expectStatusIconsVisible(WidgetTester tester, double width) {
     expect(button.width, 34, reason: '图标钮宽度不该被压缩');
     expect(button.height, 34, reason: '图标钮高度不该被压缩');
   }
+  expect(tester.getSize(addButton), const Size(34, 34));
 }
 
 double _nameTextWidth(WidgetTester tester, String name) =>
@@ -239,15 +243,16 @@ void main() {
           )
           .first,
     );
+    final addRect = tester.getRect(
+      find.byKey(const Key('assetPageAddMenuButton')),
+    );
     expect(
-      buttonRect(Icons.add_circle_outline).left -
-          buttonRect(Icons.settings).right,
+      addRect.left - buttonRect(Icons.settings).right,
       closeTo(8, 0.5),
       reason: '左区与右区之间要留 8px，不能比同区内图标间距更挤',
     );
     expect(
-      buttonRect(Icons.refresh).left -
-          buttonRect(Icons.add_circle_outline).right,
+      buttonRect(Icons.refresh).left - addRect.right,
       closeTo(8, 0.5),
       reason: '同区内两个图标钮间距 8',
     );

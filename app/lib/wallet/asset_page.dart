@@ -29,6 +29,8 @@ import '../widgets/cancel_button.dart';
 import '../widgets/dialog_keyboard.dart';
 import '../widgets/lock_app_bar_button.dart';
 import '../widgets/main_menu.dart';
+import '../widgets/menu_action_rows.dart';
+import '../widgets/menu_metrics.dart';
 import '../widgets/menu_scrim.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/set_lock_dialog.dart';
@@ -1488,22 +1490,85 @@ class _AssetPageState extends State<AssetPage>
                                     // 左区（钱包）与右区（币种）之间也留同样的 8px：左区被名称
                                     // 顶满时，设置钮与添加币种钮不会贴在一起（老板 2026-12-12）
                                     const SizedBox(width: 8),
-                                    // 添加币种（老板 2026-12-12：放刷新左边；图标与
-                                    // 币种列表的「添加币种」入口同款 add_circle_outline）
+                                    // 添加按钮（老板 2026-12-15：放刷新左边；点击原地
+                                    // 弹出下拉菜单，可选「添加钱包」「添加币种」，分别
+                                    // 通往向导与添加币种弹窗；图标沿用 add_circle_outline）
                                     SizedBox(
                                       width: 34,
                                       height: 34,
-                                      child: IconButton(
-                                        onPressed: _showAddCoin,
+                                      child: PopupMenuButton<String>(
+                                        key: const Key('assetPageAddMenuButton'),
+                                        tooltip: '',
                                         padding: EdgeInsets.zero,
-                                        icon: Icon(
-                                          Icons.add_circle_outline,
+                                        position: PopupMenuPosition.under,
+                                        icon: const Icon(
+                                          Icons.add,
                                           size: 18,
-                                          semanticLabel:
-                                              AppLocalizations.of(
-                                                context,
-                                              )?.assetPageAddCoin,
                                         ),
+                                        onSelected: (value) {
+                                          // 等菜单 Route 完全关闭再动作，避免
+                                          // MenuRoute/DialogRoute 交叉卸载
+                                          Future<void>.delayed(
+                                            const Duration(milliseconds: 300),
+                                            () {
+                                              if (!context.mounted) return;
+                                              if (value == 'addWallet') {
+                                                _openWizard();
+                                              } else if (value == 'addCoin') {
+                                                _showAddCoin();
+                                              }
+                                            },
+                                          );
+                                        },
+                                        itemBuilder: (menuContext) {
+                                          final l10n =
+                                              AppLocalizations.of(menuContext)!;
+                                          final labelStyle =
+                                              menuLabelStyle(menuContext);
+                                          return [
+                                            PopupMenuItem<String>(
+                                              mouseCursor:
+                                                  SystemMouseCursors.click,
+                                              height: kMenuRowHeight,
+                                              value: 'addWallet',
+                                              child: Row(
+                                                children: [
+                                                  Text(
+                                                    l10n.assetPageMenuAddWallet,
+                                                    style: labelStyle,
+                                                  ),
+                                                  const Spacer(),
+                                                  Icon(
+                                                    Icons
+                                                        .account_balance_wallet_outlined,
+                                                    size: 18,
+                                                    color: labelStyle.color,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            PopupMenuItem<String>(
+                                              mouseCursor:
+                                                  SystemMouseCursors.click,
+                                              height: kMenuRowHeight,
+                                              value: 'addCoin',
+                                              child: Row(
+                                                children: [
+                                                  Text(
+                                                    l10n.assetPageAddCoin,
+                                                    style: labelStyle,
+                                                  ),
+                                                  const Spacer(),
+                                                  Icon(
+                                                    Icons.add_circle_outline,
+                                                    size: 18,
+                                                    color: labelStyle.color,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ];
+                                        },
                                       ),
                                     ),
                                     const SizedBox(width: 8),

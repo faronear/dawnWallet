@@ -1,0 +1,24 @@
+{
+  "utc": "20261216T025907.383Z",
+  "time": "2026-12-16 10:59+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "EVM 手续费展示 gas 计算式",
+      "detail": [
+        "老板确认 eth_gasPrice 是动态值，并要求像 BTC 一样写进等式：gasPrice * gas = fee。",
+        "coin_sheet.dart 新增 _evmGasUnits（原生 21000 / ERC-20 65000），_estimatedEvmFeeWei 复用；费率文本改为 `x gwei * y gas = z ETH`，小数位由 6 提到 8 以免小额被显示成 0。",
+        "wei 是整数，乘积不需要像 BTC sat 那样 ceil 取整。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 全库无问题；coin_sheet_send_enabled_test.dart 的旧断言 `gwei ≈` 改为 `gwei * 21000 gas =`；全套测试待跑完记录；已热重载 app。"
+      ]
+    }
+  ]
+}

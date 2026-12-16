@@ -2419,12 +2419,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   }
 
   /// EVM 估算手续费（wei）：gas 数按原生 21000 / 代币 65000 估算，乘以 gas price。
+  /// 当前转账估算用的 gas 数：原生 21000 / ERC-20 65000。
+  int get _evmGasUnits => _isToken
+      ? kEvmTokenTransferGasUnitsEstimate
+      : kEvmNativeTransferGasUnits;
+
   BigInt? _estimatedEvmFeeWei(double gwei) {
     if (gwei <= 0) return null;
-    final gasUnits = _isToken
-        ? kEvmTokenTransferGasUnitsEstimate
-        : kEvmNativeTransferGasUnits;
-    return evmGweiToWei(gwei) * BigInt.from(gasUnits);
+    return evmGweiToWei(gwei) * BigInt.from(_evmGasUnits);
   }
 
   /// 当前链原生 gas 代币符号（ERC-20 手续费付的是 ETH/POL，不是代币本身）。
@@ -2771,9 +2773,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         ? (_customEvmFeeGwei ?? normal)
         : evmWeiToGwei(rates.rateFor(_feeTier));
     final feeWei = _estimatedEvmFeeWei(current);
+    // 与 BTC 同款展示计算式：费率 × gas 数 = 手续费（wei 是整数，无需取整）
     final feeText = feeWei == null
         ? '$prefix${_formatGwei(current)} gwei'
-        : '$prefix${_formatGwei(current)} gwei ≈ ${feeWei.toEtherString(fractionDigits: 6)} $_evmNativeSymbol';
+        : '$prefix${_formatGwei(current)} gwei * $_evmGasUnits gas = '
+            '${feeWei.toEtherString(fractionDigits: 8)} $_evmNativeSymbol';
     return _buildFeeAxis(
       l10n: l10n,
       slowRate: slow,

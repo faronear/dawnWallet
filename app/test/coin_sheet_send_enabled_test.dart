@@ -205,7 +205,7 @@ void main() {
   testWidgets('EVM 手续费轴：三档 gwei 可点，换算原生币手续费', (tester) async {
     await _openTransferTab(tester);
     // RPC 在测试环境取不到 gasPrice → 兜底 1 gwei（前缀 ≈）
-    expect(find.textContaining('gwei ≈'), findsOneWidget);
+    expect(find.textContaining('gwei * 21000 gas ='), findsOneWidget);
     expect(find.text('慢'), findsOneWidget);
     expect(find.text('标准'), findsOneWidget);
     expect(find.text('快'), findsOneWidget);
@@ -231,7 +231,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('快'));
     await tester.pump();
-    expect(find.textContaining('≈1.25 gwei ≈'), findsOneWidget);
+    expect(find.textContaining('≈1.25 gwei * 21000 gas ='), findsOneWidget);
     expect(tester.widget<Slider>(find.byType(Slider)).value,
         closeTo(5 / 6, 0.001));
     expect(find.textContaining('ETH'), findsWidgets,

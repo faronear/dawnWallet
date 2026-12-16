@@ -1,0 +1,30 @@
+{
+  "utc": "20261216T031634.416Z",
+  "time": "2026-12-16 11:16+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "金额输入框右侧显示币种 symbol",
+      "detail": [
+        "老板要求所有币种金额输入框右侧显示该币 symbol，并注意与地址输入框右侧图标对齐。",
+        "金额字段的 suffixIcon 改为 Row：[symbol, 余额不足红字]，整行用与地址字段相同的 right:16 padding 与 minHeight:48 约束；移除原来的 suffixText 方案，保证右边缘对齐。",
+        "余额不足红字仍保留，跟在 symbol 右侧，间距 6px。"
+      ]
+    },
+    {
+      "brief": "getFeeHistory 10 块窗口的口径澄清",
+      "detail": [
+        "eth_feeHistory(10, [10,50,90]) 返回 10 块 reward + 11 项 baseFeePerGas。当前实现只取最后一项 baseFee（下一块底价）与最近一块的 reward 行，其余 9 块暂时没参与计算——取 10 是为了保留一个观察窗口，后续若要做平滑/异常值过滤可直接用；若确认长期不用可缩成 1 块减轻 RPC 负载。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 全库无问题；全套测试待跑完记录；已热重载 app。"
+      ]
+    }
+  ]
+}

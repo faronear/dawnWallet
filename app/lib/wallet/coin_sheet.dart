@@ -3172,19 +3172,35 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               label: _requiredLabel(l10n.assetPageAmountLabel),
               filled: true,
               fillColor: Colors.white,
-              // 金额超过可用余额：输入右侧直接红字提示（老板 2026-12-16）
-              suffixIcon: _amountExceedsBalance
-                  ? Padding(
-                      padding: const EdgeInsets.only(right: 16),
-                      child: Text(
+              // 所有币种金额右侧都带自己的 symbol；和地址输入框右侧
+              // 图标用同一套 right:16 padding + minHeight:48，保证对齐
+              // （老板 2026-12-16）。余额不足时红字跟在 symbol 右侧。
+              suffixIcon: Padding(
+                padding: const EdgeInsets.only(right: 16),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      widget.coin.symbol,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
+                    if (_amountExceedsBalance) ...[
+                      const SizedBox(width: 6),
+                      Text(
                         l10n.transferAmountInsufficient,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
                           fontSize: 12,
                         ),
                       ),
-                    )
-                  : null,
+                    ],
+                  ],
+                ),
+              ),
+              suffixIconConstraints: const BoxConstraints(minHeight: 48),
             ),
           ),
           if (_isBtc) ...[

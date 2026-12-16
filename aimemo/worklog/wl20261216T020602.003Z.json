@@ -1,0 +1,24 @@
+{
+  "utc": "20261216T020602.003Z",
+  "time": "2026-12-16 10:06+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "BTC 费率等式不随档位标签变红",
+      "detail": [
+        "老板指出 `x sat/vB * y vB = z sat` 只是跟随档位，本身没有成功/失败语义，不该跟档位标签一起翻红。",
+        "移除 _buildFeeAxis 的 feeTextColor 参数及 BTC 侧传值，当前费率文本恢复固定深色；档位标签的兜底≈/红色、底部备注红字保持不变。",
+        "连同老板先前改的 arb 文案（transferAmountInsufficient：金额不足→余额不足 / Insufficient amount→Insufficient balance）及两份 worklog 一起提交。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": [
+        "flutter analyze 全库无问题；全套测试待跑完记录；已热重载 app。"
+      ]
+    }
+  ]
+}

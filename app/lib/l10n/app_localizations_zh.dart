@@ -709,7 +709,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coinSheetFeeFallbackNote => '暂无法获取最新情报，仅供参考';
 
   @override
-  String get transferAmountInsufficient => '金额不足';
+  String get transferAmountInsufficient => '余额不足';
 
   @override
   String coinSheetFeeUpdatedAt(String time) {

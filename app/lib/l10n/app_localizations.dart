@@ -1415,7 +1415,7 @@ abstract class AppLocalizations {
   /// No description provided for @transferAmountInsufficient.
   ///
   /// In en, this message translates to:
-  /// **'Insufficient amount'**
+  /// **'Insufficient funds'**
   String get transferAmountInsufficient;
 
   /// No description provided for @coinSheetFeeUpdatedAt.

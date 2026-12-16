@@ -744,7 +744,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Latest fee data unavailable, for reference only';
 
   @override
-  String get transferAmountInsufficient => 'Insufficient amount';
+  String get transferAmountInsufficient => 'Insufficient funds';
 
   @override
   String coinSheetFeeUpdatedAt(String time) {

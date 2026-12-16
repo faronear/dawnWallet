@@ -2432,7 +2432,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     required ValueChanged<FeeTier> onTierSelected,
     // 兜底/过期时档位标注染红（而非选中蓝）；EVM 不传保持原样。
     bool approximate = false,
-    Color? feeTextColor,
     String? fallbackNote,
     String? sourceNote,
     bool sourceStale = false,
@@ -2564,10 +2563,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           Center(
             child: Text(
               feeText,
-              style: TextStyle(
+              style: const TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
-                color: feeTextColor,
               ),
             ),
           ),
@@ -2722,8 +2720,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       // 自由度留给用户；费率按 0.1 步进量化，再交给选币逻辑向上取整到 sat。
       minRate: btcMinFeeRate,
       approximate: isFallback || isStale,
-      feeTextColor:
-          (isFallback || isStale) ? Theme.of(context).colorScheme.error : null,
       fallbackNote: isFallback ? l10n.coinSheetFeeFallbackNote : null,
       sourceNote: isFallback || _btcFeeSource == null
           ? null

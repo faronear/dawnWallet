@@ -1786,7 +1786,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             : const LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFFEAF2FF), Color(0xFFF6FAFF)],
+                // 下半内容区改浅灰后，这里加深一档蓝才能拉开层次
+                // （老板 2026-12-16：原 EAF2FF→F6FAFF 太淡）
+                colors: [Color(0xFFD6E5FF), Color(0xFFE9F1FF)],
               ),
         color: hidden ? Colors.white.withValues(alpha: 0.06) : null,
         borderRadius: const BorderRadius.vertical(

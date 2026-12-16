@@ -1016,10 +1016,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             ...previous.where((tx) => !freshIds.contains(tx.txid)),
           ];
           // 游标保持翻到的最深处：首页只覆盖前 25 条确认，深层页已经拉过，
-          // 用首页游标会让「加载更多」重复拉已加载页。这是刻意的不变量，
-          // 后续重构严禁把 else 分支里的游标更新挪出来（否则翻页会重复/错位）。
-          assert(_historyNextCursor != null || page.nextCursor == null,
-              '合并分支必须保留既有游标（最深处），不得被首页游标覆盖');
+          // 用首页游标会让「加载更多」重复拉已加载页。合并分支刻意不碰
+          // _historyNextCursor（含已全部翻完时的 null），后续重构严禁把
+          // else 分支里的游标更新挪出来（否则翻页会重复/错位）。
         } else {
           _historyTxs = page.txs;
           _historyNextCursor = page.nextCursor;

@@ -3194,8 +3194,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     Text(
                       widget.coin.symbol,
                       style: TextStyle(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],

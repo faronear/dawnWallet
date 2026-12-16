@@ -105,7 +105,7 @@ Future<void> showCoinSheet(
   /// 弹层内一次刷新的结果（按枚回调，老板 2026-12-11 起为「金额回传」，
   /// 2026-12-13 扩成「金额 + 失败态」）：列表页据此同步数字与颜色。
   void Function(WalletCoin coin, String value, {required bool failed})?
-      onBalanceResult,
+  onBalanceResult,
 }) {
   return showModalBottomSheet<void>(
     context: context,
@@ -151,7 +151,7 @@ class _CoinSheetPager extends StatefulWidget {
   final bool Function(WalletCoin coin)? initialFailedFor;
   final void Function(WalletCoin coin, bool visible)? onVisibilityChanged;
   final void Function(WalletCoin coin, String value, {required bool failed})?
-      onBalanceResult;
+  onBalanceResult;
 
   @override
   State<_CoinSheetPager> createState() => _CoinSheetPagerState();
@@ -173,8 +173,9 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
   late final int _startPage =
       (_copies ~/ 2) * widget.coins.length + _initialIndex;
 
-  late final PageController _controller =
-      PageController(initialPage: _startPage);
+  late final PageController _controller = PageController(
+    initialPage: _startPage,
+  );
 
   /// 当前停在第几页（真实币种下标，已取模）：只有这一页算「活跃」
   /// （呼吸/自动刷新/定时器按它开关）。
@@ -185,8 +186,7 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
   /// 旧列表不随切换重建，滑走再滑回也能保持刚才切过的状态，直到重开弹层。
   final Map<String, bool> _hiddenByKey = {};
 
-  bool _hiddenFor(WalletCoin coin) =>
-      _hiddenByKey[coin.key] ?? widget.hidden;
+  bool _hiddenFor(WalletCoin coin) => _hiddenByKey[coin.key] ?? widget.hidden;
 
   @override
   void dispose() {
@@ -223,13 +223,15 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
     final bg = Colors.white;
     // 测试币的详情弹层加同色（亮青绿 #00BFA5）外边框（老板 2026-12-14），
     // 与资产页测试币卡片描边呼应；按当前翻到的币种实时切换。
-    final borderColor =
-        widget.coins[_index].isTestnet ? const Color(0xFF00E676) : null;
+    final borderColor = widget.coins[_index].isTestnet
+        ? const Color(0xFF00E676)
+        : null;
     return Container(
       // 撑满遮住整个列表（老板 2026-12-13）：留出状态栏 + 顶栏标题条 +
       // 钱包名称条（Logo/账户名所在行），用户随时能看到在哪个钱包操作，
       // 弹层内部三标签自滚动。翻页时外框不动，只有内容跟着换。
-      height: MediaQuery.sizeOf(context).height -
+      height:
+          MediaQuery.sizeOf(context).height -
           MediaQuery.paddingOf(context).top -
           2 * kToolbarHeight -
           8,
@@ -269,33 +271,32 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
         // 放开鼠标拖动——上下/左右都能拖着走，体验一致（老板 2026-12-14
         // 拍板保留，勿收窄作用域）。
         child: ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context).copyWith(
-            dragDevices: PointerDeviceKind.values.toSet(),
-          ),
+          behavior: ScrollConfiguration.of(context)
+              .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
           child: PageView.builder(
             controller: _controller,
             itemCount: widget.coins.length * _copies,
             onPageChanged: (page) =>
                 setState(() => _index = page % widget.coins.length),
             itemBuilder: (context, page) {
-            final index = page % widget.coins.length;
-            final coin = widget.coins[index];
-            return _CoinSheetBody(
-              account: widget.account,
-              coin: coin,
-              hidden: _hiddenFor(coin),
-              active: index == _index,
-              initialBalance: widget.initialBalanceFor?.call(coin),
-              initialFailed: widget.initialFailedFor?.call(coin) ?? false,
-              onVisibilityChanged: (visible) {
+              final index = page % widget.coins.length;
+              final coin = widget.coins[index];
+              return _CoinSheetBody(
+                account: widget.account,
+                coin: coin,
+                hidden: _hiddenFor(coin),
+                active: index == _index,
+                initialBalance: widget.initialBalanceFor?.call(coin),
+                initialFailed: widget.initialFailedFor?.call(coin) ?? false,
+                onVisibilityChanged: (visible) {
                   widget.onVisibilityChanged?.call(coin, visible);
                   // 老板 2026-12-15：眼睛切换不再关弹层，留在原地等用户
                   // 自行关闭；只改当前这枚币的隐藏态，同列表其他币不跟着翻。
                   setState(() => _hiddenByKey[coin.key] = !visible);
                 },
-              onBalanceResult: (value, {required failed}) =>
-                  widget.onBalanceResult?.call(coin, value, failed: failed),
-            );
+                onBalanceResult: (value, {required failed}) =>
+                    widget.onBalanceResult?.call(coin, value, failed: failed),
+              );
             },
           ),
         ),
@@ -359,13 +360,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 币种级键（账户|coin.key）：仅选择器类状态（草稿选择器/排序）用。
   /// 必须带账户——原生币的 `coin.key` 就是链名，只按它存会把 A 钱包的
   /// 状态串到 B 钱包。
-  String get _storeKey =>
-      buildProgressKey(widget.account.id, widget.coin.key);
+  String get _storeKey => buildProgressKey(widget.account.id, widget.coin.key);
 
   /// 当前选中的地址（EVM 每币种一个；TON/BTC 随版本/格式切换）。
-  String get _currentAddress => _isBtc
-      ? _btcAddress
-      : (_isTon ? _tonSelectedAddress : _address);
+  String get _currentAddress =>
+      _isBtc ? _btcAddress : (_isTon ? _tonSelectedAddress : _address);
 
   /// 地址级键 `账户|coin.key|地址`：转账进度、领水反馈、余额槽共用——
   /// BTC 的 SegWit/Legacy 是两套独立 UTXO，TON 的 V5/V4 是两个不同账户，
@@ -453,8 +452,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   double? get _customFeeRate => double.tryParse(_customFeeCtrl.text.trim());
 
   /// EVM 自定义 gas price（gwei）；与 [_customFeeRate] 按链二选一。
-  double? get _customEvmFeeGwei =>
-      double.tryParse(_customFeeCtrl.text.trim());
+  double? get _customEvmFeeGwei => double.tryParse(_customFeeCtrl.text.trim());
 
   /// TON jetton 自定义押金（TON）；与上面两个按链二选一，共用同一输入框。
   double? get _customTonDeposit => double.tryParse(_customFeeCtrl.text.trim());
@@ -550,11 +548,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 当前展示的 BTC 收款地址（按 [_btcAddressType] 选格式）。
   String get _btcAddress => switch (_btcAddressType) {
-        0 => _btcSegwitAddress,
-        1 => _btcLegacyAddress,
-        2 => _btcP2shAddress,
-        _ => _btcTaprootAddress,
-      };
+    0 => _btcSegwitAddress,
+    1 => _btcLegacyAddress,
+    2 => _btcP2shAddress,
+    _ => _btcTaprootAddress,
+  };
 
   /// TON 合约版本标签：0 = V5R1（默认，Tonkeeper 同款），1 = V4R2（老合约，
   /// 部分交易所/老服务仍只认）。两者是不同账户哈希，均有效（老板 2026-12-07：
@@ -632,19 +630,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 必填项 label：红色星号在最前（中文表单惯例，2026-12-14 老板确认）；
   /// 标题加粗（2026-12-16 老板要求，各框统一）。
   Widget _requiredLabel(String text) => Text.rich(
-        TextSpan(
-          children: [
-            const TextSpan(
-              text: '* ',
-              style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
-            ),
-            TextSpan(
-              text: text,
-              style: const TextStyle(fontWeight: FontWeight.w600),
-            ),
-          ],
+    TextSpan(
+      children: [
+        const TextSpan(
+          text: '* ',
+          style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
         ),
-      );
+        TextSpan(
+          text: text,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ],
+    ),
+  );
 
   /// EVM 确认轮询进行中（2026-12-14）：轮询持有页级 EthRpcClient，且刻意
   /// 在弹层关闭后继续跑（方案 2：终态仍要发通知）。dispose 里据此跳过回收。
@@ -683,7 +681,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       return _stampMemoText!;
     }
     String p(int v) => v.toString().padLeft(2, '0');
-    final text = '[${now.year}-${p(now.month)}-${p(now.day)} '
+    final text =
+        '[${now.year}-${p(now.month)}-${p(now.day)} '
         '${p(now.hour)}:${p(now.minute)}:${p(now.second)}] $message';
     _stampMemoMessage = message;
     _stampMemoText = text;
@@ -822,7 +821,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           amount <= 0) {
         return null;
       }
-      final rates = _btcFeeRates ?? BtcFeeRates.fallback(testnet: _isBtcTestnet);
+      final rates =
+          _btcFeeRates ?? BtcFeeRates.fallback(testnet: _isBtcTestnet);
       final rate = _feeTier == FeeTier.custom
           ? (_customFeeRate ?? rates.normal)
           : rates.rateFor(_feeTier);
@@ -1010,10 +1010,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         // 期间发生过静默重拉（游标已换）：这一页作废，别把旧页接在
         // 新列表后面，否则会出现重复/错位的交易
         if (_historyNextCursor != cursor) return;
-        _historyTxs = [
-          ...(_historyTxs ?? const <BtcAddressTx>[]),
-          ...page.txs,
-        ];
+        _historyTxs = [...(_historyTxs ?? const <BtcAddressTx>[]), ...page.txs];
         _historyNextCursor = page.nextCursor;
       });
     } catch (_) {
@@ -1038,8 +1035,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// - TON / BTC：应用内免 key PoW 自动领取（ton_faucet / btc_faucet）；
   /// - Sepolia / Amoy：没有合适的免登录 API，复制地址并打开水龙头网页。
   /// 主网币与合约代币不适用（测试标记的唯一来源见 isTestnetChain）。
-  bool get _isFaucetAvailable =>
-      isTestnetChain(widget.coin.chain) && !_isToken;
+  bool get _isFaucetAvailable => isTestnetChain(widget.coin.chain) && !_isToken;
 
   /// EVM 测试网走「复制地址 + 打开网页」而不是应用内领取。
   bool get _isEvmFaucetLink =>
@@ -1048,10 +1044,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// EVM 测试网水龙头网页（Alchemy 免登录、每地址 24h 一次；页面有
   /// eligibility/captcha，所以只能开网页让人自己点，地址由我们复制好）。
   String? _faucetUrlFor(String chain) => switch (chain) {
-        'sepolia' => 'https://www.alchemy.com/faucets/ethereum-sepolia',
-        'polygon-amoy' => 'https://www.alchemy.com/faucets/polygon-amoy',
-        _ => null,
-      };
+    'sepolia' => 'https://www.alchemy.com/faucets/ethereum-sepolia',
+    'polygon-amoy' => 'https://www.alchemy.com/faucets/polygon-amoy',
+    _ => null,
+  };
 
   /// 领水进行中：按钮替换为转圈 + 进度文案，防重复提交。初始值由
   /// initState 从 FaucetFeedbackStore 回放（跨关-开留存，2026-12-14）。
@@ -1156,21 +1152,23 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         });
       }
       // 关掉弹层也送达的顶部通知（EVM 那条文案本身就说了「已复制」）
-      showTopNoticeOn(
-        _rootOverlay!,
-        '[${widget.coin.symbol}] $successMessage',
-      );
+      showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] $successMessage');
       // 到账跟踪：仅应用内领取的两条链需要（EVM 是用户自己在网页点）
       if (!_isEvmFaucetLink) {
-        unawaited(Future<void>(() async {
-          await Future<void>.delayed(const Duration(seconds: 5));
-          if (mounted) _refreshBalance();
-          await Future<void>.delayed(const Duration(seconds: 15));
-          if (mounted) _refreshBalance();
-        }));
+        unawaited(
+          Future<void>(() async {
+            await Future<void>.delayed(const Duration(seconds: 5));
+            if (mounted) _refreshBalance();
+            await Future<void>.delayed(const Duration(seconds: 15));
+            if (mounted) _refreshBalance();
+          }),
+        );
       }
     } catch (e) {
-      showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${_errorText(l10n, e)}');
+      showTopNoticeOn(
+        _rootOverlay!,
+        '[${widget.coin.symbol}] ${_errorText(l10n, e)}',
+      );
       store(busy: false, message: _stamp(_errorText(l10n, e)), failed: true);
       if (!mounted) return;
       setState(() {
@@ -1187,9 +1185,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 格式列表/展示/二维码复用，避免每次 build/切档重复执行（评审 P3））。
   /// TON 原生助记词账户走原生算法派生（2026-12-13 并列账户方案）。
   late final TonWallet _ton = deriveTonAddressMemo(
-        widget.account.mnemonic,
-        tonNative: widget.account.mnemonicFormat == mnemonicFormatTonNative,
-      );
+    widget.account.mnemonic,
+    tonNative: widget.account.mnemonicFormat == mnemonicFormatTonNative,
+  );
 
   /// 当前标签（合约版本）下的三种地址写法，一行一个：friendly
   /// non-bounceable（主网 UQ / 测试网 0Q）、friendly bounceable（EQ / kQ）、
@@ -1273,7 +1271,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
     final faucet = FaucetFeedbackStore.get(_feedbackKey);
     // busy 超过 3 分钟按失效处理：进程内请求挂死时不会永远转圈点不了
-    final staleBusy = faucet != null &&
+    final staleBusy =
+        faucet != null &&
         faucet.busy &&
         DateTime.now().difference(faucet.at) > const Duration(minutes: 3);
     _faucetBusy = faucet != null && faucet.busy && !staleBusy;
@@ -1314,14 +1313,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 此前两处各自写死默认值，原生账户列表查 V5、弹层走 V4 而错位）：
     // TON 原生助记词账户默认 V4R2（wallet.ton.org 同源口径），多链 BIP39
     // 账户维持 V5R1（Tonkeeper 风格）；用户切过版本则以草稿为准。
-    _tonContractVersion =
-        WalletStore.tonVersionFor(widget.account, widget.coin.key);
+    _tonContractVersion = WalletStore.tonVersionFor(
+      widget.account,
+      widget.coin.key,
+    );
     _loadFormDraft();
     // 失败色与余额按当前地址槽位取：BTC SegWit/Legacy、TON V5/V4 各看各的
     _balanceFailed = _storedFailedForCurrentAddress ?? widget.initialFailed;
-    _balance = _storedBalanceForCurrentAddress ??
-        widget.initialBalance ??
-        _balance;
+    _balance =
+        _storedBalanceForCurrentAddress ?? widget.initialBalance ?? _balance;
     // 方案 1（老板 2026-12-14）：进度/结果从 store 回放——弹层中途关掉后
     // 重开，仍能看到上一笔的进度与终态（busy 时发送钮保持禁用）。
     _replayFeedback();
@@ -1573,7 +1573,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       slot.lastFailed = true;
       if (_feedbackKey != slotKey) return;
       // 失败同样回传：列表卡片跟着染红，数字保持原样
-      widget.onBalanceResult?.call(_storedBalanceForCurrentAddress ?? _balance, failed: true);
+      widget.onBalanceResult?.call(
+        _storedBalanceForCurrentAddress ?? _balance,
+        failed: true,
+      );
       if (!mounted) return;
       setState(() => _balanceFailed = true);
     }
@@ -1629,7 +1632,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -1639,186 +1641,195 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 隐藏币的暖灰蒙版也在外框上（整张弹层统一）。
     return SafeArea(
       child: Column(
-            // 撑满（老板 2026-12-13）：SheetFrame 的 Stack 传的是松约束，
-            // min 会让 Expanded 拿不到多余空间、底部标签条贴不到弹层底。
-            mainAxisSize: MainAxisSize.max,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // ===== 上方板块：标题/抽屉标签 + 余额/领水 =====
-              _buildTopPanel(colors, l10n),
-              // ===== 下方板块：内容区（从 tab 标题起）+ 底部切换标签 =====
-              // 内容区浅灰底（老板 2026-12-16）：与上方白卡分层，输入框和
-              // 费用框自身白底，一眼看清要填什么；底部标签条另包白底不跟着
-              // 变色。隐藏币仍走透明透出蒙版；IndexedStack 各 tab 独立保状态。
-              Expanded(
-                child: Container(
-                  color: widget.hidden
-                      ? Colors.transparent
-                      : const Color(0xFFF5F6F8),
-                  child: Column(
-                    children: [
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 14),
-                          child: IndexedStack(
-                            index: _sheetTab,
-                            children: [
-                    // ── 收款 tab：二维码 + 地址行（原常驻块整体迁入）──
-                    // CenterMinScroll（老板 2026-12-14）：内容纵向对齐顶部，
-                    // 超出时可滚动。
-                    _topMinScroll(
-                      SingleChildScrollView(
-                        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-                        child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+        // 撑满（老板 2026-12-13）：SheetFrame 的 Stack 传的是松约束，
+        // min 会让 Expanded 拿不到多余空间、底部标签条贴不到弹层底。
+        mainAxisSize: MainAxisSize.max,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // ===== 上方板块：标题/抽屉标签 + 余额/领水 =====
+          _buildTopPanel(colors, l10n),
+          // ===== 下方板块：内容区（从 tab 标题起）+ 底部切换标签 =====
+          // 内容区浅灰底（老板 2026-12-16）：与上方白卡分层，输入框和
+          // 费用框自身白底，一眼看清要填什么；底部标签条另包白底不跟着
+          // 变色。隐藏币仍走透明透出蒙版；IndexedStack 各 tab 独立保状态。
+          Expanded(
+            child: Container(
+              color: widget.hidden
+                  ? Colors.transparent
+                  : const Color(0xFFF5F6F8),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(top: 14),
+                      child: IndexedStack(
+                        index: _sheetTab,
                         children: [
-                          // 收款 tab 内容标题：标题居中；Test coins 链接放
-                          // 标题行右侧（Stack 定位，不挤偏标题），反馈在
-                          // 标题行下方右对齐（老板 2026-12-16）。
-                          Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Text(
-                                l10n.assetPageReceiveAddress,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF1E2A44),
-                                ),
-                              ),
-                              // 用 Positioned 贴 Stack 底部——Align 在 Stack 里
-                              // 仍会被 Stack.alignment:center 居中，bottomRight
-                              // 不生效（Test coins 偏高就是这个原因）
-                              if (_isFaucetAvailable)
-                                Positioned(
-                                  right: 0,
-                                  bottom: 0,
-                                  child: _buildFaucetButton(l10n, colors),
-                                ),
-                            ],
-                          ),
-                          if (_isFaucetAvailable && _faucetMessage != null) ...[
-                            const SizedBox(height: 2),
-                            Text(
-                              _faucetMessage!,
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                fontSize: 12,
-                                height: 1.35,
-                                color: _faucetMessageFailed
-                                    ? Colors.red
-                                    : const Color(0xFF00A7B5),
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          Center(
-                            child: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                // 隐藏币弹层是暖灰蒙版：二维码跟底色一起变
-                                // 透明，别留一块白底抢眼（老板 2026-12-15）。
-                                // QrPainter 不传 emptyColor 时空格本就不绘制，
-                                // 透明底直接透出蒙版，深色码点仍可扫。
-                                color: widget.hidden
-                                    ? Colors.transparent
-                                    : Colors.white,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: colors.outlineVariant,
-                                  width: 1,
-                                ),
-                              ),
-                              child: SizedBox(
-                                width: 200,
-                                height: 200,
-                                child: CustomPaint(
-                                  painter: QrPainter.withQr(
-                                    qr: QrCode.fromData(
-                                      data: _selectedAddress,
-                                      errorCorrectLevel: QrErrorCorrectLevel.L,
+                          // ── 收款 tab：二维码 + 地址行（原常驻块整体迁入）──
+                          // CenterMinScroll（老板 2026-12-14）：内容纵向对齐顶部，
+                          // 超出时可滚动。
+                          _topMinScroll(
+                            SingleChildScrollView(
+                              padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  // 收款 tab 内容标题：标题居中；Test coins 链接放
+                                  // 标题行右侧（Stack 定位，不挤偏标题），反馈在
+                                  // 标题行下方右对齐（老板 2026-12-16）。
+                                  Stack(
+                                    alignment: Alignment.center,
+                                    children: [
+                                      Text(
+                                        l10n.assetPageReceiveAddress,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF1E2A44),
+                                        ),
+                                      ),
+                                      // 用 Positioned 贴 Stack 底部——Align 在 Stack 里
+                                      // 仍会被 Stack.alignment:center 居中，bottomRight
+                                      // 不生效（Test coins 偏高就是这个原因）
+                                      if (_isFaucetAvailable)
+                                        Positioned(
+                                          right: 0,
+                                          bottom: 0,
+                                          child: _buildFaucetButton(
+                                            l10n,
+                                            colors,
+                                          ),
+                                        ),
+                                    ],
+                                  ),
+                                  if (_isFaucetAvailable &&
+                                      _faucetMessage != null) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      _faucetMessage!,
+                                      textAlign: TextAlign.right,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        height: 1.35,
+                                        color: _faucetMessageFailed
+                                            ? Colors.red
+                                            : const Color(0xFF00A7B5),
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 16),
+                                  Center(
+                                    child: Container(
+                                      padding: const EdgeInsets.all(12),
+                                      decoration: BoxDecoration(
+                                        // 隐藏币弹层是暖灰蒙版：二维码跟底色一起变
+                                        // 透明，别留一块白底抢眼（老板 2026-12-15）。
+                                        // QrPainter 不传 emptyColor 时空格本就不绘制，
+                                        // 透明底直接透出蒙版，深色码点仍可扫。
+                                        color: widget.hidden
+                                            ? Colors.transparent
+                                            : Colors.white,
+                                        borderRadius: BorderRadius.circular(12),
+                                        border: Border.all(
+                                          color: colors.outlineVariant,
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: SizedBox(
+                                        width: 200,
+                                        height: 200,
+                                        child: CustomPaint(
+                                          painter: QrPainter.withQr(
+                                            qr: QrCode.fromData(
+                                              data: _selectedAddress,
+                                              errorCorrectLevel:
+                                                  QrErrorCorrectLevel.L,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
+                                  const SizedBox(height: 12),
+                                  // 二维码下地址行（老板 2026-12-12）：可点跳区块链浏览器 +
+                                  // 拷贝钮。TON 把该版本的三种地址写法全列出来，一行一个
+                                  // （跳转统一用 friendly 地址）；BTC/其他链单行显示当前
+                                  // 选中地址。
+                                  if (_isTon)
+                                    for (final address in _tonAddressList)
+                                      Center(
+                                        child: Padding(
+                                          padding: const EdgeInsets.only(
+                                            top: 4,
+                                          ),
+                                          child: _AddressRow(
+                                            address,
+                                            chain: widget.coin.chain,
+                                            // tonviewer 不认 raw `0:` 格式：三种写法同
+                                            // 账户，跳转统一用 friendly 地址
+                                            linkAddress: _tonSelectedAddress,
+                                          ),
+                                        ),
+                                      )
+                                  else
+                                    Center(
+                                      child: _AddressRow(
+                                        _selectedAddress,
+                                        chain: widget.coin.chain,
+                                      ),
+                                    ),
+                                ],
                               ),
                             ),
                           ),
-                          const SizedBox(height: 12),
-                          // 二维码下地址行（老板 2026-12-12）：可点跳区块链浏览器 +
-                          // 拷贝钮。TON 把该版本的三种地址写法全列出来，一行一个
-                          // （跳转统一用 friendly 地址）；BTC/其他链单行显示当前
-                          // 选中地址。
-                          if (_isTon)
-                            for (final address in _tonAddressList)
-                              Center(
-                                child: Padding(
-                                  padding: const EdgeInsets.only(top: 4),
-                                  child: _AddressRow(
-                                    address,
-                                    chain: widget.coin.chain,
-                                    // tonviewer 不认 raw `0:` 格式：三种写法同
-                                    // 账户，跳转统一用 friendly 地址
-                                    linkAddress: _tonSelectedAddress,
+                          // ── 转账 tab：表单迁入（原 _showSendDialog AlertDialog）──
+                          _topMinScroll(_buildSendTab()),
+                          // ── 交易历史 tab（老板 2026-12-15）：先做 BTC——
+                          // mempool.space/blockstream 免 key 接口，主/测试网通吃；
+                          // 其他币种维持占位提示 ──
+                          _topMinScroll(
+                            _isBtc
+                                ? _buildBtcHistoryTab(colors)
+                                : Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        l10n.assetPageHistory,
+                                        textAlign: TextAlign.center,
+                                        style: const TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF1E2A44),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 16),
+                                      Text(
+                                        l10n.assetPageHistorySoon,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          color: colors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ],
                                   ),
-                                ),
-                              )
-                          else
-                            Center(
-                              child: _AddressRow(
-                                _selectedAddress,
-                                chain: widget.coin.chain,
-                              ),
-                            ),
+                          ),
                         ],
                       ),
                     ),
-                    ),
-                    // ── 转账 tab：表单迁入（原 _showSendDialog AlertDialog）──
-                    _topMinScroll(_buildSendTab()),
-                    // ── 交易历史 tab（老板 2026-12-15）：先做 BTC——
-                    // mempool.space/blockstream 免 key 接口，主/测试网通吃；
-                    // 其他币种维持占位提示 ──
-                    _topMinScroll(
-                      _isBtc
-                          ? _buildBtcHistoryTab(colors)
-                          : Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                Text(
-                                  l10n.assetPageHistory,
-                                  textAlign: TextAlign.center,
-                                  style: const TextStyle(
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF1E2A44),
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  l10n.assetPageHistorySoon,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                      color: colors.onSurfaceVariant),
-                                ),
-                              ],
-                            ),
-                    ),
-                  ],
-                ),
-              ),
-                      ),
-                      // 底部标签栏外部跟着内容区的浅灰底，只有三个标签的
-                      // 圆角胶囊保持白底（老板 2026-12-16）
-                      _buildBottomTabBar(l10n),
-                    ],
                   ),
-                ),
+                  // 底部标签栏外部跟着内容区的浅灰底，只有三个标签的
+                  // 圆角胶囊保持白底（老板 2026-12-16）
+                  _buildBottomTabBar(l10n),
+                ],
               ),
-            ],
+            ),
           ),
-        );
+        ],
+      ),
+    );
   }
 
   /// 领水入口（老板 2026-12-16：放 Receive 标题行右侧，纯链接样式）。
@@ -1949,7 +1960,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                 ),
                               ),
                               TextSpan(
-                                text: ' @ ${chainDisplayName(widget.coin.chain)}',
+                                text:
+                                    ' @ ${chainDisplayName(widget.coin.chain)}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: colors.onSurfaceVariant,
@@ -1967,17 +1979,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                       ),
                       if (widget.coin.isTestnet) ...[
                         const SizedBox(width: 6),
-                        _coinBadge(
-                          l10n.assetPageTestnetBadge,
-                          contract: false,
-                        ),
+                        _coinBadge(l10n.assetPageTestnetBadge, contract: false),
                       ],
                       if (widget.coin.contractAddress != null) ...[
                         const SizedBox(width: 6),
-                        _coinBadge(
-                          l10n.assetPageContractBadge,
-                          contract: true,
-                        ),
+                        _coinBadge(l10n.assetPageContractBadge, contract: true),
                       ],
                     ],
                   ),
@@ -2067,8 +2073,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                 final base = _balanceFailed
                                     ? Colors.red
                                     : _hoverBalance && !_loading
-                                        ? const Color(0xFF1A5BD6)
-                                        : const Color(0xFF2271F7);
+                                    ? const Color(0xFF1A5BD6)
+                                    : const Color(0xFF2271F7);
                                 final color = _loading
                                     ? Color.lerp(
                                         base,
@@ -2170,9 +2176,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final hidden = widget.hidden;
     String labelFor(int v) {
       if (_isTon) {
-        return v == 0
-            ? l10n.assetPageTonV5Label
-            : l10n.assetPageTonV4Label;
+        return v == 0 ? l10n.assetPageTonV5Label : l10n.assetPageTonV4Label;
       }
       return switch (v) {
         0 => l10n.assetPageBtcSegwitLabel,
@@ -2349,10 +2353,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       builder: (context, constraints) => SingleChildScrollView(
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: constraints.maxHeight),
-          child: Align(
-            alignment: Alignment.topCenter,
-            child: child,
-          ),
+          child: Align(alignment: Alignment.topCenter, child: child),
         ),
       ),
     );
@@ -2390,8 +2391,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     for (var i = 0; i < 60; i++) {
       await Future<void>.delayed(const Duration(seconds: 30));
       try {
-        final currentHeight =
-            await fetchBtcIncludedHeight(txid, testnet: testnet);
+        final currentHeight = await fetchBtcIncludedHeight(
+          txid,
+          testnet: testnet,
+        );
         if (currentHeight != null) {
           // 弹层已被关掉也照发通知（方案 2，老板 2026-12-14）
           SendProgressStore.appendForRound(
@@ -2414,7 +2417,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               _txExplorerText = txid;
             });
           }
-          showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressConfirmed}');
+          showTopNoticeOn(
+            _rootOverlay!,
+            '[${widget.coin.symbol}] ${l10n.assetPageProgressConfirmed}',
+          );
           if (mounted) _refreshBalance();
           return;
         }
@@ -2430,7 +2436,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       line: _stamp(l10n.assetPageProgressTrackTimeout),
       txid: txid,
     );
-    showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}');
+    showTopNoticeOn(
+      _rootOverlay!,
+      '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}',
+    );
   }
 
   /// 广播后跟踪 EVM 入链确认（老板 2026-12-13，2026-12-13 评审后修正）：
@@ -2465,7 +2474,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               _sendProgressKey = coinKey;
             });
           }
-          showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageTxReverted}');
+          showTopNoticeOn(
+            _rootOverlay!,
+            '[${widget.coin.symbol}] ${l10n.assetPageTxReverted}',
+          );
         } else {
           SendProgressStore.appendForRound(
             coinKey,
@@ -2487,7 +2499,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               _txExplorerText = hash;
             });
           }
-          showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressConfirmed}');
+          showTopNoticeOn(
+            _rootOverlay!,
+            '[${widget.coin.symbol}] ${l10n.assetPageProgressConfirmed}',
+          );
         }
         if (mounted) _refreshBalance();
         return;
@@ -2503,7 +2518,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       line: _stamp(l10n.assetPageProgressTrackTimeout),
       txid: hash,
     );
-    showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}');
+    showTopNoticeOn(
+      _rootOverlay!,
+      '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}',
+    );
   }
 
   /// 广播后跟踪 TON 入链确认（老板 2026-12-13，评审后修正）：轮询**发出交易的
@@ -2550,8 +2568,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 _isToken) {
               await Future<void>.delayed(const Duration(seconds: 3));
               try {
-                final second =
-                    await fetchTonTraceOutcome(txHash, testnet: testnet);
+                final second = await fetchTonTraceOutcome(
+                  txHash,
+                  testnet: testnet,
+                );
                 if (second != null) {
                   outcome = second;
                 } else {
@@ -2570,8 +2590,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           final statusLine = executionFailed
               ? l10n.assetPageProgressTonExecutionFailed
               : (outcome == null || !verified)
-                  ? l10n.assetPageProgressTonUnverified
-                  : l10n.assetPageProgressConfirmed;
+              ? l10n.assetPageProgressTonUnverified
+              : l10n.assetPageProgressConfirmed;
 
           final txLink = txHash.isEmpty
               ? 'https://${testnet ? 'testnet.' : ''}tonviewer.com/$address'
@@ -2611,7 +2631,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       line: _stamp(l10n.assetPageProgressTrackTimeout),
       txid: myTxid,
     );
-    showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}');
+    showTopNoticeOn(
+      _rootOverlay!,
+      '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}',
+    );
   }
 
   /// 拉一次 BTC 三档费率，供档位选择器显示 sat/vB（2026-12-13 框架）。
@@ -2710,9 +2733,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// EVM 估算手续费（wei）：gas 数按原生 21000 / 代币 65000 估算，乘以 gas price。
   /// 当前转账估算用的 gas 数：原生 21000 / ERC-20 65000。
-  int get _evmGasUnits => _isToken
-      ? kEvmTokenTransferGasUnitsEstimate
-      : kEvmNativeTransferGasUnits;
+  int get _evmGasUnits =>
+      _isToken ? kEvmTokenTransferGasUnitsEstimate : kEvmNativeTransferGasUnits;
 
   BigInt? _estimatedEvmFeeWei(double gwei) {
     if (gwei <= 0) return null;
@@ -2809,7 +2831,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         return invLog(axisMin, slowRate, r) * slowPos;
       }
       if (r <= normalRate) {
-        return slowPos + invLog(slowRate, normalRate, r) * (normalPos - slowPos);
+        return slowPos +
+            invLog(slowRate, normalRate, r) * (normalPos - slowPos);
       }
       if (r <= fastRate) {
         return normalPos +
@@ -2819,20 +2842,20 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     }
 
     double rateForTier(FeeTier tier) => switch (tier) {
-          FeeTier.slow => slowRate,
-          FeeTier.normal => normalRate,
-          FeeTier.fast => fastRate,
-          FeeTier.custom => currentRate,
-        };
+      FeeTier.slow => slowRate,
+      FeeTier.normal => normalRate,
+      FeeTier.fast => fastRate,
+      FeeTier.custom => currentRate,
+    };
 
     // 固定档锚定位置（与下方三列标注中心一致）；选中固定档时滑块直接停
     // 在该锚点，不受两档费率相等/接近时反算误差影响。
     double tierPos(FeeTier tier) => switch (tier) {
-          FeeTier.slow => slowPos,
-          FeeTier.normal => normalPos,
-          FeeTier.fast => fastPos,
-          FeeTier.custom => tForRate(currentRate),
-        };
+      FeeTier.slow => slowPos,
+      FeeTier.normal => normalPos,
+      FeeTier.fast => fastPos,
+      FeeTier.custom => tForRate(currentRate),
+    };
 
     final double sliderValue = _feeTier == FeeTier.custom
         ? tForRate(currentRate).clamp(0.0, 1.0)
@@ -2866,9 +2889,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           style: const TextStyle(fontWeight: FontWeight.w600),
         ),
         floatingLabelBehavior: FloatingLabelBehavior.always,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         filled: true,
         fillColor: Colors.white,
         contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 6),
@@ -2879,10 +2900,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           Center(
             child: Text(
               feeText,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
+              style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
             ),
           ),
           // 滑块与三列标注共用同一水平内边距、同一宽度：滑块 padding 设 0
@@ -2902,72 +2920,74 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 AnimatedBuilder(
                   animation: _feePulse,
                   builder: (context, _) {
-              Widget mark(FeeTier tier, String name) {
-                final selected = _feeTier == tier;
-                final opacity = _feeRatesLoading
-                    ? 0.45 + 0.55 * _feePulse.value
-                    : (selected ? 1.0 : 0.55);
-                return Expanded(
-                  child: Opacity(
-                    opacity: opacity,
-                    child: InkWell(
-                      onTap: () => onTierSelected(tier),
-                      mouseCursor: SystemMouseCursors.click,
-                      borderRadius: BorderRadius.circular(8),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 4,
-                          vertical: 4,
-                        ),
-                        // 档位名在上、费率数字在下（如「标准」/「2」）
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              name,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 11,
-                                height: 1.15,
-                                fontWeight: selected
-                                    ? FontWeight.w700
-                                    : FontWeight.normal,
-                                color: approximate
-                                    ? colors.error
-                                    : (selected
-                                        ? const Color(0xFF2271F7)
-                                        : colors.onSurfaceVariant),
+                    Widget mark(FeeTier tier, String name) {
+                      final selected = _feeTier == tier;
+                      final opacity = _feeRatesLoading
+                          ? 0.45 + 0.55 * _feePulse.value
+                          : (selected ? 1.0 : 0.55);
+                      return Expanded(
+                        child: Opacity(
+                          opacity: opacity,
+                          child: InkWell(
+                            onTap: () => onTierSelected(tier),
+                            mouseCursor: SystemMouseCursors.click,
+                            borderRadius: BorderRadius.circular(8),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 4,
+                              ),
+                              // 档位名在上、费率数字在下（如「标准」/「2」）
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    name,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      height: 1.15,
+                                      fontWeight: selected
+                                          ? FontWeight.w700
+                                          : FontWeight.normal,
+                                      color: approximate
+                                          ? colors.error
+                                          : (selected
+                                                ? const Color(0xFF2271F7)
+                                                : colors.onSurfaceVariant),
+                                    ),
+                                  ),
+                                  Text(
+                                    formatMark(rateForTier(tier)),
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      height: 1.15,
+                                      fontWeight: selected
+                                          ? FontWeight.w600
+                                          : FontWeight.normal,
+                                      color: approximate
+                                          ? colors.error
+                                          : (selected
+                                                ? const Color(0xFF2271F7)
+                                                : colors.onSurfaceVariant),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                            Text(
-                              formatMark(rateForTier(tier)),
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                fontSize: 10,
-                                height: 1.15,
-                                fontWeight: selected
-                                    ? FontWeight.w600
-                                    : FontWeight.normal,
-                                color: approximate
-                                    ? colors.error
-                                    : (selected
-                                        ? const Color(0xFF2271F7)
-                                        : colors.onSurfaceVariant),
-                              ),
-                            ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ),
-                  ),
-                );
-              }
+                      );
+                    }
 
-                    final labels = tierLabels ?? [
-                      l10n.feeTierSlow,
-                      l10n.feeTierNormal,
-                      l10n.feeTierFast,
-                    ];
+                    final labels =
+                        tierLabels ??
+                        [
+                          l10n.feeTierSlow,
+                          l10n.feeTierNormal,
+                          l10n.feeTierFast,
+                        ];
 
                     return Row(
                       children: [
@@ -3014,7 +3034,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// BTC 费率轴（sat/vB）。
   Widget _buildBtcFeeTierSelector(AppLocalizations l10n) {
-    final rates = _btcFeeRates ??
+    final rates =
+        _btcFeeRates ??
         BtcFeeRates.fallback(testnet: isTestnetChain(widget.coin.chain));
     // 兜底：红色 + ≈；曾连上但最近刷新失败：保留旧数值，只翻红（不加 ≈）
     final isFallback = _btcFeeRates == null;
@@ -3033,8 +3054,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         // 正常情况 fee = ceil(rate × vsize)，显示等式；dust 并入时实际
         // 手续费会大于乘积，改用 ≈ 免得给出错误的等式（老板 2026-12-16）
         : '$prefix$rateText sat/vB * ${feeDetail.vsize} vB '
-            '${feeDetail.fee == (feeDetail.vsize * current).ceil() ? '=' : '≈'} '
-            '${feeDetail.fee} sat';
+              '${feeDetail.fee == (feeDetail.vsize * current).ceil() ? '=' : '≈'} '
+              '${feeDetail.fee} sat';
     return _buildFeeAxis(
       l10n: l10n,
       slowRate: rates.slow,
@@ -3050,7 +3071,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           ? null
           // 成功能力刷新时明示抓取时间与来源（老板 2026-12-16）
           : '${l10n.coinSheetFeeUpdatedAt(_formatFeeClock(_btcFeeUpdatedAt))}\n'
-              '${_btcFeeSource!}',
+                '${_btcFeeSource!}',
       sourceStale: isStale,
       formatMark: (v) => '${isFallback ? '≈' : ''}${_formatBtcFeeRate(v)}',
       quantizeRate: (v) {
@@ -3084,7 +3105,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         ? '$prefix${_formatGwei(current)} gwei'
         // 总额也用 gwei：像 210 gwei 比 0.00000021 ETH 好读得多
         : '$prefix${_formatGwei(current)} gwei * $_evmGasUnits gas = '
-            '${_formatGwei(evmWeiToGwei(feeWei))} gwei';
+              '${_formatGwei(evmWeiToGwei(feeWei))} gwei';
     return _buildFeeAxis(
       l10n: l10n,
       slowRate: slow,
@@ -3097,7 +3118,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       sourceNote: isFallback || _evmFeeSource == null
           ? null
           : '${l10n.coinSheetFeeUpdatedAt(_formatFeeClock(_evmFeeUpdatedAt))}\n'
-              '${_evmFeeSource!}',
+                '${_evmFeeSource!}',
       sourceStale: isStale,
       formatMark: (v) => '${_formatGwei(v)} gwei',
       quantizeRate: (v) {
@@ -3127,9 +3148,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             style: const TextStyle(fontWeight: FontWeight.w600),
           ),
           floatingLabelBehavior: FloatingLabelBehavior.always,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
           filled: true,
           fillColor: Colors.white,
           contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
@@ -3222,7 +3241,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               color: Color(0xFF1E2A44),
             ),
           ),
-          const SizedBox(height: 16),
+          // 我的当前地址 + 拷贝钮（老板 2026-12-16）：历史归属哪个地址一目
+          //了然，与转账表单「From my address」同款组件；作为大标题的备注
+          //小标题，紧跟标题。
+          Center(
+            child: _AddressRow(
+              addr,
+              chain: widget.coin.chain,
+              linkAddress: addr,
+            ),
+          ),
+          const SizedBox(height: 8),
           if (loading)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -3251,8 +3280,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             AnimatedBuilder(
               animation: _historyPulse,
               builder: (context, child) => Opacity(
-                opacity:
-                    _historyRefreshing ? 0.4 + 0.6 * _historyPulse.value : 1.0,
+                opacity: _historyRefreshing
+                    ? 0.4 + 0.6 * _historyPulse.value
+                    : 1.0,
                 child: child,
               ),
               child: Column(
@@ -3269,99 +3299,127 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                       ),
                     ),
                   for (final tx in _historyTxs ?? const <BtcAddressTx>[])
-                    InkWell(
-                      onTap: () {
-                        // 该链未接浏览器时静默不响应（空 URL 跳转会在部分
-                        // 平台抛未处理异常）
-                        final url =
-                            explorerTxUrl(widget.coin.chain, tx.txid);
-                        if (url == null || url.isEmpty) return;
-                        launchUrl(Uri.parse(url),
-                            mode: LaunchMode.externalApplication);
-                      },
-                      mouseCursor: SystemMouseCursors.click,
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            // 第一行：From/To 对方地址 + 净变动金额（右侧）
-                            Row(
-                              children: [
-                                Icon(
-                                  tx.isSent
-                                      ? Icons.arrow_upward
-                                      : Icons.arrow_downward,
-                                  size: 16,
-                                  color: tx.isSent
-                                      ? const Color(0xFF2271F7)
-                                      : Colors.green.shade700,
-                                ),
-                                const SizedBox(width: 6),
-                                Expanded(
-                                  child: MiddleEllipsisText(
-                                    // 支出 = 对方是接收方（To），收入 = 对方
-                                    // 是发送方（From）——与反馈区摘要的
-                                    // [From]/[To] 同一口径。自转（对方地址
-                                    // 取不到）显示「本地址」，coinbase 单独写
-                                    // 「挖矿奖励」不能当自转
-                                    tx.isCoinbase
-                                        ? l10n.coinSheetHistoryCoinbase
-                                        : ('${tx.isSent ? 'To' : 'From'}: '
-                                            '${tx.peerAddress.isEmpty ? l10n.coinSheetHistorySelf : tx.peerAddress}'),
-                                    style: const TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
+                    // 聊天式左右布局（老板 2026-12-16）：收款靠左、支出靠右，
+                    // 气泡式三行——收入第一行「金额 时间」，支出第一行
+                    // 「时间 手续费 金额」；第二行对方地址，第三行 txid。
+                    Padding(
+                      // 气泡间距（老板 2026-12-16）：连续同向气泡底色同色，
+                      // 不留缝会粘成一块
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Align(
+                        alignment: tx.isSent
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: FractionallySizedBox(
+                          // 气泡宽度跟列表宽走（老板 2026-12-16）：80%，
+                          // 不用固定 maxWidth
+                          widthFactor: 0.8,
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: tx.isSent
+                                  ? const Color(0xFF2271F7)
+                                        .withValues(alpha: 0.08)
+                                  : Colors.green.shade700.withValues(
+                                      alpha: 0.08,
                                     ),
-                                  ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: tx.isSent
+                                  ? CrossAxisAlignment.end
+                                  : CrossAxisAlignment.start,
+                              children: [
+                                // 第一行：收入 = 金额 时间；支出 = 时间 手续费
+                                // 金额（老板 2026-12-16 撤回换行需求，固定一行）。
+                                Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: tx.isSent
+                                      ? [
+                                          Text(
+                                            tx.confirmed
+                                                ? _formatHistoryTime(
+                                                    tx.blockTime,
+                                                  )
+                                                : l10n.coinSheetHistoryUnconfirmed,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: tx.confirmed
+                                                  ? colors.onSurfaceVariant
+                                                  : Colors.orange,
+                                            ),
+                                          ),
+                                          if (tx.feeSats != null) ...[
+                                            const SizedBox(width: 8),
+                                            Text(
+                                              // 只显示数值：不带「手续费：」
+                                              // 与 BTC 单位；带负号表意扣除
+                                              '-${satoshiToBtcString(tx.feeSats!)}',
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: colors.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ],
+                                          const SizedBox(width: 8),
+                                          _historyAmountText(tx, colors),
+                                        ]
+                                      : [
+                                          _historyAmountText(tx, colors),
+                                          const SizedBox(width: 8),
+                                          Text(
+                                            tx.confirmed
+                                                ? _formatHistoryTime(
+                                                    tx.blockTime,
+                                                  )
+                                                : l10n.coinSheetHistoryUnconfirmed,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: tx.confirmed
+                                                  ? colors.onSurfaceVariant
+                                                  : Colors.orange,
+                                            ),
+                                          ),
+                                        ],
                                 ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '${tx.isSent ? '-' : '+'}'
-                                  '${satoshiToBtcString(tx.amountSats)}'
-                                  ' ${widget.coin.symbol}',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                    color: tx.isSent
-                                        ? const Color(0xFF2271F7)
-                                        : Colors.green.shade700,
+                                const SizedBox(height: 3),
+                                // 第二行：对方地址——链接（跳浏览器）+ 拷贝钮
+                                // （老板 2026-12-16）；自转/coinbase 无链接。
+                                _HistoryBubbleLinkRow(
+                                  text: tx.isCoinbase
+                                      ? l10n.coinSheetHistoryCoinbase
+                                      : (tx.peerAddress.isEmpty
+                                            ? l10n.coinSheetHistorySelf
+                                            : tx.peerAddress),
+                                  // 徽标（老板 2026-12-16）：收入标 From、
+                                  // 支出标 To；自转/coinbase 不标
+                                  tag: tx.isCoinbase || tx.peerAddress.isEmpty
+                                      ? null
+                                      : (tx.isSent ? 'To' : 'From'),
+                                  url: tx.isCoinbase || tx.peerAddress.isEmpty
+                                      ? null
+                                      : explorerAddressUrl(
+                                          widget.coin.chain,
+                                          tx.peerAddress,
+                                        ),
+                                  copyText: tx.peerAddress,
+                                  colors: colors,
+                                ),
+                                const SizedBox(height: 2),
+                                // 第三行：txid——链接 + 拷贝钮
+                                _HistoryBubbleLinkRow(
+                                  text: tx.txid,
+                                  tag: 'TX',
+                                  url: explorerTxUrl(
+                                    widget.coin.chain,
+                                    tx.txid,
                                   ),
+                                  copyText: tx.txid,
+                                  colors: colors,
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 3),
-                            // 第二行：时间（未确认显示橙字「待确认」）+ 手续费
-                            Row(
-                              children: [
-                                Text(
-                                  tx.confirmed
-                                      ? _formatHistoryTime(tx.blockTime)
-                                      : l10n.coinSheetHistoryUnconfirmed,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: tx.confirmed
-                                        ? colors.onSurfaceVariant
-                                        : Colors.orange,
-                                  ),
-                                ),
-                                const Spacer(),
-                                // 手续费只对**支出**显示（2026-12-15 审查）：
-                                // 收款那笔的 fee 是付款方付的，挂在到账行下面
-                                // 会被读成我们自己的成本
-                                if (tx.isSent && tx.feeSats != null)
-                                  Text(
-                                    '${l10n.coinSheetHistoryFee}: '
-                                    '${satoshiToBtcString(tx.feeSats!)}'
-                                    ' ${widget.coin.symbol}',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: colors.onSurfaceVariant,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -3375,8 +3433,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                               child: SizedBox(
                                 width: 18,
                                 height: 18,
-                                child:
-                                    CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               ),
                             )
                           : TextButton(
@@ -3389,6 +3448,20 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  /// 历史交易金额文字（气泡第一行用）：收入 +绿、支出 -蓝。
+  Widget _historyAmountText(BtcAddressTx tx, ColorScheme colors) {
+    return Text(
+      '${tx.isSent ? '-' : '+'}'
+      '${satoshiToBtcString(tx.amountSats)}'
+      ' ${widget.coin.symbol}',
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: tx.isSent ? const Color(0xFF2271F7) : Colors.green.shade700,
       ),
     );
   }
@@ -3500,9 +3573,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             // 金额数字与右侧 symbol 同款等宽字体，字号放大到 20——比 symbol
             // 更大最显眼（2026-12-16 老板要求）；数字居左。
-            style: monospaceStyle(
-              Theme.of(context).textTheme.bodyMedium,
-            ).copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+            style: monospaceStyle(Theme.of(context).textTheme.bodyMedium)
+                .copyWith(fontSize: 20, fontWeight: FontWeight.w700),
             // 只允许数字和小数点（2026-12-14 老板拍板）
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
@@ -3532,13 +3604,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     ],
                     Text(
                       widget.coin.symbol,
-                      style: monospaceStyle(
-                        Theme.of(context).textTheme.bodyMedium,
-                      ).copyWith(
-                        color: Theme.of(context).colorScheme.onSurface,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+                      style:
+                          monospaceStyle(Theme.of(context).textTheme.bodyMedium)
+                              .copyWith(
+                                color: Theme.of(context).colorScheme.onSurface,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
                     ),
                   ],
                 ),
@@ -3632,10 +3704,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     const textStyle = TextStyle(fontSize: 12, height: 1.5);
     // 与 _sendProgress 同源：用发送发起时钉住的 key 读行数据（见
     // _sendProgressKey 注释），不用实时 _feedbackKey。
-    final lines = SendProgressStore.get(_sendProgressKey ?? '')?.lines ??
+    final lines =
+        SendProgressStore.get(_sendProgressKey ?? '')?.lines ??
         const <ProgressLine>[];
     if (lines.isEmpty) {
-      return Text(_sendProgress ?? '', style: textStyle.copyWith(color: normal));
+      return Text(
+        _sendProgress ?? '',
+        style: textStyle.copyWith(color: normal),
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -3815,13 +3891,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           _rootOverlay!,
           '[${widget.coin.symbol}] ${l10n.assetPageBroadcast(txid.substring(0, 20))}',
         );
-        unawaited(_trackBtcConfirmation(
-          txid,
-          testnet: testnet,
-          round: round,
-          l10n: l10n,
-          coinKey: targetKey,
-        ));
+        unawaited(
+          _trackBtcConfirmation(
+            txid,
+            testnet: testnet,
+            round: round,
+            l10n: l10n,
+            coinKey: targetKey,
+          ),
+        );
         return;
       }
       if (_isTon) {
@@ -3905,11 +3983,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             body: beginCell().storeBuffer(bytes).endCell().toBase64(),
           );
         } else if (commentText.isNotEmpty) {
-          transfer = TonTransfer.comment(
-            toText,
-            amountNanoton,
-            commentText,
-          );
+          transfer = TonTransfer.comment(toText, amountNanoton, commentText);
         } else {
           transfer = TonTransfer(
             destAddress: toText,
@@ -3922,8 +3996,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             // 统一走同一合约版本。私钥按账户格式：TON 原生账户走原生
             // 算法派生，BIP39 账户走 SLIP-0010（2026-12-13 并列账户方案）
             version: isV5 ? TonWalletVersion.v5r1 : TonWalletVersion.v4r2,
-            privateKeyBytes: widget.account.mnemonicFormat ==
-                    mnemonicFormatTonNative
+            privateKeyBytes:
+                widget.account.mnemonicFormat == mnemonicFormatTonNative
                 ? deriveTonNativeSeed(widget.account.mnemonic)
                 : deriveTonPrivateKeyBytes(widget.account.mnemonic),
             testnet: testnet,
@@ -3961,15 +4035,20 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           });
           _refreshBalance();
         }
-        showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${l10n.assetPageTonBroadcastOk}');
-        unawaited(_trackTonConfirmation(
-          testnet: testnet,
-          address: seqnoAddress,
-          seqnoBefore: seqno,
-          round: round,
-          l10n: l10n,
-          coinKey: targetKey,
-        ));
+        showTopNoticeOn(
+          _rootOverlay!,
+          '[${widget.coin.symbol}] ${l10n.assetPageTonBroadcastOk}',
+        );
+        unawaited(
+          _trackTonConfirmation(
+            testnet: testnet,
+            address: seqnoAddress,
+            seqnoBefore: seqno,
+            round: round,
+            l10n: l10n,
+            coinKey: targetKey,
+          ),
+        );
         return;
       }
       progress(_stamp(l10n.assetPageProgressSigning));
@@ -3981,10 +4060,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               wallet: _evmWallet,
               contractHex: widget.coin.contractAddress!,
               toHex: toHex,
-              amount: _parseAmount(
-                amountText,
-                widget.coin.decimals,
-              ),
+              amount: _parseAmount(amountText, widget.coin.decimals),
               gasPriceWei: gasPriceWei,
             )
           : await _client.sendTransfer(
@@ -4046,7 +4122,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         line: _stamp(_errorText(l10n, e)),
       );
       if (!mounted) {
-        showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] ${_errorText(l10n, e)}');
+        showTopNoticeOn(
+          _rootOverlay!,
+          '[${widget.coin.symbol}] ${_errorText(l10n, e)}',
+        );
         return;
       }
       setState(() {
@@ -4098,6 +4177,121 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       case BtcTransferErrorCode.networkError:
         return l10n.btcSendNetworkError;
     }
+  }
+}
+
+/// 历史交易气泡里的「链接文字 + 拷贝钮」行（老板 2026-12-16）：对方地址/
+/// txid 都可点跳浏览器（缺省链接=不可点只拷贝），尾部小号拷贝图标带对勾
+/// 反馈（与 _AddressRow 同款交互）。
+class _HistoryBubbleLinkRow extends StatefulWidget {
+  const _HistoryBubbleLinkRow({
+    required this.text,
+    required this.url,
+    required this.copyText,
+    required this.colors,
+    this.tag,
+  });
+
+  final String text;
+  final String? url;
+  final String copyText;
+  final ColorScheme colors;
+
+  /// 链接正文前的类型徽标（如「From」「TX」）：半透明底色与正文区分。
+  final String? tag;
+
+  @override
+  State<_HistoryBubbleLinkRow> createState() => _HistoryBubbleLinkRowState();
+}
+
+class _HistoryBubbleLinkRowState extends State<_HistoryBubbleLinkRow> {
+  bool _copied = false;
+  Timer? _resetTimer;
+
+  @override
+  void dispose() {
+    _resetTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.copyText));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _resetTimer?.cancel();
+    _resetTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final linkColor = const Color(0xFF2271F7);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.tag != null) ...[
+          // 类型徽标（老板 2026-12-16）：半透明灰底小胶囊，与正文区分
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+            decoration: BoxDecoration(
+              color: widget.colors.onSurfaceVariant.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              widget.tag!,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: widget.colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: 5),
+        ],
+        Flexible(
+          child: InkWell(
+            // 链接（老板 2026-12-16 补）：有 URL 才可点跳浏览器，手型
+            // 光标 + 品牌蓝给可点暗示
+            onTap: widget.url == null
+                ? null
+                : () => launchUrl(
+                    Uri.parse(widget.url!),
+                    mode: LaunchMode.externalApplication,
+                  ),
+            mouseCursor: widget.url == null
+                ? MouseCursor.defer
+                : SystemMouseCursors.click,
+            borderRadius: BorderRadius.circular(4),
+            child: MiddleEllipsisText(
+              widget.text,
+              style: TextStyle(
+                fontSize: 11,
+                fontFamily: monospaceFontFamily,
+                color: widget.url == null
+                    ? widget.colors.onSurfaceVariant
+                    : linkColor,
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 4),
+        IconButton(
+          onPressed: _copy,
+          icon: Icon(
+            _copied ? Icons.check : Icons.copy_rounded,
+            size: 14,
+            color: _copied
+                ? widget.colors.primary
+                : widget.colors.onSurfaceVariant,
+            semanticLabel: AppLocalizations.of(context)?.assetPageCopyAction,
+          ),
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          visualDensity: VisualDensity.compact,
+        ),
+      ],
+    );
   }
 }
 
@@ -4189,9 +4383,11 @@ class _AddressRowState extends State<_AddressRow> {
     // friendly 覆盖）。可点击时文字着品牌蓝示为链接。
     final explorerUrl = widget.chain == null
         ? null
-        : explorerAddressUrl(widget.chain!, widget.linkAddress ?? widget.address);
-    final explorerColor =
-        explorerUrl == null ? null : const Color(0xFF2271F7);
+        : explorerAddressUrl(
+            widget.chain!,
+            widget.linkAddress ?? widget.address,
+          );
+    final explorerColor = explorerUrl == null ? null : const Color(0xFF2271F7);
     // mainAxisSize.min：复制按钮紧跟地址文字，不贴容器右缘（老板 2026-12-08）；
     // Flexible 保证长地址仍有界、MiddleEllipsisText 照常中省略。
     // 居中由调用方用 Center 包裹实现（见收款二维码下）。
@@ -4286,8 +4482,8 @@ class _DrawerTab extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected
                     ? (hidden
-                        ? Colors.white.withValues(alpha: 0.24)
-                        : Colors.white)
+                          ? Colors.white.withValues(alpha: 0.24)
+                          : Colors.white)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: selected && !hidden
@@ -4365,8 +4561,8 @@ class _BottomDockTab extends StatelessWidget {
               decoration: BoxDecoration(
                 color: selected
                     ? (hidden
-                        ? Colors.white.withValues(alpha: 0.22)
-                        : const Color(0xFF2271F7))
+                          ? Colors.white.withValues(alpha: 0.22)
+                          : const Color(0xFF2271F7))
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: solidActive
@@ -4395,10 +4591,8 @@ class _BottomDockTab extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight:
-                          selected ? FontWeight.w700 : FontWeight.w500,
-                      color:
-                          selected ? Colors.white : colors.onSurfaceVariant,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                      color: selected ? Colors.white : colors.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -4410,4 +4604,3 @@ class _BottomDockTab extends StatelessWidget {
     );
   }
 }
-

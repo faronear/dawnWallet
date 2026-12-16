@@ -157,6 +157,25 @@ void main() {
       expect(selection.change, greaterThan(btcDustThresholdP2wpkh));
     });
 
+    test('小数费率：手续费按 vsize × 费率向上取整到整数 sat（下限 0.1）', () {
+      final slowest = selectBtcUtxos(
+        utxos: [_utxo(30000), _utxo(100000), _utxo(50000)],
+        amountSats: 120000,
+        feeRate: 0.1,
+        recipientIsSegwit: true,
+      );
+      // 209 vB × 0.1 = 20.9 sat → 向上取整 21 sat（实付费率 0.1005）
+      expect(slowest.fee, 21);
+
+      final half = selectBtcUtxos(
+        utxos: [_utxo(30000), _utxo(100000), _utxo(50000)],
+        amountSats: 120000,
+        feeRate: 0.5,
+        recipientIsSegwit: true,
+      );
+      expect(half.fee, 105);
+    });
+
     test('找零低于 dust：不产生找零输出，零头全部并入手续费', () {
       final selection = selectBtcUtxos(
         utxos: [_utxo(50300)],
@@ -671,6 +690,18 @@ void main() {
         testnet: false,
       );
       expect(fee, 705, reason: '141 vB × 5 sat/vB');
+    });
+
+    test('小数费率同样向上取整，估算与实付同一口径', () {
+      final fee = estimateBtcTxFee(
+        utxos: [_utxo(100000)],
+        toAddress: recipient,
+        amountSats: 50000,
+        feeRate: 0.1,
+        testnet: false,
+      );
+      // 141 vB × 0.1 = 14.1 sat → 15 sat
+      expect(fee, 15);
     });
 
     test('地址非法 / 余额不足：返回 null 让 UI 降级（只显示 sat/vB）', () {

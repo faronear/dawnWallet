@@ -614,7 +614,7 @@ int? estimateBtcTxFee({
   required List<BtcUtxo> utxos,
   required String toAddress,
   required int amountSats,
-  required int feeRate,
+  required double feeRate,
   required bool testnet,
 }) {
   try {
@@ -640,7 +640,7 @@ int? estimateBtcTxFee({
 BtcCoinSelection selectBtcUtxos({
   required List<BtcUtxo> utxos,
   required int amountSats,
-  required int feeRate,
+  required double feeRate,
   required bool recipientIsSegwit,
   int? recipientOutputVsize,
 }) {
@@ -675,7 +675,9 @@ BtcCoinSelection selectBtcUtxos({
     );
     // 收款输出与基础模型（31/34）的差额：P2TR/P2WSH 多 12，P2PKH/P2SH 相抵
     final modelledRecipient = recipientIsSegwit ? 31 : 34;
-    return (base + recipientVsize - modelledRecipient) * feeRate;
+    // 费率是小数 sat/vB（低至 0.1，老板 2026-12-15），但手续费必须付整数
+    // sat：向上取整，保证实际费率不低于用户看到的那一档。
+    return ((base + recipientVsize - modelledRecipient) * feeRate).ceil();
   }
 
   while (total < amountSats + feeWithChange()) {
@@ -726,7 +728,7 @@ Future<String> sendBtcTransfer({
   required bool testnet,
   FeeTier feeTier = FeeTier.normal,
   BtcFeeRates? rates,
-  int? customFeeRate,
+  double? customFeeRate,
 }) async {
   final network = testnet ? BitcoinNetwork.testnet : BitcoinNetwork.mainnet;
   final recipient = _parseBtcRecipient(toAddress, network, testnet: testnet);
@@ -735,9 +737,9 @@ Future<String> sendBtcTransfer({
   final fees = rates ??
       await fetchBtcFeeRates(testnet: testnet) ??
       BtcFeeRates.fallback(testnet: testnet);
-  final feeRate = feeTier == FeeTier.custom
-      ? (customFeeRate ?? fees.normal)
-      : fees.rateFor(feeTier);
+  final double feeRate = feeTier == FeeTier.custom
+      ? (customFeeRate ?? fees.normal.toDouble())
+      : fees.rateFor(feeTier).toDouble();
   final selection = selectBtcUtxos(
     utxos: utxos,
     amountSats: amountSats,

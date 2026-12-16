@@ -30,9 +30,10 @@ class CoinSheetDraft {
   /// BTC 费率档位。
   FeeTier? feeTier;
 
-  /// 自定义档的费率（BTC sat/vB）：只存档位的话，恢复出 custom 却没有数字，
-  /// 只能回退 normal（2026-12-15 审查：用户拖出来的费率不该随弹层丢掉）。
-  int? customFeeRate;
+  /// 自定义档的费率（BTC sat/vB，可为小数）：只存档位的话，恢复出 custom
+  /// 却没有数字，只能回退 normal（2026-12-15 审查：用户拖出来的费率不该随
+  /// 弹层丢掉）。
+  double? customFeeRate;
 
   /// 自定义档的 EVM gas price（gwei）；与 [customFeeRate] 按链二选一使用。
   double? customEvmFeeGwei;

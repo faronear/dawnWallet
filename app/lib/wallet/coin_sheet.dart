@@ -437,18 +437,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 自定义费率（sat/vB）输入（老板 2026-12-15）：仅 FeeTier.custom 时生效。
   final _customFeeCtrl = TextEditingController();
 
-  /// 解析后的自定义费率：非负整数；不合法（空/0/非数字）返回 null，此时
-  /// 发送钮禁用（见 _canSend）。
-  int? get _customFeeRate => int.tryParse(_customFeeCtrl.text.trim());
+  /// 解析后的自定义费率：小数 sat/vB（下限 0.1，老板 2026-12-15）；不合法
+  /// （空/0/非数字）返回 null，此时发送钮禁用（见 _canSend）。
+  double? get _customFeeRate => double.tryParse(_customFeeCtrl.text.trim());
 
   /// EVM 自定义 gas price（gwei）；与 [_customFeeRate] 按链二选一。
   double? get _customEvmFeeGwei =>
       double.tryParse(_customFeeCtrl.text.trim());
 
-  /// 自定义档是否合法（BTC 要求 >=1 sat/vB；EVM 要求 >0 gwei）。
+  /// 自定义档是否合法（BTC 要求 >=0.1 sat/vB；EVM 要求 >0 gwei）。
   bool get _customFeeValid {
     if (_feeTier != FeeTier.custom) return true;
-    if (_isBtc) return (_customFeeRate ?? 0) >= 1;
+    if (_isBtc) return (_customFeeRate ?? 0) >= 0.1;
     if (_isEvm) return (_customEvmFeeGwei ?? 0) > 0;
     return true;
   }
@@ -531,7 +531,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   bool get _canSend =>
       _toController.text.trim().isNotEmpty &&
       _parsesPositiveAmount() &&
-      // 自定义档合法性按链校验（BTC ≥1 sat/vB / EVM >0 gwei）
+      // 自定义档合法性按链校验（BTC ≥0.1 sat/vB / EVM >0 gwei）
       _customFeeValid;
 
   /// 金额能否解析成「> 0」的最小单位：解析器与真正发送时用的是同一套
@@ -685,7 +685,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 某一档费率下的估算手续费（satoshi）：需要 UTXO 缓存 + 金额 + 对方地址
   /// 都齐了才算得出来，缺任一项返回 null（UI 降级只显示 sat/vB）。
-  int? _estimatedFeeFor(int rate) {
+  int? _estimatedFeeFor(double rate) {
     final utxos = _feeUtxos;
     final to = _toController.text.trim();
     if (utxos == null || to.isEmpty) return null;
@@ -1115,8 +1115,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 自定义费率随草稿一起恢复（2026-12-15 审查）：只回来的档位没有数字
     // 就用不了；兜底仍回退 normal，避免发送钮被禁且显示费率与实际不符。
     final draftCustomRate = _draft.customFeeRate;
-    if (_isBtc && draftCustomRate != null && draftCustomRate >= 1) {
-      _customFeeCtrl.text = '$draftCustomRate';
+    if (_isBtc && draftCustomRate != null && draftCustomRate >= 0.1) {
+      _customFeeCtrl.text = _formatBtcFeeRate(draftCustomRate);
     }
     final draftEvmGwei = _draft.customEvmFeeGwei;
     if (_isEvm && draftEvmGwei != null && draftEvmGwei > 0) {
@@ -2344,6 +2344,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     }
   }
 
+  /// BTC 费率显示：最多 2 位小数、去尾零（2.0 -> 2，0.10 -> 0.1）。
+  /// 滑块量化到 0.1，这里同时兼容草稿里手工填过的更细数值。
+  String _formatBtcFeeRate(double rate) {
+    final text = rate.toStringAsFixed(2);
+    return text.replaceFirst(RegExp(r'\.?0+$'), '');
+  }
+
   /// gwei 显示：最多 2 位小数、去尾零（12.00 -> 12，0.10 -> 0.1）。
   String _formatGwei(double g) {
     final s = g.toStringAsFixed(2);
@@ -2619,26 +2626,32 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final rates = _btcFeeRates ??
         BtcFeeRates.fallback(testnet: isTestnetChain(widget.coin.chain));
     final prefix = _btcFeeRates == null ? '≈' : '';
-    final current = _feeTier == FeeTier.custom
-        ? (_customFeeRate ?? rates.normal)
-        : rates.rateFor(_feeTier);
+    final double current = _feeTier == FeeTier.custom
+        ? (_customFeeRate ?? rates.normal.toDouble())
+        : rates.rateFor(_feeTier).toDouble();
     final fee = _estimatedFeeFor(current);
+    final rateText = _formatBtcFeeRate(current);
     final feeText = fee == null
-        ? '$prefix$current sat/vB'
-        : '$prefix$current sat/vB ≈ ${satoshiToBtcString(fee)} ${widget.coin.symbol}';
+        ? '$prefix$rateText sat/vB'
+        : '$prefix$rateText sat/vB ≈ ${satoshiToBtcString(fee)} ${widget.coin.symbol}';
     return _buildFeeAxis(
       l10n: l10n,
       slowRate: rates.slow.toDouble(),
       normalRate: rates.normal.toDouble(),
       fastRate: rates.fast.toDouble(),
       currentRate: current.toDouble(),
-      minRate: 1,
-      formatMark: (v) => '${v.round()}',
-      quantizeRate: (v) => v.round().toDouble(),
+      // 起点放到最低中继费 0.1 sat/vB（老板 2026-12-15）：区间尽量宽，
+      // 自由度留给用户；费率按 0.1 步进量化，再交给选币逻辑向上取整到 sat。
+      minRate: 0.1,
+      formatMark: (v) => _formatBtcFeeRate(v),
+      quantizeRate: (v) {
+        final q = (v * 10).round() / 10;
+        return q < 0.1 ? 0.1 : q;
+      },
       feeText: feeText,
       onCustomRate: (rate) => setState(() {
         _feeTier = FeeTier.custom;
-        _customFeeCtrl.text = '${rate.round()}';
+        _customFeeCtrl.text = _formatBtcFeeRate(rate);
       }),
       onTierSelected: (tier) => setState(() => _feeTier = tier),
     );

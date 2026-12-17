@@ -1275,7 +1275,10 @@ class _AssetPageState extends State<AssetPage>
                               borderRadius: BorderRadius.circular(12),
                               child: const Padding(
                                 padding: EdgeInsets.all(7),
-                                child: BrandLogo(size: 28),
+                                child: BrandLogo(
+                                  size: 28,
+                                  background: BrandLogo.navyBackground,
+                                ),
                               ),
                             ),
                           ),

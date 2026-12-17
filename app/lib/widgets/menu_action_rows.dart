@@ -59,7 +59,10 @@ class MenuAboutRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _MenuActionRow(
         label: label,
-        trailing: const BrandLogo(size: 18),
+        trailing: const BrandLogo(
+          size: 18,
+          background: BrandLogo.navyBackground,
+        ),
       );
 }
 

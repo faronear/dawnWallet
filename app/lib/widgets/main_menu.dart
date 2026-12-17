@@ -344,7 +344,13 @@ Future<void> showWalletAboutSheet(BuildContext context) {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Center(child: BrandLogo(size: 72, radius: 16)),
+                        const Center(
+                          child: BrandLogo(
+                            size: 72,
+                            radius: 16,
+                            background: BrandLogo.navyBackground,
+                          ),
+                        ),
                         const SizedBox(height: 18),
                         Text(
                           'A new dawn for digital assets.\n\n'

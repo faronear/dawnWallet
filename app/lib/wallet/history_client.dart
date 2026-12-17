@@ -486,3 +486,17 @@ List<AddressTx> mergeAddressTxs(
   final freshIds = fresh.map((tx) => tx.txid).toSet();
   return [...fresh, ...previous.where((tx) => !freshIds.contains(tx.txid))];
 }
+
+/// 「加载更多」追加一页：接在现有列表后面，按 txid 去重，只收没显示过的新交易。
+///
+/// 必须去重的原因（两条链都会带回旧交易）：
+/// - BTC：`/txs/chain/:txid` 续页会把游标那笔（首页最后一笔）一起带回来；
+/// - EVM：某路翻完后游标为 null，下次从首页重取该路，带回首页已显示的交易。
+/// 不做跨页去重，同一笔交易会被反复追加（老板 2026-12-17 报的 bug）。
+List<AddressTx> mergeLoadMorePage(
+  List<AddressTx> existing,
+  List<AddressTx> page,
+) {
+  final seen = existing.map((tx) => tx.txid).toSet();
+  return [...existing, ...page.where((tx) => seen.add(tx.txid))];
+}

@@ -111,4 +111,33 @@ void main() {
       expect(merged.map((t) => t.txid).toList(), ['old1', 'old2']);
     });
   });
+
+  group('mergeLoadMorePage', () {
+    test('续页把游标那笔（已显示）带回来时不重复添加', () {
+      // BTC /txs/chain/:txid 与 EVM 某路重取首页都会带回 tx1
+      final existing = [_tx('tx1'), _tx('tx2')];
+      final page = [_tx('tx1'), _tx('tx3'), _tx('tx4')];
+      final merged = mergeLoadMorePage(existing, page);
+      expect(merged.map((t) => t.txid).toList(), [
+        'tx1',
+        'tx2',
+        'tx3',
+        'tx4',
+      ]);
+      expect(merged.map((t) => t.txid).toSet().length, merged.length);
+    });
+
+    test('整页都是重复交易时列表不变（游标由调用方照常前进）', () {
+      final existing = [_tx('only')];
+      final merged = mergeLoadMorePage(existing, [_tx('only')]);
+      expect(merged.map((t) => t.txid).toList(), ['only']);
+      expect(identical(merged, existing), isFalse);
+    });
+
+    test('空现有列表直接收下整页', () {
+      final page = [_tx('a'), _tx('b')];
+      final merged = mergeLoadMorePage(<AddressTx>[], page);
+      expect(merged.map((t) => t.txid).toList(), ['a', 'b']);
+    });
+  });
 }

@@ -1065,7 +1065,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         // 期间发生过静默重拉（游标已换）：这一页作废，别把旧页接在
         // 新列表后面，否则会出现重复/错位的交易
         if (_historyNextCursor != cursor) return;
-        _historyTxs = [...(_historyTxs ?? const <AddressTx>[]), ...page.txs];
+        // 按 txid 去重追加：续页端点常把游标那笔（已显示）也带回来，EVM
+        // 某一路翻完后从首页重取也会带回旧交易——不去重就会反复添加同一笔。
+        _historyTxs = mergeLoadMorePage(
+          _historyTxs ?? const <AddressTx>[],
+          page.txs,
+        );
         _historyNextCursor = page.nextCursor;
       });
     } catch (_) {

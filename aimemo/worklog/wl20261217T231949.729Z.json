@@ -1,0 +1,19 @@
+{
+  "utc": "20261217T231949.729Z",
+  "time": "2026-12-18 07:19+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复账单历史 load more 重复添加同一交易",
+      "detail": [
+        "老板报 bug：只有一笔交易时每次 load more 都把这笔又加进列表；多笔时把游标那笔（最后一笔）+ 之后的一起抓下来。",
+        "根因：_loadMoreHistory（coin_sheet.dart:1049）把新页直接 append、不做跨页去重。BTC /txs/chain/:txid 会把游标那笔带回来，EVM 某路翻完（游标 null）下次从首页重取也会带回旧交易——单次查询内的 seen 去重挡不住跨页重复。",
+        "修复：history_client.dart 新增 mergeLoadMorePage(existing,page) 按 txid 去重追加，_loadMoreHistory 改用它；游标仍照常用 page.nextCursor 前进（整页全是重复时也不会卡住）。与 mergeAddressTxs（周期刷首页用，新页在前）用途不同：这个是翻页追加在后面。",
+        "测试：history_client_test.dart 加 3 个用例（游标交易带回、整页重复、空列表），flutter test 12/12 通过；flutter analyze 3 文件无问题。"
+      ]
+    }
+  ]
+}

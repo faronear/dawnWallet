@@ -12,6 +12,9 @@ import 'package:http/http.dart' as http;
 
 import 'btc_client.dart';
 import 'rpc_client.dart';
+import 'ton_api_gate.dart';
+import 'ton_client.dart'
+    show nanotonToTonString, tonMainnetApis, tonTestnetApis, tonTxHashToHex;
 import 'wallet_coin_store.dart' show formatTokenAmount;
 import 'wallet_error.dart';
 
@@ -268,8 +271,125 @@ class AddressTxsPage {
 /// 按币种链分发拉取历史首页/续页：BTC 走 Esplora、EVM 走 Alchemy。
 ///
 /// [address] 当前地址。[chain] 币种链。[symbol] 币种符号（BTC 换算用）。
+/// 用 toncenter v2 `getTransactions` 按地址拉历史（新→旧）。
+///
+/// [address] 本地址（EQ/UQ...）。[testnet] 选测试网端点。[cursor] 续页，
+/// null 取首页。toncenter 分页靠上一页最后一条的 lt + hash。
+///
+/// 收支判定：in_msg.source 非空 = 收入（对方为 source）；source 为空（外部
+/// 入站消息，自己发起）= 支出，金额取 out_msgs 的第一笔 value。jetton 转账
+/// 的 in_msg.value 恒为 1 nanoton（真实代币额在 body 里），这里只看原生 TON，
+/// value=1 且无 out 的不计入（避免显示误导性的 "1"）。
+Future<EvmAddressTxsPage> fetchTonAddressTxs(
+  String address, {
+  required bool testnet,
+  ({String lt, String hash})? cursor,
+}) async {
+  final bases = testnet ? tonTestnetApis : tonMainnetApis;
+  Object? lastError;
+  for (final base in bases) {
+    final query = <String, String>{
+      'address': address,
+      'limit': '20',
+      if (cursor != null) ...{'lt': cursor.lt, 'hash': cursor.hash},
+    };
+    final uri = Uri.parse('$base/getTransactions')
+        .replace(queryParameters: query);
+    try {
+      final res = await TonApiGate.instance.run(
+        uri.host,
+        () => http
+            .get(uri, headers: TonApiGate.headersFor(uri.host))
+            .timeout(const Duration(seconds: 15)),
+        rateLimited: (r) => r.statusCode == 429,
+        authRejected: (r) => r.statusCode == 401 || r.statusCode == 403,
+        markBadKeyOn: (r) => r.statusCode == 401,
+      );
+      if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
+      final json = jsonDecode(res.body) as Map<String, dynamic>;
+      if (json['ok'] != true) throw Exception('toncenter: ${json['error']}');
+      final list = (json['result'] as List?) ?? const [];
+
+      final txs = <AddressTx>[];
+      for (final raw in list) {
+        final tx = raw as Map<String, dynamic>;
+        final inMsg = tx['in_msg'] as Map<String, dynamic>? ?? {};
+        final outMsgs = (tx['out_msgs'] as List?) ?? const [];
+        final tid = tx['transaction_id'] as Map<String, dynamic>? ?? {};
+        final hashB64 = tid['hash'] as String? ?? '';
+        final hashHex = hashB64.isEmpty ? '' : tonTxHashToHex(hashB64);
+        final utime = tx['utime'] as int?;
+        final feeRaw = tx['fee'] as String?;
+        final feeText = feeRaw == null
+            ? null
+            : nanotonToTonString(int.tryParse(feeRaw) ?? 0);
+        final source = inMsg['source'] as String? ?? '';
+
+        final isSent = source.isEmpty;
+        String amountText;
+        String peer;
+        if (isSent) {
+          // 自己发起：金额取第一笔出站 value（跳过 0 值/通知消息）
+          final outgoing = outMsgs.where((m) {
+            final map = m as Map<String, dynamic>;
+            final v = map['value'] as String?;
+            return v != null && (int.tryParse(v) ?? 0) > 0;
+          }).toList();
+          if (outgoing.isEmpty) continue; // 纯合约调用/0 值，不显示
+          final first = outgoing.first as Map<String, dynamic>;
+          amountText = nanotonToTonString(
+            int.tryParse(first['value'] as String) ?? 0,
+          );
+          peer = (first['destination'] as String?) ?? '';
+        } else {
+          // 收入：in_msg.value
+          final valueRaw = inMsg['value'] as String? ?? '0';
+          final value = int.tryParse(valueRaw) ?? 0;
+          // value=1 nanoton 的 jetton/内部转账，真实代币额在 body，跳过
+          if (value <= 1) continue;
+          amountText = nanotonToTonString(value);
+          peer = source;
+        }
+
+        txs.add(
+          AddressTx(
+            txid: hashHex,
+            confirmed: true, // getTransactions 只返回已上链交易
+            blockTime: utime,
+            isSent: isSent,
+            peerAddress: peer,
+            amountText: amountText,
+            symbol: 'TON',
+            feeText: feeText,
+          ),
+        );
+      }
+
+      // 游标：取最后一条原始交易的 lt + hash（base64，含 /+= 要原样带回）
+      String? nextCursor;
+      if (list.isNotEmpty) {
+        final lastTid =
+            (list.last as Map<String, dynamic>)['transaction_id']
+                as Map<String, dynamic>?;
+        final lastLt = lastTid?['lt'] as String?;
+        final lastHash = lastTid?['hash'] as String?;
+        if (lastLt != null &&
+            lastLt.isNotEmpty &&
+            lastHash != null &&
+            lastHash.isNotEmpty) {
+          nextCursor = '$lastLt:$lastHash'; // 用 ':' 分隔，hash 本身不含 ':'
+        }
+      }
+      return EvmAddressTxsPage(txs: txs, nextCursor: nextCursor);
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw WalletError(WalletErrorCode.queryFailed, 'TON history: $lastError');
+}
+
 /// [contractAddress] 代币合约（EVM 代币弹层跟自己的历史；原生币 null）。
-/// [cursor] 续页游标（BTC=txid、EVM=pageKey），null 取首页。
+/// [cursor] 续页游标（BTC=txid、EVM=pageKey、TON=lt:hash），null 取首页。
 Future<AddressTxsPage> fetchAddressTxs(
   String address, {
   required String chain,
@@ -288,7 +408,23 @@ Future<AddressTxsPage> fetchAddressTxs(
       nextCursor: page.nextCursor,
     );
   }
-  // EVM（含代币宿主链与 jetton 之外的所有非 BTC 链；本方法只在 EVM 调用）
+  if (chain.startsWith('ton')) {
+    // TON 游标是 "lt:hash"（hash 为 base64，不含 ':'）
+    ({String lt, String hash})? tonCursor;
+    if (cursor != null) {
+      final parts = cursor.split(':');
+      if (parts.length == 2) {
+        tonCursor = (lt: parts[0], hash: parts[1]);
+      }
+    }
+    final page = await fetchTonAddressTxs(
+      address,
+      testnet: chain == 'ton-testnet',
+      cursor: tonCursor,
+    );
+    return AddressTxsPage(txs: page.txs, nextCursor: page.nextCursor);
+  }
+  // EVM（含代币宿主链；jetton 走 ton 分支不在这里）
   final page = await fetchEvmAddressTxs(
     address,
     chain: chain,

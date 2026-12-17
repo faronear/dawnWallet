@@ -1,0 +1,10 @@
+{ "utc": "20261217T001239.041Z", "time": "2026-12-17 08:12+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "TON 系列接入交易历史（全链覆盖完成）", "detail": [
+      "新增 fetchTonAddressTxs（history_client.dart）：toncenter v2 getTransactions，走 TonApiGate 限流+key；in_msg.source 判收支（空=自己发起=支出，金额取第一笔出站 value；非空=收入取 in_msg.value）；fee=fee nanoton；utime=时间；hash base64→hex（tonTxHashToHex）；lt+hash 作分页游标（lt:hash 字符串）",
+      "jetton/内部转账的 value=1 nanoton（真实代币额在 body）跳过，避免显示误导性的「1 TON」；纯 0 值合约调用跳过",
+      "fetchAddressTxs 分发 ton/ton-testnet 到 TON 分支；coin_sheet 历史 tab gating 放开到 _isTon；切 tab/31s 余额 tick/TON 广播成功都挂历史刷新钩子",
+      "真实抓取探针两地址验证：收支/金额/手续费/游标全对（IN 0.001 TON fee 0.00000695 / OUT 0.1 TON fee 0.000486806）",
+      "验证：flutter analyze 全量无问题、flutter test 270 项全过、LEVEL=1 app-mac-reload 热重载"
+    ] }
+  ] }

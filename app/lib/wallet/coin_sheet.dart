@@ -1613,7 +1613,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       // EVM 的历史周期刷也搭这次 31s 余额 tick（BTC 已在
       // _onBalanceSatsMaybeChanged 里做）：history tab 激活就静默刷，
       // 补 Alchemy getAssetTransfers 的新交易（全局避让守卫防重叠）。
-      if (_isEvm && _sheetTab == 2 && widget.active) {
+      if ((_isEvm || _isTon) && _sheetTab == 2 && widget.active) {
         _refreshHistory(periodic: true);
       }
     } catch (_) {
@@ -1834,11 +1834,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                           ),
                           // ── 转账 tab：表单迁入（原 _showSendDialog AlertDialog）──
                           _topMinScroll(_buildSendTab()),
-                          // ── 交易历史 tab（老板 2026-12-15 起）：BTC 走
-                          // Esplora 免 key 接口；EVM 走 Alchemy getAssetTransfers
-                          // （代币弹层跟自己合约的 erc20）；其余（TON）占位 ──
+                          // ── 交易历史 tab：BTC 走 Esplora；EVM 走 Alchemy
+                          // getAssetTransfers（代币跟自己合约 erc20）；TON 走
+                          // toncenter getTransactions（2026-12-17 全链覆盖）──
                           _topMinScroll(
-                            _isBtc || _isEvm
+                            _isBtc || _isEvm || _isTon
                                 ? _buildBtcHistoryTab(colors)
                                 : Column(
                                     mainAxisSize: MainAxisSize.min,
@@ -2329,7 +2329,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _syncFeePulse();
     // 切进 history 无条件补刷一次（覆盖「停在别的 tab 时来了 pending 交易」
     // 的盲区）；若已有刷新在飞，全局避让守卫会让这次让位，只刷一次。
-    if (index == 2 && (_isBtc || _isEvm)) _refreshHistory(force: true);
+    if (index == 2 && (_isBtc || _isEvm || _isTon)) {
+      _refreshHistory(force: true);
+    }
     // 切进转账标签重新取行情 + UTXO 缓存，档位下才能换算出具体手续费金额
     if (index == 1 && _isBtc) {
       unawaited(_loadBtcFeeRates());
@@ -4052,6 +4054,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           explorerUrl: explorerTxUrl(widget.coin.chain, txid),
           explorerText: txid,
         );
+        // TON 广播成功也标记历史过期（同 BTC/EVM）：重进 history 即拉到新交易
+        _historyStale = true;
         if (mounted) {
           setState(() {
             _sendBusy = false;

@@ -3735,12 +3735,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               // 粘贴 + 扫码双钮（老板 2026-12-15）：粘贴从剪贴板读地址
               // 直接入框，省去切到系统输入法的长按菜单
               //
-              // 右侧 28.35px 内边距（2026-12-17 实测校准）：4fa5fd1 把
-              // 「我的地址」拷贝钮换成 _AddressRow 同款紧凑图标钮后，拷贝
-              // 图标离边框实测 34.6；扫码图标自身 padding 6，右 padding 28.35
-              // 时同为 34.6，两钮对齐（与 4fa5fd1 之前的对齐基准一致）。
+              // 右 padding 10（老板 2026-12-18）：让 Paste/Scan 与下一行金额
+              // 的币种可见右缘真正对齐。_LabeledIconAction 自带 horizontal:6，
+              // 故 10+6=16，与币种行的 right:16 齐平；原先 28.35 是为和已删除
+              // 的「我的地址」拷贝钮对齐，地址行移走后该基准失效。
               suffixIcon: Padding(
-                padding: const EdgeInsets.only(right: 28.35),
+                padding: const EdgeInsets.only(right: 10),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [

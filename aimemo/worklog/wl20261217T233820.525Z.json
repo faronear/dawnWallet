@@ -1,0 +1,18 @@
+{
+  "utc": "20261217T233820.525Z",
+  "time": "2026-12-18 07:38+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "转账 tab：Paste/Scan 与金额币种可见右缘对齐",
+      "detail": [
+        "老板反馈 Paste/Scan 距输入框右侧间距太大，要与下一行金额币种对齐，方向由我定。",
+        "关键：_LabeledIconAction 自带 horizontal:6 内边距（coin_sheet.dart:4652），币种 Text 无内边距。两行 suffix 都填 16 时可见图形仍差 6px。决定以币种可见右缘 16 为基准，Paste/Scan 的 suffix right 填 10（10+6=16）才真正齐平；反向把币种推到 28.35 会离边框过远，不可取。",
+        "地址输入框 suffixIcon Padding right 由 28.35（为已删除的『我的地址』拷贝钮校准）改为 10，注释同步。flutter analyze 通过，已热重载。"
+      ]
+    }
+  ]
+}

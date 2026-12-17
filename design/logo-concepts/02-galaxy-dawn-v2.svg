@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#16336F"/>
+      <stop offset="0.55" stop-color="#0F224C"/>
+      <stop offset="1" stop-color="#091433"/>
+    </linearGradient>
+    <linearGradient id="spiral" gradientUnits="userSpaceOnUse" x1="90" y1="120" x2="430" y2="400">
+      <stop offset="0" stop-color="#FFD86B"/>
+      <stop offset="0.38" stop-color="#FFB930"/>
+      <stop offset="0.72" stop-color="#7BD0E8"/>
+      <stop offset="1" stop-color="#2E6BFF"/>
+    </linearGradient>
+    <linearGradient id="coinFace2" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFF0B8"/>
+      <stop offset="0.5" stop-color="#FFC948"/>
+      <stop offset="1" stop-color="#F2A01E"/>
+    </linearGradient>
+    <linearGradient id="coinEdge2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#E8971B"/>
+      <stop offset="1" stop-color="#A85A00"/>
+    </linearGradient>
+    <linearGradient id="coinInner2" x1="0.2" y1="0" x2="0.8" y2="1">
+      <stop offset="0" stop-color="#FFE08A"/>
+      <stop offset="1" stop-color="#FFB32E"/>
+    </linearGradient>
+    <radialGradient id="core2" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#FFE9A8" stop-opacity="0.95"/>
+      <stop offset="0.5" stop-color="#FFB930" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#FFB930" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="blur2" x="-80%" y="-80%" width="260%" height="260%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" rx="112" fill="url(#sky2)"/>
+
+  <!-- 星点（稀疏）-->
+  <circle cx="96" cy="110" r="2.6" fill="#BFEFFF"/>
+  <circle cx="420" cy="96" r="2" fill="#FFE9A8"/>
+  <circle cx="446" cy="356" r="2.4" fill="#BFEFFF"/>
+  <circle cx="92" cy="390" r="1.8" fill="#FFE9A8"/>
+
+  <!-- 日核光晕 -->
+  <circle cx="256" cy="256" r="140" fill="url(#core2)" filter="url(#blur2)"/>
+
+  <!-- 两条粗旋臂：比 v1 更少更粗，仍保留指纹/星系旋涡感 -->
+  <g fill="none" stroke="url(#spiral)" stroke-linecap="round">
+    <circle cx="256" cy="256" r="182" stroke-width="26"
+            stroke-dasharray="823 320" transform="rotate(-105 256 256)"/>
+    <circle cx="256" cy="256" r="110" stroke-width="22"
+            stroke-dasharray="500 191" transform="rotate(-22 256 256)"/>
+  </g>
+
+  <!-- 中心「太阳币」（放大）-->
+  <g>
+    <circle cx="256" cy="256" r="70" fill="url(#core2)"/>
+    <ellipse cx="256" cy="270" rx="60" ry="39" fill="url(#coinEdge2)"/>
+    <ellipse cx="256" cy="256" rx="60" ry="39" fill="url(#coinFace2)"/>
+    <ellipse cx="256" cy="256" rx="48" ry="30" fill="none" stroke="#FFE9A8" stroke-width="3.4"/>
+    <ellipse cx="256" cy="256" rx="46" ry="28" fill="url(#coinInner2)"/>
+    <path d="M 222 240 Q 240 228 266 233" fill="none" stroke="#FFF6DA" stroke-width="5" stroke-linecap="round" opacity="0.9"/>
+  </g>
+
+  <!-- 两颗沿外环的「行星币」（放大）-->
+  <g>
+    <ellipse cx="104" cy="326" rx="30" ry="19" fill="url(#coinEdge2)"/>
+    <ellipse cx="104" cy="320" rx="30" ry="19" fill="url(#coinFace2)"/>
+    <ellipse cx="104" cy="320" rx="23" ry="13.5" fill="none" stroke="#FFE9A8" stroke-width="2.6"/>
+  </g>
+  <g>
+    <ellipse cx="410" cy="172" rx="26" ry="17" fill="url(#coinEdge2)"/>
+    <ellipse cx="410" cy="167" rx="26" ry="17" fill="url(#coinFace2)"/>
+    <ellipse cx="410" cy="167" rx="20" ry="12" fill="none" stroke="#FFE9A8" stroke-width="2.4"/>
+  </g>
+</svg>

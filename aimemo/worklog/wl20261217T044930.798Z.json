@@ -1,0 +1,34 @@
+{
+  "utc": "20261217T044930.798Z",
+  "time": "2026-12-17 12:49+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "DAWN v8 logo 落地：导出透明底 + 全平台图标，替换老图标",
+      "detail": [
+        "母版：design/logo-concepts/02-galaxy-dawn-v8.svg（定稿），派生 -transparent.svg（去掉深蓝圆角底）与 -appicon.svg（满屏深蓝无圆角，交给系统 mask）",
+        "渲染流程：qlmanage -t -s 2048 得到母版 PNG → sips -z 缩放各平台尺寸（本机无 ImageMagick/cairosvg/PIL，qlmanage+sips 是可用组合）",
+        "替换：app/assets/logo.png & spinnerLogo.png（1024 透明底）、macOS appiconset 7 档、iOS appiconset 15 档、Android mipmap 5 档、Windows app_icon.ico（6 档 PNG 内嵌条目，Vista+ 支持）",
+        "Windows ICO 无法用 sips 生成（不支持 ico 格式），用 Python struct 手写 ICONDIR + PNG 条目，逐条校验 8 字节 PNG 签名通过",
+        "app/web 下图标未动：manifest 仍是 'einz' 脚手架残留，package.json 无 web 构建脚本，非本次正式版目标",
+        "brand_logo.dart 里描述旧图标（粉蓝双环）的注释同步改为 DAWN v8 星系黎明"
+      ]
+    },
+    {
+      "brief": "正式版构建验证通过",
+      "detail": [
+        "flutter build macos --release 成功（3m27s，仅 mobile_scanner 第三方头文件的 objc_ownership 警告）",
+        "bundle 内 App.framework/.../flutter_assets/assets/{logo,spinnerLogo}.png 与源文件 SHA256 完全一致",
+        "AppIcon.icns 用 iconutil 展开为 16/32/128/256 四档，视觉确认是新设计",
+        "结论：替换的是构建链上游源文件，无中间二次生成，macOS 正式版确实用上新图标；iOS/Android/Windows 走各自 appiconset / mipmap / ico，同理生效"
+      ]
+    },
+    {
+      "brief": "遗留观察（未处理）",
+      "detail": "透明底 logo 用在浅色界面（#F7F8FC）时金色部分对比偏弱——设计本身是为深蓝底做的。若老板在意，可另做轻底优化变体（加深金描边或深蓝小底片）。"
+    }
+  ]
+}

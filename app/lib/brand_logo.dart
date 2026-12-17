@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// 品牌 Logo（assets/logo.png 粉蓝图标）。
+/// 品牌 Logo（assets/logo.png · DAWN v8「星系黎明」指纹漩涡 + 三金币，透明底）。
 ///
 /// [size] 正方形展示尺寸，[radius] 圆角；默认值适合顶栏小尺寸展示。
 /// 按展示尺寸降采样解码（cacheWidth），避免顶栏小图也解码 1024 大图。
@@ -26,11 +26,11 @@ class BrandLogo extends StatelessWidget {
   }
 }
 
-/// 旋转中的品牌 Logo：3D 双环渲染图持续旋转（启动屏「LOGO + 加载图标」二合一）。
+/// 旋转中的品牌 Logo：星系黎明漩涡持续旋转（启动屏「LOGO + 加载图标」二合一）。
 ///
-/// 用 [RotationTransition] 让 assets/spinnerLogo.png（粉蓝双环 3D 渲染，黑底
-/// 已抠为透明、带光晕）绕自身中心无限顺时针旋转。图形旋转非对称（粉环/蓝环
-/// 交织方向明确），旋转动画清晰可见，兼具品牌展示与加载指示两种功能。
+/// 用 [RotationTransition] 让 assets/spinnerLogo.png（DAWN v8 指纹漩涡 + 三枚
+/// 金币，透明底、带光晕）绕自身中心无限顺时针旋转。漩涡左右不对称、三币错位，
+/// 旋转动画清晰可见，兼具品牌展示与加载指示两种功能。
 class SpinningBrandLogo extends StatefulWidget {
   const SpinningBrandLogo({
     super.key,

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>DAWN Logo 概念提案</title>
+<style>
+  :root{
+    --gold:#FFB930; --cyan:#7BD0E8; --blue:#2E6BFF; --navy:#0F224C;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#F7F8FC;color:#1E2A44;
+       font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;
+       padding:40px 24px 64px}
+  .wrap{max-width:1180px;margin:0 auto}
+  h1{font-size:30px;margin:0 0 6px}
+  .sub{color:#5A6580;margin:0 0 28px;font-size:15px;line-height:1.6}
+  .palette{display:flex;gap:10px;align-items:center;margin-bottom:36px;flex-wrap:wrap}
+  .chip{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #E1E5F0;
+        border-radius:999px;padding:6px 14px 6px 6px;font-size:13px;color:#5A6580}
+  .dot{width:22px;height:22px;border-radius:50%}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+  @media(max-width:900px){.grid{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid #E1E5F0;border-radius:20px;padding:22px;
+        box-shadow:0 8px 30px rgba(30,42,68,.06)}
+  .card img{width:100%;display:block;border-radius:14px}
+  .num{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--blue);
+       border-radius:999px;padding:3px 10px;margin-bottom:12px}
+  .card h2{font-size:18px;margin:0 0 8px}
+  .card p{font-size:13.5px;line-height:1.7;color:#5A6580;margin:0}
+  .tag{display:inline-block;margin-top:12px;font-size:12px;color:#B26A00;background:#FFF3DC;
+       border-radius:8px;padding:4px 10px}
+  .foot{margin-top:34px;font-size:13px;color:#8A93A8;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>DAWN Logo 概念提案</h1>
+  <p class="sub">延续 app 页面「日出海岸」配色（金 → 青 → 蓝），深蓝夜空衬托金色资产。
+     三个方向都包含「弧线 = 日出/星系尺度曙光」与「圆币 = 数字资产」两个核心意象。</p>
+
+  <div class="palette">
+    <span class="chip"><span class="dot" style="background:#FFB930"></span>琥珀金 #FFB930</span>
+    <span class="chip"><span class="dot" style="background:#7BD0E8"></span>亮青 #7BD0E8</span>
+    <span class="chip"><span class="dot" style="background:#2E6BFF"></span>电光蓝 #2E6BFF</span>
+    <span class="chip"><span class="dot" style="background:#0F224C"></span>深蓝夜空 #0F224C</span>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <span class="num">01 · 主推</span>
+      <img src="01-dawn-horizon.svg" alt="dawn horizon">
+      <h2>曙光地平线</h2>
+      <p>一道金→青→蓝的日出弧线划破夜空，三枚金币沿弧拾级而上，
+         象征资产随黎明一同升起；背后的倾斜细环暗示星系轨道的宇宙尺度。</p>
+      <span class="tag">最贴合「弧线 + 圆币 + 宇宙曙光」</span>
+    </div>
+
+    <div class="card">
+      <span class="num">02 · 定稿 / v8</span>
+      <img src="02-galaxy-dawn-v8.svg" alt="galaxy dawn v8">
+      <h2>星系黎明</h2>
+      <p>三条同心断续环包裹中心，指纹漩涡暗示私有机密。运动方向由粗细渐变表达：
+         左下最粗为起点、向右上收成蓝色细尖。开口随机分散，只落在细尾区、不切左下粗头。
+         色彩以青蓝为主、金色只留起点一小段，让金黄的币成为画面焦点。</p>
+      <span class="tag">弧线青蓝为主 · 金币更突出</span>
+    </div>
+
+    <div class="card">
+      <span class="num">03</span>
+      <img src="03-dawn-monogram.svg" alt="dawn monogram">
+      <h2>曙光 D 字母</h2>
+      <p>用日出弧线构成 DAWN 的 D，碗内三币叠成一摞，
+         直接继承现有 Wallet 图标的「D + 金币」家族 DNA，识别度最高。</p>
+      <span class="tag">最延续品牌</span>
+    </div>
+  </div>
+
+  <div class="foot">
+    文件均为可编辑矢量 SVG，位于 design/logo-concepts/。改色 / 改形都方便；有中意的方向我再精修并输出各平台尺寸。
+  </div>
+</div>
+</body>
+</html>

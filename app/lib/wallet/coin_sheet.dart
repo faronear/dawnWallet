@@ -2002,12 +2002,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                       const SizedBox(width: 4),
                       Flexible(
                         // 标题 SYMBOL @ chain name（老板 2026-12-08，与资产页
-                        // 卡片同款）；@ 链名部分小字。coinTitle 公共函数拼接
-                        child: Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: widget.coin.symbol,
+                        // 卡片同款）；@ 链名部分小字。老板 2026-12-17：与
+                        // 资产页卡片一致，@ 链名包成灰色胶囊（Text.rich
+                        // 无法嵌容器，标题改为 Row 组合）。
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Text(
+                                widget.coin.symbol,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 17,
@@ -2017,22 +2022,37 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                       : TextDecoration.lineThrough,
                                 ),
                               ),
-                              TextSpan(
-                                text:
-                                    ' @ ${chainDisplayName(widget.coin.chain)}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: colors.onSurfaceVariant,
-                                  // 隐藏币：@ chain 同加删除线（老板 2026-12-11）
-                                  decoration: _visible
-                                      ? null
-                                      : TextDecoration.lineThrough,
+                            ),
+                            const SizedBox(width: 4),
+                            Flexible(
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colors.onSurfaceVariant.withValues(
+                                    alpha: 0.10,
+                                  ),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  '@ ${chainDisplayName(widget.coin.chain)}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: colors.onSurfaceVariant,
+                                    // 隐藏币：@ chain 同加删除线（老板 2026-12-11）
+                                    decoration: _visible
+                                        ? null
+                                        : TextDecoration.lineThrough,
+                                  ),
                                 ),
                               ),
-                            ],
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
                       ),
                       if (widget.coin.isTestnet) ...[

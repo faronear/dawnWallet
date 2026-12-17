@@ -86,6 +86,31 @@ Future<void> _openSheet(
   }
 }
 
+/// 标题行现在是「币名 Text + @链名灰色胶囊 Text」的 Row 组合（2026-12-17 起），
+/// 不再是一个 Text.rich；按标题 Row 内两段文字同时匹配来定位当前页标题。
+Finder _coinTitle(String symbol, String chain) {
+  return find.byElementPredicate((element) {
+    final widget = element.widget;
+    if (widget is! Row) return false;
+    // 区分外层整行标题 Row（眼睛钮 + 标题 + 徽标）与内层
+    // [币名 Flexible, 间距, @链名 Flexible] 组合。
+    if (widget.children.length != 3 ||
+        widget.children[0] is! Flexible ||
+        widget.children[2] is! Flexible) {
+      return false;
+    }
+    final texts = <String>[];
+    void collect(Element child) {
+      final widget = child.widget;
+      if (widget is Text && widget.data != null) texts.add(widget.data!);
+      child.visitChildren(collect);
+    }
+
+    element.visitChildren(collect);
+    return texts.length == 2 && texts[0] == symbol && texts[1] == '@ $chain';
+  });
+}
+
 void main() {
   testWidgets('鼠标按住左右拖也能翻页（桌面端）', (tester) async {
     // 桌面端 MaterialScrollBehavior.dragDevices 默认不含鼠标，翻页层单独
@@ -101,7 +126,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('POL @ Polygon', findRichText: true), findsOneWidget);
+    expect(_coinTitle('POL', 'Polygon'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
@@ -111,8 +136,8 @@ void main() {
     await _openSheet(tester);
 
     expect(find.byType(PageView), findsOneWidget);
-    expect(find.text('ETH @ Ethereum', findRichText: true), findsOneWidget);
-    expect(find.text('POL @ Polygon', findRichText: true), findsNothing);
+    expect(_coinTitle('ETH', 'Ethereum'), findsOneWidget);
+    expect(_coinTitle('POL', 'Polygon'), findsNothing);
 
     // 向左拖一整屏（视口宽 800），松手后翻到第 2 页
     await tester.drag(find.byType(PageView), const Offset(-600, 0));
@@ -120,8 +145,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('POL @ Polygon', findRichText: true), findsOneWidget);
-    expect(find.text('ETH @ Ethereum', findRichText: true), findsNothing);
+    expect(_coinTitle('POL', 'Polygon'), findsOneWidget);
+    expect(_coinTitle('ETH', 'Ethereum'), findsNothing);
 
     // 翻回第 1 页
     await tester.drag(find.byType(PageView), const Offset(600, 0));
@@ -129,7 +154,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
 
-    expect(find.text('ETH @ Ethereum', findRichText: true), findsOneWidget);
+    expect(_coinTitle('ETH', 'Ethereum'), findsOneWidget);
 
     // 收尾：把弹层连同 31s 自动刷新定时器一起销毁
     await tester.pumpWidget(const SizedBox());
@@ -156,23 +181,23 @@ void main() {
         _polygon,
       ],
     );
-    expect(find.text('ETH @ Ethereum', findRichText: true), findsOneWidget);
+    expect(_coinTitle('ETH', 'Ethereum'), findsOneWidget);
 
     // 左滑 1：主网 → 测试网（描边出现）：必须真正翻到 Sepolia，不能弹回首页
     await _swipe(tester, -600);
     expect(
-      find.text('ETH @ Ethereum Sepolia', findRichText: true),
+      _coinTitle('ETH', 'Ethereum Sepolia'),
       findsOneWidget,
     );
 
     // 左滑 2：测试网 → 主网（描边消失）：翻到 POL
     await _swipe(tester, -600);
-    expect(find.text('POL @ Polygon', findRichText: true), findsOneWidget);
+    expect(_coinTitle('POL', 'Polygon'), findsOneWidget);
 
     // 右滑回退：测试网那页仍在原位（顺序不倒着乱跳）
     await _swipe(tester, 600);
     expect(
-      find.text('ETH @ Ethereum Sepolia', findRichText: true),
+      _coinTitle('ETH', 'Ethereum Sepolia'),
       findsOneWidget,
     );
 
@@ -230,7 +255,7 @@ void main() {
 
     // 左滑到第 2 枚：ETH 页被销毁（本次改动前会因为保活而常驻）
     await _swipe(tester, -600);
-    expect(find.text('POL @ Polygon', findRichText: true), findsOneWidget);
+    expect(_coinTitle('POL', 'Polygon'), findsOneWidget);
     // 页面确实被销毁了（dispose 落草稿），不是靠保活把状态留在内存里。
     // 表单内容按地址存：断言必须落在「ETH 这个地址」的槽上，别用
     // values.any(...)——两枚币都在时那样抓不到串地址（2026-12-14 评审）。
@@ -265,13 +290,13 @@ void main() {
     expect(find.byIcon(Icons.visibility_off), findsOneWidget);
 
     await _swipe(tester, -600);
-    expect(find.text('POL @ Polygon', findRichText: true), findsOneWidget);
+    expect(_coinTitle('POL', 'Polygon'), findsOneWidget);
     expect(find.byIcon(Icons.visibility), findsOneWidget,
         reason: '切 ETH 的可见性不应把同列表 POL 也翻成隐藏');
     expect(find.byIcon(Icons.visibility_off), findsNothing);
 
     await _swipe(tester, 600);
-    expect(find.text('ETH @ Ethereum', findRichText: true), findsOneWidget);
+    expect(_coinTitle('ETH', 'Ethereum'), findsOneWidget);
     expect(find.byIcon(Icons.visibility_off), findsOneWidget,
         reason: '滑回 ETH 应保留刚才切换后的隐藏态');
 

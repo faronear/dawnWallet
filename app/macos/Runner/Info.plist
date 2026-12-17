@@ -28,8 +28,10 @@
 	<false/>
 	<key>NSHumanReadableCopyright</key>
 	<string>$(PRODUCT_COPYRIGHT)</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>DAWN Wallet 需要使用麦克风录制语音消息、进行语音通话，并加密发送给对方。</string>
+	<!-- 摄像头（转账扫码识别收款地址）：与 Release/DebugProfile.entitlements 的
+	     com.apple.security.device.camera 缺一不可，缺了 TCC 静默拒绝。 -->
+	<key>NSCameraUsageDescription</key>
+	<string>DAWN Wallet 需要使用相机扫描钱包地址和助记词二维码。</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
 	<key>NSPrincipalClass</key>

@@ -34,19 +34,9 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- 扫码导入地址/助记词用相机；中文由 zh-Hans.lproj/InfoPlist.strings 覆盖 -->
 	<key>NSCameraUsageDescription</key>
-	<!-- 默认(兜底)文案用英文；中文由 zh-Hans.lproj/InfoPlist.strings 覆盖 -->
-	<string>DAWN Wallet needs camera access to take photos or videos and send them encrypted to your contact.</string>
-	<key>NSMicrophoneUsageDescription</key>
-	<string>DAWN Wallet needs microphone access to record voice messages and make encrypted voice calls.</string>
-	<key>UIBackgroundModes</key>
-	<array>
-		<string>audio</string>
-	</array>
-	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>DAWN Wallet needs permission to save decrypted photos and videos to your photo library.</string>
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>DAWN Wallet needs photo library access to select photos or videos to send encrypted.</string>
+	<string>DAWN Wallet needs camera access to scan wallet addresses and recovery-phrase QR codes.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

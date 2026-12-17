@@ -1,0 +1,20 @@
+{
+  "utc": "20261217T081811.809Z",
+  "time": "2026-12-17 16:18+08:00",
+  "host": "doomship.local",
+  "os": "macOS",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    { "brief": "App Store 上架可行性评估", "detail": "结论：技术可行，签名链齐备（Apple Distribution 证书 + App Store profile faronear.dawn.wallet，2027-09 到期）；主要工作是清理聊天遗留权限声明、准备上架材料、应对钱包类审核条款" },
+    { "brief": "三平台权限残留清理（einz 聊天栈遗留）", "detail": [
+      "iOS Info.plist：删 NSMicrophoneUsageDescription / NSPhotoLibrary* / UIBackgroundModes(audio)，NSCameraUsageDescription 改为扫码文案",
+      "iOS zh-Hans/en InfoPlist.strings：同步只留相机权限文案",
+      "macOS Info.plist：删麦克风文案，补上一直缺失的 NSCameraUsageDescription（2026-12-13 加扫码时只声明了 entitlements，TCC 缺文案会静默拒绝）",
+      "macOS DebugProfile/Release.entitlements：删 com.apple.security.device.audio-input",
+      "AndroidManifest.xml：删 RECORD_AUDIO / MODIFY_AUDIO_SETTINGS / CHANGE_NETWORK_STATE / WRITE_EXTERNAL_STORAGE / microphone uses-feature，保留 CAMERA",
+      "依据：pubspec 无录音/相册/WebRTC/gal 依赖，lib/ 无调用；唯一真实权限=相机（mobile_scanner 扫码 address_scan_dialog.dart）+ 网络"
+    ] },
+    { "brief": "上架待办（后续）", "detail": "① 本地 flutter build ipa 验证 App Store 签名链（profile 的 beta-reports-active=true 疑似 TestFlight profile，需在 Apple Developer 后台核对/重建）；② App Store Connect 建档：隐私政策 URL、Age Rating（scripts/ascAgeRating.mjs 已有）、App Privacy 问卷（本地钱包=不收集数据）；③ ITSAppUsesNonExemptEncryption=false 需走年度自评报告确认；④ macOS/Android 类似清理已完成" }
+  ]
+}

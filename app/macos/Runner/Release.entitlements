@@ -8,14 +8,6 @@
 	     否则调不起系统截图工具（see plugin docs, macOS section）。 -->
 	<key>com.apple.security.temporary-exception.mach-register.global-name</key>
 	<string>com.apple.screencapture.interactive</string>
-	<!-- 麦克风（语音消息/语音通话）。hardened runtime（Developer ID 分发必开）下
-	     TCC 要求 hardened runtime app 声明此 entitlement 才有弹授权框的资格，
-	     缺了直接静默拒绝、系统设置麦克风列表里也不出现（老板 2026-10-13 实测，
-	     TCC 日志："Prompting policy for hardened runtime ... requires
-	     entitlement com.apple.security.device.audio-input but it is missing"）。
-	     与 Info.plist 的 NSMicrophoneUsageDescription 缺一不可。 -->
-	<key>com.apple.security.device.audio-input</key>
-	<true/>
 	<!-- 摄像头（转账扫码识别收款地址，老板 2026-12-13）。hardened runtime 下
 	     TCC 同样要求声明此 entitlement 才有弹授权框的资格（同麦克风）。 -->
 	<key>com.apple.security.device.camera</key>

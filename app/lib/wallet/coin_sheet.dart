@@ -3773,6 +3773,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     if (_amountExceedsBalance) ...[
                       Text(
                         l10n.transferAmountInsufficient,
+                        textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Theme.of(context).colorScheme.error,
                           fontSize: 12,

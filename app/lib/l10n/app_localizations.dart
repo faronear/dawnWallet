@@ -911,13 +911,13 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageHistory.
   ///
   /// In en, this message translates to:
-  /// **'History'**
+  /// **'Activity'**
   String get assetPageHistory;
 
   /// No description provided for @assetPageHistorySoon.
   ///
   /// In en, this message translates to:
-  /// **'Transaction history coming soon'**
+  /// **'Coming soon'**
   String get assetPageHistorySoon;
 
   /// No description provided for @coinSheetHistoryUnconfirmed.
@@ -1433,13 +1433,13 @@ abstract class AppLocalizations {
   /// No description provided for @coinSheetFeeFallbackNote.
   ///
   /// In en, this message translates to:
-  /// **'Latest fee data unavailable, for reference only'**
+  /// **'Market data unavailable, recommended for reference only'**
   String get coinSheetFeeFallbackNote;
 
   /// No description provided for @transferAmountInsufficient.
   ///
   /// In en, this message translates to:
-  /// **'Insufficient funds'**
+  /// **'Insufficient\nfunds'**
   String get transferAmountInsufficient;
 
   /// No description provided for @coinSheetTonJettonFeeHint.

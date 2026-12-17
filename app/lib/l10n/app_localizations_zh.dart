@@ -445,10 +445,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageTransfer => '转账';
 
   @override
-  String get assetPageHistory => '交易历史';
+  String get assetPageHistory => '账单';
 
   @override
-  String get assetPageHistorySoon => '交易历史即将支持';
+  String get assetPageHistorySoon => '即将支持';
 
   @override
   String get coinSheetHistoryUnconfirmed => '待确认';
@@ -716,10 +716,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardScanQrTitle => '扫描二维码';
 
   @override
-  String get coinSheetTonFeeFixedHint => 'TON 网络手续费固定，无法手动调整';
+  String get coinSheetTonFeeFixedHint => 'TON 手续费是固定的，无需手动调整';
 
   @override
-  String get coinSheetFeeFallbackNote => '暂无法获取最新情报，仅供参考';
+  String get coinSheetFeeFallbackNote => '暂无法获取行情费率，推荐费率仅供参考';
 
   @override
   String get transferAmountInsufficient => '余额不足';

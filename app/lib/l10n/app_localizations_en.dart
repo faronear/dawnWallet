@@ -464,10 +464,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageTransfer => 'Transfer';
 
   @override
-  String get assetPageHistory => 'History';
+  String get assetPageHistory => 'Activity';
 
   @override
-  String get assetPageHistorySoon => 'Transaction history coming soon';
+  String get assetPageHistorySoon => 'Coming soon';
 
   @override
   String get coinSheetHistoryUnconfirmed => 'Unconfirmed';
@@ -755,10 +755,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coinSheetFeeFallbackNote =>
-      'Latest fee data unavailable, for reference only';
+      'Market data unavailable, recommended for reference only';
 
   @override
-  String get transferAmountInsufficient => 'Insufficient funds';
+  String get transferAmountInsufficient => 'Insufficient\nfunds';
 
   @override
   String get coinSheetTonJettonFeeHint =>

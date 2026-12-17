@@ -89,6 +89,23 @@ class _TransferQuery {
   final String? pageKey;
 }
 
+/// EVM 分页游标：收发两路各有独立 pageKey（Alchemy 的 pageKey 是 per-query，
+/// 串用会拿到错方向的数据）。编码成一个 JSON 字符串在 UI 的单个 cursor 里传。
+/// 任一路为 null 表示该路已翻完，下次从首页重取（按 txid 去重，不会重复显示）。
+String encodeEvmCursor({String? from, String? to}) =>
+    jsonEncode({'f': from, 't': to});
+
+/// 解码 EVM 游标；格式非法（老数据/手改）时返回两路都 null（= 从头取）。
+({String? from, String? to}) decodeEvmCursor(String? cursor) {
+  if (cursor == null || cursor.isEmpty) return (from: null, to: null);
+  try {
+    final decoded = jsonDecode(cursor) as Map<String, dynamic>;
+    return (from: decoded['f'] as String?, to: decoded['t'] as String?);
+  } catch (_) {
+    return (from: null, to: null);
+  }
+}
+
 /// 该链是否支持 Alchemy 的 `internal` transfer category（纯函数，供测试）。
 /// 实测只有 ETH 主/测试网与 Polygon 主网（MATIC）支持；polygon-amoy 会报
 /// "The 'internal' category is only supported for ETH and MATIC"。
@@ -195,9 +212,11 @@ Future<EvmAddressTxsPage> fetchEvmAddressTxs(
     );
   }
 
-  // 收发两路。首页两路都用同一个 pageKey（有则续，null 则首页）。
-  final sent = await query(dir: 'from', cursor: pageKey);
-  final received = await query(dir: 'to', cursor: pageKey);
+  // 收发两路各有独立游标（#6/#7/#9：pageKey 是 per-query 的，串用会拿到
+  // 错方向数据；把两路 cursor 分开解出、各喂各的查询）
+  final cursors = decodeEvmCursor(pageKey);
+  final sent = await query(dir: 'from', cursor: cursors.from);
+  final received = await query(dir: 'to', cursor: cursors.to);
 
   final seen = <String>{};
   final raw = <Map<String, dynamic>>[];
@@ -215,17 +234,19 @@ Future<EvmAddressTxsPage> fetchEvmAddressTxs(
     final isSent = from.toLowerCase() == me;
     final peer = isSent ? to : from;
 
-    // 金额：优先 rawContract.value（十六进制最小单位，精度无损），回退 value
-    // （Alchemy 已按 decimals 转好的 double，可能丢精度）。
+    // 金额：优先 rawContract.value（十六进制最小单位字符串，精度无损），回退
+    // value（Alchemy 已按 decimals 转好的 double，可能丢精度）。
+    // 容错（审查 #3）：decimal/value 兼容 String 与 JSON number 两种类型，
+    // 单条解析失败只回退该条、不让一条坏数据毁掉整页映射。
     final rawContract = m['rawContract'] as Map<String, dynamic>? ?? {};
-    final rawValue = rawContract['value'] as String?;
-    final decimals = rawContract['decimal'] != null
-        ? int.tryParse(rawContract['decimal'] as String) ?? 18
-        : 18;
+    final decimals = _parseDecimal(rawContract['decimal']);
     final valueDouble = m['value'] as num? ?? 0;
-    final amountText = rawValue != null
-        ? formatTokenAmount(BigInt.parse(rawValue), decimals)
-        : valueDouble.toString();
+    var amountText = valueDouble.toString();
+    final rawVal = rawContract['value'];
+    if (rawVal is String) {
+      final parsed = BigInt.tryParse(rawVal); // Dart 原生支持 '0x' 前缀
+      if (parsed != null) amountText = formatTokenAmount(parsed, decimals);
+    }
 
     // 时间：Alchemy 返回 ISO 8601（withMetadata=true）→ Unix 秒。
     final meta = m['metadata'] as Map<String, dynamic>? ?? {};
@@ -246,12 +267,21 @@ Future<EvmAddressTxsPage> fetchEvmAddressTxs(
     );
   }).toList()..sort((a, b) => (b.blockTime ?? 0).compareTo(a.blockTime ?? 0));
 
-  // 游标：任一路有 pageKey 就给（下次两路都带它续）。简化处理：优先 sent，
-  // 否则 received——覆盖「只有收入还有更多」的场景。
-  return EvmAddressTxsPage(
-    txs: txs,
-    nextCursor: sent.pageKey ?? received.pageKey,
-  );
+  // 两路游标各自带回（#6/#7/#9）：都为 null 才表示没有更多；
+  // 任一路到头（null）下次从首页重取该路、按 txid 去重即可。
+  final nextCursor = sent.pageKey == null && received.pageKey == null
+      ? null
+      : encodeEvmCursor(from: sent.pageKey, to: received.pageKey);
+  return EvmAddressTxsPage(txs: txs, nextCursor: nextCursor);
+}
+
+/// 解析 Alchemy `rawContract.decimal`：兼容 hex 字符串（"0x12"）、十进制
+/// 字符串、JSON number；解析失败回退 18。Dart 的 int.tryParse 原生支持 '0x'。
+int _parseDecimal(Object? value) {
+  if (value == null) return 18;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value) ?? 18;
+  return 18;
 }
 
 /// ISO 8601（含 Z / 毫秒）→ Unix 秒。Alchemy 形如 2024-06-15T10:30:00.000Z。
@@ -268,9 +298,6 @@ class AddressTxsPage {
   final String? nextCursor;
 }
 
-/// 按币种链分发拉取历史首页/续页：BTC 走 Esplora、EVM 走 Alchemy。
-///
-/// [address] 当前地址。[chain] 币种链。[symbol] 币种符号（BTC 换算用）。
 /// 用 toncenter v2 `getTransactions` 按地址拉历史（新→旧）。
 ///
 /// [address] 本地址（EQ/UQ...）。[testnet] 选测试网端点。[cursor] 续页，
@@ -388,8 +415,13 @@ Future<EvmAddressTxsPage> fetchTonAddressTxs(
   throw WalletError(WalletErrorCode.queryFailed, 'TON history: $lastError');
 }
 
+/// 按币种链分发拉取历史首页/续页：BTC 走 Esplora、EVM 走 Alchemy
+/// getAssetTransfers、TON 走 toncenter getTransactions。
+///
+/// [address] 当前地址。[chain] 币种链。[symbol] 币种符号（BTC 换算用）。
 /// [contractAddress] 代币合约（EVM 代币弹层跟自己的历史；原生币 null）。
-/// [cursor] 续页游标（BTC=txid、EVM=pageKey、TON=lt:hash），null 取首页。
+/// [cursor] 续页游标（BTC=txid、EVM=收发各一路 pageKey 编码的 JSON、
+/// TON=lt:hash），null 取首页。
 Future<AddressTxsPage> fetchAddressTxs(
   String address, {
   required String chain,
@@ -412,8 +444,12 @@ Future<AddressTxsPage> fetchAddressTxs(
     // TON 游标是 "lt:hash"（hash 为 base64，不含 ':'）
     ({String lt, String hash})? tonCursor;
     if (cursor != null) {
+      // lt 必须是十进制数字（toncenter 分页参数），hash 为 base64；非法游标
+      // 当作首页处理，别把脏值传给 toncenter（审查 #12）
       final parts = cursor.split(':');
-      if (parts.length == 2) {
+      if (parts.length == 2 &&
+          int.tryParse(parts[0]) != null &&
+          parts[1].isNotEmpty) {
         tonCursor = (lt: parts[0], hash: parts[1]);
       }
     }

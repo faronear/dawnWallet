@@ -52,6 +52,27 @@ void main() {
     });
   });
 
+  group('EVM 分页游标（收发两路隔离）', () {
+    test('收发两路 pageKey 编码后各自解出', () {
+      final encoded = encodeEvmCursor(from: 'FROM_KEY', to: 'TO_KEY');
+      final decoded = decodeEvmCursor(encoded);
+      expect(decoded.from, 'FROM_KEY');
+      expect(decoded.to, 'TO_KEY');
+    });
+
+    test('单路翻完（null）保持为 null，不会被串成另一路', () {
+      final encoded = encodeEvmCursor(from: 'FROM_KEY', to: null);
+      final decoded = decodeEvmCursor(encoded);
+      expect(decoded.from, 'FROM_KEY');
+      expect(decoded.to, isNull);
+    });
+
+    test('非法/空游标当作两路从头取', () {
+      expect(decodeEvmCursor(null).from, isNull);
+      expect(decodeEvmCursor('garbage').to, isNull);
+    });
+  });
+
   group('supportsInternalCategory', () {
     test('ETH 主/测试网与 Polygon 主网支持，polygon-amoy 不支持', () {
       expect(supportsInternalCategory('ethereum'), isTrue);

@@ -213,10 +213,16 @@ Future<EvmAddressTxsPage> fetchEvmAddressTxs(
   }
 
   // 收发两路各有独立游标（#6/#7/#9：pageKey 是 per-query 的，串用会拿到
-  // 错方向数据；把两路 cursor 分开解出、各喂各的查询）
+  // 错方向数据；把两路 cursor 分开解出、各喂各的查询）。
+  // 两路互不依赖，并发拉取（审查 P3 #1）：串行最坏 2×20s，并发最坏 20s。
+  // 错误语义不变——任一失败 Future.wait 抛错，同 catch 处理→三点翻红。
   final cursors = decodeEvmCursor(pageKey);
-  final sent = await query(dir: 'from', cursor: cursors.from);
-  final received = await query(dir: 'to', cursor: cursors.to);
+  final results = await Future.wait([
+    query(dir: 'from', cursor: cursors.from),
+    query(dir: 'to', cursor: cursors.to),
+  ]);
+  final sent = results[0];
+  final received = results[1];
 
   final seen = <String>{};
   final raw = <Map<String, dynamic>>[];

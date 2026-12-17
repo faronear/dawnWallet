@@ -1,0 +1,17 @@
+{
+  "utc": "20261217T140639.614Z",
+  "time": "2026-12-17 22:06+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "对齐 iOS 启动图 Logo 与 Flutter 加载页位置",
+      "detail": [
+        "三张 LaunchImage（1x/2x/3x）的 Logo 中心从屏幕正中上移到约 35% 高度处，匹配 BrandLoadingBody 的 Alignment(0, -0.3)，避免原生启动图到 Flutter 加载页接管时的 Logo 跳位",
+        "重新构建 App Store IPA 验证通过：_release.gitomit/dawn-app-ios-appstore-v2612171402.ipa（版本 2612.1714.02），启动图占位警告仍消失"
+      ]
+    }
+  ]
+}

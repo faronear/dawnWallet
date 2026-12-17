@@ -1,0 +1,9 @@
+{ "utc": "20261217T000410.985Z", "time": "2026-12-17 08:04+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "修复 POL(polygon-amoy) 历史加载失败：internal category 限制", "detail": [
+      "现象：ETH/测试网/合约币历史成功，POL 历史加载失败、红色三点不断抖动。定位用 --dart-define-from-file 传 key 跑真实抓取探针，报错：\"The 'internal' category is only supported for ETH and MATIC\"",
+      "根因：fetchEvmAddressTxs 无脑带 category=['external','internal','erc20']；Alchemy 的 internal 只支持 ETH 主/测试网与 Polygon 主网(MATIC)，polygon-amoy 测试网不支持 → 整页抛 WalletError → 三点翻红，每 31s tick 重试故持续抖动",
+      "修复：抽纯函数 supportsInternalCategory(chain)（ethereum/sepolia/polygon=true，其余 false）；原生币按此决定是否带 internal，代币仍只查 erc20",
+      "验证：真实抓取探针四链全过（ethereum/sepolia/polygon/polygon-amoy）；新增单测覆盖分类规则；flutter analyze + flutter test(history_client) 全过；热重载"
+    ] }
+  ] }

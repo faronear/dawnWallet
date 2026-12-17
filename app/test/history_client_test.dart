@@ -52,6 +52,15 @@ void main() {
     });
   });
 
+  group('supportsInternalCategory', () {
+    test('ETH 主/测试网与 Polygon 主网支持，polygon-amoy 不支持', () {
+      expect(supportsInternalCategory('ethereum'), isTrue);
+      expect(supportsInternalCategory('sepolia'), isTrue);
+      expect(supportsInternalCategory('polygon'), isTrue);
+      expect(supportsInternalCategory('polygon-amoy'), isFalse);
+    });
+  });
+
   group('mergeAddressTxs', () {
     test('首次/换地址（previous null 或空）直接返回 fresh', () {
       final fresh = [_tx('a')];

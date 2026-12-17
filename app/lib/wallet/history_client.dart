@@ -86,6 +86,14 @@ class _TransferQuery {
   final String? pageKey;
 }
 
+/// 该链是否支持 Alchemy 的 `internal` transfer category（纯函数，供测试）。
+/// 实测只有 ETH 主/测试网与 Polygon 主网（MATIC）支持；polygon-amoy 会报
+/// "The 'internal' category is only supported for ETH and MATIC"。
+bool supportsInternalCategory(String chain) => switch (chain) {
+  'ethereum' || 'sepolia' || 'polygon' => true,
+  _ => false,
+};
+
 /// chain 名 → Alchemy 网络 key（alchemyRpcUrl 的入参）。ethereum 走 mainnet。
 String _alchemyNetwork(String chain) => switch (chain) {
   'ethereum' => 'mainnet',
@@ -119,9 +127,15 @@ Future<EvmAddressTxsPage> fetchEvmAddressTxs(
     );
   }
 
-  final categories = contractAddress == null
-      ? ['external', 'internal', 'erc20']
-      : ['erc20'];
+  // Alchemy 的 `internal` category 只支持 ETH + MATIC 主网（实测 polygon-amoy
+  // 测试网报错："The 'internal' category is only supported for ETH and MATIC"）。
+  // 代币弹层只查 erc20；原生币按链决定要不要带 internal。
+  final supportsInternal = supportsInternalCategory(chain);
+  final categories = contractAddress != null
+      ? <String>['erc20']
+      : supportsInternal
+      ? <String>['external', 'internal', 'erc20']
+      : <String>['external', 'erc20'];
   final contractFilter = contractAddress == null
       ? null
       : <String>[contractAddress.toLowerCase()];

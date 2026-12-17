@@ -14,8 +14,20 @@
                         <viewControllerLayoutGuide type="bottom" id="xbc-2k-c8Z"/>
                     </layoutGuides>
                     <view key="view" contentMode="scaleToFill" id="Ze5-6b-2t3">
+                        <rect key="frame" x="0.0" y="0.0" width="414" height="896"/>
                         <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
-                        <color key="backgroundColor" red="1" green="1" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <subviews>
+                            <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFill" horizontalHuggingPriority="251" verticalHuggingPriority="251" image="LaunchImage" translatesAutoresizingMaskIntoConstraints="NO" id="Lnch-Img-Vw">
+                                <rect key="frame" x="0.0" y="0.0" width="414" height="896"/>
+                            </imageView>
+                        </subviews>
+                        <color key="backgroundColor" red="0.1803921568627451" green="0.41960784313725491" blue="1" alpha="1" colorSpace="custom" customColorSpace="sRGB"/>
+                        <constraints>
+                            <constraint firstItem="Lnch-Img-Vw" firstAttribute="leading" secondItem="Ze5-6b-2t3" secondAttribute="leading" id="Lnch-Lead"/>
+                            <constraint firstItem="Lnch-Img-Vw" firstAttribute="trailing" secondItem="Ze5-6b-2t3" secondAttribute="trailing" id="Lnch-Trail"/>
+                            <constraint firstItem="Lnch-Img-Vw" firstAttribute="top" secondItem="Ze5-6b-2t3" secondAttribute="top" id="Lnch-Top"/>
+                            <constraint firstItem="Lnch-Img-Vw" firstAttribute="bottom" secondItem="Ze5-6b-2t3" secondAttribute="bottom" id="Lnch-Bottom"/>
+                        </constraints>
                     </view>
                 </viewController>
                 <placeholder placeholderIdentifier="IBFirstResponder" id="iYj-Kq-Ea1" userLabel="First Responder" sceneMemberID="firstResponder"/>
@@ -23,4 +35,7 @@
             <point key="canvasLocation" x="53" y="375"/>
         </scene>
     </scenes>
+    <resources>
+        <image name="LaunchImage" width="414" height="896"/>
+    </resources>
 </document>

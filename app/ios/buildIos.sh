@@ -201,7 +201,7 @@ find "${APP_DIR}/build/ios" -name '*.sbak' -print -delete 2>/dev/null || true
 # 下载兜底）。2026-10-25 改：此前无条件 fetchVoiceModel.sh，模型默默进包。
 
 echo "▶ 构建 ${CHANNEL} IPA（版本 ${APP_BUILD_NAME} / 构建号 ${APP_BUILD_NUMBER}，约 1–3 分钟；经 insertVoiceModel.sh 包装，VOICE_MODEL 开关）…"
-bash "${SCRIPT_DIR}/../../scripts/insertVoiceModel.sh" "${FLUTTER}" build ipa --release \
+bash "${SCRIPT_DIR}/../../scripts/insertVoiceModel.sh" ios "${FLUTTER}" build ipa --release \
   --build-name="${APP_BUILD_NAME}" \
   --build-number="${APP_BUILD_NUMBER}" \
   --export-options-plist="${PLIST}"

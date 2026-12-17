@@ -1,0 +1,20 @@
+{
+  "utc": "20261217T135957.724Z",
+  "time": "2026-12-17 21:59+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "替换 iOS 启动图并修复 buildIos.sh 包装调用",
+      "detail": [
+        "LaunchImage.imageset 三张占位图（原来仅 68 字节的模板 1x1 图）替换为 DAWN「日出海岸」渐变（#FFB930→#7BD0E8→#2E6BFF）+ 居中 DAWN v8 Logo，尺寸 414x896 / 828x1792 / 1242x2688",
+        "LaunchScreen.storyboard 改为全屏 UIImageView 引用 LaunchImage，scaleAspectFill 四边约束，底色电蓝兜底；重新 build ipa 验证 Flutter 的『默认占位启动图』警告消失",
+        "app/ios/buildIos.sh 调 insertVoiceModel.sh 时补上缺失的 ios 平台标签——原调用会把 Flutter 路径当 label，脚本用法校验直接失败，npm run app-ios-build 走不通；修复后本机成功打出 App Store IPA",
+        "本机修复 macOS Debug 图标：AtomCode 留的 6 张 macOS AppIcon PNG 是旧 D+金币 logo；已备份到 /tmp/dawn-macos-icon-bak-20261217-215452 并从 HEAD 恢复正确 DAWN v8 图标，重跑 flutter build macos --debug + killall Dock 刷新",
+        "产物：_release.gitomit/dawn-app-ios-appstore-v2612171332.ipa（12MB，版本 2612.1713.32），未上传"
+      ]
+    }
+  ]
+}

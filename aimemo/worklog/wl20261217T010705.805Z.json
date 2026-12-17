@@ -1,0 +1,9 @@
+{ "utc": "20261217T010705.805Z", "time": "2026-12-17 09:07+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "codebuddy",
+  "notes": [
+    { "brief": "统一全链历史周期刷新到共享余额成功出口", "detail": [
+      "背景：历史周期刷原本分两处——BTC 在 _onBalanceSatsMaybeChanged 末尾、EVM/TON 在余额查询共享出口，动作相同却按链分叉（历史演进：BTC 的数值探测函数 sats int 复用不了 EVM wei/TON nanoton）。老板指出应是全链共享逻辑，确认统一",
+      "改动：_onBalanceSatsMaybeChanged 改名为 _markBtcHistoryStaleOnBalance，只保留 BTC 余额数值变化→标 stale 这一独有职责，删掉其中的周期刷调用；余额查询成功出口的周期刷去掉 (_isEvm||_isTon) 链判断，改成全链统一一句 if (_sheetTab==2 && widget.active) _refreshHistory(periodic:true)",
+      "现在周期刷只有一个调用点（coin_sheet.dart:1613）；BTC 的 stale 标记仍保留（tab 未激活时入场补拉兜底，虽切 tab 走 force 已基本覆盖，保留无害）",
+      "验证：flutter analyze 无问题、flutter test 273 项全过、LEVEL=1 app-mac-reload 热重载"
+    ] }
+  ] }

@@ -893,7 +893,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   }
 
   /// 上一轮余额查询的 BTC 数值（satoshi）：余额 tick 用它探测变化，变化即
-  /// 历史过期（见 _onBalanceSatsMaybeChanged）。
+  /// 历史过期（见 _markBtcHistoryStaleOnBalance）。
   int? _lastBalanceSats;
 
   /// 费率轴固定档标注的呼吸动画（老板 2026-12-15 拍板）：呼吸统一表示
@@ -934,14 +934,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     setState(() {});
   }
 
-  /// 余额 31s tick 顺带驱动历史刷新（老板 2026-12-17：与费率同款并入余额刷新）：
-  /// - 余额数值变了 → 打 stale 标记（供 tab 未激活时入场判断），不立刻强刷；
-  /// - 正看着 history tab → 每 tick 周期静默刷一次，补 mempool 盲区（pending
-  ///   不改 confirmed 余额，只看余额变化会漏掉未确认交易）。
-  /// 余额变没变都走同一条周期刷路径——强刷没有额外收益，只多一次呼吸动画。
-  /// BTC 专用，其他币种不进这个分支。
-  void _onBalanceSatsMaybeChanged(int sats) {
-    if (!_isBtc) return;
+  /// BTC 余额 tick 的数值变化探测：sats 变了就给历史打 stale 标记（供 tab
+  /// 未激活时入场补拉）。只做这一件事——"每 tick 周期刷历史"是全链共享逻辑，
+  /// 统一放在余额查询的成功出口（见下方 [_refreshHistory] 调用），不在这里。
+  /// BTC 专用（sats 是 int、BTC 确认余额变化可探测新交易），其他币种不进。
+  void _markBtcHistoryStaleOnBalance(int sats) {
     // 首次观测只记基准值，不做变化判断（否则基准永远 null，变化检测成死代码）
     if (_lastBalanceSats == null) {
       _lastBalanceSats = sats;
@@ -952,8 +949,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       // tab 未激活时周期刷不跑；靠这个标记，切进 history 时补拉一次
       _historyStale = true;
     }
-    // history tab 激活：每 tick 静默刷（内部靠全局避让守卫避免重叠重复刷）
-    if (_sheetTab == 2 && widget.active) _refreshHistory(periodic: true);
   }
 
   /// 静默重拉当前地址的交易历史首页：旧数据保留显示，只有失败才置错误态
@@ -1528,7 +1523,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         );
         // 余额变化即历史过期（老板 2026-12-15 构想）：余额 31s tick 顺带
         // 探测，历史不再自己轮询
-        _onBalanceSatsMaybeChanged(sats);
+        _markBtcHistoryStaleOnBalance(sats);
         display = satoshiToBtcString(sats);
       } else if (_isTon) {
         final testnet = isTestnetChain(widget.coin.chain);
@@ -1610,10 +1605,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         _balance = display;
         _balanceFailed = false; // 成功即清除失败态（余额恢复品牌蓝）
       });
-      // EVM 的历史周期刷也搭这次 31s 余额 tick（BTC 已在
-      // _onBalanceSatsMaybeChanged 里做）：history tab 激活就静默刷，
-      // 补 Alchemy getAssetTransfers 的新交易（全局避让守卫防重叠）。
-      if ((_isEvm || _isTon) && _sheetTab == 2 && widget.active) {
+      // 全链共享：每 31s 余额 tick 顺带静默刷一次历史（history tab 激活时），
+      // 补 mempool/pending 等不改确认余额的盲区。所有币种统一在这里驱动，
+      // 不再按链分叉（BTC 的余额数值变化单独标 stale，见上面 BTC 分支）。
+      // 内部靠全局避让守卫防重叠重复刷。
+      if (_sheetTab == 2 && widget.active) {
         _refreshHistory(periodic: true);
       }
     } catch (_) {

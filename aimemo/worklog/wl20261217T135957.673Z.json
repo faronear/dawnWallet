@@ -1,0 +1,18 @@
+{
+  "utc": "20261217T135957.673Z",
+  "time": "2026-12-17 21:59+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "提交 iOS 上架准备遗留改动",
+      "detail": [
+        "app/ios/Podfile.lock 补上 mobile_scanner 7.0.0 的 PODS/DEPENDENCIES/EXTERNAL SOURCES/SPEC CHECKSUMS 条目，pubspec.yaml 早已声明 mobile_scanner: ^7.0.1 但 iOS lockfile 一直没同步，本次 iOS 构建 pod install 自动补齐",
+        "app/ios/Runner.xcodeproj/project.pbxproj 的 Release PROVISIONING_PROFILE_SPECIFIER 从 'Faronear Dist Adhoc' 改为 'Faronear_Dist_Appstore_faronear.All'，来源是 AtomCode 做 iOS 签名链验证时修的，之前遗漏未提交",
+        "两项都是 App Store 上架准备，非权限清理（权限清理已在 7c21187 提交）"
+      ]
+    }
+  ]
+}

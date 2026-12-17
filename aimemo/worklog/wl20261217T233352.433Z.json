@@ -1,0 +1,18 @@
+{
+  "utc": "20261217T233352.433Z",
+  "time": "2026-12-18 07:33+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "详情弹层：当前地址统一移入余额大胶囊底部",
+      "detail": [
+        "老板 2026-12-18 要求：把我的当前地址（可点跳浏览器+拷贝）放到余额大胶囊最底下 Updated at 下面，删掉转账/账单 tab 里本来的地址行。",
+        "coin_sheet.dart 改动：①余额胶囊 Column 的 Updated at 块下加间距 8 + Center(_AddressRow(_currentAddress, chain, linkAddress:_currentAddress))，TON 当前地址即 friendly 故跳转同源；②账单/历史 tab 删标题下地址行（addr 变量仍被刷新判断用，保留）；③转账 tab 删「从我的地址」整块 InputDecorator。",
+        "flutter analyze lib/wallet/coin_sheet.dart 无问题，已热重载 macOS app，未提交待老板验收后其确认提交。"
+      ]
+    }
+  ]
+}

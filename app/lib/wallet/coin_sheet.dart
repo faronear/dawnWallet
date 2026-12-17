@@ -2249,6 +2249,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                       ),
                     );
                   }(),
+                  // 我的当前地址（老板 2026-12-18）：从转账/账单 tab 移入余额
+                  // 大胶囊底部，地址归属一眼可见。可点跳浏览器 + 拷贝钮，与
+                  // 收款区同款 _AddressRow；TON 当前地址即 friendly，跳转同源。
+                  const SizedBox(height: 8),
+                  Center(
+                    child: _AddressRow(
+                      _currentAddress,
+                      chain: widget.coin.chain,
+                      linkAddress: _currentAddress,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -3342,17 +3353,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               color: Color(0xFF1E2A44),
             ),
           ),
-          // 我的当前地址 + 拷贝钮（老板 2026-12-16）：历史归属哪个地址一目
-          //了然，与转账表单「From my address」同款组件；作为大标题的备注
-          //小标题，紧跟标题。
-          Center(
-            child: _AddressRow(
-              addr,
-              chain: widget.coin.chain,
-              linkAddress: addr,
-            ),
-          ),
-          // 刷新指示三点（老板 2026-12-17）：标题/地址下、气泡上方，与余额
+          // 当前地址已移入顶部余额大胶囊底部（老板 2026-12-18），这里只留标题。
+          // 刷新指示三点（老板 2026-12-17）：标题下、气泡上方，与余额
           // 首次刷新同款呼吸——正在刷则呼吸，最近失败翻红、成功回品牌蓝。
           _buildHistoryRefreshDots(colors),
           const SizedBox(height: 8),
@@ -3717,32 +3719,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             ),
           ),
           const SizedBox(height: 16),
-          // 我的当前地址（老板 2026-12-14）：纯展示 + 拷贝钮，From/To 信息
-          // 更完整。不可编辑也不可选中（老板 2026-12-15：只读 TextField
-          // 仍能点住拖动选择，改用普通文字 + 中省略）；地址随地址类型切换。
-          // 背景色去掉、保留外边框（老板 2026-12-16）：与下方 To 输入框
-          // 视觉对应；拷贝钮用收款区 _AddressRow 同款图标钮，紧跟地址，
-          // 不带 Copy 文字。
-          InputDecorator(
-            decoration: InputDecoration(
-              label: Text(
-                l10n.assetPageSendFromLabel,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-              contentPadding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
-            ),
-            child: _AddressRow(
-              _currentAddress,
-              chain: widget.coin.chain,
-              // tonviewer 不认 raw `0:` 格式：三种写法同账户，跳转统一用
-              // friendly 格式（与收款区一致）。
-              linkAddress: _currentAddress,
-            ),
-          ),
-          const SizedBox(height: 12),
+          // 当前地址已移入顶部余额大胶囊底部（老板 2026-12-18），转账表单
+          // 不再重复展示「从我的地址」。
           TextField(
             controller: _toController,
             // 右侧扫码钮（老板 2026-12-13）：弹扫码层识别地址二维码回填

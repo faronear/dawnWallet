@@ -1,0 +1,18 @@
+{
+  "utc": "20261217T083841.184Z",
+  "time": "2026-12-17 16:38+08:00",
+  "host": "doomship.local",
+  "os": "macOS",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    { "brief": "iOS 签名链验证：本机（这台 Mac）磁盘满中止，改到 iMac 做", "detail": [
+      "flutter build ipa 首次失败：Release 的 PROVISIONING_PROFILE_SPECIFIER 是旧值 'Faronear Dist Adhoc'，已改为 App Store profile 'Faronear_Dist_Appstore_faronear.All'（pbxproj，随 commit 提交）",
+      "profile 已拷入 ~/Library/Developer/Xcode/UserData/Provisioning Profiles/（该目录还放着 Agidin/Babelyx 的 Dist Appstore profile）",
+      "老板确认 Faronear_Dist_Appstore_faronearAll.mobileprovision 是 App Store 类型、wildcard faronear.*",
+      "第二次构建失败根因=磁盘 100% 满（No space left on device），codesign internal error 是连锁反应；已删 app/build 与 DerivedData/Runner-*，磁盘回到 69%",
+      "老板决定 iOS 打包应在本项目所属的 iMac 上进行，本机（doomship.local）不再跑 iOS 打包",
+      "iMac 上待办：双击导入 _simsim.nogit.nosf/Faronear_Dist_Appstore_faronearAll.mobileprovision → flutter build ipa --release 验证签名链"
+    ] }
+  ]
+}

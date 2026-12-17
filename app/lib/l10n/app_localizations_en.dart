@@ -264,7 +264,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Request submitted, check balance to confirm arrival';
 
   @override
-  String get coinSheetFaucetOpen => 'Open faucet page';
+  String get coinSheetFaucetOpen => 'Test coins';
 
   @override
   String get coinSheetFaucetCopied =>

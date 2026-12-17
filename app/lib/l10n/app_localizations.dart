@@ -545,7 +545,7 @@ abstract class AppLocalizations {
   /// No description provided for @coinSheetFaucetOpen.
   ///
   /// In en, this message translates to:
-  /// **'Open faucet page'**
+  /// **'Test coins'**
   String get coinSheetFaucetOpen;
 
   /// No description provided for @coinSheetFaucetCopied.

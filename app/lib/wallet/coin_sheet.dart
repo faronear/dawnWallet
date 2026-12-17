@@ -690,7 +690,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 实现上「共用同一份」靠 [Duration] 内的同文案缓存：一条反馈在 setState
   /// 与 store 各取一次戳时，两次调用相距微秒级，缓存保证拿到完全相同的
   /// 文本（否则跨秒会差 1 秒，回放时间与当时看到的不一致，2026-12-14 评审）。
-  String _stamp(String message) {
+  /// [withDate] 为 false 时只保留 `HH:MM:SS`（领水反馈，老板 2026-12-17），
+  /// 转账进度行仍带完整日期。
+  String _stamp(String message, {bool withDate = true}) {
     final now = DateTime.now();
     final memoAt = _stampMemoAt;
     if (message == _stampMemoMessage &&
@@ -699,9 +701,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       return _stampMemoText!;
     }
     String p(int v) => v.toString().padLeft(2, '0');
-    final text =
-        '[${now.year}-${p(now.month)}-${p(now.day)} '
-        '${p(now.hour)}:${p(now.minute)}:${p(now.second)}] $message';
+    final clock = '${p(now.hour)}:${p(now.minute)}:${p(now.second)}';
+    final text = withDate
+        ? '[${now.year}-${p(now.month)}-${p(now.day)} $clock] $message'
+        : '[$clock] $message';
     _stampMemoMessage = message;
     _stampMemoText = text;
     _stampMemoAt = now;
@@ -1195,7 +1198,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
         successMessage = l10n.coinSheetFaucetCopied;
       }
-      final stamped = _stamp(successMessage);
+      final stamped = _stamp(successMessage, withDate: false);
       store(busy: false, message: stamped, failed: false);
       if (mounted) {
         setState(() {
@@ -1221,10 +1224,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         _rootOverlay!,
         '[${widget.coin.symbol}] ${_errorText(l10n, e)}',
       );
-      store(busy: false, message: _stamp(_errorText(l10n, e)), failed: true);
+      store(
+        busy: false,
+        message: _stamp(_errorText(l10n, e), withDate: false),
+        failed: true,
+      );
       if (!mounted) return;
       setState(() {
-        _faucetMessage = _stamp(_errorText(l10n, e));
+        _faucetMessage = _stamp(_errorText(l10n, e), withDate: false);
         _faucetMessageFailed = true;
       });
     } finally {

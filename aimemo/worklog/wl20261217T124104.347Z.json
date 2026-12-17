@@ -1,0 +1,18 @@
+{
+  "utc": "20261217T124104.347Z",
+  "time": "2026-12-17 20:41+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "领水反馈时间戳去掉日期段",
+      "detail": "老板要求：申请测试币后的弹层内反馈不要 yyyy-MM-dd 部分，只保留 [HH:MM:SS]。_stamp 加 withDate 可选参数（默认 true，转账进度行不动），领水三处调用点（成功入队、失败 store 写入、失败 setState）传 withDate: false。flutter analyze 通过，LEVEL=1 热重载已送。"
+    },
+    {
+      "brief": "领水按钮文案与提交范围",
+      "detail": "老板要求 commit 包括文案：coinSheetFaucetOpen 从「打开水龙头网页 / Open faucet page」改为「申请测试币 / Test coins」。gen-l10n 前发现生成文件里有 'Test coinse' 手改笔误，已 flutter gen-l10n 重生成修正为 'Test coins'。iOS Podfile.lock / project.pbxproj 的 mobile_scanner 与签名 profile 改动非本人工作，未纳入本次提交。"
+    }
+  ]
+}

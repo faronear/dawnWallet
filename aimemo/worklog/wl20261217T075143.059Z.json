@@ -1,0 +1,22 @@
+{
+  "utc": "20261217T075143.059Z",
+  "time": "2026-12-17 15:51+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复 logo PNG 白底：qlmanage 渲染透明 SVG 会合成白底",
+      "detail": [
+        "老板反馈：启动页中央 logo 是不透明白色正方块（无圆角）、左上角 logo 也是白底。根因是 app/assets/logo.png 与 spinnerLogo.png 的角落像素为 (255,255,255,255)——qlmanage -t 把透明 SVG 合成到了白底，hasAlpha=yes 但 alpha 通道全 255。启动页用 SpinningBrandLogo 无 ClipRRect 故白底方块直接露直角；顶栏 BrandLogo 有 ClipRRect 只裁出圆角白底。",
+        "修复：白底/黑底各渲染一次 SVG，用 Pw=Fa+(1-a)·255、Pb=Fa 反解出真实 alpha 与前景色（a=1-(Pw-Pb)/255，F=Pb/a），纯 Python 解码/编码 PNG 输出真透明 master。注意两个坑：①行内索引要用 x·ch 而非全局像素索引；②F=Pb/a 不要多乘 255（Pb 已是 0-255 尺度）。",
+        "合成到深蓝底验证透明生效，角落 alpha=0、中心金色正确。重做 1024 资源替换 app/assets 两个文件 + design 母版，重跑 macos debug/release 构建，两个 bundle 内 logo 哈希与源文件一致。"
+      ]
+    },
+    {
+      "brief": "任务栏/Dock 旧图标说明",
+      "detail": "老板看到任务栏旧图标是因 /Applications/dawnWallet.app（正式安装版，12-17 01:33）未更新——那才是 Dock 指向的 app，build 目录下的 Debug/Release bundle 都是新图标。需老板确认后才覆盖 /Applications。"
+    }
+  ]
+}

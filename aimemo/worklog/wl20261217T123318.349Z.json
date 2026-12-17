@@ -1,0 +1,21 @@
+{
+  "utc": "20261217T123318.349Z",
+  "time": "2026-12-17 20:33+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "解决 Seafile 同步滞后导致的 commit 分叉与 SFConflict 文件",
+      "detail": [
+        "本地 54f17f1 基于旧的 7eba62f；远端 github/main 已有 5 个新 commit（logo/权限/上架文档），本地与远端分叉",
+        "将 54f17f1 rebase 到 github/main → 新 commit 93db8dc（内容不变：弹层安全区修复+回归测试+worklog）",
+        "合并并保留未提交改动：coin_sheet 的 _stamp 无日期格式、coin_sheet SFConflict 中独有的 @链名灰色胶囊标题、l10n 水龙头按钮文案、iOS pbxproj profile 与 Podfile.lock",
+        "l10n 3 个 SFConflict 副本与远端完全一致，无独有内容；4 个源码/5 个 ephemeral SFConflict 文件已移入 /tmp/dawnWallet-sync-backup-20261217-2025 备份后清理",
+        "远端已跟踪的 worklog/design 文件本地内容与远端逐字节一致，移走后由 rebase checkout 恢复为 tracked",
+        "未提交改动仍留工作区（不代提交他人工作）：@链名灰色胶囊改动导致 coin_sheet_pager_test 5 项按旧 'ETH @ Ethereum' 单 Text.rich 查找失败；app_en.arb 的 'Test coinse' 疑似拼写错误未改"
+      ]
+    }
+  ]
+}

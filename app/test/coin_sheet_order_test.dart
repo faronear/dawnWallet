@@ -78,6 +78,28 @@ Future<void> _swipe(WidgetTester tester, double dx) async {
   await tester.pump(const Duration(milliseconds: 600));
 }
 
+/// 与 coin_sheet_pager_test 同款：按标题 Row 内「币名 + @链名」两段文字匹配。
+Finder _coinTitle(String symbol, String chain) {
+  return find.byElementPredicate((element) {
+    final widget = element.widget;
+    if (widget is! Row) return false;
+    if (widget.children.length != 3 ||
+        widget.children[0] is! Flexible ||
+        widget.children[2] is! Flexible) {
+      return false;
+    }
+    final texts = <String>[];
+    void collect(Element child) {
+      final widget = child.widget;
+      if (widget is Text && widget.data != null) texts.add(widget.data!);
+      child.visitChildren(collect);
+    }
+
+    element.visitChildren(collect);
+    return texts.length == 2 && texts[0] == symbol && texts[1] == '@ $chain';
+  });
+}
+
 void main() {
   testWidgets('弹层左右滑动顺序与资产页卡片顺序一致', (tester) async {
     await _pumpAssetPage(tester);
@@ -109,13 +131,13 @@ void main() {
     ];
     expect(orderedKeys.length, greaterThan(3), reason: '资产页应有多张卡片');
 
-    // 弹层里的标题 = SYMBOL @ 链显示名（与卡片同一套文案口径）
+    // 弹层标题 = 「币名 Text + @链名胶囊 Text」的 Row 组合（与 pager 测试同一查找口径）
     final coinByKey = {
       for (final c in WalletCoinStore.builtinCoins) c.key: c,
     };
-    final titles = [
+    final titleParts = [
       for (final key in orderedKeys)
-        '${coinByKey[key]!.symbol} @ ${chainDisplayName(coinByKey[key]!.chain)}',
+        (symbol: coinByKey[key]!.symbol, chain: chainDisplayName(coinByKey[key]!.chain)),
     ];
 
     // 必须有主网↔测试币相邻的边界（描边会切换），否则这条回归测不到点上
@@ -141,7 +163,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(
-      find.text(titles[start], findRichText: true),
+      _coinTitle(titleParts[start].symbol, titleParts[start].chain),
       findsOneWidget,
       reason: '点第 ${start + 1} 张卡片，弹层应停在它上面',
     );
@@ -149,11 +171,11 @@ void main() {
     // 左滑一整圈：每一步都必须按卡片顺序落到下一枚（含回绕到第一张）
     for (var step = 1; step <= orderedKeys.length; step++) {
       await _swipe(tester, -600);
-      final expected = titles[(start + step) % orderedKeys.length];
+      final expected = titleParts[(start + step) % orderedKeys.length];
       expect(
-        find.text(expected, findRichText: true),
+        _coinTitle(expected.symbol, expected.chain),
         findsOneWidget,
-        reason: '左滑第 $step 次应显示 $expected',
+        reason: '左滑第 $step 次应显示 ${expected.symbol} @ ${expected.chain}',
       );
     }
 
@@ -161,11 +183,11 @@ void main() {
     for (var step = 1; step <= 3; step++) {
       await _swipe(tester, 600);
       final expected =
-          titles[(start - step + orderedKeys.length) % orderedKeys.length];
+          titleParts[(start - step + orderedKeys.length) % orderedKeys.length];
       expect(
-        find.text(expected, findRichText: true),
+        _coinTitle(expected.symbol, expected.chain),
         findsOneWidget,
-        reason: '右滑第 $step 次应显示 $expected',
+        reason: '右滑第 $step 次应显示 ${expected.symbol} @ ${expected.chain}',
       );
     }
 

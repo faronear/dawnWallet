@@ -1,0 +1,14 @@
+{
+  "utc": "20261217T141823.110Z",
+  "time": "2026-12-17 22:18+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "coin_sheet_order_test 修复：标题查找口径同步 bd2c460",
+      "detail": "bd2c460 把弹层标题改成「币名 Text + @链名灰色胶囊 Text」的 Row 组合，coin_sheet_pager_test 同步了查找方式，但 coin_sheet_order_test 仍用旧整串 'SYMBOL @ chain' find.text 匹配 → Found 0 widgets 'ETH @ Ethereum'。修复：把 pager 测试的 byElementPredicate finder（Row 内两段 Flexible 文字 = symbol + '@ chain'）移植为 _coinTitle()，三处断言改用 titleParts 元组。全量 testAll 通过（273+1）。"
+    }
+  ]
+}

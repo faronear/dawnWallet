@@ -112,20 +112,24 @@ Future<void> showCoinSheet(
   void Function(WalletCoin coin, String value, {required bool failed})?
   onBalanceResult,
 }) {
+  // 弹层 route 的 builder context 已被 removePadding(removeTop: true) 抹掉
+  // 顶部安全区（showModalBottomSheet 内部行为），必须从调用方 context 取
+  // 真实顶部安全区，否则计算高度时少减一个状态栏高度，真机（如 iPhone XR）
+  // 上弹层会顶到钱包信息栏、遮住钱包名称。
+  final topInset = MediaQuery.paddingOf(context).top;
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (context) => SafeArea(
-      child: _CoinSheetPager(
-        account: account,
-        coins: coins,
-        initialIndex: initialIndex,
-        hidden: hidden,
-        initialBalanceFor: initialBalanceFor,
-        initialFailedFor: initialFailedFor,
-        onVisibilityChanged: onVisibilityChanged,
-        onBalanceResult: onBalanceResult,
-      ),
+    builder: (context) => _CoinSheetPager(
+      account: account,
+      coins: coins,
+      initialIndex: initialIndex,
+      hidden: hidden,
+      topInset: topInset,
+      initialBalanceFor: initialBalanceFor,
+      initialFailedFor: initialFailedFor,
+      onVisibilityChanged: onVisibilityChanged,
+      onBalanceResult: onBalanceResult,
     ),
   );
 }
@@ -142,6 +146,7 @@ class _CoinSheetPager extends StatefulWidget {
     required this.coins,
     this.initialIndex = 0,
     this.hidden = false,
+    required this.topInset,
     this.initialBalanceFor,
     this.initialFailedFor,
     this.onVisibilityChanged,
@@ -152,6 +157,9 @@ class _CoinSheetPager extends StatefulWidget {
   final List<WalletCoin> coins;
   final int initialIndex;
   final bool hidden;
+
+  /// 调用方测得的顶部安全区高度（弹层 route 内会被抹成 0）。
+  final double topInset;
   final String? Function(WalletCoin coin)? initialBalanceFor;
   final bool Function(WalletCoin coin)? initialFailedFor;
   final void Function(WalletCoin coin, bool visible)? onVisibilityChanged;
@@ -235,9 +243,12 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
       // 撑满遮住整个列表（老板 2026-12-13）：留出状态栏 + 顶栏标题条 +
       // 钱包名称条（Logo/账户名所在行），用户随时能看到在哪个钱包操作，
       // 弹层内部三标签自滚动。翻页时外框不动，只有内容跟着换。
+      // 高度只扣顶部安全区；底部安全区由容器内的 SafeArea 在固定高度内
+      // 消化（原先把 SafeArea 包在容器外，会把整个弹层再向上推一个底部
+      // 安全区的距离，iPhone XR 等有底部小横条的机型因此遮住钱包名称）。
       height:
           MediaQuery.sizeOf(context).height -
-          MediaQuery.paddingOf(context).top -
+          widget.topInset -
           2 * kToolbarHeight -
           8,
       // 圆角与 Material 3 bottom sheet 默认值一致
@@ -267,42 +278,44 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
               : BorderSide(color: borderColor, width: 2.6),
         ),
       ),
-      child: SheetFrame(
-        topRight: _moreMenuButton(),
-        // 桌面端默认不把鼠标计入滚动手势（MaterialScrollBehavior.dragDevices
-        // 只有 touch/stylus/trackpad），结果就是「鼠标按住左右拖没反应」；
-        // 触控板双指滑动是另一条路径（PointerPanZoomEvent），本来就能翻。
-        // ScrollConfiguration 会传给整个子树：弹层内的纵向滚动区也一并
-        // 放开鼠标拖动——上下/左右都能拖着走，体验一致（老板 2026-12-14
-        // 拍板保留，勿收窄作用域）。
-        child: ScrollConfiguration(
-          behavior: ScrollConfiguration.of(context)
-              .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
-          child: PageView.builder(
-            controller: _controller,
-            itemCount: widget.coins.length * _copies,
-            onPageChanged: (page) =>
-                setState(() => _index = page % widget.coins.length),
-            itemBuilder: (context, page) {
-              final index = page % widget.coins.length;
-              final coin = widget.coins[index];
-              return _CoinSheetBody(
-                account: widget.account,
-                coin: coin,
-                hidden: _hiddenFor(coin),
-                active: index == _index,
-                initialBalance: widget.initialBalanceFor?.call(coin),
-                initialFailed: widget.initialFailedFor?.call(coin) ?? false,
-                onVisibilityChanged: (visible) {
-                  widget.onVisibilityChanged?.call(coin, visible);
-                  // 老板 2026-12-15：眼睛切换不再关弹层，留在原地等用户
-                  // 自行关闭；只改当前这枚币的隐藏态，同列表其他币不跟着翻。
-                  setState(() => _hiddenByKey[coin.key] = !visible);
-                },
-                onBalanceResult: (value, {required failed}) =>
-                    widget.onBalanceResult?.call(coin, value, failed: failed),
-              );
-            },
+      child: SafeArea(
+        child: SheetFrame(
+          topRight: _moreMenuButton(),
+          // 桌面端默认不把鼠标计入滚动手势（MaterialScrollBehavior.dragDevices
+          // 只有 touch/stylus/trackpad），结果就是「鼠标按住左右拖没反应」；
+          // 触控板双指滑动是另一条路径（PointerPanZoomEvent），本来就能翻。
+          // ScrollConfiguration 会传给整个子树：弹层内的纵向滚动区也一并
+          // 放开鼠标拖动——上下/左右都能拖着走，体验一致（老板 2026-12-14
+          // 拍板保留，勿收窄作用域）。
+          child: ScrollConfiguration(
+            behavior: ScrollConfiguration.of(context)
+                .copyWith(dragDevices: PointerDeviceKind.values.toSet()),
+            child: PageView.builder(
+              controller: _controller,
+              itemCount: widget.coins.length * _copies,
+              onPageChanged: (page) =>
+                  setState(() => _index = page % widget.coins.length),
+              itemBuilder: (context, page) {
+                final index = page % widget.coins.length;
+                final coin = widget.coins[index];
+                return _CoinSheetBody(
+                  account: widget.account,
+                  coin: coin,
+                  hidden: _hiddenFor(coin),
+                  active: index == _index,
+                  initialBalance: widget.initialBalanceFor?.call(coin),
+                  initialFailed: widget.initialFailedFor?.call(coin) ?? false,
+                  onVisibilityChanged: (visible) {
+                    widget.onVisibilityChanged?.call(coin, visible);
+                    // 老板 2026-12-15：眼睛切换不再关弹层，留在原地等用户
+                    // 自行关闭；只改当前这枚币的隐藏态，同列表其他币不跟着翻。
+                    setState(() => _hiddenByKey[coin.key] = !visible);
+                  },
+                  onBalanceResult: (value, {required failed}) =>
+                      widget.onBalanceResult?.call(coin, value, failed: failed),
+                );
+              },
+            ),
           ),
         ),
       ),

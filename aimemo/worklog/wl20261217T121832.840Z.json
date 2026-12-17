@@ -1,0 +1,19 @@
+{
+  "utc": "20261217T121832.840Z",
+  "time": "2026-12-17 20:18+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复 iPhone XR 真机币种详情弹层遮住钱包信息栏",
+      "detail": [
+        "根因1：showModalBottomSheet 的 builder context 被 removePadding(removeTop:true) 抹掉顶部安全区，原代码 MediaQuery.paddingOf(context).top 得 0，高度少减状态栏",
+        "根因2：SafeArea 包在固定高度 Container 外，底部小横条(34)把整个弹层额外向上推",
+        "修复：showCoinSheet 从调用方 context 取 topInset 传入 _CoinSheetPager；SafeArea 移入 Container 内消化底部安全区",
+        "新增回归测试 coin_sheet_pager_test.dart 模拟 414×896 top48 bottom34，验证 PageView 区域 top=168 bottom=862"
+      ]
+    }
+  ]
+}

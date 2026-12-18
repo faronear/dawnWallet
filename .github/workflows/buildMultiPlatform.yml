@@ -609,10 +609,12 @@ jobs:
           security import cert.p12 -k build.keychain -P "$IOS_P12_PASSWORD" -T /usr/bin/codesign
           security set-key-partition-list -S apple-tool:,apple: -s -k build build.keychain
       - name: Install provisioning profile (appstore)
+        id: profile
         if: steps.secrets.outputs.configured == 'true'
         env:
-          # "Faronear_Dist_Appstore_faronear.All"（faronear.dawn.wallet，无设备列表）
-          # 生成方式：base64 -i Faronear_Dist_Appstore_faronearAll.mobileprovision | pbcopy
+          # 描述文件名不写死：从 secret 里的 .mobileprovision 实时解出 Name/UUID，
+          # 注入工程文件与导出 plist。续期换了名字只需更新 secret，仓库零改动。
+          # 生成方式：base64 -i <名字>.mobileprovision | pbcopy
           PROFILE_STORE: ${{ secrets.IOS_APPSTORE_PROVISIONING_PROFILE }}
         run: |
           PROFILE_DIR="$HOME/Library/MobileDevice/Provisioning Profiles"
@@ -624,41 +626,57 @@ jobs:
           # 自己的约定（本机 app/ios/buildIos.sh 的经验；实测任意名也能找到，这里求稳）
           cp /tmp/dawn-store.mobileprovision "$PROFILE_DIR/$uuid.mobileprovision"
           echo "✅ 已安装描述文件: ${name}（${uuid}）"
-          # 防呆：配成 Ad Hoc 描述文件（或别的 App）当场拦掉，别等到 export 阶段
-          # 报一句含糊的 "no profile found"
-          # （exportOptionsAppStore.plist 要求 profile 名为 "Faronear_Dist_Appstore_faronear.All"）
-          [[ "$name" == "Faronear_Dist_Appstore_faronear.All" ]] || {
-            echo "❌ 描述文件是「${name}」，不是「Faronear_Dist_Appstore_faronear.All」——IOS_APPSTORE_PROVISIONING_PROFILE 配错文件了" >&2
+          # 防呆：名字解不出来说明 secret 内容不是 .mobileprovision，当场拦掉
+          [[ -n "$name" && -n "$uuid" ]] || {
+            echo "❌ 解不出 Name/UUID——IOS_APPSTORE_PROVISIONING_PROFILE 里不是有效的描述文件" >&2
             exit 1
           }
+          echo "name=$name" >> "$GITHUB_OUTPUT"
       - name: Point Xcode Release signing at the App Store profile
         if: steps.secrets.outputs.configured == 'true'
         working-directory: app
+        env:
+          # 从上一步动态解出的描述文件名，续期换名无需改仓库
+          PROFILE_NAME: ${{ steps.profile.outputs.name }}
         run: |
-          # archive 阶段用的是**工程里的 Release 设置**（Runner 的 Release 配置写着
-          # CODE_SIGN_STYLE=Manual + PROVISIONING_PROFILE_SPECIFIER="Faronear Dist Adhoc"，
-          # 见 app/ios/Runner.xcodeproj/project.pbxproj），而 `--export-options-plist`
-          # 只作用于之后的**导出**阶段——所以只删 Ad Hoc 描述文件 secret 会让 archive
-          # 直接报 "No profile ... matching 'Faronear Dist Adhoc' found"（2026-09-21 实测）。
-          # CI 只出 App Store 包 → 让 archive 也指到 App Store 描述文件，Ad Hoc 那份
-          # 在 CI 上就彻底不需要了。**只改 CI 工作区**，不碰仓库里的工程文件。
-          python3 - <<'PY'
+          # archive 阶段用的是**工程里的 Release 设置**，而 `--export-options-plist`
+          # 只作用于之后的**导出**阶段——所以热改写必须同时覆盖两处：
+          # ① project.pbxproj 的 PROVISIONING_PROFILE_SPECIFIER（archive 签名）
+          # ② exportOptionsAppStore.plist 的 provisioningProfiles（导出签名）
+          # 仓库里写的是旧名（历史上是 Ad Hoc，后来是首次的 App Store 名）都无妨，
+          # 这里统一替换成本轮 secret 里的动态名。**只改 CI 工作区**，不碰仓库文件。
+          python3 - "$PROFILE_NAME" <<'PY'
           import pathlib, sys
-          path = pathlib.Path('ios/Runner.xcodeproj/project.pbxproj')
-          src = path.read_text()
-          old = 'PROVISIONING_PROFILE_SPECIFIER = "Faronear Dist Adhoc"'
-          new = 'PROVISIONING_PROFILE_SPECIFIER = "Faronear_Dist_Appstore_faronear.All"'
-          # 67630ac 起仓库工程文件已直接写 App Store profile（老板本地改的），
-          # Ad Hoc 字符串不再存在——已是目标值就跳过，其余情况才报错。
-          if old in src:
-              path.write_text(src.replace(old, new))
-              print('已把 Release 的签名描述文件改指 App Store 包')
-          elif new in src:
-              print('工程已指向 App Store 描述文件，无需修改')
-          else:
-              sys.exit('❌ 工程里既没有 Ad Hoc 也没有 App Store 描述文件设置——签名配置结构变了，请更新这一步')
+          profile_name = sys.argv[1]
+          # ① 工程文件：PROVISIONING_PROFILE_SPECIFIER 任意旧值 → 动态名
+          pbx = pathlib.Path('ios/Runner.xcodeproj/project.pbxproj')
+          src = pbx.read_text()
+          import re
+          rewritten, n = re.subn(
+              r'PROVISIONING_PROFILE_SPECIFIER = "[^"]*"',
+              f'PROVISIONING_PROFILE_SPECIFIER = "{profile_name}"',
+              src,
+          )
+          if n == 0:
+              sys.exit('❌ 工程里没有 PROVISIONING_PROFILE_SPECIFIER 设置——签名配置结构变了，请更新这一步')
+          pbx.write_text(rewritten)
+          print(f'工程 Release 描述文件已指向「{profile_name}」（{n} 处）')
+          # ② 导出 plist：provisioningProfiles 字典里的旧 profile 名 → 动态名
+          plist_path = pathlib.Path('ios/exportOptionsAppStore.plist')
+          plist = plist_path.read_text()
+          plist, n2 = re.subn(
+              r'(<key>provisioningProfiles</key>\s*<dict>\s*<key>[^<]+</key>\s*)<string>[^<]*</string>',
+              rf'\1<string>{profile_name}</string>',
+              plist,
+              flags=re.S,
+          )
+          if n2 == 0:
+              sys.exit('❌ exportOptionsAppStore.plist 里没有 provisioningProfiles 结构——请更新这一步')
+          plist_path.write_text(plist)
+          print(f'导出 plist 描述文件已指向「{profile_name}」（{n2} 处）')
           PY
           grep -n 'PROVISIONING_PROFILE_SPECIFIER' ios/Runner.xcodeproj/project.pbxproj
+          grep -n -A 2 'provisioningProfiles' ios/exportOptionsAppStore.plist
       - name: Build iOS IPA (App Store)
         if: steps.secrets.outputs.configured == 'true'
         working-directory: app

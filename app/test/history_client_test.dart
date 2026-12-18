@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ton_dart/ton_dart.dart' show TonAddress, beginCell;
 
 import 'package:dawn_wallet/wallet/btc_client.dart';
 import 'package:dawn_wallet/wallet/history_client.dart';
+import 'package:dawn_wallet/wallet/wallet_coin_store.dart' show formatTokenAmount;
 
 AddressTx _tx(String id) => AddressTx(
   txid: id,
@@ -109,6 +111,50 @@ void main() {
       final previous = [_tx('old1'), _tx('old2')];
       final merged = mergeAddressTxs(<AddressTx>[], previous);
       expect(merged.map((t) => t.txid).toList(), ['old1', 'old2']);
+    });
+  });
+
+  group('parseJettonMove（TON jetton 历史，老板 2026-12-18）', () {
+    // 真实链上样本（测试网）：transfer notification op 0x7362d09c，
+    // amount=997×10^9（配合 body 文本「gram 997」），sender 为对方 jetton wallet。
+    const notificationBody =
+        'te6cckEBAgEAWgABZnNi0JwAAAAAAAAAAF6CHUsgCAGFS98Lq/cMhNSnkW7wAaHT/R7XzOOgZOb7XXKc5c7Y3wEARAAAAABjYW4gZGF3biBhZGQgY29tbWVudD8gZ3JhbSA5OTcH+JWh';
+
+    test('transfer notification 解析出金额与方向=收', () {
+      final move = parseJettonMove(notificationBody);
+      expect(move, isNotNull);
+      expect(move!.amountRaw, BigInt.from(997000000000));
+      expect(move.direction, 'in');
+      expect(move.peer, isNotEmpty);
+    });
+
+    test('金额按代币 decimals 格式化（9 位 → 997，不是原生 TON/GRAM）', () {
+      final move = parseJettonMove(notificationBody)!;
+      expect(formatTokenAmount(move.amountRaw, 9), '997');
+      expect(formatTokenAmount(move.amountRaw, 9), isNot('0.000000997'));
+    });
+
+    test('transfer op 0f8a7ea5 识别为发款（out）并取到代币额', () {
+      // 标准 TEP-74 transfer body：op(32) query_id(64) amount(Coins) destination
+      final dest = TonAddress('EQDCpe-F1fuGQmpTyLd4ANDp_o9r5nHQMnN9rrlOcudsb_oK');
+      final body = beginCell()
+        .storeUint(0x0f8a7ea5, 32)
+        .storeUint(0, 64)
+        .storeCoins(BigInt.from(500000000))
+        .storeAddress(dest)
+        .endCell()
+        .toBase64();
+      final move = parseJettonMove(body);
+      expect(move, isNotNull);
+      expect(move!.direction, 'out');
+      expect(move.amountRaw, BigInt.from(500000000));
+      expect(move.peer, dest.toString());
+    });
+
+    test('非法 / 空 body 返回 null（该交易跳过，不误显成原生币）', () {
+      expect(parseJettonMove(null), isNull);
+      expect(parseJettonMove(''), isNull);
+      expect(parseJettonMove('garbage'), isNull);
     });
   });
 

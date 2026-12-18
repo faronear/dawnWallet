@@ -9,8 +9,10 @@ library;
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
+import 'package:ton_dart/ton_dart.dart' show Cell;
 
 import 'btc_client.dart';
+import 'jetton_client.dart' show TonJettonClient;
 import 'rpc_client.dart';
 import 'ton_api_gate.dart';
 import 'ton_client.dart'
@@ -30,6 +32,7 @@ class AddressTx {
     required this.amountText,
     required this.symbol,
     this.feeText,
+    this.feeTextExternal,
     this.isCoinbase = false,
   });
 
@@ -52,7 +55,12 @@ class AddressTx {
   final String symbol;
 
   /// 手续费（格式化文本，绝对值）；拿不到为 null（UI 不显示）。
+  /// jetton 发款时这是内部 gas（wallet 合约执行转发那笔）。
   final String? feeText;
+
+  /// 外部 gas（主地址签名转账那笔，用户 TON 余额真正扣的）；
+  /// 仅 jetton 发款且关联到主地址交易时有值，其余为 null。
+  final String? feeTextExternal;
 
   /// 是否挖矿奖励（BTC coinbase）；EVM 恒 false。
   final bool isCoinbase;
@@ -304,6 +312,60 @@ class AddressTxsPage {
   final String? nextCursor;
 }
 
+// ── TON jetton 历史解析（老板 2026-12-18）──────────────────────────────
+// toncenter getTransactions 给的是原始交易，jetton 收支要从消息 body（base64
+// BOC）里解 op 与代币额。查「用户的 jetton wallet 地址」的历史即可天然按合约
+// 隔离，不会串成原生 GRAM 历史。
+
+/// jetton 消息里的三个标准 op（TEP-74 / TEP-89）：
+/// - internal_transfer：wallet 收到代币（收款），字段 query_id, amount, from
+/// - transfer：wallet 发出代币（发款），字段 query_id, amount, destination
+/// - transfer notification：wallet 通知 owner 收款，字段 query_id, amount, sender
+const int _jettonOpInternalTransfer = 0x2c76b973;
+const int _jettonOpTransfer = 0x0f8a7ea5;
+const int _jettonOpNotification = 0x7362d09c;
+
+/// 一条 jetton 消息的解析结果：[amountRaw] 是最小单位代币额（未除 decimals）；
+/// [direction] 为 'in'（收）或 'out'（发）；[peer] 是对方地址（已转 friendly 串）。
+class JettonMove {
+  const JettonMove(this.amountRaw, this.direction, this.peer);
+
+  final BigInt amountRaw;
+  final String direction;
+  final String peer;
+}
+
+/// 解析一条 jetton 消息的 base64 BOC body，成功返回 [JettonMove]，否则 null。
+/// 可单测的纯函数：BOC 非法、op 不认识、字段缺失都返回 null（跳过该交易）。
+JettonMove? parseJettonMove(String? bodyB64) {
+  if (bodyB64 == null || bodyB64.isEmpty) return null;
+  try {
+    final slice = Cell.fromBase64(bodyB64).beginParse();
+    final op = slice.loadUint32();
+    // 这三个 op 的前两字段布局一致：query_id(64) + amount(Coins)
+    if (op != _jettonOpInternalTransfer &&
+        op != _jettonOpTransfer &&
+        op != _jettonOpNotification) {
+      return null;
+    }
+    slice.loadUintBig(64); // query_id
+    final amount = slice.loadCoins(); // 代币最小单位，VarUInteger 16
+    // 第三个字段是对端地址：internal_transfer=from，transfer=destination，
+    // notification=sender。不同实现都按 MsgAddress 编码，统一 loadAddressAny。
+    String peer = '';
+    try {
+      final addr = slice.loadAddressAny();
+      if (addr != null) peer = addr.toString();
+    } catch (_) {
+      // 对方地址解析失败不影响金额——peer 留空，UI 会隐藏对方地址行
+    }
+    final direction = op == _jettonOpTransfer ? 'out' : 'in';
+    return JettonMove(amount, direction, peer);
+  } catch (_) {
+    return null;
+  }
+}
+
 /// 用 toncenter v2 `getTransactions` 按地址拉历史（新→旧）。
 ///
 /// [address] 本地址（EQ/UQ...）。[testnet] 选测试网端点。[cursor] 续页，
@@ -421,6 +483,215 @@ Future<EvmAddressTxsPage> fetchTonAddressTxs(
   throw WalletError(WalletErrorCode.queryFailed, 'TON history: $lastError');
 }
 
+/// 查 owner 主地址历史，建「发出的 jetton transfer 消息 hash → 该主地址交易 fee」映射。
+///
+/// 一笔 jetton 发款在链上是两笔交易：主地址签名发出 transfer（外部 gas，从
+/// 用户 TON 余额扣）+ jetton wallet 执行转发（内部 gas，从押金扣）。两笔通过
+/// msg hash 关联：wallet 发款交易的 in_msg.hash == 主地址 SEND 的 out_msg.hash。
+/// 失败返回空映射（外部 gas 显示不出来，不影响内部 gas 与交易本身）。
+Future<Map<String, String>> _fetchOwnerExternalGas(
+  String owner, {
+  required bool testnet,
+  required String base,
+  required Set<String> sendHashes,
+}) async {
+  final result = <String, String>{};
+  try {
+    final uri = Uri.parse('$base/getTransactions').replace(
+      queryParameters: {'address': owner, 'limit': '40'},
+    );
+    final res = await TonApiGate.instance.run(
+      uri.host,
+      () => http
+          .get(uri, headers: TonApiGate.headersFor(uri.host))
+          .timeout(const Duration(seconds: 15)),
+      rateLimited: (r) => r.statusCode == 429,
+      authRejected: (r) => r.statusCode == 401 || r.statusCode == 403,
+      markBadKeyOn: (r) => r.statusCode == 401,
+    );
+    if (res.statusCode != 200) return result;
+    final json = jsonDecode(res.body) as Map<String, dynamic>;
+    if (json['ok'] != true) return result;
+    for (final raw in (json['result'] as List?) ?? const []) {
+      final tx = raw as Map<String, dynamic>;
+      final feeRaw = tx['fee'] as String?;
+      if (feeRaw == null) continue;
+      final feeText = nanotonToTonString(int.tryParse(feeRaw) ?? 0);
+      for (final om in (tx['out_msgs'] as List?) ?? const []) {
+        final h = (om as Map<String, dynamic>)['hash'] as String?;
+        if (h != null && sendHashes.contains(h)) result[h] = feeText;
+      }
+    }
+  } catch (_) {
+    // 关联查询失败：外部 gas 不显示，不影响主流程
+  }
+  return result;
+}
+
+/// 拉某个 jetton 的历史（老板 2026-12-18）：先定位 [owner] 在 [master] 下的
+/// jetton wallet 地址，再查该 wallet 的 getTransactions——它的每笔交易天然
+/// 只属于这一个 jetton，不会串成原生 GRAM 历史。
+///
+/// - 收：in_msg body 是 internal_transfer(2c76b973) / notification(7362d09c)
+/// - 发：某笔的 out_msg body 是 internal_transfer 或 transfer(0f8a7ea5)
+/// 解不出 body 的交易跳过（不误显成原生币）。金额按 [decimals] 格式化，
+/// 符号用币种自己的 [symbol]，手续费是 native TON（body 里的 in.value）。
+Future<AddressTxsPage> fetchTonJettonAddressTxs(
+  String owner, {
+  required String master,
+  required bool testnet,
+  required int decimals,
+  required String symbol,
+  ({String lt, String hash})? cursor,
+}) async {
+  // 1) 定位 owner 在该 master 下的 jetton wallet（一次 getStateStack RPC）
+  final jetton = TonJettonClient(testnet: testnet);
+  String wallet;
+  try {
+    wallet = await jetton.fetchWalletAddress(master, owner, testnet: testnet);
+  } finally {
+    jetton.dispose();
+  }
+
+  // 2) 查 wallet 地址的历史（与原生 TON 同端点、同节流闸）
+  final bases = testnet ? tonTestnetApis : tonMainnetApis;
+  Object? lastError;
+  for (final base in bases) {
+    final query = <String, String>{
+      'address': wallet,
+      'limit': '20',
+      if (cursor != null) ...{'lt': cursor.lt, 'hash': cursor.hash},
+    };
+    final uri = Uri.parse('$base/getTransactions')
+        .replace(queryParameters: query);
+    try {
+      final res = await TonApiGate.instance.run(
+        uri.host,
+        () => http
+            .get(uri, headers: TonApiGate.headersFor(uri.host))
+            .timeout(const Duration(seconds: 15)),
+        rateLimited: (r) => r.statusCode == 429,
+        authRejected: (r) => r.statusCode == 401 || r.statusCode == 403,
+        markBadKeyOn: (r) => r.statusCode == 401,
+      );
+      if (res.statusCode != 200) throw Exception('HTTP ${res.statusCode}');
+      final json = jsonDecode(res.body) as Map<String, dynamic>;
+      if (json['ok'] != true) throw Exception('toncenter: ${json['error']}');
+      final list = (json['result'] as List?) ?? const [];
+
+      final txs = <AddressTx>[];
+      // 发款的 wallet in_msg.hash == 主地址 SEND 那笔的 out_msg.hash，
+      // 用它把主地址外部 gas（用户 TON 真正扣的那笔）关联回来（老板 2026-12-18）。
+      // 记录每条发款 AddressTx 对应的 in_msg.hash，回填时按此定位。
+      final sendHashes = <String>[];      // 与 txs 中发款项一一对应
+      final sentTxIndices = <int>[];      // 发款项在 txs 里的下标
+      for (final raw in list) {
+        final tx = raw as Map<String, dynamic>;
+        final tid = tx['transaction_id'] as Map<String, dynamic>? ?? {};
+        final hashB64 = tid['hash'] as String? ?? '';
+        final hashHex = hashB64.isEmpty ? '' : tonTxHashToHex(hashB64);
+        final utime = tx['utime'] as int?;
+        final feeRaw = tx['fee'] as String?;
+        final feeText = feeRaw == null
+            ? null
+            : nanotonToTonString(int.tryParse(feeRaw) ?? 0);
+
+        // 收款优先：in_msg 的 internal_transfer / notification
+        final inMsg = tx['in_msg'] as Map<String, dynamic>? ?? {};
+        final inBody = (inMsg['msg_data'] as Map<String, dynamic>?)?['body'] as String?;
+        final income = parseJettonMove(inBody);
+
+        JettonMove? outgoing;
+        String outPeer = '';
+        if (income == null) {
+          // 发款：扫 out_msgs 找 internal_transfer / transfer body
+          for (final om in (tx['out_msgs'] as List?) ?? const []) {
+            final omMap = om as Map<String, dynamic>;
+            final obody =
+                (omMap['msg_data'] as Map<String, dynamic>?)?['body'] as String?;
+            final move = parseJettonMove(obody);
+            if (move != null) {
+              outgoing = move;
+              outPeer = (omMap['destination'] as String?) ?? move.peer;
+              break;
+            }
+          }
+        }
+
+        final move = income ?? outgoing;
+        if (move == null) continue; // 解不出 jetton 信息的交易跳过
+        final isSent = move.direction == 'out';
+        final sendHash = isSent ? (inMsg['hash'] as String?) : null;
+
+        sentTxIndices.add(txs.length);
+        sendHashes.add(sendHash ?? '');
+        txs.add(
+          AddressTx(
+            txid: hashHex,
+            confirmed: true, // getTransactions 只返回已上链交易
+            blockTime: utime,
+            isSent: isSent,
+            peerAddress: isSent ? outPeer : move.peer,
+            amountText: formatTokenAmount(move.amountRaw, decimals),
+            symbol: symbol,
+            feeText: feeText,
+          ),
+        );
+      }
+
+      // 查一次主地址历史，建 out_msg.hash → 主地址交易 fee 的映射，
+      // 把外部 gas 回填到对应发款交易的 feeTextExternal。
+      final wanted = sendHashes.where((h) => h.isNotEmpty).toSet();
+      if (wanted.isNotEmpty) {
+        final extFees = await _fetchOwnerExternalGas(
+          owner,
+          testnet: testnet,
+          base: base,
+          sendHashes: wanted,
+        );
+        for (var i = 0; i < sendHashes.length; i++) {
+          final h = sendHashes[i];
+          if (h.isEmpty) continue;
+          final ext = extFees[h];
+          if (ext == null) continue;
+          final idx = sentTxIndices[i];
+          final old = txs[idx];
+          txs[idx] = AddressTx(
+            txid: old.txid,
+            confirmed: old.confirmed,
+            blockTime: old.blockTime,
+            isSent: old.isSent,
+            peerAddress: old.peerAddress,
+            amountText: old.amountText,
+            symbol: old.symbol,
+            feeText: old.feeText,
+            feeTextExternal: ext,
+          );
+        }
+      }
+
+      String? nextCursor;
+      if (list.isNotEmpty) {
+        final lastTid =
+            (list.last as Map<String, dynamic>)['transaction_id']
+                as Map<String, dynamic>?;
+        final lastLt = lastTid?['lt'] as String?;
+        final lastHash = lastTid?['hash'] as String?;
+        if (lastLt != null &&
+            lastLt.isNotEmpty &&
+            lastHash != null &&
+            lastHash.isNotEmpty) {
+          nextCursor = '$lastLt:$lastHash';
+        }
+      }
+      return AddressTxsPage(txs: txs, nextCursor: nextCursor);
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw WalletError(WalletErrorCode.queryFailed, 'TON jetton history: $lastError');
+}
+
 /// 按币种链分发拉取历史首页/续页：BTC 走 Esplora、EVM 走 Alchemy
 /// getAssetTransfers、TON 走 toncenter getTransactions。
 ///
@@ -434,6 +705,7 @@ Future<AddressTxsPage> fetchAddressTxs(
   required String symbol,
   String? contractAddress,
   String? cursor,
+  int decimals = 18,
 }) async {
   if (chain.startsWith('bitcoin')) {
     final page = await fetchBtcAddressTxs(
@@ -458,6 +730,18 @@ Future<AddressTxsPage> fetchAddressTxs(
           parts[1].isNotEmpty) {
         tonCursor = (lt: parts[0], hash: parts[1]);
       }
+    }
+    // jetton（带合约地址）走专用解析：查该代币的 jetton wallet 历史，
+    // 按代币 decimals/symbol 显示真实收支，不再错显成原生 GRAM 历史。
+    if (contractAddress != null) {
+      return fetchTonJettonAddressTxs(
+        address,
+        master: contractAddress,
+        testnet: chain == 'ton-testnet',
+        decimals: decimals,
+        symbol: symbol,
+        cursor: tonCursor,
+      );
     }
     final page = await fetchTonAddressTxs(
       address,

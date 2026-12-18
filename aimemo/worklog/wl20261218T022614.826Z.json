@@ -1,0 +1,20 @@
+{
+  "utc": "20261218T022614.826Z",
+  "time": "2026-12-18 10:26+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "TON jetton 账单：本机历史 + 双 gas 显示 + TXID 链接",
+      "detail": [
+        "根因：fetchAddressTxs 的 TON 分支忽略 contractAddress，jetton 错显原生 GRAM 历史。修复：新增 fetchTonJettonAddressTxs，先 fetchWalletAddress(master,owner) 定位用户 jetton wallet，查该 wallet 地址 getTransactions 天然按合约隔离；解析 body BOC（ton_dart Cell.fromBase64）识别 internal_transfer(2c76b973)/notification(7362d09c)=收、transfer(0f8a7ea5)=发，金额按代币 decimals 格式化，symbol 用代币自己的。解不出的交易跳过。",
+        "双 gas 显示（老板要看清结构）：AddressTx 加 feeTextExternal。jetton 发款的 wallet in_msg.hash == 主地址 SEND 的 out_msg.hash，用此关联查主地址历史拿外部 gas（用户 TON 真正扣的那笔），内部 gas 仍是 wallet 那笔。UI 支出气泡内/外两行标签（内-/外-）。实测 owner2 地址 11 笔发款中 3 笔关联到外部 gas（主地址历史只查首页 40 条，更早的关联不到——已知限制）。",
+        "TON TXID 链接：explorerTxUrl 的 bases 漏了 ton/ton-testnet，导致 TON 交易 TXID 不是链接。补上 https://[testnet.]tonviewer.com/transaction/ 前缀，txid 经 tonTxHashToHex 已是 hex，与广播进度链接同格式。",
+        "验证：flutter analyze 无问题，flutter test history_client_test.dart 16/16（新增 parseJettonMove 真实 BOC 样本用例），端到端用老板给的 master(0:8a4a...)+测试地址验证收发与双 gas 数值一致。已热重载。",
+        "另存费用机制文档 aimemo/20261218_ton_jetton_fees.md（含一次自我纠错：gas_consumption/min_tons_for_storage 是 wallet 合约编译期常量，老板原结论正确）。"
+      ]
+    }
+  ]
+}

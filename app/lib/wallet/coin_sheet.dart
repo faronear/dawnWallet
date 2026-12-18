@@ -61,6 +61,10 @@ String? explorerTxUrl(String chain, String txid) {
     'bitcoin-testnet': 'https://mempool.space/testnet/tx/',
     'polygon': 'https://polygonscan.com/tx/',
     'polygon-amoy': 'https://amoy.polygonscan.com/tx/',
+    // TON 交易页格式与上面不同（/transaction/<hex hash>），用哨兵在下方
+    // 单独拼；txid 来自 tonTxHashToHex，已是 hex（tonviewer 不认 base64）。
+    'ton': 'https://tonviewer.com/transaction/',
+    'ton-testnet': 'https://testnet.tonviewer.com/transaction/',
   };
   final base = bases[chain];
   return base == null ? null : '$base$txid';
@@ -1004,6 +1008,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         chain: widget.coin.chain,
         symbol: widget.coin.symbol,
         contractAddress: widget.coin.contractAddress,
+        decimals: widget.coin.decimals,
       );
     } catch (_) {
       page = null; // 失败：旧列表保留显示，只标记失败态
@@ -1057,6 +1062,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         chain: widget.coin.chain,
         symbol: widget.coin.symbol,
         contractAddress: widget.coin.contractAddress,
+        decimals: widget.coin.decimals,
         cursor: cursor,
       );
       if (!mounted) return;
@@ -3589,8 +3595,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                   ),
                 if (isSent && tx.feeText != null)
                   _HistoryTag(
-                    // 只留加油图标 + 数值（老板 2026-12-17：不要「手续费」字样）
-                    text: '-${tx.feeText}',
+                    // jetton 发款有两笔 gas（老板 2026-12-18 要分别看清）：
+                    // 内部=jetton wallet 执行转发；外部=主地址签名扣的 TON。
+                    // 只有一个值时（原生币/无关联结果）沿用纯数值、不加前缀。
+                    text: tx.feeTextExternal != null
+                        ? '${zh ? '内' : 'in'} -${tx.feeText}'
+                        : '-${tx.feeText}',
+                    bg: feeBg,
+                    fg: feeFg,
+                    icon: Icons.local_gas_station_rounded,
+                  ),
+                if (isSent && tx.feeTextExternal != null)
+                  _HistoryTag(
+                    text: '${zh ? '外' : 'out'} -${tx.feeTextExternal}',
                     bg: feeBg,
                     fg: feeFg,
                     icon: Icons.local_gas_station_rounded,

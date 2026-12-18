@@ -3256,8 +3256,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   Widget _buildTonFeeBox(AppLocalizations l10n) {
     final colors = Theme.of(context).colorScheme;
     final isJetton = widget.coin.contractAddress != null;
-    // jetton 手续费付的是链原生币 TON（不是代币符号，也不再写旧称 GRAM）
-    final symbol = isJetton ? 'TON' : widget.coin.symbol;
+    // 手续费付的是链原生币（官方新名 GRAM，2026-06 更名），不是转账的代币；
+    // 与历史手续费标签同口径，统一从 builtinCoins 派生。
+    final symbol = nativeFeeSymbolForChain(widget.coin.chain);
     if (!isJetton) {
       return InputDecorator(
         decoration: InputDecoration(
@@ -3599,15 +3600,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     // 内部=jetton wallet 执行转发；外部=主地址签名扣的 TON。
                     // 只有一个值时（原生币/无关联结果）沿用纯数值、不加前缀。
                     text: tx.feeTextExternal != null
-                        ? '${zh ? '内' : 'in'} -${tx.feeText}'
-                        : '-${tx.feeText}',
+                        ? '${zh ? '内' : 'in'} -${tx.feeText} ${tx.feeSymbol ?? ''}'
+                        : '-${tx.feeText} ${tx.feeSymbol ?? ''}',
                     bg: feeBg,
                     fg: feeFg,
                     icon: Icons.local_gas_station_rounded,
                   ),
                 if (isSent && tx.feeTextExternal != null)
                   _HistoryTag(
-                    text: '${zh ? '外' : 'out'} -${tx.feeTextExternal}',
+                    text: '${zh ? '外' : 'out'} -${tx.feeTextExternal} ${tx.feeSymbol ?? ''}',
                     bg: feeBg,
                     fg: feeFg,
                     icon: Icons.local_gas_station_rounded,
@@ -3677,17 +3678,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     return Text.rich(
       TextSpan(
         children: [
-          // 数字：明显大于币种名、加粗
+          // 数字：主视觉，明显大于币名与手续费标签
           TextSpan(
             text:
                 '${tx.isSent ? '-' : '+'}'
                 '${tx.amountText}',
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
           ),
-          // 币种：小一号，但字重与时间戳/手续费一致（w600）
+          // 币种：次视觉——加大到 14/w700，明确大于手续费/时间的 11px，
+          // 避免手续费标签带上币名后主次不分（老板 2026-12-18）
           TextSpan(
             text: ' ${tx.symbol}',
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
           ),
         ],
       ),

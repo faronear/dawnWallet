@@ -17,7 +17,7 @@ import 'rpc_client.dart';
 import 'ton_api_gate.dart';
 import 'ton_client.dart'
     show nanotonToTonString, tonMainnetApis, tonTestnetApis, tonTxHashToHex;
-import 'wallet_coin_store.dart' show formatTokenAmount;
+import 'wallet_coin_store.dart' show formatTokenAmount, nativeFeeSymbolForChain;
 import 'wallet_error.dart';
 
 /// 一条地址交易（BTC / EVM 共用）。金额/手续费为**已格式化的显示文本**
@@ -33,6 +33,7 @@ class AddressTx {
     required this.symbol,
     this.feeText,
     this.feeTextExternal,
+    this.feeSymbol,
     this.isCoinbase = false,
   });
 
@@ -61,6 +62,10 @@ class AddressTx {
   /// 外部 gas（主地址签名转账那笔，用户 TON 余额真正扣的）；
   /// 仅 jetton 发款且关联到主地址交易时有值，其余为 null。
   final String? feeTextExternal;
+
+  /// 手续费币种符号（链原生币，如 BTC/ETH/POL/TON），与实际转账代币可能不同。
+  /// 用于 UI 标签写明币种，避免把手续费误认为转账代币。
+  final String? feeSymbol;
 
   /// 是否挖矿奖励（BTC coinbase）；EVM 恒 false。
   final bool isCoinbase;
@@ -281,12 +286,90 @@ Future<EvmAddressTxsPage> fetchEvmAddressTxs(
     );
   }).toList()..sort((a, b) => (b.blockTime ?? 0).compareTo(a.blockTime ?? 0));
 
+  // 补查支出交易的 gas 手续费（老板 2026-12-18）：只查出去的交易 hash，
+  // 收入不显示手续费。按 txid 回填到对应 AddressTx。
+  final sentHashes = txs.where((t) => t.isSent).map((t) => t.txid).toSet();
+  if (sentHashes.isNotEmpty) {
+    final fees = await _fetchEvmGasFees(sentHashes, url);
+    if (fees.isNotEmpty) {
+      for (var i = 0; i < txs.length; i++) {
+        final feeText = fees[txs[i].txid];
+        if (feeText == null) continue;
+        final old = txs[i];
+        txs[i] = AddressTx(
+          txid: old.txid,
+          confirmed: old.confirmed,
+          blockTime: old.blockTime,
+          isSent: old.isSent,
+          peerAddress: old.peerAddress,
+          amountText: old.amountText,
+          symbol: old.symbol,
+          feeText: feeText,
+        );
+      }
+    }
+  }
+
   // 两路游标各自带回（#6/#7/#9）：都为 null 才表示没有更多；
   // 任一路到头（null）下次从首页重取该路、按 txid 去重即可。
   final nextCursor = sent.pageKey == null && received.pageKey == null
       ? null
       : encodeEvmCursor(from: sent.pageKey, to: received.pageKey);
   return EvmAddressTxsPage(txs: txs, nextCursor: nextCursor);
+}
+
+/// EVM gas 手续费文本：gasUsed(wei 单位 gas) × effectiveGasPrice(wei/gas)
+/// = fee(wei)，按 18 位转成原生币（ETH/POL）显示。纯函数便于单测。
+String formatEvmGasFeeText(BigInt gasUsed, BigInt gasPrice) =>
+    formatTokenAmount(gasUsed * gasPrice, 18);
+
+/// 批量查 EVM 交易的 gas 手续费（老板 2026-12-18：代币转账也要显示手续费）。
+///
+/// Alchemy 的 assetTransfers 不含 gas 字段，须用 eth_getTransactionReceipt
+/// 补查：fee(wei) = gasUsed × effectiveGasPrice，再用 formatTokenAmount 按
+/// 18 位转成原生币（ETH/POL）显示文本。查不到的 hash 不进映射（该笔不显示
+/// 手续费，不影响交易本身）。[url] 是该链的 Alchemy JSON-RPC 端点。
+Future<Map<String, String>> _fetchEvmGasFees(
+  Set<String> hashes,
+  String url,
+) async {
+  final result = <String, String>{};
+  if (hashes.isEmpty) return result;
+  final futures = hashes.map((hash) async {
+    try {
+      final body = jsonEncode({
+        'jsonrpc': '2.0',
+        'id': 1,
+        'method': 'eth_getTransactionReceipt',
+        'params': [hash],
+      });
+      final res = await http
+          .post(
+            Uri.parse(url),
+            headers: {'Content-Type': 'application/json'},
+            body: body,
+          )
+          .timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) return;
+      final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+      final receipt = decoded['result'] as Map<String, dynamic>?;
+      if (receipt == null) return;
+      final gasUsed = BigInt.tryParse(receipt['gasUsed'] as String? ?? '') ??
+          BigInt.zero;
+      final gasPrice = BigInt.tryParse(
+            (receipt['effectiveGasPrice'] as String?) ??
+                (receipt['gasPrice'] as String?) ??
+                '',
+          ) ??
+          BigInt.zero;
+      if (gasUsed == BigInt.zero || gasPrice == BigInt.zero) return;
+      result[hash] = formatEvmGasFeeText(gasUsed, gasPrice);
+    } catch (_) {
+      // 单笔查失败：跳过，不影响其它交易
+    }
+  });
+  await Future.wait(futures);
+  return result;
 }
 
 /// 解析 Alchemy `rawContract.decimal`：兼容 hex 字符串（"0x12"）、十进制
@@ -378,6 +461,7 @@ JettonMove? parseJettonMove(String? bodyB64) {
 Future<EvmAddressTxsPage> fetchTonAddressTxs(
   String address, {
   required bool testnet,
+  required String symbol,
   ({String lt, String hash})? cursor,
 }) async {
   final bases = testnet ? tonTestnetApis : tonMainnetApis;
@@ -454,7 +538,7 @@ Future<EvmAddressTxsPage> fetchTonAddressTxs(
             isSent: isSent,
             peerAddress: peer,
             amountText: amountText,
-            symbol: 'TON',
+            symbol: symbol,
             feeText: feeText,
           ),
         );
@@ -699,7 +783,7 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
 /// [contractAddress] 代币合约（EVM 代币弹层跟自己的历史；原生币 null）。
 /// [cursor] 续页游标（BTC=txid、EVM=收发各一路 pageKey 编码的 JSON、
 /// TON=lt:hash），null 取首页。
-Future<AddressTxsPage> fetchAddressTxs(
+Future<AddressTxsPage> _fetchAddressTxsUnwrapped(
   String address, {
   required String chain,
   required String symbol,
@@ -746,6 +830,7 @@ Future<AddressTxsPage> fetchAddressTxs(
     final page = await fetchTonAddressTxs(
       address,
       testnet: chain == 'ton-testnet',
+      symbol: symbol,
       cursor: tonCursor,
     );
     return AddressTxsPage(txs: page.txs, nextCursor: page.nextCursor);
@@ -758,6 +843,54 @@ Future<AddressTxsPage> fetchAddressTxs(
     pageKey: cursor,
   );
   return AddressTxsPage(txs: page.txs, nextCursor: page.nextCursor);
+}
+
+/// 统一给历史交易的手续费标注币种符号（老板 2026-12-18）：手续费走链原生币，
+/// 与转账的代币不同（如转 USDT 付 ETH），标签必须写明币种避免误解。
+AddressTxsPage _withFeeSymbol(AddressTxsPage page, String chain) {
+  final feeSymbol = nativeFeeSymbolForChain(chain);
+  return AddressTxsPage(
+    txs: page.txs
+        .map(
+          (tx) => tx.feeText == null && tx.feeTextExternal == null
+              ? tx
+              : AddressTx(
+                  txid: tx.txid,
+                  confirmed: tx.confirmed,
+                  blockTime: tx.blockTime,
+                  isSent: tx.isSent,
+                  peerAddress: tx.peerAddress,
+                  amountText: tx.amountText,
+                  symbol: tx.symbol,
+                  feeText: tx.feeText,
+                  feeTextExternal: tx.feeTextExternal,
+                  feeSymbol: feeSymbol,
+                ),
+        )
+        .toList(),
+    nextCursor: page.nextCursor,
+  );
+}
+
+/// 按币种链分发拉取历史首页/续页（对外入口）：内部按链取数据后，统一补上
+/// 手续费币种符号。
+Future<AddressTxsPage> fetchAddressTxs(
+  String address, {
+  required String chain,
+  required String symbol,
+  String? contractAddress,
+  String? cursor,
+  int decimals = 18,
+}) async {
+  final page = await _fetchAddressTxsUnwrapped(
+    address,
+    chain: chain,
+    symbol: symbol,
+    contractAddress: contractAddress,
+    cursor: cursor,
+    decimals: decimals,
+  );
+  return _withFeeSymbol(page, chain);
 }
 
 /// 通用历史合并（老板 2026-12-17）：新页在前、旧页保留在后，按 txid 去重。

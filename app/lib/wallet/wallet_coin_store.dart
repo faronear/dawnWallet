@@ -370,3 +370,12 @@ String chainDisplayName(String chain) {
       return chain;
   }
 }
+
+/// 链 → 手续费币种符号（手续费付的是链原生币，与转账的代币可能不同）。
+/// 从 [builtinCoins] 的原生币派生，避免另建一套映射。
+/// TON 链的原生币官方新名是 GRAM（2026-06 更名，TON 是旧名），直接取
+/// builtinCoins 的 symbol 即可，与资产页/余额显示保持一致。
+String nativeFeeSymbolForChain(String chain) =>
+    WalletCoinStore.builtinCoins
+        .firstWhere((c) => c.chain == chain && c.contractAddress == null)
+        .symbol;

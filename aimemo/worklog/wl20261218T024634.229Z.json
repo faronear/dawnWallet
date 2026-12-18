@@ -1,0 +1,20 @@
+{
+  "utc": "20261218T024634.229Z",
+  "time": "2026-12-18 10:46+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "手续费显示完善：EVM 原生+代币、币种符号、GRAM 正名、字号主次",
+      "detail": [
+        "EVM 手续费（原生 ETH/POL + 代币都包括）：Alchemy assetTransfers 不含 gas，新增 _fetchEvmGasFees 用 eth_getTransactionReceipt 补查支出交易，fee=gasUsed×effectiveGasPrice，formatEvmGasFeeText 按 18 位转原生币，按 txid 回填 feeText。单笔查失败跳过不影响交易。",
+        "手续费币种符号：AddressTx 加 feeSymbol；原先我重复定义了 nativeFeeSymbol，老板指出应复用现有结构——改为 wallet_coin_store.dart 的 nativeFeeSymbolForChain(chain)，从 WalletCoinStore.builtinCoins 的原生币派生，不另建映射。fetchAddressTxs 加 wrapper 统一回填。UI 标签带币种（如 -0.000044 ETH）。",
+        "GRAM 正名（重要纠错）：查证 2026-06-15 社区投票 TON→GRAM 更名，GRAM 是新名、TON 是旧名（链名仍 The Open Network/TON）。我先前写反：nativeFeeSymbolForChain('ton') 曾写死 TON、_buildTonFeeBox jetton 押金写死 TON、fetchTonAddressTxs 写死 symbol:'TON'——三处全改为 GRAM（原生历史金额符号改用调用方传入的 widget.coin.symbol）。教训：链上命名/机制先查证官方，别凭旧印象。",
+        "字号主次：手续费带币名后主金额币名(12px)与手续费币名(11px)太接近，改为金额18/w800、主币名14/w700、手续费/时间标签11/w600，层级 18>14>11。",
+        "验证：flutter analyze 无问题，flutter test history_client_test.dart 19/19（新增 nativeFeeSymbolForChain 各链映射、formatEvmGasFeeText 用例）。已热重载。"
+      ]
+    }
+  ]
+}

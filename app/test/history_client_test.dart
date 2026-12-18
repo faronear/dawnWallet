@@ -3,7 +3,8 @@ import 'package:ton_dart/ton_dart.dart' show TonAddress, beginCell;
 
 import 'package:dawn_wallet/wallet/btc_client.dart';
 import 'package:dawn_wallet/wallet/history_client.dart';
-import 'package:dawn_wallet/wallet/wallet_coin_store.dart' show formatTokenAmount;
+import 'package:dawn_wallet/wallet/wallet_coin_store.dart'
+    show formatTokenAmount, nativeFeeSymbolForChain;
 
 AddressTx _tx(String id) => AddressTx(
   txid: id,
@@ -155,6 +156,31 @@ void main() {
       expect(parseJettonMove(null), isNull);
       expect(parseJettonMove(''), isNull);
       expect(parseJettonMove('garbage'), isNull);
+    });
+  });
+
+  group('nativeFeeSymbolForChain（手续费币种=链原生币，老板 2026-12-18）', () {
+    test('各链手续费币种映射（复用 builtinCoins）', () {
+      expect(nativeFeeSymbolForChain('bitcoin'), 'BTC');
+      expect(nativeFeeSymbolForChain('bitcoin-testnet'), 'BTC');
+      expect(nativeFeeSymbolForChain('ethereum'), 'ETH');
+      expect(nativeFeeSymbolForChain('sepolia'), 'ETH');
+      expect(nativeFeeSymbolForChain('polygon'), 'POL');
+      expect(nativeFeeSymbolForChain('polygon-amoy'), 'POL');
+      expect(nativeFeeSymbolForChain('ton'), 'GRAM'); // TON 币官方新名 GRAM
+      expect(nativeFeeSymbolForChain('ton-testnet'), 'GRAM');
+    });
+  });
+
+  group('formatEvmGasFeeText（EVM 原生+代币手续费，老板 2026-12-18）', () {
+    test('gasUsed × effectiveGasPrice 按 18 位转成原生币', () {
+      // 真实 receipt 样本：gasUsed=21000, effectiveGasPrice=0x7e06e3d0
+      final text = formatEvmGasFeeText(BigInt.from(21000), BigInt.from(0x7e06e3d0));
+      expect(text, '0.000044'); // 44401995792000 wei = 0.0000440.. ETH
+    });
+
+    test('零 gas 不产生手续费文本', () {
+      expect(formatEvmGasFeeText(BigInt.zero, BigInt.from(100)), '0');
     });
   });
 

@@ -1,0 +1,10 @@
+{ "utc": "20261218T232804.988Z", "time": "2026-12-19 07:28+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "iOS profile 名改为 CI 动态注入（方案 2），dawnWallet 与 einz 同步", "detail": [
+      "背景：profile 一年一续期，名字散布在 pbxproj、exportOptionsAppStore.plist、workflow 三处硬编码，续期换名就要全改",
+      "改造：安装步骤从 secret 的 .mobileprovision 实时解出 Name/UUID 写入 GITHUB_OUTPUT；热改写步骤用动态名正则替换 pbxproj 的 PROVISIONING_PROFILE_SPECIFIER 与导出 plist 的 provisioningProfiles，不再依赖任何写死名字",
+      "dawnWallet 9c86d98：run 50311330310 ios 全绿（含 TestFlight 上传）",
+      "einz 2ca750dd：首跑 ios/macos 排队超时被 cancel（GitHub macOS runner 并发额度，非代码问题），gh run rerun --failed 重跑后 ios 全绿",
+      "效果：明年 profile 续期只需更新 secret IOS_APPSTORE_PROVISIONING_PROFILE，两仓零改动"
+    ] }
+  ] }

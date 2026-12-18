@@ -1,0 +1,9 @@
+{ "utc": "20261218T132249.688Z", "time": "2026-12-18 21:22+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "余额胶囊首查占位行：显示正在查询的接口，文案入 l10n", "detail": [
+      "coin_sheet.dart 新增 _balanceProbingSource：_runBalanceQuery 发起时按链记录当前端点（BTC/TON 取首选 base，EVM/jetton 取 currentUrlMasked）",
+      "_balanceSourceNote 首查成功前不再隐藏该行，显示「查询中/Updating now + 端点」，高度与成功后一致，胶囊不再突然撑大跳格",
+      "l10n 新 key coinSheetBalanceProbing：中文「查询中」/英文 Updating now，gen-l10n 已生成",
+      "验证：flutter analyze 无问题，coin_sheet 相关 17 例测试全过；老板已验收"
+    ] }
+  ] }

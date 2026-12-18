@@ -1453,6 +1453,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Updated at {time}'**
   String coinSheetFeeUpdatedAt(String time);
+
+  /// No description provided for @coinSheetBalanceProbing.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating now'**
+  String get coinSheetBalanceProbing;
 }
 
 class _AppLocalizationsDelegate

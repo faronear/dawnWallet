@@ -767,4 +767,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String coinSheetFeeUpdatedAt(String time) {
     return 'Updated at $time';
   }
+
+  @override
+  String get coinSheetBalanceProbing => 'Updating now';
 }

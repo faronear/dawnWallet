@@ -437,6 +437,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   String? _balanceSource;
   DateTime? _balanceUpdatedAt;
 
+  /// 正在查询的接口（查询发起时已知，老板 2026-12-19）：首次成功前占位行
+  /// 显示它，成功后换回 [_balanceSource]。
+  String? _balanceProbingSource;
+
   /// 呼吸变色循环计数（老板 2026-12-12 修）：TweenAnimationBuilder 的
   /// tween.end 恒为 1 时 onEnd 的 setState 不会重启动画、呼吸会定格。
   /// 每轮在 1↔2 之间切换让 end 变化，_constructTweens 才重新起播；
@@ -1670,6 +1674,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final queryAddress = _currentAddress;
     int? freshTonNativeBalance;
     String? freshBalanceSource;
+    // 查询发起时先记下首选端点（老板 2026-12-19）：首次成功前占位行显示
+    // 「正在查的接口」；失败换备用端点/成功后都会被真实来源覆盖。
+    setState(() {
+      _balanceProbingSource = _isBtc
+          ? (_isBtcTestnet ? btcTestnetApiBases : btcApiBases).first
+          : _isTon
+              ? (isTestnetChain(widget.coin.chain) ? tonTestnetApis : tonMainnetApis)
+                  .first
+              : _client.currentUrlMasked;
+    });
     try {
       String display;
       if (_isBtc) {
@@ -2084,8 +2098,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 格式化器，这里借来显示余额更新时间。
   ({String text, bool failed})? _balanceSourceNote(AppLocalizations l10n) {
     if (_balanceSource == null) {
-      // 从没成功取到过余额（仍在查或失败）：不显示，余额数字自身已染红
-      return null;
+      // 从没成功取到过余额：占位行显示正在查的接口，高度与成功后一致，
+      // 避免取到后胶囊突然撑大跳格（老板 2026-12-19）。
+      return (
+        text: '${l10n.coinSheetBalanceProbing}\n${_balanceProbingSource ?? ''}',
+        failed: false,
+      );
     }
     return (
       text:

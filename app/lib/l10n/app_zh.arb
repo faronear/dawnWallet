@@ -361,5 +361,6 @@
         "type": "String"
       }
     }
-  }
+  },
+  "coinSheetBalanceProbing": "更新中"
 }

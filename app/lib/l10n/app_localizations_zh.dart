@@ -732,4 +732,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String coinSheetFeeUpdatedAt(String time) {
     return '更新于 $time';
   }
+
+  @override
+  String get coinSheetBalanceProbing => '更新中';
 }

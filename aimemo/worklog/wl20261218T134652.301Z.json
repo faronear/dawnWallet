@@ -1,0 +1,18 @@
+{
+  "utc": "20261218T134652.301Z",
+  "time": "2026-12-18 21:46+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "iOS CI 打包失败排查与修复",
+      "detail": [
+        "根因：67630ac（老板本地）把仓库工程 Release 的 PROVISIONING_PROFILE_SPECIFIER 直接改成 App Store profile，CI 第 9 步脚本仍在找旧的 \"Faronear Dist Adhoc\" 字符串，找不到即 sys.exit 报错",
+        "修复（3a85569）：脚本改幂等——含 Ad Hoc 则替换为 App Store 名，已是 App Store 名则跳过，两者皆无才报错",
+        "验证：run 50306384927 全绿，第 9 步 success，IPA 构建/上传 Release/TestFlight 均成功"
+      ]
+    }
+  ]
+}

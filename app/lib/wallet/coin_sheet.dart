@@ -781,6 +781,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         failed: _historyFailed,
         refreshFailed: _historyRefreshFailed,
         stale: _historyStale,
+        hasGap: _historyHasGap,
       ),
     );
   }
@@ -796,6 +797,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _historyFailed = slot?.failed ?? false;
     _historyRefreshFailed = slot?.refreshFailed ?? false;
     _historyStale = slot?.stale ?? false;
+    _historyHasGap = slot?.hasGap ?? false;
   }
 
   /// 历史刷新指示（老板 2026-12-17）：标题/地址下方的三点图标——
@@ -814,6 +816,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 「加载更多」进行中：按钮换成转圈，防重复点。
   bool _historyLoadingMore = false;
+
+  /// 断档补齐拉满上限仍未接上旧列表：中间还有交易没显示，UI 提示用户
+  /// （老板 2026-12-19 审查 P3）。随历史槽一起缓存。
+  bool _historyHasGap = false;
 
   /// 转账标签的 UTXO 缓存（老板 2026-12-15）：档位下显示「具体手续费金额」
   /// 需要按当前金额选币算体积，UTXO 集合在切进转账标签时拉一次（四种地址
@@ -1087,12 +1093,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // （老板 2026-12-19）；游标保持用户翻到的最深处不变。
     List<AddressTx>? mergedTxs;
     bool hadPrevious = false;
+    bool hasGap = false;
     if (page != null) {
       final previous = _historyTxsAddress == addr ? _historyTxs : null;
       hadPrevious = previous != null && previous.isNotEmpty;
       if (hadPrevious) {
         try {
-          mergedTxs = await mergeWithGapFill(
+          final result = await mergeWithGapFill(
             fresh: page,
             previous: previous,
             fetchMore: (cursor) => fetchAddressTxs(
@@ -1104,9 +1111,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               cursor: cursor,
             ),
           );
+          mergedTxs = result.txs;
+          hasGap = result.hasGap;
         } catch (_) {
-          // 补齐拉取失败：退回「首页+旧列表」的普通合并，不丢已有数据
+          // 补齐拉取失败：退回「首页+旧列表」的普通合并，不丢已有数据。
+          // 补齐没完成，可能有断档，标 hasGap 让 UI 提示。
           mergedTxs = mergeAddressTxs(page.txs, previous);
+          hasGap = true;
         }
       } else {
         mergedTxs = page.txs;
@@ -1127,6 +1138,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       _historyLoadingMore = false;
       if (page != null) {
         _historyTxs = mergedTxs;
+        _historyHasGap = hasGap;
         // 合并分支刻意不碰 _historyNextCursor：游标停在用户翻到的最深处，
         // 首页/补齐页只补新交易，不把「加载更多」打回第一页。
         // 只有整体替换（无旧列表）时才用首页游标。
@@ -1149,7 +1161,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   Future<void> _loadMoreHistory() async {
     final cursor = _historyNextCursor;
     final addr = _historyTxsAddress;
-    if (cursor == null || addr == null || _historyLoadingMore) return;
+    // _historyRefreshing 也要挡：断档补齐要 await 多页，期间 _historyRefreshing
+    // 为 true 而 _historyLoadingMore 为 false；若此时允许加载更多，两路异步会
+    // 并发写 _historyTxs——refresh 的 await 回来后用旧数据整体覆盖，把 loadMore
+    // 刚追加的页冲掉（老板 2026-12-19 审查 P2）。
+    if (cursor == null ||
+        addr == null ||
+        _historyLoadingMore ||
+        _historyRefreshing) {
+      return;
+    }
     setState(() => _historyLoadingMore = true);
     try {
       final page = await fetchAddressTxs(
@@ -3452,6 +3473,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 发送广播 / 标签切入时数据过期才静默重拉，旧数据先显示（呼吸提示）。
   Widget _buildBtcHistoryTab(ColorScheme colors) {
     final l10n = AppLocalizations.of(context)!;
+    final zh = Localizations.localeOf(context).languageCode == 'zh';
     final addr = _selectedAddress;
     // 首次进入 / 地址切换 / 已标记过期：补拉一次（post-frame，避免 build
     // 期间 setState）。_refreshHistory 内部有过期判断与防重入。
@@ -3524,6 +3546,22 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                       style: TextStyle(color: colors.onSurfaceVariant),
                     ),
                   ),
+                // 断档提示（老板 2026-12-19 审查 P3）：补齐拉满上限仍未接上，
+                // 中间有交易没显示，明确告知用户，不静默丢数据。
+                if (_historyHasGap)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      zh
+                          ? '期间交易较多，部分记录未显示，可下拉刷新'
+                          : 'Many transactions in this period; some are not shown. Pull to refresh.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
                 // 聊天式左右气泡（老板 2026-12-17 精修）：详见
                 // _buildHistoryBubble——头像 / 金额+胶囊 / 地址 / txid 四层。
                 // 本 tab 外层有 24px 水平留白，这里把整行往外推 20px，让头像
@@ -3538,7 +3576,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 if (_historyNextCursor != null)
                   Align(
                     alignment: Alignment.center,
-                    child: _historyLoadingMore
+                    // 刷新中（含断档补齐）也转圈，避免与 _refreshHistory 并发写列表
+                    child: (_historyLoadingMore || _historyRefreshing)
                         ? const Padding(
                             padding: EdgeInsets.all(12),
                             child: SizedBox(

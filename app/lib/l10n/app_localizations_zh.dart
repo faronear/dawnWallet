@@ -367,7 +367,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageBtcSegwitLabel => 'SegWit';
 
   @override
-  String get assetPageBtcLegacyLabel => 'Legacy(P2PKH)';
+  String get assetPageBtcLegacyLabel => 'P2PKH';
 
   @override
   String get assetPageBtcP2shLabel => 'P2SH';
@@ -382,7 +382,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get btcSendInvalidRecipient => '比特币收款地址无效';
 
   @override
-  String get btcSendWrongNetwork => '该地址属于另一条网络（主网/测试网）';
+  String get btcSendWrongNetwork => '该地址属于另一个网络（主网/测试网）';
 
   @override
   String get btcSendInsufficientFunds => '余额不足（含手续费）';

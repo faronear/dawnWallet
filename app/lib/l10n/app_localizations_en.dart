@@ -313,8 +313,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardImportTitle => 'Import existing wallet';
 
   @override
-  String get wizardImportHint =>
-      'Enter the mnemonic or private key of your existing wallet.';
+  String get wizardImportHint => 'Enter your existing mnemonic or private key.';
 
   @override
   String get wizardNameTitle => 'Name your wallet';
@@ -382,7 +381,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageBtcSegwitLabel => 'SegWit';
 
   @override
-  String get assetPageBtcLegacyLabel => 'Legacy(P2PKH)';
+  String get assetPageBtcLegacyLabel => 'P2PKH';
 
   @override
   String get assetPageBtcP2shLabel => 'P2SH';

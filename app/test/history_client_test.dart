@@ -233,7 +233,7 @@ void main() {
         nextCursor: 'c_new',
       );
       var fetchCalls = 0;
-      final merged = await mergeWithGapFill(
+      final result = await mergeWithGapFill(
         fresh: fresh,
         previous: oldList(),
         fetchMore: (c) async {
@@ -242,7 +242,7 @@ void main() {
         },
       );
       expect(fetchCalls, 0);
-      expect(merged.map((t) => t.txid).toList(),
+      expect(result.txs.map((t) => t.txid).toList(),
           ['new2', 'new1', 'old3', 'old2', 'old1']);
     });
 
@@ -253,7 +253,7 @@ void main() {
         txs: [_tx('new3'), _tx('new2')],
         nextCursor: 'c1',
       );
-      final merged = await mergeWithGapFill(
+      final result = await mergeWithGapFill(
         fresh: fresh,
         previous: oldList(),
         fetchMore: (c) async {
@@ -261,14 +261,15 @@ void main() {
           return AddressTxsPage(txs: [_tx('new1'), _tx('old3')], nextCursor: 'c2');
         },
       );
-      expect(merged.map((t) => t.txid).toList(),
+      expect(result.txs.map((t) => t.txid).toList(),
           ['new3', 'new2', 'new1', 'old3', 'old2', 'old1']);
+      expect(result.hasGap, isFalse); // 接上了，无断档
     });
 
     test('断档跨多页才接上', () async {
       final fresh = AddressTxsPage(txs: [_tx('n5')], nextCursor: 'c1');
       var call = 0;
-      final merged = await mergeWithGapFill(
+      final result = await mergeWithGapFill(
         fresh: fresh,
         previous: oldList(),
         fetchMore: (c) async {
@@ -279,14 +280,14 @@ void main() {
         },
       );
       expect(call, 3);
-      expect(merged.map((t) => t.txid).toList(),
+      expect(result.txs.map((t) => t.txid).toList(),
           ['n5', 'n4', 'n3', 'n2', 'old2', 'old3', 'old1']);
     });
 
     test('拉到链头（游标 null）即停，不无限拉取', () async {
       final fresh = AddressTxsPage(txs: [_tx('n2')], nextCursor: 'c1');
       var call = 0;
-      final merged = await mergeWithGapFill(
+      final result = await mergeWithGapFill(
         fresh: fresh,
         previous: oldList(),
         fetchMore: (c) async {
@@ -295,14 +296,14 @@ void main() {
         },
       );
       expect(call, 1); // 第二页 nextCursor=null，循环停
-      expect(merged.map((t) => t.txid).toList(),
+      expect(result.txs.map((t) => t.txid).toList(),
           ['n2', 'n1', 'old3', 'old2', 'old1']);
     });
 
     test('maxPages 上限：始终接不上也只拉上限页', () async {
       final fresh = AddressTxsPage(txs: [_tx('fresh')], nextCursor: 'c0');
       var call = 0;
-      final merged = await mergeWithGapFill(
+      final result = await mergeWithGapFill(
         fresh: fresh,
         previous: oldList(),
         fetchMore: (c) async {
@@ -313,18 +314,20 @@ void main() {
       );
       expect(call, 3);
       // 旧列表仍保留在后（已翻页不丢）
-      expect(merged.map((t) => t.txid).toList(),
+      expect(result.txs.map((t) => t.txid).toList(),
           ['fresh', 'x1', 'x2', 'x3', 'old3', 'old2', 'old1']);
+      // 拉满上限仍没接上，标记有断档
+      expect(result.hasGap, isTrue);
     });
 
     test('previous 为空直接返回首页，不拉取', () async {
       final fresh = AddressTxsPage(txs: [_tx('a')], nextCursor: 'c');
-      final merged = await mergeWithGapFill(
+      final result = await mergeWithGapFill(
         fresh: fresh,
         previous: const [],
         fetchMore: (c) async => AddressTxsPage(txs: []),
       );
-      expect(merged.map((t) => t.txid).toList(), ['a']);
+      expect(result.txs.map((t) => t.txid).toList(), ['a']);
     });
   });
 

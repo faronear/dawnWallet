@@ -182,7 +182,7 @@
   "wizardConfirmTitle": "Confirm your mnemonic",
   "wizardConfirmHint": "Enter the mnemonic created on the previous page (12 words, separated by spaces).",
   "wizardImportTitle": "Import existing wallet",
-  "wizardImportHint": "Enter the mnemonic or private key of your existing wallet.",
+  "wizardImportHint": "Enter your existing mnemonic or private key.",
   "wizardNameTitle": "Name your wallet",
   "wizardNameHint": "This name is stored locally only and can be changed anytime.",
   "wizardCreateCardTitle": "Create",

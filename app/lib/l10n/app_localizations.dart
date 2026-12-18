@@ -629,7 +629,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardImportHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter the mnemonic or private key of your existing wallet.'**
+  /// **'Enter your existing mnemonic or private key.'**
   String get wizardImportHint;
 
   /// No description provided for @wizardNameTitle.
@@ -755,7 +755,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageBtcLegacyLabel.
   ///
   /// In en, this message translates to:
-  /// **'Legacy(P2PKH)'**
+  /// **'P2PKH'**
   String get assetPageBtcLegacyLabel;
 
   /// No description provided for @assetPageBtcP2shLabel.

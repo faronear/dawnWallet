@@ -1010,13 +1010,13 @@ List<AddressTx> mergeAddressTxs(
 ///
 /// 返回的列表 = 新拉的（首页 + 补齐页）+ 旧列表，按 txid 去重；**不含游标**——
 /// 调用方的「最深处游标」保持不变（用户翻过的页不打回第一页）。
-Future<List<AddressTx>> mergeWithGapFill({
+Future<GapFillResult> mergeWithGapFill({
   required AddressTxsPage fresh,
   required List<AddressTx> previous,
   required Future<AddressTxsPage> Function(String cursor) fetchMore,
   int maxPages = 20,
 }) async {
-  if (previous.isEmpty) return fresh.txs;
+  if (previous.isEmpty) return GapFillResult(fresh.txs);
 
   // 旧列表里非空 txid 集合：用来判断「接上」。空 txid（TON 偶发缺 hash）
   // 不参与，和 mergeAddressTxs 同口径。
@@ -1026,10 +1026,10 @@ Future<List<AddressTx>> mergeWithGapFill({
   if (known.isEmpty) {
     final freshIds =
         fresh.txs.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
-    return [
+    return GapFillResult([
       ...fresh.txs,
       ...previous.where((tx) => tx.txid.isNotEmpty && !freshIds.contains(tx.txid)),
-    ];
+    ]);
   }
 
   final merged = <AddressTx>[...fresh.txs];
@@ -1055,10 +1055,27 @@ Future<List<AddressTx>> mergeWithGapFill({
     cursor = page.nextCursor;
   }
 
+  // 必须在 addAll 旧列表**之前**判定 hasGap——addAll 后 merged 含旧 txid，
+  // touchedOldList() 会恒为 true，把断档误判成已补齐。
+  // 拉满 maxPages 仍没接上旧列表、且还有下一页 → 中间仍有一段交易没显示。
+  // 拉到链头（cursor=null）或已接上都不算断档（前者是全部数据，后者已补齐）。
+  final hasGap = pages >= maxPages && !touchedOldList() && cursor != null;
+
   // 旧列表中没在新页出现过的交易保留在后（用户已翻的深层页不丢）。
   // 空 txid 旧行丢弃：它们是 fresh 每次刷新都会带回的同批交易，保留会累积重复。
   merged.addAll(previous.where((tx) => tx.txid.isNotEmpty && !seen.contains(tx.txid)));
-  return merged;
+
+  return GapFillResult(merged, hasGap: hasGap);
+}
+
+/// [mergeWithGapFill] 的结果：补齐后的列表 + 是否仍有断档未补齐。
+class GapFillResult {
+  const GapFillResult(this.txs, {this.hasGap = false});
+
+  final List<AddressTx> txs;
+
+  /// 拉满补齐上限仍未接上旧列表，中间还有交易没显示（UI 需提示用户）。
+  final bool hasGap;
 }
 
 /// 「加载更多」追加一页：接在现有列表后面，按 txid 去重，只收没显示过的新交易。

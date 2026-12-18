@@ -17,6 +17,7 @@ class CoinSheetHistorySlot {
     this.failed = false,
     this.refreshFailed = false,
     this.stale = false,
+    this.hasGap = false,
   });
 
   final List<AddressTx>? txs;
@@ -24,6 +25,9 @@ class CoinSheetHistorySlot {
   final bool failed;
   final bool refreshFailed;
   final bool stale;
+
+  /// 断档补齐拉满上限仍没接上，中间有交易没显示（UI 提示）。
+  final bool hasGap;
 }
 
 class CoinSheetHistoryStore {

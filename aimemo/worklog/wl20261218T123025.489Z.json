@@ -1,0 +1,22 @@
+{
+  "utc": "20261218T123025.489Z",
+  "time": "2026-12-18 20:30+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "审查 d1111ca 断档补齐 commit 并修剩余问题",
+      "detail": "审查 d1111ca 发现 3 问题并报告。修复期间 atomcode 提交 cf2afd1 修了 P2-2（空 txid：previous 侧空 id 旧行丢弃、known 空早退、空槽位不认领地址），核对质量合理未重复改。我修剩余两个：\n① P2 并发冲掉（coin_sheet.dart）：_loadMoreHistory 守卫加 _historyRefreshing、加载更多按钮禁用条件也带 _historyRefreshing——断档补齐多页 await 期间避免 loadMore 并发写列表被 refresh 覆盖。\n② P3 hasGap 提示：mergeWithGapFill 返回 GapFillResult{txs,hasGap}，拉满 maxPages 仍未接上旧列表且还有游标时 hasGap=true；CoinSheetHistorySlot 加 hasGap、stash/restore 透传；_historyHasGap 状态；历史页顶部显示「期间交易较多，部分记录未显示，可下拉刷新」（内联中英，未动 l10n key）。补齐失败降级也标 hasGap。\n过程中修 bug：hasGap 初版在 addAll 旧列表后算，touchedOldList() 恒 true 误判——改为 addAll 前判定。\n验证：flutter test 30/30（新增 hasGap 断言 2 处），analyze 4 文件无问题，已热重载。"
+    },
+    {
+      "brief": "空 txid 的根因（老板问）",
+      "detail": "TON toncenter v2 getTransactions 的 transaction_id.hash 偶发缺失（null/空串），代码 hashB64.isEmpty ? '' : ... 使 txid 为空。BTC/EVM 的 txid 是响应必带字段不会有空。空 txid 交易有效但缺唯一标识、不能当去重键。"
+    },
+    {
+      "brief": "本次提交含老板 l10n 文案改动（老板明确要求一起提交）",
+      "detail": "app_en.arb + 三个生成 dart：wizardImportHint 英文改写；assetPageBtcLegacyLabel Legacy(P2PKH)→P2PKH（英中）；btcSendWrongNetwork '另一条网络'→'另一个网络'（中）。arb 只改了 wizardImportHint，另外两条是老板直接改生成文件，按现状提交。"
+    }
+  ]
+}

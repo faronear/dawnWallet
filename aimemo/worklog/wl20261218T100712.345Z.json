@@ -1,0 +1,10 @@
+{ "utc": "20261218T100712.345Z", "time": "2026-12-18 18:07+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "审查修复 3 处历史缓存/合并问题（530c60a..HEAD 审查发现）", "detail": [
+      "P3 累积重复：mergeAddressTxs/mergeWithGapFill previous 侧空 txid 旧行丢弃，只留 fresh 本页一份，避免 31s 周期刷新无限累积重复并存入进程级 store",
+      "P3 空白页：_restoreHistory（coin_sheet.dart）空槽位不认领地址，恢复无数据槽位时仍触发首次拉取，不再渲染无 loading 无空态的空白列表",
+      "P3 空转拉页：mergeWithGapFill 在 known 为空（旧列表全空 id、无锚点）时跳过补档循环，不再每次刷新空拉满 20 页",
+      "同步更新 history_client_test 中空 txid 用例到新口径（previous 侧丢弃）"
+    ] },
+    { "brief": "验证", "detail": "flutter analyze 两文件无问题；flutter test test/history_client_test.dart 30 例全过" }
+  ] }

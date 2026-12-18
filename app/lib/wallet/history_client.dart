@@ -988,12 +988,13 @@ List<AddressTx> mergeAddressTxs(
   if (previous == null || previous.isEmpty) return fresh;
   // 空 txid（TON 偶发缺 transaction_id.hash）不能当去重键：fresh 里只要有一笔
   // 空 id，freshIds 就含 ''，previous 里所有空 id 历史行都会被误判重复丢弃。
-  // 与 mergeLoadMorePage 同口径：空 id 一律保留，不参与去重。
+  // previous 侧的空 id 行不保留——每次刷新 fresh 都会带回同一批交易，保留旧
+  // 副本会随周期刷新无限累积重复（fresh 侧只留本页一份，天然不重复）。
   final freshIds =
       fresh.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
   return [
     ...fresh,
-    ...previous.where((tx) => tx.txid.isEmpty || !freshIds.contains(tx.txid)),
+    ...previous.where((tx) => tx.txid.isNotEmpty && !freshIds.contains(tx.txid)),
   ];
 }
 
@@ -1019,7 +1020,17 @@ Future<List<AddressTx>> mergeWithGapFill({
 
   // 旧列表里非空 txid 集合：用来判断「接上」。空 txid（TON 偶发缺 hash）
   // 不参与，和 mergeAddressTxs 同口径。
+  // known 为空（旧列表全空 id 或全被去重掉）说明没有可靠锚点，补档循环的
+  // touchedOldList 永远不成立，会每次刷新空转拉满 maxPages——直接跳过。
   final known = previous.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
+  if (known.isEmpty) {
+    final freshIds =
+        fresh.txs.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
+    return [
+      ...fresh.txs,
+      ...previous.where((tx) => tx.txid.isNotEmpty && !freshIds.contains(tx.txid)),
+    ];
+  }
 
   final merged = <AddressTx>[...fresh.txs];
   final seen = merged.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
@@ -1044,8 +1055,9 @@ Future<List<AddressTx>> mergeWithGapFill({
     cursor = page.nextCursor;
   }
 
-  // 旧列表中没在新页出现过的交易保留在后（用户已翻的深层页不丢）
-  merged.addAll(previous.where((tx) => tx.txid.isEmpty || !seen.contains(tx.txid)));
+  // 旧列表中没在新页出现过的交易保留在后（用户已翻的深层页不丢）。
+  // 空 txid 旧行丢弃：它们是 fresh 每次刷新都会带回的同批交易，保留会累积重复。
+  merged.addAll(previous.where((tx) => tx.txid.isNotEmpty && !seen.contains(tx.txid)));
   return merged;
 }
 

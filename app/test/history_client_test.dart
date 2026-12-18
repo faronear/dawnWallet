@@ -114,20 +114,14 @@ void main() {
       expect(merged.map((t) => t.txid).toList(), ['old1', 'old2']);
     });
 
-    test('空 txid 交易不被误判重复丢弃（TON 偶发缺 hash）', () {
-      // fresh 里有一笔空 id，previous 里也有两笔空 id——都不该被去重删掉
+    test('previous 侧空 txid 旧行丢弃，fresh 侧保留（避免周期刷新累积重复）', () {
+      // previous 里的空 id 是历史刷新带回来的旧副本，保留会随刷新无限累积；
+      // fresh 侧本页一份天然不重复，previous 侧一律丢弃。
       final previous = [_tx(''), _tx('old'), _tx('')];
       final fresh = [_tx('new'), _tx('')];
       final merged = mergeAddressTxs(fresh, previous);
-      expect(merged.where((t) => t.txid.isEmpty).length,
-          3); // fresh 1 + previous 2 全保留
-      expect(merged.map((t) => t.txid).toList(), [
-        'new',
-        '',
-        '',
-        'old',
-        '',
-      ]);
+      expect(merged.where((t) => t.txid.isEmpty).length, 1); // 只留 fresh 这份
+      expect(merged.map((t) => t.txid).toList(), ['new', '', 'old']);
     });
   });
 

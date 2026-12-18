@@ -789,7 +789,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   void _restoreHistory(String addr) {
     final slot = CoinSheetHistoryStore.get(_historyKey(addr));
     _historyTxs = slot?.txs;
-    _historyTxsAddress = slot != null ? addr : null;
+    // 空槽位（没拉过数据或拉取失败）不认领地址，否则拉取触发条件
+    // 「地址变了或 stale」不成立，历史页既不请求也空白（老板 2026-12-19）。
+    _historyTxsAddress = (slot != null && slot.txs != null) ? addr : null;
     _historyNextCursor = slot?.nextCursor;
     _historyFailed = slot?.failed ?? false;
     _historyRefreshFailed = slot?.refreshFailed ?? false;

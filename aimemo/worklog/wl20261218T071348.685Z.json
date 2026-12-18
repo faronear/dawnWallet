@@ -1,0 +1,26 @@
+{
+  "utc": "20261218T071348.685Z",
+  "time": "2026-12-18 15:13+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "交易卡片内容顺序重构（参照 einz 聊天气泡顶行）",
+      "detail": "老板 2026-12-19 需求：把「各种可能有也可能没有的徽标 + 时间」放第一行，像 ~/productX/einz 聊天（气泡顶部元信息行：发送状态+时间+快捷动作，正文在下）。\n最终布局（coin_sheet.dart 气泡 Column）：① 元信息行=时间+可选徽标（待确认/挖矿/自付自收互斥一个）→ ② 金额+手续费 → ③ 对方地址 → ④ TXID → ⑤ 备注。\n关键规则（老板明确）：时间必有（待确认用 _formatHistoryTime(null)='—' 占位）；children 顺序固定 [时间, 徽标]，Wrap textDirection=isSent?rtl:ltr + WrapAlignment.start（和金额/手续费行同一套）。收入 ltr→视觉「时间+徽标」、支出 rtl→「徽标+时间」，时间始终贴外沿；宽度不够时后放的徽标掉到下一行、时间留在最高行。\n时间样式改为聊天气泡式轻量时间戳 _historyTimeText：无胶囊底、淡色小字 11px/w500 + 小时钟图标，内部 Row 固定 ltr 不随外层镜像。_HistoryTag 内部 Row 也显式固定 ltr（图标始终在文字左，修正支出卡旧图标镜像问题）。\nanalyze 无问题，已热重载。"
+    },
+    {
+      "brief": "备注行位置（本轮最终定稿）",
+      "detail": "备注行最终放在气泡最后（TXID 行之后）。此前曾移到第一行下/金额行下，老板最终确认参照 einz 结构后，元信息行重构完成，备注保持在第 ⑤ 行（气泡最后）。"
+    },
+    {
+      "brief": "ltr/rtl 镜像贴边说明（老板问过含义）",
+      "detail": "LTR=Left To Right 从左到右，RTL=Right To Left 从右到左。卡片用 isSent?rtl:ltr 做镜像：收入时间贴左、支出时间贴右，左右对称像聊天气泡。"
+    },
+    {
+      "brief": "工作区仍有非本轮 l10n 改动未提交",
+      "detail": "app/lib/l10n/*（wizardImportHint、assetPageBtcLegacyLabel、btcSendWrongNetwork 文案）是老板/其他 agent 的改动，非本轮布局工作，未一并提交。"
+    }
+  ]
+}

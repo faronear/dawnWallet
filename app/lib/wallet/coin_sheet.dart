@@ -3581,8 +3581,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               ? CrossAxisAlignment.end
               : CrossAxisAlignment.start,
           children: [
-            // ① 金额 + 胶囊行：金额第一（贴边、永远第一行、自动换行）；
-            // 其后依次是特殊状态徽标 / 手续费 / 时间，用不同色区分。
+            // ① 元信息行（老板 2026-12-19，参照 einz 聊天气泡顶行）：
+            // 时间必有（待确认用 — 占位）+ 徽标（待确认/挖矿/自付自收，互斥一个、
+            // 可无）。children 顺序固定 [时间, 徽标]，和金额/手续费行同一套规则：
+            // 收入 ltr → 视觉「时间 + 徽标」、支出 rtl →「徽标 + 时间」（时间始终
+            // 贴外沿）；宽度不够时后放的徽标掉到下一行，时间留在最高一行。
             Wrap(
               textDirection: isSent ? TextDirection.rtl : TextDirection.ltr,
               alignment: WrapAlignment.start,
@@ -3590,8 +3593,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               spacing: 8,
               runSpacing: 4,
               children: [
-                _historyAmountText(tx, colors),
-                // 特殊分支徽标（互斥只出一个）：待确认 / 挖矿奖励 / 自付自收
+                _historyTimeText(tx, muteFg),
                 if (!tx.confirmed)
                   _HistoryTag(
                     text: l10n.coinSheetHistoryUnconfirmed,
@@ -3614,6 +3616,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     fg: muteFg,
                     icon: Icons.loop_rounded,
                   ),
+              ],
+            ),
+            // ② 金额 + 手续费行：金额第一（贴边、自动换行）。
+            const SizedBox(height: 6),
+            Wrap(
+              textDirection: isSent ? TextDirection.rtl : TextDirection.ltr,
+              alignment: WrapAlignment.start,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                _historyAmountText(tx, colors),
                 if (isSent && tx.feeText != null)
                   _HistoryTag(
                     // jetton 发款有两笔 gas（老板 2026-12-18 要分别看清）：
@@ -3633,16 +3647,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     fg: feeFg,
                     icon: Icons.local_gas_station_rounded,
                   ),
-                if (tx.confirmed)
-                  _HistoryTag(
-                    text: _formatHistoryTime(tx.blockTime),
-                    bg: muteBg,
-                    fg: muteFg,
-                    icon: Icons.schedule_rounded,
-                  ),
               ],
             ),
-            // ② 对方地址行（老板 2026-12-17）：只有真实对方地址才显示。
+            // ③ 对方地址行（老板 2026-12-17）：只有真实对方地址才显示。
             // 挖矿奖励/自转没有对方，整行不渲染（特殊情况已在金额行用徽标表达）。
             if (!tx.isCoinbase && !noPeer) ...[
               const SizedBox(height: 6),
@@ -3655,7 +3662,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               ),
             ],
             const SizedBox(height: 3),
-            // ③ TXID 行：始终可跳浏览器+拷贝
+            // ④ TXID 行：始终可跳浏览器+拷贝
             _HistoryBubbleLinkRow(
               text: tx.txid,
               tag: 'TX',
@@ -3663,7 +3670,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               copyText: tx.txid,
               colors: colors,
             ),
-            // ④ 备注行（老板 2026-12-18）：TON / jetton 的 comment，放在 TXID 下。
+            // ⑤ 备注行（老板 2026-12-18）：TON / jetton 的 comment，放在 TXID 下。
             // 可换行、可选中复制；淡底小字，区别于金额/手续费胶囊。
             if (tx.note != null && tx.note!.isNotEmpty) ...[
               const SizedBox(height: 6),
@@ -3746,6 +3753,24 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       ),
       style: TextStyle(color: color),
       strutStyle: _historyLineStrut,
+    );
+  }
+
+  /// 聊天气泡式轻量时间戳（老板 2026-12-19）：无胶囊底、淡色小字 + 小时钟，
+  /// 放金额行末尾。图标固定 ltr，不随外层 rtl 镜像。
+  Widget _historyTimeText(AddressTx tx, Color fg) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      textDirection: TextDirection.ltr,
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Icon(Icons.schedule_rounded, size: 11, color: fg),
+        const SizedBox(width: 3),
+        Text(
+          _formatHistoryTime(tx.blockTime),
+          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: fg),
+        ),
+      ],
     );
   }
 
@@ -4556,6 +4581,9 @@ class _HistoryTag extends StatelessWidget {
         borderRadius: BorderRadius.circular(6),
       ),
       child: Row(
+        // 固定 ltr（老板 2026-12-19）：状态/时间行整体用 rtl 让时间靠最右，
+        // 但标签内部图标始终在文字左侧，不受外层方向镜像。
+        textDirection: TextDirection.ltr,
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [

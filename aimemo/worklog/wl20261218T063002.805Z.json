@@ -1,0 +1,26 @@
+{
+  "utc": "20261218T063002.805Z",
+  "time": "2026-12-18 14:30+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "TON 账单历史拉取并显示备注",
+      "detail": "老板 2026-12-18 需求：TON 系列支持备注，账单历史也拉取备注显示在卡片里。\n根因调研：TON 备注是 op=0 + UTF-8 纯文本 comment；jetton 备注在 transfer/notification body 的 forward_payload(Either Cell ^Cell) 里，payload cell 内同样是 op=0 + 文本。用 ton_dart 的 Cell.fromBase64/beginParse/loadAddressAny/loadRef/asCell 解析，flag=0 inline 用 asCell、flag=1 ref 用 loadRef。\n实现：history_client.dart 新增纯函数 parseTonComment(bodyB64)，支持原生 comment + jetton notification/transfer；AddressTx 加 note 字段，两个 wrapper（fee 回填、gas 回填）透传；原生 TON 收款从 in_msg、发款从 out_msg 解析；jetton 的 transfer/notification body 落在 wallet 地址 in_msg，一律先解析 inBody 再退回 outBody（曾误用 isSent 方向取 outBody 导致端到端 0 命中，已修正）。\nUI：coin_sheet.dart 气泡金额行下、地址行上加备注行，淡底小字 + chat_bubble 图标 + SelectableText（可选中复制、自动换行）。\n验证：真实样本端到端（老板给的 master + 0QDCpe 地址）3 笔带备注交易全部命中（can dawn add comment? gram 997 / does dawn support comment #1 / test G transfer to lu in dawn wallet）；flutter test 24/24（新增 4 个 parseTonComment 用例），analyze 无问题，已热重载。"
+    },
+    {
+      "brief": "端到端关键坑：jetton 备注 body 在 in_msg 而非按收发方向取",
+      "detail": "wallet 地址上，owner 发起的 transfer（发款）和外部转来的 notification（收款）都落在 in_msg；曾按 isSent ? outBody : inBody 取，导致发款备注全丢。改为先 inBody 再 outBody 兜底。记住：jetton 历史解析不要按收支方向猜 body 位置。"
+    },
+    {
+      "brief": "备注行位置调整（同一需求，amend 进本 commit）",
+      "detail": "老板要求把备注放到 TXID 下面。coin_sheet.dart 把备注块从「金额行下、地址行上」移到气泡最后（TXID 行之后）：顺序变为 金额/胶囊 → 对方地址 → TXID → 备注。analyze 无问题。"
+    },
+    {
+      "brief": "工作区有非本轮 l10n改动未提交",
+      "detail": "app/lib/l10n/*（wizardImportHint、assetPageBtcLegacyLabel=P2PKH、btcSendWrongNetwork=另一个网络）是老板/其他 agent 的文案改动，非本轮备注功能，未一并提交，留给老板处理。"
+    }
+  ]
+}

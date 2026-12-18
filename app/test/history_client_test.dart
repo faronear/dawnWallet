@@ -228,4 +228,35 @@ void main() {
       expect(merged.map((t) => t.txid).toList(), ['a', 'b']);
     });
   });
+
+  group('parseTonComment（TON 备注，老板 2026-12-18）', () {
+    // 真实链上 body（toncenter getTransactions 抓自测试网）
+    const notification =
+        'te6cckEBAgEAWgABZnNi0JwAAAAAAAAAAF6CHUsgCAGFS98Lq/cMhNSnkW7wAaHT/R7XzOOgZOb7XXKc5c7Y3wEARAAAAABjYW4gZGF3biBhZGQgY29tbWVudD8gZ3JhbSA5OTcH+JWh';
+    const transfer =
+        'te6cckEBAgEAfwABsA+KfqUAAAAAAAAAAF6CHUsgCADguAEfyHYDEzipzk7cJoY9UbOdrJbk1eJtvMzJYnaObQAwqXvhdX7hkJqU8i3eADQ6f6Pa+Zx0DJzfa65TnLnbG8YehIEBAEQAAAAAY2FuIGRhd24gYWRkIGNvbW1lbnQ/IGdyYW0gOTk3Nco5LA==';
+
+    test('jetton notification 的 forward_payload 备注', () {
+      expect(parseTonComment(notification), 'can dawn add comment? gram 997');
+    });
+
+    test('jetton transfer 的 forward_payload 备注', () {
+      expect(parseTonComment(transfer), 'can dawn add comment? gram 997');
+    });
+
+    test('纯文本 comment（op=0 + UTF-8）', () {
+      // 真实链上暂未抓到 op=0 样本，用 ton_dart 按 TL-B 构造
+      final cell = beginCell()
+          .storeUint(0, 32)
+          .storeStringTail('你好 dawn')
+          .endCell();
+      expect(parseTonComment(cell.toBase64()), '你好 dawn');
+    });
+
+    test('无备注 / 非法 body 返回 null', () {
+      expect(parseTonComment(null), isNull);
+      expect(parseTonComment(''), isNull);
+      expect(parseTonComment('garbage'), isNull);
+    });
+  });
 }

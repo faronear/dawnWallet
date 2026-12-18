@@ -3663,6 +3663,37 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               copyText: tx.txid,
               colors: colors,
             ),
+            // ④ 备注行（老板 2026-12-18）：TON / jetton 的 comment，放在 TXID 下。
+            // 可换行、可选中复制；淡底小字，区别于金额/手续费胶囊。
+            if (tx.note != null && tx.note!.isNotEmpty) ...[
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                decoration: BoxDecoration(
+                  color: muteBg,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.chat_bubble_outline_rounded,
+                        size: 12, color: muteFg),
+                    const SizedBox(width: 5),
+                    Flexible(
+                      child: SelectableText(
+                        tx.note!,
+                        style: TextStyle(
+                          fontSize: 11,
+                          height: 1.35,
+                          color: muteFg,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),

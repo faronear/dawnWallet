@@ -34,6 +34,7 @@ class AddressTx {
     this.feeText,
     this.feeTextExternal,
     this.feeSymbol,
+    this.note,
     this.isCoinbase = false,
   });
 
@@ -66,6 +67,9 @@ class AddressTx {
   /// 手续费币种符号（链原生币，如 BTC/ETH/POL/TON），与实际转账代币可能不同。
   /// 用于 UI 标签写明币种，避免把手续费误认为转账代币。
   final String? feeSymbol;
+
+  /// 交易备注（TON comment / jetton forward_payload）；无备注为 null。
+  final String? note;
 
   /// 是否挖矿奖励（BTC coinbase）；EVM 恒 false。
   final bool isCoinbase;
@@ -454,6 +458,56 @@ JettonMove? parseJettonMove(String? bodyB64) {
   }
 }
 
+/// 解析 TON 交易备注（可单测纯函数，老板 2026-12-18）：
+/// 返回备注文本，无备注 / 解析失败返回 null（UI 不显示）。
+/// 支持三类 body：
+///  1) 纯文本 comment：op=0，后接 UTF-8 字节；
+///  2) jetton transfer notification(0x7362d09c)：备注在 forward_payload；
+///  3) jetton transfer(0x0f8a7ea5)：备注在 forward_payload。
+/// forward_payload 是 `Either Cell ^Cell`：1 bit 标志，0=inline（剩余 bits），
+/// 1=ref（loadRef）。payload cell 内是 op=0 + UTF-8 文本。
+String? parseTonComment(String? bodyB64) {
+  if (bodyB64 == null || bodyB64.isEmpty) return null;
+  try {
+    final slice = Cell.fromBase64(bodyB64).beginParse();
+    final op = slice.loadUint32();
+    if (op == 0) return _decodeCommentText(slice.asCell());
+
+    if (op != _jettonOpNotification && op != _jettonOpTransfer) return null;
+    // query_id(64) + amount(Coins) + sender/destination(MsgAddress)
+    slice.loadUintBig(64);
+    slice.loadCoins();
+    slice.loadAddressAny();
+    if (op == _jettonOpTransfer) {
+      // transfer 比 notification 多一段：response_destination + custom_payload + forward_ton_amount
+      slice.loadAddressAny();
+      if (slice.loadBit()) slice.loadRef(); // custom_payload (Maybe ^Cell)
+      slice.loadCoins(); // forward_ton_amount
+    }
+    final kind = slice.loadUint(1); // Either: 0=inline, 1=ref
+    final payload = kind == 1 ? slice.loadRef() : slice.asCell();
+    final payloadSlice = payload.beginParse();
+    final payloadOp = payloadSlice.loadUint32();
+    if (payloadOp != 0) return null; // 非文本 payload（如加密备注）跳过
+    return _decodeCommentText(payloadSlice.asCell());
+  } catch (_) {
+    return null;
+  }
+}
+
+/// 把 cell 剩余字节按 UTF-8 解码为备注；空串/非法 UTF-8/超长返回 null。
+String? _decodeCommentText(Cell cell) {
+  try {
+    final slice = cell.beginParse();
+    final bytes = slice.loadBuffer(slice.remainingBits ~/ 8);
+    if (bytes.isEmpty) return null;
+    final text = utf8.decode(bytes);
+    return text.isEmpty ? null : text;
+  } catch (_) {
+    return null;
+  }
+}
+
 /// 用 toncenter v2 `getTransactions` 按地址拉历史（新→旧）。
 ///
 /// [address] 本地址（EQ/UQ...）。[testnet] 选测试网端点。[cursor] 续页，
@@ -535,6 +589,21 @@ Future<EvmAddressTxsPage> fetchTonAddressTxs(
           peer = source;
         }
 
+        // 备注（老板 2026-12-18）：收款在 in_msg body，发款在转出消息 body。
+        String? note = parseTonComment(
+          ((inMsg['msg_data'] as Map<String, dynamic>?)?['body']) as String?,
+        );
+        if (note == null) {
+          for (final om in outMsgs) {
+            note = parseTonComment(
+              (((om as Map<String, dynamic>)['msg_data'] as Map<String, dynamic>?)
+                      ?['body'])
+                  as String?,
+            );
+            if (note != null) break;
+          }
+        }
+
         txs.add(
           AddressTx(
             txid: hashHex,
@@ -545,6 +614,7 @@ Future<EvmAddressTxsPage> fetchTonAddressTxs(
             amountText: amountText,
             symbol: symbol,
             feeText: feeText,
+            note: note,
           ),
         );
       }
@@ -692,6 +762,7 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
 
         JettonMove? outgoing;
         String outPeer = '';
+        String? outBody;
         if (income == null) {
           // 发款：扫 out_msgs 找 internal_transfer / transfer body
           for (final om in (tx['out_msgs'] as List?) ?? const []) {
@@ -702,6 +773,7 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
             if (move != null) {
               outgoing = move;
               outPeer = (omMap['destination'] as String?) ?? move.peer;
+              outBody = obody;
               break;
             }
           }
@@ -711,6 +783,11 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
         if (move == null) continue; // 解不出 jetton 信息的交易跳过
         final isSent = move.direction == 'out';
         final sendHash = isSent ? (inMsg['hash'] as String?) : null;
+        // 备注（老板 2026-12-18）：jetton 的 transfer / notification body 落在
+        // wallet 地址的 in_msg 上（含 forward_payload 备注），发款也一样——
+        // 所以一律先解析 inBody，取不到再退回 outBody。
+        String? note = parseTonComment(inBody);
+        note ??= parseTonComment(outBody);
 
         sentTxIndices.add(txs.length);
         sendHashes.add(sendHash ?? '');
@@ -724,6 +801,7 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
             amountText: formatTokenAmount(move.amountRaw, decimals),
             symbol: symbol,
             feeText: feeText,
+            note: note,
           ),
         );
       }
@@ -755,6 +833,7 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
             symbol: old.symbol,
             feeText: old.feeText,
             feeTextExternal: ext,
+            note: old.note,
           );
         }
       }
@@ -870,6 +949,8 @@ AddressTxsPage _withFeeSymbol(AddressTxsPage page, String chain) {
                   feeText: tx.feeText,
                   feeTextExternal: tx.feeTextExternal,
                   feeSymbol: feeSymbol,
+                  note: tx.note,
+                  isCoinbase: tx.isCoinbase,
                 ),
         )
         .toList(),

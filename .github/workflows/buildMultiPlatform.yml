@@ -648,10 +648,15 @@ jobs:
           src = path.read_text()
           old = 'PROVISIONING_PROFILE_SPECIFIER = "Faronear Dist Adhoc"'
           new = 'PROVISIONING_PROFILE_SPECIFIER = "Faronear_Dist_Appstore_faronear.All"'
-          if old not in src:
-              sys.exit('❌ 工程里没有 Ad Hoc 描述文件设置——签名配置结构变了，请更新这一步')
-          path.write_text(src.replace(old, new))
-          print('已把 Release 的签名描述文件改指 App Store 包')
+          # 67630ac 起仓库工程文件已直接写 App Store profile（老板本地改的），
+          # Ad Hoc 字符串不再存在——已是目标值就跳过，其余情况才报错。
+          if old in src:
+              path.write_text(src.replace(old, new))
+              print('已把 Release 的签名描述文件改指 App Store 包')
+          elif new in src:
+              print('工程已指向 App Store 描述文件，无需修改')
+          else:
+              sys.exit('❌ 工程里既没有 Ad Hoc 也没有 App Store 描述文件设置——签名配置结构变了，请更新这一步')
           PY
           grep -n 'PROVISIONING_PROFILE_SPECIFIER' ios/Runner.xcodeproj/project.pbxproj
       - name: Build iOS IPA (App Store)

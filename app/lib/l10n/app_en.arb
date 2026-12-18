@@ -203,7 +203,7 @@
   "wizardMnemonicFormatBip39": "Multi-chain",
   "wizardMnemonicFormatTon": "TON native",
   "assetPageBtcSegwitLabel": "SegWit",
-  "assetPageBtcLegacyLabel": "Legacy(P2PKH)",
+  "assetPageBtcLegacyLabel": "P2PKH",
   "assetPageBtcP2shLabel": "P2SH",
   "assetPageBtcTaprootLabel": "Taproot",
   "btcSendInvalidAmount": "Enter a valid BTC amount",

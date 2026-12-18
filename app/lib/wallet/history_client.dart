@@ -905,8 +905,15 @@ List<AddressTx> mergeAddressTxs(
   List<AddressTx>? previous,
 ) {
   if (previous == null || previous.isEmpty) return fresh;
-  final freshIds = fresh.map((tx) => tx.txid).toSet();
-  return [...fresh, ...previous.where((tx) => !freshIds.contains(tx.txid))];
+  // 空 txid（TON 偶发缺 transaction_id.hash）不能当去重键：fresh 里只要有一笔
+  // 空 id，freshIds 就含 ''，previous 里所有空 id 历史行都会被误判重复丢弃。
+  // 与 mergeLoadMorePage 同口径：空 id 一律保留，不参与去重。
+  final freshIds =
+      fresh.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
+  return [
+    ...fresh,
+    ...previous.where((tx) => tx.txid.isEmpty || !freshIds.contains(tx.txid)),
+  ];
 }
 
 /// 「加载更多」追加一页：接在现有列表后面，按 txid 去重，只收没显示过的新交易。

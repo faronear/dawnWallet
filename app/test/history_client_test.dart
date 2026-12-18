@@ -113,6 +113,22 @@ void main() {
       final merged = mergeAddressTxs(<AddressTx>[], previous);
       expect(merged.map((t) => t.txid).toList(), ['old1', 'old2']);
     });
+
+    test('空 txid 交易不被误判重复丢弃（TON 偶发缺 hash）', () {
+      // fresh 里有一笔空 id，previous 里也有两笔空 id——都不该被去重删掉
+      final previous = [_tx(''), _tx('old'), _tx('')];
+      final fresh = [_tx('new'), _tx('')];
+      final merged = mergeAddressTxs(fresh, previous);
+      expect(merged.where((t) => t.txid.isEmpty).length,
+          3); // fresh 1 + previous 2 全保留
+      expect(merged.map((t) => t.txid).toList(), [
+        'new',
+        '',
+        '',
+        'old',
+        '',
+      ]);
+    });
   });
 
   group('parseJettonMove（TON jetton 历史，老板 2026-12-18）', () {

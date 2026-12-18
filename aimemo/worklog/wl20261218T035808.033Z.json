@@ -1,0 +1,18 @@
+{
+  "utc": "20261218T035808.033Z",
+  "time": "2026-12-18 11:58+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "审查 atomcode 修复并补 mergeAddressTxs 空 txid 遗漏",
+      "detail": [
+        "atomcode 提交 530c60a 修了审查的 3 个问题，逐条验证核心修复均正确：P2 nativeFeeSymbolForChain 改 where().toList()+空串回退不抛异常；P3-1 _fetchEvmGasFees 加 batchSize=8 分批限并发；P3-2 mergeLoadMorePage 空 txid 不参与去重。未重做。",
+        "发现同类遗漏：mergeAddressTxs（周期刷首页合并，history_client.dart:903）仍有空 txid 误删问题——fresh 里任一空 id 会让 freshIds 含 ''，previous 里所有空 id 行被丢弃。按 P3-2 同口径修复：freshIds 跳过空 id，previous 空 id 一律保留。补单测覆盖（空 txid 交易不被误删），flutter test 20/20 通过，analyze 无问题。",
+        "本次提交同时包含老板自己的 l10n 文案改动（app_en.arb / app_zh.arb：BTC Legacy 标签 Legacy(P2PKH)→P2PKH、btcSendWrongNetwork 措辞微调），老板明确要求一起提交。纯逻辑+文案改动，未热重载。"
+      ]
+    }
+  ]
+}

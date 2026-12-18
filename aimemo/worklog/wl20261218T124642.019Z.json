@@ -1,0 +1,9 @@
+{ "utc": "20261218T124642.019Z", "time": "2026-12-18 20:46+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "修复 3 个失败测试用例", "detail": [
+      "asset_page.dart 资产卡首行 Row 窄窗口溢出 35px：测试链/合约/地址类型三个徽标包 Flexible + maxLines:1 ellipsis，可压缩不再溢出",
+      "coin_sheet_send_enabled_test 押金轴用例：断言文案 ≈ 0.05/0.2 TON 改 ≈ 0.05/0.2 GRAM（TON 原生币官方新名）",
+      "对齐用例重写：旧基准「我的地址拷贝钮」已随 b2b5917 移入余额胶囊，改为锁定 7e285ee 的新基准——扫码钮可见右缘 ≈16（suffix right 10 + 图标自带 6），与金额币种 right:16 齐平"
+    ] },
+    { "brief": "验证", "detail": "flutter test 全量 295 例全过" }
+  ] }

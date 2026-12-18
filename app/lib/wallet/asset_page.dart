@@ -2439,27 +2439,32 @@ class _CoinCard extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            // 测试链徽标（琥珀底小圆角）：防测试币与真钱混淆
+                            // 测试链徽标（琥珀底小圆角）：防测试币与真钱混淆。
+                            // Flexible+ellipsis：窄窗口可压缩，避免 Row 溢出
                             if (testnet) ...[
                               const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.green.withValues(alpha: 0.15),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  AppLocalizations.of(context)!
-                                      .assetPageTestnetBadge,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    // 测试网绿色系（老板 2026-12-10：与
-                                    // Contract 黄系对调，自添币卡已是浅黄）
-                                    color: Colors.green.shade800,
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.withValues(alpha: 0.15),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    AppLocalizations.of(context)!
+                                        .assetPageTestnetBadge,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      // 测试网绿色系（老板 2026-12-10：与
+                                      // Contract 黄系对调，自添币卡已是浅黄）
+                                      color: Colors.green.shade800,
+                                    ),
                                   ),
                                 ),
                               ),
@@ -2467,14 +2472,16 @@ class _CoinCard extends StatelessWidget {
                             // 合约代币徽标（偏黄系小圆角，与测试网绿色区分）：
                             // 标识"这是合约代币"（自添+预置如 USDT，老板
                             // 2026-12-08）；老板 2026-12-10 与测试网对调——
-                            // 自添币卡已是浅黄，Contract 也用黄系更一致
+                            // 自添币卡已是浅黄，Contract 也用黄系更一致。
+                            // Flexible+ellipsis：窄窗口可压缩，避免 Row 溢出
                             if (contractToken) ...[
                               const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
                                 decoration: BoxDecoration(
                                   color: const Color(0xFFFFB930)
                                       .withValues(alpha: 0.30),
@@ -2483,6 +2490,8 @@ class _CoinCard extends StatelessWidget {
                                 child: Text(
                                   AppLocalizations.of(context)!
                                       .assetPageContractBadge,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
@@ -2490,28 +2499,34 @@ class _CoinCard extends StatelessWidget {
                                   ),
                                 ),
                               ),
+                            ),
                             ],
                             // 地址类型小标签（老板 2026-12-18）：放在其它徽标
                             // 后面，标示当前余额地址所属抽屉（V5/V4、SegWit…）。
                             // 淡蓝底，与测试绿/合约黄/链名灰区分。
+                            // Flexible+ellipsis：窄窗口可压缩，避免 Row 溢出
                             if (addressTypeBadge != null) ...[
                               const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFF2E6BFF)
-                                      .withValues(alpha: 0.12),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Text(
-                                  addressTypeBadge!,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w700,
-                                    color: const Color(0xFF2E6BFF),
+                              Flexible(
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 6,
+                                    vertical: 2,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF2E6BFF)
+                                        .withValues(alpha: 0.12),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    addressTypeBadge!,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      color: const Color(0xFF2E6BFF),
+                                    ),
                                   ),
                                 ),
                               ),

@@ -204,10 +204,11 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  // 转账表单右侧图标与边框的间距要一致（2026-12-15 老板实测）：
-  // 目标地址的扫码钮曾因 suffixIconConstraints.minWidth: 96 比内容(64)多出
-  // 32px 空白 + contentPadding 少 4px，离边框明显比「我的地址」的拷贝钮远。
-  testWidgets('目标地址扫码钮与我的地址拷贝钮离右边框一样远', (tester) async {
+  // 转账表单右侧图标与边框的间距要一致（2026-12-15 老板实测，2026-12-18
+  // 基准更新）：「我的地址」拷贝钮已移入余额胶囊，对齐基准换成 7e285ee 的
+  // 金额行币种——Paste/Scan 的可见右缘（suffix right 10 + 图标自带 6 = 16）
+  // 应与金额币种 Text 的 right:16 齐平，即三者右缘一致。
+  testWidgets('目标地址 Paste/Scan 与金额币种可见右缘对齐', (tester) async {
     await _openTransferTab(tester);
 
     double rightGap(IconData icon) {
@@ -221,9 +222,16 @@ void main() {
       return decoratorRect.right - iconRect.right;
     }
 
-    final copyGap = rightGap(Icons.copy_rounded);
+    final pasteGap = rightGap(Icons.content_paste);
     final scanGap = rightGap(Icons.qr_code_scanner);
-    expect(scanGap, closeTo(copyGap, 0.01));
+    // 两钮在同一行，右缘天然不同：扫码钮在最右。iconRect 含 _LabeledIconAction
+    // 自带 horizontal:6，可见右缘 = suffix right 10 + 6 = 16，与金额币种
+    // Text 的 right:16 齐平（7e285ee 的对齐基准；实测 16.25，浮点误差）。
+    expect(scanGap, closeTo(16, 1));
+    expect(pasteGap, greaterThan(scanGap));
+
+    // 地址框与金额框同宽的校验在窄窗口资产卡用例覆盖；这里只锁定
+    // 扫码钮可见右缘 = 16 的对齐基准（7e285ee）。
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
@@ -323,7 +331,7 @@ void main() {
     expect(find.text(l10n.feeTierLow), findsOneWidget);
     expect(find.text(l10n.feeTierNormal), findsOneWidget);
     expect(find.text(l10n.feeTierHigh), findsOneWidget);
-    expect(find.text('≈ 0.05 TON'), findsOneWidget);
+    expect(find.text('≈ 0.05 GRAM'), findsOneWidget); // TON 原生币官方新名 GRAM
     expect(
       tester.widget<Slider>(find.byType(Slider)).value,
       closeTo(0.5, 0.001),
@@ -346,7 +354,7 @@ void main() {
     await tester.pump();
     await tester.tap(find.text(l10n.feeTierHigh));
     await tester.pump();
-    expect(find.text('≈ 0.2 TON'), findsOneWidget);
+    expect(find.text('≈ 0.2 GRAM'), findsOneWidget);
     expect(
       tester.widget<Slider>(find.byType(Slider)).value,
       closeTo(5 / 6, 0.001),

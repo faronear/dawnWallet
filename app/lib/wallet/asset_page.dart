@@ -798,6 +798,32 @@ class _AssetPageState extends State<AssetPage>
     };
   }
 
+  /// 资产卡上的「地址类型」小标签文本（老板 2026-12-18）：标示当前余额所属
+  /// 地址来自哪个抽屉（TON V5/V4、BTC SegWit/Legacy/P2SH/Taproot），跟随用户
+  /// 在该币弹层里的选择。非 TON/BTC 链无抽屉概念，返回 null 不显示标签。
+  String? _coinAddressTypeBadge(WalletCoin coin) {
+    final account = _current;
+    if (account == null) return null;
+    final chain = coin.chain;
+    if (chain == 'ton' || chain == 'ton-testnet') {
+      return WalletStore.tonVersionFor(account, coin.key) == 1 ? 'V4' : 'V5';
+    }
+    if (chain == 'bitcoin' || chain == 'bitcoin-testnet') {
+      final type =
+          CoinSheetDraftStore.get(
+                buildProgressKey(account.id, coin.key),
+              )?.btcAddressType ??
+          0;
+      return switch (type) {
+        1 => 'Legacy',
+        2 => 'P2SH',
+        3 => 'Taproot',
+        _ => 'SegWit',
+      };
+    }
+    return null;
+  }
+
   /// TON 主网 + 测试网余额（SLIP-0010 派生地址，toncenter v2 查 balance）。
   /// 查哪个地址由该币持久化的抽屉选择器决定（2026-12-14 老板拍板：列表
   /// 卡片跟随用户所选的抽屉）。
@@ -1729,6 +1755,11 @@ class _AssetPageState extends State<AssetPage>
                                                   _visibleCoins[i]
                                                       .contractAddress !=
                                                   null,
+                                              // 当前余额地址所属抽屉的小标签
+                                              addressTypeBadge:
+                                                  _coinAddressTypeBadge(
+                                                    _visibleCoins[i],
+                                                  ),
                                               iconAsset:
                                                   _visibleCoins[i].iconAsset,
                                               onTap: () async {
@@ -1776,6 +1807,20 @@ class _AssetPageState extends State<AssetPage>
                                                             value,
                                                             failed: failed,
                                                           ),
+                                                  // 抽屉切换即时同步（老板 2026-12-18）：
+                                                  // 复用同一套「余额+失败色」回传逻辑，列表页
+                                                  // 立刻切到新地址槽位并重建抽屉标签，不等查询。
+                                                  onDrawerChanged:
+                                                      (
+                                                        coin,
+                                                        value, {
+                                                        required failed,
+                                                      }) =>
+                                                          _onSheetBalanceChanged(
+                                                            coin,
+                                                            value,
+                                                            failed: failed,
+                                                          ),
                                                   // 弹层内切显示开关：立即持久化 + 重载列表
                                                   // + 顶部通知（回调内部已做，无需在此重复重载）
                                                   // 弹层不会因眼睛切换而关闭（老板
@@ -1785,8 +1830,10 @@ class _AssetPageState extends State<AssetPage>
                                                   onVisibilityChanged:
                                                       _onCoinVisibilityChanged,
                                                 );
-                                              },
-                                            ),
+                                              // 抽屉切换的即时同步走 onDrawerChanged 回调
+                                              //（老板 2026-12-18），不依赖弹层关闭时机。
+                                            },
+                                          ),
                                           ),
                                         // 余额获取失败已改走顶部通知条
                                         // （自动消失，2026-12-13）
@@ -1863,6 +1910,17 @@ class _AssetPageState extends State<AssetPage>
                                                   ),
                                               // 弹层刷新结果回传：数字与失败色一起同步
                                               onBalanceResult:
+                                                  (
+                                                    coin,
+                                                    value, {
+                                                    required failed,
+                                                  }) => _onSheetBalanceChanged(
+                                                    coin,
+                                                    value,
+                                                    failed: failed,
+                                                  ),
+                                              // 抽屉切换即时同步（同可见币入口）
+                                              onDrawerChanged:
                                                   (
                                                     coin,
                                                     value, {
@@ -2225,10 +2283,15 @@ class _CoinCard extends StatelessWidget {
     this.testnet = false,
     this.customToken = false,
     this.contractToken = false,
+    this.addressTypeBadge,
     this.refreshing = false,
     this.failed = false,
     this.iconAsset,
   });
+
+  /// 地址类型小标签（TON V5/V4、BTC SegWit/...），在其它徽标后显示；
+  /// null = 无抽屉概念的链，不显示。
+  final String? addressTypeBadge;
 
   /// 合约代币（自添或预置如 USDT）：名称旁挂青色「合约」徽标。
   final bool contractToken;
@@ -2424,6 +2487,31 @@ class _CoinCard extends StatelessWidget {
                                     fontSize: 10,
                                     fontWeight: FontWeight.w700,
                                     color: const Color(0xFF6B4400),
+                                  ),
+                                ),
+                              ),
+                            ],
+                            // 地址类型小标签（老板 2026-12-18）：放在其它徽标
+                            // 后面，标示当前余额地址所属抽屉（V5/V4、SegWit…）。
+                            // 淡蓝底，与测试绿/合约黄/链名灰区分。
+                            if (addressTypeBadge != null) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 6,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: const Color(0xFF2E6BFF)
+                                      .withValues(alpha: 0.12),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  addressTypeBadge!,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: const Color(0xFF2E6BFF),
                                   ),
                                 ),
                               ),

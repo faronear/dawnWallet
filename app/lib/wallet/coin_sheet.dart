@@ -115,6 +115,11 @@ Future<void> showCoinSheet(
   /// 2026-12-13 扩成「金额 + 失败态」）：列表页据此同步数字与颜色。
   void Function(WalletCoin coin, String value, {required bool failed})?
   onBalanceResult,
+
+  /// 抽屉切换（TON V5/V4、BTC SegWit/...）即时回传：列表页据此立刻同步
+  /// 新地址的余额槽位与抽屉标签，不等余额查询回来（老板 2026-12-18）。
+  void Function(WalletCoin coin, String value, {required bool failed})?
+  onDrawerChanged,
 }) {
   // 弹层 route 的 builder context 已被 removePadding(removeTop: true) 抹掉
   // 顶部安全区（showModalBottomSheet 内部行为），必须从调用方 context 取
@@ -134,6 +139,7 @@ Future<void> showCoinSheet(
       initialFailedFor: initialFailedFor,
       onVisibilityChanged: onVisibilityChanged,
       onBalanceResult: onBalanceResult,
+      onDrawerChanged: onDrawerChanged,
     ),
   );
 }
@@ -155,6 +161,7 @@ class _CoinSheetPager extends StatefulWidget {
     this.initialFailedFor,
     this.onVisibilityChanged,
     this.onBalanceResult,
+    this.onDrawerChanged,
   });
 
   final WalletAccount account;
@@ -169,6 +176,8 @@ class _CoinSheetPager extends StatefulWidget {
   final void Function(WalletCoin coin, bool visible)? onVisibilityChanged;
   final void Function(WalletCoin coin, String value, {required bool failed})?
   onBalanceResult;
+  final void Function(WalletCoin coin, String value, {required bool failed})?
+  onDrawerChanged;
 
   @override
   State<_CoinSheetPager> createState() => _CoinSheetPagerState();
@@ -317,6 +326,8 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
                   },
                   onBalanceResult: (value, {required failed}) =>
                       widget.onBalanceResult?.call(coin, value, failed: failed),
+                  onDrawerChanged: (value, {required failed}) =>
+                      widget.onDrawerChanged?.call(coin, value, failed: failed),
                 );
               },
             ),
@@ -337,6 +348,7 @@ class _CoinSheetBody extends StatefulWidget {
     this.initialFailed = false,
     this.onVisibilityChanged,
     this.onBalanceResult,
+    this.onDrawerChanged,
   });
 
   final WalletAccount account;
@@ -362,6 +374,9 @@ class _CoinSheetBody extends StatefulWidget {
 
   /// 一次刷新的结果回传（金额 + 失败态）：列表页即时同步显示与颜色。
   final void Function(String value, {required bool failed})? onBalanceResult;
+
+  /// 抽屉切换即时回传（金额 + 失败态）：列表页不等查询就同步新地址槽位。
+  final void Function(String value, {required bool failed})? onDrawerChanged;
 
   @override
   State<_CoinSheetBody> createState() => _CoinSheetBodyState();
@@ -2350,6 +2365,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       _historyRefreshFailed = false;
       _replayFeedback();
     });
+    // 立刻回传新地址槽位给列表页（老板 2026-12-18）：标签与余额即时同步，
+    // 不等 _refreshBalance 结果。草稿已在 setState 里更新，列表页 rebuild 即读到新版本。
+    widget.onDrawerChanged?.call(_balance, failed: _balanceFailed);
     _loadFormDraft();
     unawaited(CoinSheetDraftStore.persistSelector(_storeKey));
     _refreshBalance();
@@ -2372,6 +2390,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       _historyRefreshFailed = false;
       _replayFeedback();
     });
+    // 立刻回传新地址槽位给列表页（同 TON 切换，老板 2026-12-18）
+    widget.onDrawerChanged?.call(_balance, failed: _balanceFailed);
     _loadFormDraft();
     // 余额探测的基准属于上一个地址：换格式后别拿它当变更依据
     _lastBalanceSats = null;

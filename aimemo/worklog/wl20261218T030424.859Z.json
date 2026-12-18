@@ -1,0 +1,19 @@
+{
+  "utc": "20261218T030424.859Z",
+  "time": "2026-12-18 11:04+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "资产卡显示地址抽屉类型标签 + 详情切抽屉即时同步",
+      "detail": [
+        "老板要求：资产列表里把当前余额所属地址的抽屉类型（TON V5/V4、BTC SegWit/Legacy/P2SH/Taproot）做成小标签，放在其它徽标后面。",
+        "实现：asset_page.dart 新增 _coinAddressTypeBadge(coin)，TON 读 WalletStore.tonVersionFor(account,coin.key)（0=V5 1=V4），BTC 读 CoinSheetDraftStore.get(...).btcAddressType（0=SegWit 1=Legacy 2=P2SH 3=Taproot），其它链返回 null。_CoinCard 加 addressTypeBadge 字段，在合约徽标后渲染淡蓝小胶囊；可见币入口传值（隐藏币圆卡无地址行不显示）。复用现有结构，不另建映射。",
+        "即时同步（老板补充提醒：要像切可见/收纳那样立刻调整，标签+余额一起变）：根因是 showCoinSheet 切抽屉只写内存草稿，余额查询在途没触发 onBalanceResult，资产页不 rebuild 就显示旧标签/旧余额。照 onVisibilityChanged 模式加 onDrawerChanged 回调（coin,value,failed），沿 showCoinSheet→_CoinSheetPager→_CoinSheetBody 传；_selectTonVersion/_selectBtcAddressType 在 setState 更新草稿后立即回调；资产页两个入口（可见+隐藏）收到后复用 _onSheetBalanceChanged（setState+写余额+失败色），rebuild 时标签重读新草稿。去掉了上一版『弹层关闭后 setState』兜底（不再需要）。",
+        "验证：flutter analyze coin_sheet.dart + asset_page.dart 无问题，已热重载。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "utc": "20261218T073433.155Z",
+  "time": "2026-12-18 15:34+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "历史缓存升级为进程级 store（切币种/关弹层也保留）",
+      "detail": "老板 2026-12-19 需求：切抽屉已保留历史，但切币种（PageView 销毁页）会丢。根因：历史缓存原是 _CoinSheetBodyState 实例字段，页被 dispose 就没了；余额用进程级 CoinSheetRuntimeStore 所以不丢。\n实现：新建 coin_sheet_history_store.dart（CoinSheetHistoryStore + CoinSheetHistorySlot），按 buildProgressKey(账户id, coin.key, 地址) 分键，与余额同生命周期。coin_sheet.dart：_historyKey(addr) 构造完整 key；_stashHistory 写 store、_restoreHistory 读 store；initState 在地址类型草稿恢复后 _restoreHistory(_selectedAddress) 回放；dispose 写回；_refreshHistory 成功且地址未变时写回、_loadMoreHistory 成功后写回。wallet_store.dart：clearSessionCaches 加 CoinSheetHistoryStore.clearAll()、deleteAccount 加 clearAccount(id)（同步无 await）。\n效果：重开某币种某抽屉只拉首页最新交易合并进来（走 mergeAddressTxs，保留已翻页，游标不动），不打回第一页。analyze 3 文件无问题，已热重载。"
+    },
+    {
+      "brief": "备注行图标与文字对齐修正",
+      "detail": "TON 备注行聊天气泡图标（Icons.chat_bubble_outline_rounded）明显高于文字：Row 用 CrossAxisAlignment.start、图标 12px 顶着文字 1.35 行高的行盒顶部，字形有上留白。改为 CrossAxisAlignment.center + 图标 size 12→11，与字号匹配；多行备注图标落文字块垂直中心。analyze 无问题。"
+    },
+    {
+      "brief": "工作区仍有非本轮 l10n 改动未提交",
+      "detail": "app/lib/l10n/*（wizardImportHint、assetPageBtcLegacyLabel、btcSendWrongNetwork 文案）是老板/其他 agent 的改动，非本轮工作，未一并提交。"
+    }
+  ]
+}

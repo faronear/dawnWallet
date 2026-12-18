@@ -28,6 +28,7 @@ import '../widgets/top_notice.dart';
 import 'btc_client.dart';
 import 'btc_faucet.dart';
 import 'coin_sheet_draft_store.dart';
+import 'coin_sheet_history_store.dart';
 import 'coin_sheet_runtime_store.dart';
 import 'evm_fee.dart';
 import 'faucet_feedback_store.dart';
@@ -758,6 +759,38 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   bool _historyRefreshing = false;
   bool _historyStale = false;
 
+  /// 历史进程级缓存（老板 2026-12-19）：按 `账户|币种|地址` 分键，和余额槽同
+  /// 生命周期——切抽屉、切币种（PageView 销毁页）、关弹层重开都保留。State 字段
+  /// 是当前地址的镜像，stash 写回 store、restore 从 store 读。
+  String _historyKey(String addr) =>
+      buildProgressKey(widget.account.id, widget.coin.key, addr);
+
+  /// 把当前历史字段存进 store（key = 当前列表所属地址）。
+  void _stashHistory() {
+    final addr = _historyTxsAddress ?? _selectedAddress;
+    CoinSheetHistoryStore.put(
+      _historyKey(addr),
+      CoinSheetHistorySlot(
+        txs: _historyTxs,
+        nextCursor: _historyNextCursor,
+        failed: _historyFailed,
+        refreshFailed: _historyRefreshFailed,
+        stale: _historyStale,
+      ),
+    );
+  }
+
+  /// 切到新地址后恢复它的历史槽；没有缓存则清空、从头拉。
+  void _restoreHistory(String addr) {
+    final slot = CoinSheetHistoryStore.get(_historyKey(addr));
+    _historyTxs = slot?.txs;
+    _historyTxsAddress = slot != null ? addr : null;
+    _historyNextCursor = slot?.nextCursor;
+    _historyFailed = slot?.failed ?? false;
+    _historyRefreshFailed = slot?.refreshFailed ?? false;
+    _historyStale = slot?.stale ?? false;
+  }
+
   /// 历史刷新指示（老板 2026-12-17）：标题/地址下方的三点图标——
   /// 正在刷时呼吸、最近一次失败翻红、成功后回品牌蓝。
   /// 独立于 [_historyFailed]（那个只在「无旧数据」时切错误重试态），
@@ -1062,6 +1095,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         _historyFailed = _historyTxsAddress != addr || _historyTxs == null;
       }
     });
+    // 写回进程级 store：地址没变才算这次结果有效（老板 2026-12-19）。
+    if (addr == _selectedAddress) _stashHistory();
   }
 
   /// 追加下一页确认历史（「加载更多」）：Esplora 确认历史 25 条/页，
@@ -1093,6 +1128,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           page.txs,
         );
         _historyNextCursor = page.nextCursor;
+        // 翻页结果写回进程级 store（老板 2026-12-19）
+        _stashHistory();
       });
     } catch (_) {
       if (!mounted) return;
@@ -1410,6 +1447,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 方案 1（老板 2026-12-14）：进度/结果从 store 回放——弹层中途关掉后
     // 重开，仍能看到上一笔的进度与终态（busy 时发送钮保持禁用）。
     _replayFeedback();
+    // 历史从进程级 store 回放（老板 2026-12-19）：切换币种/关弹层重开时
+    // 直接显示已翻页的列表，不再从头拉（_buildBtcHistoryTab 见地址匹配不补拉）。
+    _restoreHistory(_selectedAddress);
     // 只有当前页才立刻查余额（2026-12-14 翻页）：PageView 在拖动时会预建
     // 相邻页，那些页先显示列表带过来的初值，等真正翻到再查。
     if (widget.active) _refreshBalance();
@@ -1465,6 +1505,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 落草稿：页面被销毁（翻走/关弹层）后，下次进来能接着填。表单内容
     // 写当前地址的槽，选择器/tab/费率档写币种级草稿（2026-12-14 拆两层）。
     _saveFormDraft();
+    // 历史写回进程级 store（老板 2026-12-19）：PageView 翻走/关弹层销毁页时
+    // 保住已翻页列表，切回/重开时由 initState 回放。
+    _stashHistory();
     _draft
       ..tab = _sheetTab
       ..feeTier = _feeTier
@@ -2350,6 +2393,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (value == _tonContractVersion) return;
     // 旧地址的表单先落回自己的槽；切换后显示新地址槽位的余额/失败色
     _saveFormDraft();
+    _stashHistory(); // 旧 V5/V4 的历史（含已翻页）存进自己的槽
     setState(() {
       _tonContractVersion = value;
       _draft.tonContractVersion = value;
@@ -2359,10 +2403,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       final slot = CoinSheetRuntimeStore.get(_feedbackKey);
       _balance = slot?.lastText ?? balancePending;
       _balanceFailed = slot?.lastFailed ?? false;
-      // 旧地址的来源备注与历史三点状态不属于新地址，一并作废
+      // 旧地址的来源备注不属于新地址，一并作废
       _balanceSource = null;
       _balanceUpdatedAt = null;
-      _historyRefreshFailed = false;
+      // 恢复新地址的历史槽（老板 2026-12-19）：切回时不再从头刷新
+      _restoreHistory(_selectedAddress);
       _replayFeedback();
     });
     // 立刻回传新地址槽位给列表页（老板 2026-12-18）：标签与余额即时同步，
@@ -2378,16 +2423,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (value == _btcAddressType) return;
     // 旧地址的表单先落回自己的槽（同 TON 切换）
     _saveFormDraft();
+    _stashHistory(); // 旧地址格式的历史（含已翻页）存进自己的槽
     setState(() {
       _btcAddressType = value;
       _draft.btcAddressType = value;
       final slot = CoinSheetRuntimeStore.get(_feedbackKey);
       _balance = slot?.lastText ?? balancePending;
       _balanceFailed = slot?.lastFailed ?? false;
-      // 旧地址的来源备注与历史三点状态不属于新地址，一并作废
+      // 旧地址的来源备注不属于新地址，一并作废
       _balanceSource = null;
       _balanceUpdatedAt = null;
-      _historyRefreshFailed = false;
+      // 恢复新地址格式的历史槽（同 TON，老板 2026-12-19）
+      _restoreHistory(_selectedAddress);
       _replayFeedback();
     });
     // 立刻回传新地址槽位给列表页（同 TON 切换，老板 2026-12-18）
@@ -3682,10 +3729,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  // 图标与文字垂直居中对齐（老板 2026-12-19：之前 start 对齐
+                  // 让 12px 图标顶着文字行盒顶部、显得比字高）；多行备注时
+                  // 图标落在整块文字的垂直中心更自然。
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
                     Icon(Icons.chat_bubble_outline_rounded,
-                        size: 12, color: muteFg),
+                        size: 11, color: muteFg),
                     const SizedBox(width: 5),
                     Flexible(
                       child: SelectableText(

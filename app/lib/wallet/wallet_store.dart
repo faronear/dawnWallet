@@ -18,6 +18,7 @@ import 'package:crypto/crypto.dart';
 
 import '../data/secure_store.dart';
 import 'coin_sheet_draft_store.dart';
+import 'coin_sheet_history_store.dart';
 import 'coin_sheet_runtime_store.dart';
 import 'faucet_feedback_store.dart';
 import 'send_progress_store.dart';
@@ -57,6 +58,7 @@ class WalletStore {
     CoinSheetDraftStore.clearAll();
     CoinSheetFormDraftStore.clearAll();
     CoinSheetRuntimeStore.clearAll();
+    CoinSheetHistoryStore.clearAll();
     SendProgressStore.clearAll();
     FaucetFeedbackStore.clearAll();
   }
@@ -113,6 +115,7 @@ class WalletStore {
     await CoinSheetDraftStore.clearAccount(id);
     CoinSheetFormDraftStore.clearAccount(id);
     CoinSheetRuntimeStore.clearAccount(id);
+    CoinSheetHistoryStore.clearAccount(id);
     SendProgressStore.clearAccount(id);
     FaucetFeedbackStore.clearAccount(id);
   }

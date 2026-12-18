@@ -375,7 +375,9 @@ String chainDisplayName(String chain) {
 /// 从 [builtinCoins] 的原生币派生，避免另建一套映射。
 /// TON 链的原生币官方新名是 GRAM（2026-06 更名，TON 是旧名），直接取
 /// builtinCoins 的 symbol 即可，与资产页/余额显示保持一致。
-String nativeFeeSymbolForChain(String chain) =>
-    WalletCoinStore.builtinCoins
-        .firstWhere((c) => c.chain == chain && c.contractAddress == null)
-        .symbol;
+String nativeFeeSymbolForChain(String chain) {
+  final coin = WalletCoinStore.builtinCoins
+      .where((c) => c.chain == chain && c.contractAddress == null)
+      .toList();
+  return coin.isEmpty ? '' : coin.first.symbol;
+}

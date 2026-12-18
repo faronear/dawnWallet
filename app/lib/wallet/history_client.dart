@@ -335,40 +335,45 @@ Future<Map<String, String>> _fetchEvmGasFees(
 ) async {
   final result = <String, String>{};
   if (hashes.isEmpty) return result;
-  final futures = hashes.map((hash) async {
-    try {
-      final body = jsonEncode({
-        'jsonrpc': '2.0',
-        'id': 1,
-        'method': 'eth_getTransactionReceipt',
-        'params': [hash],
-      });
-      final res = await http
-          .post(
-            Uri.parse(url),
-            headers: {'Content-Type': 'application/json'},
-            body: body,
-          )
-          .timeout(const Duration(seconds: 15));
-      if (res.statusCode != 200) return;
-      final decoded = jsonDecode(res.body) as Map<String, dynamic>;
-      final receipt = decoded['result'] as Map<String, dynamic>?;
-      if (receipt == null) return;
-      final gasUsed = BigInt.tryParse(receipt['gasUsed'] as String? ?? '') ??
-          BigInt.zero;
-      final gasPrice = BigInt.tryParse(
-            (receipt['effectiveGasPrice'] as String?) ??
-                (receipt['gasPrice'] as String?) ??
-                '',
-          ) ??
-          BigInt.zero;
-      if (gasUsed == BigInt.zero || gasPrice == BigInt.zero) return;
-      result[hash] = formatEvmGasFeeText(gasUsed, gasPrice);
-    } catch (_) {
-      // 单笔查失败：跳过，不影响其它交易
-    }
-  });
-  await Future.wait(futures);
+  // 分批限并发：一次刷新可能带几十上百笔转出交易，全并发会撞 Alchemy 限流。
+  const batchSize = 8;
+  final hashList = hashes.toList();
+  for (var i = 0; i < hashList.length; i += batchSize) {
+    final batch = hashList.skip(i).take(batchSize);
+    await Future.wait(batch.map((hash) async {
+      try {
+        final body = jsonEncode({
+          'jsonrpc': '2.0',
+          'id': 1,
+          'method': 'eth_getTransactionReceipt',
+          'params': [hash],
+        });
+        final res = await http
+            .post(
+              Uri.parse(url),
+              headers: {'Content-Type': 'application/json'},
+              body: body,
+            )
+            .timeout(const Duration(seconds: 15));
+        if (res.statusCode != 200) return;
+        final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+        final receipt = decoded['result'] as Map<String, dynamic>?;
+        if (receipt == null) return;
+        final gasUsed = BigInt.tryParse(receipt['gasUsed'] as String? ?? '') ??
+            BigInt.zero;
+        final gasPrice = BigInt.tryParse(
+              (receipt['effectiveGasPrice'] as String?) ??
+                  (receipt['gasPrice'] as String?) ??
+                  '',
+            ) ??
+            BigInt.zero;
+        if (gasUsed == BigInt.zero || gasPrice == BigInt.zero) return;
+        result[hash] = formatEvmGasFeeText(gasUsed, gasPrice);
+      } catch (_) {
+        // 单笔查失败：跳过，不影响其它交易
+      }
+    }));
+  }
   return result;
 }
 
@@ -914,6 +919,8 @@ List<AddressTx> mergeLoadMorePage(
   List<AddressTx> existing,
   List<AddressTx> page,
 ) {
-  final seen = existing.map((tx) => tx.txid).toSet();
-  return [...existing, ...page.where((tx) => seen.add(tx.txid))];
+  // 空 txid（TON 偶发缺 transaction_id.hash）不能当去重键，否则同为 '' 的
+  // 多笔交易会被误判成重复而丢弃；空 id 一律保留。
+  final seen = existing.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
+  return [...existing, ...page.where((tx) => tx.txid.isEmpty || seen.add(tx.txid))];
 }

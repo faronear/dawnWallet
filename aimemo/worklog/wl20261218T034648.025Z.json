@@ -1,0 +1,9 @@
+{ "utc": "20261218T034648.025Z", "time": "2026-12-18 11:46+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "代码审查后修复 3 处问题", "detail": [
+      "P2: nativeFeeSymbolForChain（wallet_coin_store.dart）firstWhere 无 orElse，未映射链直接抛 StateError；改为 where+isEmpty 判断，返回 '' 让 UI 隐藏符号",
+      "P3: _fetchEvmGasFees（history_client.dart）收据请求全并发无上限，改按 8 个一批顺序 await，避免撞 Alchemy 限流",
+      "P3: mergeLoadMorePage（history_client.dart）空 txid（TON 偶发缺 transaction_id.hash）被当去重键误删交易；改为空 id 一律保留，seen 集合也不收空 id"
+    ] },
+    { "brief": "验证", "detail": "flutter analyze 两文件无问题；flutter test test/history_client_test.dart 19 例全过" }
+  ] }

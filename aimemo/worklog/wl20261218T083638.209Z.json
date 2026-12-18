@@ -1,0 +1,18 @@
+{
+  "utc": "20261218T083638.209Z",
+  "time": "2026-12-18 16:36+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "历史断档 bug 修复：mergeWithGapFill 补齐期间新增交易",
+      "detail": "老板 2026-12-19 发现：隔很久再进历史页（不限 31s），期间新增交易数超过首页容量（BTC 25/EVM 50/TON 20）时，首页只带回最新一页，中间那段交易永远不显示——游标停在用户翻到的深处，加载更多只往更早拉，不会回头补。代码和用户都没意识到断档。\n修复：history_client.dart 新增可单测纯函数 mergeWithGapFill(fresh, previous, fetchMore, maxPages=20)：合并首页+旧列表后，检查首页是否接上旧列表（出现旧 txid）；没接上就从 fresh.nextCursor 循环 fetchMore 续拉直到含旧 txid（接上）或游标 null；最后旧列表未在补页出现的保留在后。coin_sheet.dart _refreshHistory 合并分支改用它（fetchMore=同链参数+cursor），补齐失败退回 mergeAddressTxs 普通合并不丢数据；async 补齐移到 setState 外，mounted/地址变更双重校验，作废时先放标志。游标保持用户翻到的最深处不变（不打回第一页），只有整体替换(无旧列表)才用首页游标（用 hadPrevious 标记，注意 _historyTxsAddress==addr 但 _historyTxs==null 的边界）。\n验证：flutter test 30/30（新增 6 用例：无断档不拉/断档补齐/跨多页/拉到链头/maxPages上限/空旧列表），analyze 3 文件无问题，已热重载。"
+    },
+    {
+      "brief": "工作区仍有非本轮 l10n 改动未提交",
+      "detail": "app/lib/l10n/* 文案改动是老板/其他 agent 的，非本轮工作，未一并提交。"
+    }
+  ]
+}

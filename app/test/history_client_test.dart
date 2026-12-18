@@ -229,6 +229,111 @@ void main() {
     });
   });
 
+  group('mergeWithGapFill（历史断档补齐，老板 2026-12-19）', () {
+    // 旧列表（用户已翻页）：old3(最新) → old1(最深)，游标 deepest
+    List<AddressTx> oldList() => [_tx('old3'), _tx('old2'), _tx('old1')];
+
+    test('首页已接上旧列表时不额外拉取，直接合并去重', () async {
+      final fresh = AddressTxsPage(
+        txs: [_tx('new2'), _tx('new1'), _tx('old3')], // 含旧 txid old3 = 接上
+        nextCursor: 'c_new',
+      );
+      var fetchCalls = 0;
+      final merged = await mergeWithGapFill(
+        fresh: fresh,
+        previous: oldList(),
+        fetchMore: (c) async {
+          fetchCalls++;
+          return AddressTxsPage(txs: []);
+        },
+      );
+      expect(fetchCalls, 0);
+      expect(merged.map((t) => t.txid).toList(),
+          ['new2', 'new1', 'old3', 'old2', 'old1']);
+    });
+
+    test('首页断档时补齐中间交易直到接上旧列表', () async {
+      // 首页只有 new3/new2（没含旧 txid），nextCursor=c1；
+      // fetchMore(c1) 返回 new1 + old3 → 接上。中间 new1 本会丢失，现补齐。
+      final fresh = AddressTxsPage(
+        txs: [_tx('new3'), _tx('new2')],
+        nextCursor: 'c1',
+      );
+      final merged = await mergeWithGapFill(
+        fresh: fresh,
+        previous: oldList(),
+        fetchMore: (c) async {
+          expect(c, 'c1');
+          return AddressTxsPage(txs: [_tx('new1'), _tx('old3')], nextCursor: 'c2');
+        },
+      );
+      expect(merged.map((t) => t.txid).toList(),
+          ['new3', 'new2', 'new1', 'old3', 'old2', 'old1']);
+    });
+
+    test('断档跨多页才接上', () async {
+      final fresh = AddressTxsPage(txs: [_tx('n5')], nextCursor: 'c1');
+      var call = 0;
+      final merged = await mergeWithGapFill(
+        fresh: fresh,
+        previous: oldList(),
+        fetchMore: (c) async {
+          call++;
+          if (c == 'c1') return AddressTxsPage(txs: [_tx('n4')], nextCursor: 'c2');
+          if (c == 'c2') return AddressTxsPage(txs: [_tx('n3')], nextCursor: 'c3');
+          return AddressTxsPage(txs: [_tx('n2'), _tx('old2')], nextCursor: 'c4');
+        },
+      );
+      expect(call, 3);
+      expect(merged.map((t) => t.txid).toList(),
+          ['n5', 'n4', 'n3', 'n2', 'old2', 'old3', 'old1']);
+    });
+
+    test('拉到链头（游标 null）即停，不无限拉取', () async {
+      final fresh = AddressTxsPage(txs: [_tx('n2')], nextCursor: 'c1');
+      var call = 0;
+      final merged = await mergeWithGapFill(
+        fresh: fresh,
+        previous: oldList(),
+        fetchMore: (c) async {
+          call++;
+          return AddressTxsPage(txs: [_tx('n1')], nextCursor: null);
+        },
+      );
+      expect(call, 1); // 第二页 nextCursor=null，循环停
+      expect(merged.map((t) => t.txid).toList(),
+          ['n2', 'n1', 'old3', 'old2', 'old1']);
+    });
+
+    test('maxPages 上限：始终接不上也只拉上限页', () async {
+      final fresh = AddressTxsPage(txs: [_tx('fresh')], nextCursor: 'c0');
+      var call = 0;
+      final merged = await mergeWithGapFill(
+        fresh: fresh,
+        previous: oldList(),
+        fetchMore: (c) async {
+          call++;
+          return AddressTxsPage(txs: [_tx('x$call')], nextCursor: 'c$call');
+        },
+        maxPages: 3,
+      );
+      expect(call, 3);
+      // 旧列表仍保留在后（已翻页不丢）
+      expect(merged.map((t) => t.txid).toList(),
+          ['fresh', 'x1', 'x2', 'x3', 'old3', 'old2', 'old1']);
+    });
+
+    test('previous 为空直接返回首页，不拉取', () async {
+      final fresh = AddressTxsPage(txs: [_tx('a')], nextCursor: 'c');
+      final merged = await mergeWithGapFill(
+        fresh: fresh,
+        previous: const [],
+        fetchMore: (c) async => AddressTxsPage(txs: []),
+      );
+      expect(merged.map((t) => t.txid).toList(), ['a']);
+    });
+  });
+
   group('parseTonComment（TON 备注，老板 2026-12-18）', () {
     // 真实链上 body（toncenter getTransactions 抓自测试网）
     const notification =

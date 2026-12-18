@@ -1068,29 +1068,67 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     }
     // 页面已销毁：标志随 State 一起没了，无需收尾
     if (!mounted) return;
+    if (addr != _selectedAddress) {
+      // 拉取途中换了地址：这一页作废，下一次 build 会按新地址重新发起
+      // （先把标志放掉，别被防重入挡住）
+      if (mounted) {
+        setState(() {
+          _historyRefreshing = false;
+          _historyLoadingMore = false;
+        });
+      }
+      return;
+    }
+
+    // 合并放在 setState 外（要 await 补齐断档）。旧列表存在时，若首页没接上
+    // 旧列表头部（期间新增超过一页），从首页游标续拉补齐这段新交易，避免断档
+    // （老板 2026-12-19）；游标保持用户翻到的最深处不变。
+    List<AddressTx>? mergedTxs;
+    bool hadPrevious = false;
+    if (page != null) {
+      final previous = _historyTxsAddress == addr ? _historyTxs : null;
+      hadPrevious = previous != null && previous.isNotEmpty;
+      if (hadPrevious) {
+        try {
+          mergedTxs = await mergeWithGapFill(
+            fresh: page,
+            previous: previous,
+            fetchMore: (cursor) => fetchAddressTxs(
+              addr,
+              chain: widget.coin.chain,
+              symbol: widget.coin.symbol,
+              contractAddress: widget.coin.contractAddress,
+              decimals: widget.coin.decimals,
+              cursor: cursor,
+            ),
+          );
+        } catch (_) {
+          // 补齐拉取失败：退回「首页+旧列表」的普通合并，不丢已有数据
+          mergedTxs = mergeAddressTxs(page.txs, previous);
+        }
+      } else {
+        mergedTxs = page.txs;
+      }
+    }
+    // await 补齐期间页面可能被销毁 / 地址可能又变了
+    if (!mounted || addr != _selectedAddress) {
+      if (mounted) {
+        setState(() {
+          _historyRefreshing = false;
+          _historyLoadingMore = false;
+        });
+      }
+      return;
+    }
     setState(() {
       _historyRefreshing = false;
       _historyLoadingMore = false;
-      if (addr != _selectedAddress) {
-        // 拉取途中换了地址：这一页作废，_historyTxsAddress 保持旧值，
-        // 下一次 build 会按新地址重新发起（标志已放掉，不再被防重入挡住）
-        return;
-      }
       if (page != null) {
-        // 合并而非整体替换（老板 2026-12-17）：新拉的首页在前，现有列表里
-        // 已翻页加载、但首页没覆盖到的旧交易保留在后，按 txid 去重。这样
-        // 周期刷新不会把用户翻的页打回第一页，新交易还能出现在顶部。
-        final previous = _historyTxsAddress == addr ? _historyTxs : null;
-        if (previous != null && previous.isNotEmpty) {
-          _historyTxs = mergeAddressTxs(page.txs, previous);
-          // 游标保持翻到的最深处：首页只覆盖前 25 条确认，深层页已经拉过，
-          // 用首页游标会让「加载更多」重复拉已加载页。合并分支刻意不碰
-          // _historyNextCursor（含全部翻完后的 null），后续重构严禁把
-          // else 分支里的游标更新挪出来（否则翻页会重复/错位）。
-        } else {
-          _historyTxs = page.txs;
-          _historyNextCursor = page.nextCursor;
-        }
+        _historyTxs = mergedTxs;
+        // 合并分支刻意不碰 _historyNextCursor：游标停在用户翻到的最深处，
+        // 首页/补齐页只补新交易，不把「加载更多」打回第一页。
+        // 只有整体替换（无旧列表）时才用首页游标。
+        if (!hadPrevious) _historyNextCursor = page.nextCursor;
         _historyTxsAddress = addr;
         _historyRefreshFailed = false; // 成功→三点回品牌蓝
       } else {

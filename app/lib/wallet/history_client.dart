@@ -997,6 +997,58 @@ List<AddressTx> mergeAddressTxs(
   ];
 }
 
+/// 合并首页并补齐断档（老板 2026-12-19）：
+/// 用户可能隔很久才回到历史页，期间新增交易数超过首页容量（BTC 25 / EVM 50 /
+/// TON 20）。若只把首页插到旧列表前、旧列表保留，首页最旧几笔和旧列表头部之间
+/// 会有一段交易永远不会被显示——游标停在旧列表深处，「加载更多」只往更早拉，
+/// 不会回头补这段新交易。
+///
+/// 做法：首页 [fresh] 与旧列表 [previous] 合并后，检查首页是否已「接上」旧列表
+/// （出现任一旧 txid）。没接上就从 [fresh.nextCursor] 循环 [fetchMore] 续拉，直到
+/// 拉到某笔已在旧列表里的交易（接上）或无更多游标。最多拉 [maxPages] 页防止无限。
+///
+/// 返回的列表 = 新拉的（首页 + 补齐页）+ 旧列表，按 txid 去重；**不含游标**——
+/// 调用方的「最深处游标」保持不变（用户翻过的页不打回第一页）。
+Future<List<AddressTx>> mergeWithGapFill({
+  required AddressTxsPage fresh,
+  required List<AddressTx> previous,
+  required Future<AddressTxsPage> Function(String cursor) fetchMore,
+  int maxPages = 20,
+}) async {
+  if (previous.isEmpty) return fresh.txs;
+
+  // 旧列表里非空 txid 集合：用来判断「接上」。空 txid（TON 偶发缺 hash）
+  // 不参与，和 mergeAddressTxs 同口径。
+  final known = previous.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
+
+  final merged = <AddressTx>[...fresh.txs];
+  final seen = merged.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
+
+  bool touchedOldList() => merged.any((tx) => tx.txid.isNotEmpty && known.contains(tx.txid));
+
+  var cursor = fresh.nextCursor;
+  var pages = 0;
+  // 首页若已含旧 txid，说明这期间没断档，直接合并旧列表即可
+  while (!touchedOldList() && cursor != null && pages < maxPages) {
+    final page = await fetchMore(cursor);
+    pages++;
+    var added = false;
+    for (final tx in page.txs) {
+      if (tx.txid.isEmpty || seen.add(tx.txid)) {
+        merged.add(tx);
+        added = true;
+      }
+    }
+    // 整页都是重复的极端情况：游标仍要前进，避免卡在同一页空转
+    if (!added && page.nextCursor == cursor) break;
+    cursor = page.nextCursor;
+  }
+
+  // 旧列表中没在新页出现过的交易保留在后（用户已翻的深层页不丢）
+  merged.addAll(previous.where((tx) => tx.txid.isEmpty || !seen.contains(tx.txid)));
+  return merged;
+}
+
 /// 「加载更多」追加一页：接在现有列表后面，按 txid 去重，只收没显示过的新交易。
 ///
 /// 必须去重的原因（两条链都会带回旧交易）：

@@ -608,6 +608,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 当前版本/格式槽位里最近一次查询结果。
   String? get _storedBalanceForCurrentAddress => _currentSlot?.lastText;
 
+  /// 当前地址槽位里「Updated at + 来源」说明（老板 2026-12-19）：和余额同槽，
+  /// 切回/重开直接回放，不因清空重取导致跳格。
+  String? get _storedBalanceSource => _currentSlot?.lastSource;
+  DateTime? get _storedBalanceUpdatedAt => _currentSlot?.lastUpdatedAt;
+
   /// 底部切换标签（老板 2026-12-13）：0=收款 1=转账 2=交易历史（暂留白）。
   /// IndexedStack 各 tab 独立保状态——转账表单填一半切走再切回不丢。
   int _sheetTab = 0;
@@ -1444,6 +1449,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _balanceFailed = _storedFailedForCurrentAddress ?? widget.initialFailed;
     _balance =
         _storedBalanceForCurrentAddress ?? widget.initialBalance ?? _balance;
+    // 来源说明与余额同槽回放（老板 2026-12-19）：切回/重开既有余额就有一行
+    // Updated at，不再清空重取导致屏幕跳格。
+    _balanceSource = _storedBalanceSource;
+    _balanceUpdatedAt = _storedBalanceUpdatedAt;
     // 方案 1（老板 2026-12-14）：进度/结果从 store 回放——弹层中途关掉后
     // 重开，仍能看到上一笔的进度与终态（busy 时发送钮保持禁用）。
     _replayFeedback();
@@ -1678,6 +1687,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           queryAddress == _currentAddress) {
         _balanceSource = freshBalanceSource;
         _balanceUpdatedAt = DateTime.now();
+        // 同槽保存来源/时间（老板 2026-12-19）：切回/重开时回放，不跳格
+        slot.lastSource = _balanceSource;
+        slot.lastUpdatedAt = _balanceUpdatedAt;
       }
       slot.lastText = display;
       slot.lastFailed = false;
@@ -2403,9 +2415,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       final slot = CoinSheetRuntimeStore.get(_feedbackKey);
       _balance = slot?.lastText ?? balancePending;
       _balanceFailed = slot?.lastFailed ?? false;
-      // 旧地址的来源备注不属于新地址，一并作废
-      _balanceSource = null;
-      _balanceUpdatedAt = null;
+      // 来源说明与余额同槽恢复（老板 2026-12-19）：切回立即有 Updated at，
+      // 不再清空重取导致跳格；新地址没查过则自然为 null、不显示。
+      _balanceSource = slot?.lastSource;
+      _balanceUpdatedAt = slot?.lastUpdatedAt;
       // 恢复新地址的历史槽（老板 2026-12-19）：切回时不再从头刷新
       _restoreHistory(_selectedAddress);
       _replayFeedback();
@@ -2430,9 +2443,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       final slot = CoinSheetRuntimeStore.get(_feedbackKey);
       _balance = slot?.lastText ?? balancePending;
       _balanceFailed = slot?.lastFailed ?? false;
-      // 旧地址的来源备注不属于新地址，一并作废
-      _balanceSource = null;
-      _balanceUpdatedAt = null;
+      // 来源说明与余额同槽恢复（同 TON，老板 2026-12-19）
+      _balanceSource = slot?.lastSource;
+      _balanceUpdatedAt = slot?.lastUpdatedAt;
       // 恢复新地址格式的历史槽（同 TON，老板 2026-12-19）
       _restoreHistory(_selectedAddress);
       _replayFeedback();

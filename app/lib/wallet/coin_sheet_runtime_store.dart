@@ -16,6 +16,12 @@ class CoinSheetRuntimeSlot {
   /// 余额查询代次（评审 2026-12-14）：每轮查询开始时递增，写回前核对——
   /// 翻走即销毁后旧轮不会被取消，若它比新轮晚返回，不得用旧数据覆盖。
   int balanceQuerySeq = 0;
+
+  /// 「Updated at HH:MM:SS + 数据来源」说明（老板 2026-12-19）：和余额同槽
+  /// 保存，切抽屉/切币种/重开弹层时直接回放，避免清空重取导致屏幕跳格。
+  /// lastSource=null 表示这一槽还没成功取到过余额（不显示说明）。
+  String? lastSource;
+  DateTime? lastUpdatedAt;
 }
 
 class CoinSheetRuntimeStore {

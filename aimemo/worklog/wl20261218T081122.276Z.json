@@ -1,0 +1,18 @@
+{
+  "utc": "20261218T081122.276Z",
+  "time": "2026-12-18 16:11+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "Updated at 来源说明与余额同槽缓存，切抽屉/重开不跳格",
+      "detail": "老板 2026-12-19 报告：余额下『Updated at xxx + 来源』切出/切回抽屉或重开弹层时被清空重取、屏幕跳格。根因：_balanceSource/_balanceUpdatedAt 是纯 State 字段，切抽屉时被显式清空（原 2407/2434），State 销毁也没了，只能等余额查询回来重填。\n修复：CoinSheetRuntimeSlot 加 lastSource/lastUpdatedAt 两个字段（进程级、按 账户|币种|地址 分槽）；余额查询成功回填时写进槽（coin_sheet.dart 1676-1681）；initState 加 _storedBalanceSource/_storedBalanceUpdatedAt getter 从槽回放；切抽屉（TON V5/V4、BTC 各格式）时从新地址槽恢复、不再清空（新地址没查过则自然 null 不显示）。这样切回/重开只要有余额就立即有 Updated at，不闪烁跳格。analyze 无问题，已热重载。"
+    },
+    {
+      "brief": "工作区仍有非本轮 l10n 改动未提交",
+      "detail": "app/lib/l10n/* 文案改动是老板/其他 agent 的，非本轮工作，未一并提交。"
+    }
+  ]
+}

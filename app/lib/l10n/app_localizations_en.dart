@@ -235,6 +235,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get aboutPageTitle => 'About DAWN Wallet';
 
   @override
+  String get aboutTagline =>
+      'A new dawn for digital assets: multi-wallets, multi-chains and multi-coins, at one hand.';
+
+  @override
+  String get aboutVersionLabel => 'Version';
+
+  @override
+  String get aboutDownloadLabel => 'Download';
+
+  @override
   String get resetEntrancePinLabel => 'PIN';
 
   @override

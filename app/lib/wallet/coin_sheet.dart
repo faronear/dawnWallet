@@ -2072,8 +2072,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                         ),
                                       ),
                                       child: SizedBox(
-                                        width: 200,
-                                        height: 200,
+                                        // 200→160（老板 2026-12-19：二维码缩小，省空间）
+                                        width: 160,
+                                        height: 160,
                                         child: CustomPaint(
                                           painter: QrPainter.withQr(
                                             qr: QrCode.fromData(
@@ -2375,8 +2376,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                   ),
                 ),
                 // 合约地址：作为标题的副标题/备注紧跟标题（老板 2026-12-11）
+                // 上下间距 6/10→3/5（老板 2026-12-19：缩小一半）
                 if (_isToken) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 3),
                   Center(
                     child: _AddressRow(
                       widget.coin.contractAddress!,
@@ -2387,8 +2389,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 // 抽屉分类标签（TON 合约版本 / BTC 地址格式）：与标题同一
                 // 语义组、紧贴在标题下；样式做成浅底胶囊分段，区别于底部
                 // 主导航 dock（2026-12-15 设计）。
+                // 有合约地址时是「合约地址→抽屉」间距 10→5；无合约地址的
+                // 原生币仍是「标题→抽屉」间距，保持 10 不动。
                 if (_isTon || _isBtc) ...[
-                  const SizedBox(height: 10),
+                  SizedBox(height: _isToken ? 5 : 10),
                   _buildDrawerSelector(l10n),
                 ],
               ],
@@ -2398,7 +2402,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
             child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+              // 胶囊内下 padding 12→6（老板 2026-12-19：默认地址下方间距减半）
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
               decoration: BoxDecoration(
                 // 余额卡底色用淡蓝渐变而不是纯白（老板 2026-12-15）：白底
                 // 在表单式弹层里像可输入框；淡蓝面更像展示/资产金额卡。
@@ -2530,8 +2535,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     final source = _balanceSourceNote(l10n);
                     if (source == null) return const SizedBox.shrink();
                     return Padding(
-                      // 间距 5（老板 2026-12-16）：原 10 太空，缩一半
-                      padding: const EdgeInsets.only(top: 5),
+                      // 间距 5→2（老板 2026-12-19）：更贴近余额，缩小胶囊高度
+                      padding: const EdgeInsets.only(top: 2),
                       child: Text(
                         source,
                         textAlign: TextAlign.center,
@@ -2547,7 +2552,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                   // 我的当前地址（老板 2026-12-18）：从转账/账单 tab 移入余额
                   // 大胶囊底部，地址归属一眼可见。可点跳浏览器 + 拷贝钮，与
                   // 收款区同款 _AddressRow；TON 当前地址即 friendly，跳转同源。
-                  const SizedBox(height: 8),
+                  // 上方间距 8→4（老板 2026-12-19：默认地址上下间距减半）
+                  const SizedBox(height: 4),
                   Center(
                     child: _AddressRow(
                       _currentAddress,

@@ -488,6 +488,24 @@ abstract class AppLocalizations {
   /// **'About DAWN Wallet'**
   String get aboutPageTitle;
 
+  /// No description provided for @aboutTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'A new dawn for digital assets: multi-wallets, multi-chains and multi-coins, at one hand.'**
+  String get aboutTagline;
+
+  /// No description provided for @aboutVersionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version'**
+  String get aboutVersionLabel;
+
+  /// No description provided for @aboutDownloadLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get aboutDownloadLabel;
+
   /// No description provided for @resetEntrancePinLabel.
   ///
   /// In en, this message translates to:

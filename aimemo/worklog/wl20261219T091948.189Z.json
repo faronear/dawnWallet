@@ -1,0 +1,18 @@
+{
+  "utc": "20261219T091948.189Z",
+  "time": "2026-12-19 17:19+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "余额胶囊与收款页间距/尺寸收紧（老板 2026-12-19）",
+      "detail": "coin_sheet.dart 余额胶囊：底部 padding 12→6、默认地址上方 SizedBox 8→4、更新状态备注 top 5→2（缩小胶囊高度）；收款 tab 二维码 200×200→160×160；合约地址距标题 6→3、距抽屉标签 10→5（仅 token，原生币标题→抽屉保持 10）。均 UI 小改动，flutter analyze 通过、全量 300 测试通过、已热重载。"
+    },
+    {
+      "brief": "合入 atomcode 的关于弹层改动（审查后）",
+      "detail": "main_menu.dart：品牌语/版本/下载地址改走 l10n（aboutTagline/aboutVersionLabel/aboutDownloadLabel 三 key 中英 arb + gen-l10n 生成 dart），下载地址提常量 _kDownloadUrl（latest 固定标签），新增 _AboutInfoRow 左右对齐行（标签弱化色、值可长按选中复制、onTap 整行可点）。审查发现 tagline 处重复 AppLocalizations.of(context)! 调用，已改为复用 l10n 局部变量。无控制字符/污染，analyze 与测试均通过。"
+    }
+  ]
+}

@@ -310,6 +310,10 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
   }
 }
 
+/// 下载地址固定 latest 标签（老板 2026-12-19）：发版后旧链接永远指最新包。
+const String _kDownloadUrl =
+    'https://github.com/faronear/dawnWallet/releases/tag/latest';
+
 /// 关于弹层（einz AboutSheet 的钱包版：底部弹层 + 右上关闭钮 + Logo +
 /// 品牌语 + 版本号）。
 Future<void> showWalletAboutSheet(BuildContext context) {
@@ -342,6 +346,7 @@ Future<void> showWalletAboutSheet(BuildContext context) {
                   future: PackageInfo.fromPlatform(),
                   builder: (context, snap) {
                     final info = snap.data;
+                    final l10n = AppLocalizations.of(context)!;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -354,8 +359,7 @@ Future<void> showWalletAboutSheet(BuildContext context) {
                         ),
                         const SizedBox(height: 18),
                         Text(
-                          'A new dawn for digital assets.\n\n'
-                          '你的密钥、你的资产——助记词只存在本机安全存储，我们无法窥视。',
+                          l10n.aboutTagline,
                           style: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
                                 color: Theme.of(context)
@@ -368,39 +372,21 @@ Future<void> showWalletAboutSheet(BuildContext context) {
                         const Divider(),
                         const SizedBox(height: 12),
                         // 版本号带构建号：报问题时两个都要（einz 同款口径）
-                        Text(
-                          '版本',
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          info == null
+                        _AboutInfoRow(
+                          label: l10n.aboutVersionLabel,
+                          value: info == null
                               ? '…'
                               : '${info.version} (${info.buildNumber})',
-                          style: Theme.of(context).textTheme.bodyLarge,
                         ),
                         const SizedBox(height: 12),
                         // 下载地址（老板 2026-12-19）：固定 latest 标签，
-                        // 点按跳浏览器
-                        Text(
-                          '下载地址',
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                        const SizedBox(height: 4),
-                        InkWell(
+                        // 点按唤起外部浏览器
+                        _AboutInfoRow(
+                          label: l10n.aboutDownloadLabel,
+                          value: _kDownloadUrl,
                           onTap: () => launchUrl(
-                            Uri.parse(
-                              'https://github.com/faronear/dawnWallet/releases/tag/latest',
-                            ),
+                            Uri.parse(_kDownloadUrl),
                             mode: LaunchMode.externalApplication,
-                          ),
-                          child: Text(
-                            'github.com/faronear/dawnWallet/releases/tag/latest',
-                            style: Theme.of(context).textTheme.bodyLarge
-                                ?.copyWith(
-                                  color: const Color(0xFF2271F7),
-                                  decoration: TextDecoration.underline,
-                                ),
                           ),
                         ),
                       ],
@@ -414,6 +400,53 @@ Future<void> showWalletAboutSheet(BuildContext context) {
       ),
     ),
   );
+}
+
+/// 关于弹层里「标签： 值」的左右对齐行（einz _InfoRow 同款：baseline 对齐，
+/// 标签小字弱化色，值可长按选中复制；onTap 非空则整行可点、值显品牌蓝）。
+class _AboutInfoRow extends StatelessWidget {
+  const _AboutInfoRow({required this.label, required this.value, this.onTap});
+
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.baseline,
+      textBaseline: TextBaseline.alphabetic,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.labelMedium
+              ?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: onTap == null
+              // 普通行：值右对齐 + 可长按选中复制（einz _InfoRow 同款）
+              ? SelectableText(
+                  value,
+                  textAlign: TextAlign.right,
+                  style: theme.textTheme.bodyLarge,
+                )
+              : InkWell(
+                  onTap: onTap,
+                  child: Text(
+                    value,
+                    textAlign: TextAlign.right,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: const Color(0xFF2271F7),
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
+        ),
+      ],
+    );
+  }
 }
 
 /// 界面语言切换（einz 同款 OptionPickerSheet：选中高亮 + 对勾，点选即生效）。

@@ -229,6 +229,15 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutPageTitle => '关于 DAWN Wallet';
 
   @override
+  String get aboutTagline => '多钱包、多链、多币种，一手掌握。';
+
+  @override
+  String get aboutVersionLabel => '版本';
+
+  @override
+  String get aboutDownloadLabel => '下载地址';
+
+  @override
   String get resetEntrancePinLabel => '锁屏码';
 
   @override

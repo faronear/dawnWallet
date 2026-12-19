@@ -770,4 +770,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coinSheetBalanceProbing => 'Waiting update';
+
+  @override
+  String get coinSheetJettonWalletLabel =>
+      'Jetton wallet (for balance lookup, not receiving)';
 }

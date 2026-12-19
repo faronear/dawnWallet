@@ -118,16 +118,20 @@ class TonJettonClient {
   /// 持有者在 [masterAddress] 下的 jetton 余额（最小单位）。
   /// 流程：master.get_wallet_address(owner) → jetton wallet.get_wallet_data()。
   /// 持有者从未收款时 wallet 合约未部署，runGetMethod 会失败——返回 0。
+  /// [onWalletAddress]：算出 wallet 地址后回传（raw 格式），供 UI 显示
+  /// 「该代币的 jetton 钱包地址」；不额外发 RPC，复用这次 get_wallet_address。
   Future<BigInt> fetchBalance(
     String masterAddress,
     String ownerAddress, {
     bool testnet = false,
+    void Function(String)? onWalletAddress,
   }) async {
     final walletAddress = await fetchWalletAddress(
       masterAddress,
       ownerAddress,
       testnet: testnet,
     );
+    onWalletAddress?.call(walletAddress);
     try {
       final data = await _contract(TonAddress(walletAddress)).getStateStack(
             client: _quick,

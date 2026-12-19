@@ -362,5 +362,6 @@
       }
     }
   },
-  "coinSheetBalanceProbing": "Waiting update"
+  "coinSheetBalanceProbing": "Waiting update",
+  "coinSheetJettonWalletLabel": "Jetton wallet (for balance lookup, not receiving)"
 }

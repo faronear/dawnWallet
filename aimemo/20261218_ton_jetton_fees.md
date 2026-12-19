@@ -63,3 +63,16 @@ compute 阶段中止→不生成转发消息→对方 wallet 的 excess 退款�
 - Tonviewer `https://testnet.tonviewer.com/<addr>`（主网 `tonviewer.com`）
 - 官方 `https://testnet.explorer.ton.org/address/<addr>`
 - TONAPI JSON `https://testnet.tonapi.io/v2/blockchain/accounts/<addr>` 的 `balance` 字段（直接看数值）
+
+## 成功转账的退款：独立交易 + 主币账单显示（2026-12-19 链上确认）
+- **退款是独立交易**：0.15 押金那笔的成功转账，对方 jetton wallet 发出的 `op=excess`
+  （`0xd53276db`）消息在主账户里形成**另一笔独立交易** `f1acc8aa…`
+  （lt 116570586000008，入账 132789796=0.132789796 TON，in_msg hash 与对方 wallet
+  的 excess out_msg hash 一致）。押金发出与退款在主账户是两条独立交易，不是冲正。
+- **主币账单会显示成收入**：`fetchTonAddressTxs`（history_client.dart:596-622）里退款这笔
+  `in_msg.source` 非空→`isSent=false`（收入）；value=132789796>1 不被 `value<=1` 过滤
+  （那条只挡 1 nanoton 的 jetton 内部转账）。所以显示 `+0.132789796 TON`，peer 是对方
+  jetton wallet（`0:804c07b9…`）。收入方向不显示 gas（设计如此）。
+- 用户观感：主币账单里发款 `-0.15 TON`（带外部 gas 标签）与退款 `+0.132789796 TON`
+  两条挨着显示，退款 peer 是对方 wallet 合约地址而非代币收款人——真实链上资金流，非 bug。
+- 结论：成功转账押金退款按现有实现已正确显示为主币账单的独立收入，**无需改代码**。

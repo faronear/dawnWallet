@@ -735,4 +735,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coinSheetBalanceProbing => '等待更新';
+
+  @override
+  String get coinSheetJettonWalletLabel => 'Jetton 钱包地址（查询余额用，非收款地址）';
 }

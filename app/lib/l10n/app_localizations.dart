@@ -1459,6 +1459,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting update'**
   String get coinSheetBalanceProbing;
+
+  /// No description provided for @coinSheetJettonWalletLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Jetton wallet (for balance lookup, not receiving)'**
+  String get coinSheetJettonWalletLabel;
 }
 
 class _AppLocalizationsDelegate

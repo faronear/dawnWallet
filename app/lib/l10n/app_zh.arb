@@ -362,5 +362,6 @@
       }
     }
   },
-  "coinSheetBalanceProbing": "等待更新"
+  "coinSheetBalanceProbing": "等待更新",
+  "coinSheetJettonWalletLabel": "Jetton 钱包地址（查询余额用，非收款地址）"
 }

@@ -1,0 +1,18 @@
+{
+  "utc": "20261219T082730.488Z",
+  "time": "2026-12-19 16:27+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "jetton 收款 tab 显示该代币的 wallet 合约地址（已验收）",
+      "detail": "老板问 jetton wallet 地址（0:1685f01f…）怎么来的——master.get_wallet_address(owner) getter 链上确定性算出，非收款地址（别人转代币仍扫 owner 地址）。需求：收款 tab 展示该代币 wallet 地址供查余额。实现：TonJettonClient.fetchBalance 加 onWalletAddress 回调复用已有 get_wallet_address RPC、不额外请求；coin_sheet 加 _jettonWalletAddress 字段，与余额同槽/同代次守卫写回，V5/V4 切换清空（不同 owner→不同 wallet）；收款 tab 下方加「Jetton 钱包地址（查询余额用，非收款地址）」标注 + 三种写法逐行（主网 UQ/EQ/raw、测试网 0Q/kQ/raw，用 _jettonWalletAddressList getter），可拷贝 + 跳浏览器（friendly，tonviewer 不认 raw）。新增 l10n key coinSheetJettonWalletLabel 中英并 gen-l10n。老板验收通过（含「把 0q/uq/kq 简化地址一并显示」追加）。flutter analyze 无问题、全量 300 测试通过、已热重载。"
+    },
+    {
+      "brief": "补 aimemo 文档：成功转账退款是独立交易且显示在主币账单",
+      "detail": "链上确认 0.15 押金成功转账，对方 jetton wallet 的 op=excess(0xd53276db) 在主账户形成独立交易 f1acc8aa…（lt 116570586000008，入账 132789796），押金发出与退款是两条独立交易非冲正。fetchTonAddressTxs（history_client.dart:596-622）里退款 source 非空→isSent=false、value=132789796>1 不被 value<=1 过滤→显示成 +0.132789796 TON 收入、peer 为对方 jetton wallet；收入方向不显示 gas。结论：现有实现已正确显示、无需改代码。追加到 aimemo/20261218_ton_jetton_fees.md。"
+    }
+  ]
+}

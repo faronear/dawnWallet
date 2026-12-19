@@ -421,6 +421,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 「余额不足」校验（审查 P3，老板 2026-12-16）。null = 还没查到。
   int? _tonNativeBalanceNanoton;
 
+  /// 当前 TON 地址在该 jetton master 下的 wallet 合约地址（raw `0:<hex>`，
+  /// 老板 2026-12-19）。由 jetton 余额查询顺带算出，和余额同槽/同代次守卫，
+  /// 只在 jetton 弹层有意义。收款 tab 作「查询用」地址展示，可跳浏览器查余额。
+  String? _jettonWalletAddress;
+
   /// 在途余额查询所属的地址槽：切换版本/格式后，旧地址的在途查询既不拦住
   /// 新地址的查询，也不覆盖新地址的显示（2026-12-14 老板实测：SegWit 未
   /// 结束切 Legacy，Legacy 余额被覆盖）。
@@ -1494,6 +1499,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 查余额、出二维码用哪个都等价。
   String get _tonSelectedAddress => _tonAddressList.first;
 
+  /// 当前 jetton 钱包地址的三种写法（与 [_tonAddressList] 同口径）：friendly
+  /// non-bounceable（主网 UQ / 测试网 0Q）、friendly bounceable（EQ / kQ）、
+  /// raw（`0:<64hex>`）。供收款 tab「查询用地址」逐行显示（老板 2026-12-19）。
+  List<String> get _jettonWalletAddressList {
+    final raw = _jettonWalletAddress;
+    if (raw == null) return const [];
+    final address = TonAddress(raw);
+    final testOnly = isTestnetChain(widget.coin.chain);
+    return [
+      address.toFriendly(bounceable: false, testOnly: testOnly).toString(),
+      address.toFriendly(bounceable: true, testOnly: testOnly).toString(),
+      raw,
+    ];
+  }
+
   bool get _isToken => widget.coin.contractAddress != null;
 
   /// 按当前币种链构造 RPC（sepolia 走测试网端点 + chainId）。
@@ -1769,6 +1789,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 同一槽位、同一代次才允许覆盖字段（TON V5/V4 是不同账户）。
     final queryAddress = _currentAddress;
     int? freshTonNativeBalance;
+    String? freshJettonWalletAddress;
     String? freshBalanceSource;
     // 查询发起时先记下首选端点（老板 2026-12-19）：首次成功前占位行显示
     // 「正在查的接口」；失败换备用端点/成功后都会被真实来源覆盖。
@@ -1805,6 +1826,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             raw = await jetton.fetchBalance(
               widget.coin.contractAddress!,
               _tonSelectedAddress,
+              onWalletAddress: (wallet) => freshJettonWalletAddress = wallet,
             );
             freshBalanceSource = jetton.sourceUrl;
           } finally {
@@ -1852,6 +1874,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           _feedbackKey == slotKey &&
           queryAddress == _currentAddress) {
         _tonNativeBalanceNanoton = freshTonNativeBalance;
+      }
+      // jetton wallet 地址随余额查询顺带算出，同槽/同代次守卫才写回，
+      // 与余额共用本方法末尾的 setState 触发 rebuild（老板 2026-12-19）。
+      if (freshJettonWalletAddress != null &&
+          _feedbackKey == slotKey &&
+          queryAddress == _currentAddress) {
+        _jettonWalletAddress = freshJettonWalletAddress;
       }
       if (freshBalanceSource != null &&
           _feedbackKey == slotKey &&
@@ -2085,6 +2114,39 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                         chain: widget.coin.chain,
                                       ),
                                     ),
+                                  // jetton 代币：本地址在该代币下的 wallet 合约地址
+                                  // （老板 2026-12-19）。明确标注「查询用、非收款地址」
+                                  // ——别人转代币仍扫上面的 owner 地址，wallet 地址只用于
+                                  // 在浏览器查这个代币的余额/持仓。随余额查询顺带算出。
+                                  if (_isTon && _isToken && _jettonWalletAddress != null) ...[
+                                    const SizedBox(height: 12),
+                                    Center(
+                                      child: Text(
+                                        l10n.coinSheetJettonWalletLabel,
+                                        textAlign: TextAlign.center,
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: colors.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                    // 三种写法逐行显示（UQ/0Q、EQ/kQ、raw）；
+                                    // tonviewer 不认 raw，跳转统一用 friendly
+                                    // non-bounceable（与 owner 地址行同口径）
+                                    for (final walletAddress
+                                        in _jettonWalletAddressList)
+                                      Center(
+                                        child: Padding(
+                                          padding: const EdgeInsets.only(top: 4),
+                                          child: _AddressRow(
+                                            walletAddress,
+                                            chain: widget.coin.chain,
+                                            linkAddress: _jettonWalletAddressList
+                                                .first,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ],
                               ),
                             ),
@@ -2569,6 +2631,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       // V5/V4 是不同账户：旧余额作废，等新地址查询回来再填，别拿旧值
       // 判断新地址的押金够不够（主题 A，老板 2026-12-16）。
       _tonNativeBalanceNanoton = null;
+      // V5/V4 是不同 owner → 不同 jetton wallet，旧地址作废等新查询回填
+      _jettonWalletAddress = null;
       final slot = CoinSheetRuntimeStore.get(_feedbackKey);
       _balance = slot?.lastText ?? balancePending;
       _balanceFailed = slot?.lastFailed ?? false;

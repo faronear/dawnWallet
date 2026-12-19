@@ -1,0 +1,19 @@
+{
+  "utc": "20261219T140539.615Z",
+  "time": "2026-12-19 22:05+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修 iPhone 上 Activity 账单气泡 From/To/comment 间距虚大（老板 2026-12-19）",
+      "detail": [
+        "现象：Activity 在 macOS 正常，iPhone 上每笔 From/To/comment 上下间距很大。",
+        "根因：_buildHistoryBubble 气泡内 Container(child: Column(...)) 的 Column 没写 mainAxisSize，默认 max。外层链路 _topMinScroll 的 Align(topCenter) + FractionallySizedBox(widthFactor:0.86) + Row/Expanded 给的是「最高可达整屏」的松高度约束（min0/max=视口高），于是每个气泡的 Column 撑到整个视口高，内容按 mainAxisAlignment.start 贴顶，底部留下大片空白——iPhone 高屏尤其明显，macOS 矮窗不易察觉。不是 SizedBox(6)/(3)/(8) 这些显式间距的问题。",
+        "修复：给该 Column 加 mainAxisSize: MainAxisSize.min，气泡按内容收高（coin_sheet.dart:3970 附近）。",
+        "flutter analyze 该文件零问题；全量 flutter test 301 项通过。未提交，连同前几轮 UI 微调留老板验收。"
+      ]
+    }
+  ]
+}

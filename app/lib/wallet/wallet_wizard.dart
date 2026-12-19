@@ -24,9 +24,7 @@ import '../widgets/brand_gradient_background.dart';
 import '../widgets/cancel_button.dart';
 import '../widgets/clickable.dart';
 import '../widgets/dialog_keyboard.dart';
-import '../widgets/lock_app_bar_button.dart';
 import '../widgets/main_menu.dart';
-import '../widgets/set_lock_dialog.dart';
 import '../widgets/sheet_close_button.dart';
 import '../widgets/menu_scrim.dart';
 import 'wallet_core.dart';
@@ -178,16 +176,6 @@ class _WalletWizardState extends State<WalletWizard> {
       // 冷启动内嵌的向导没有可弹路由（canPop=false），由 onDone 切换页面
       if (Navigator.of(context).canPop()) Navigator.pop(context);
     }
-  }
-
-  /// 顶栏锁屏按钮长按：锁屏码设置/清除弹窗。钱包用占位 payload（锁包只管
-  /// PIN 与时长，钱包数据都在 WalletStore），与资产页同款。
-  Future<void> _showSetLockDialog() async {
-    await showWalletSetLockDialog(
-      context,
-      payload: walletPlaceholderPayload(),
-      db: widget.db ?? LocalDatabase.shared,
-    );
   }
 
   /// 助记词同时符合 BIP39 与 TON 原生格式时，让用户选语义（2026-12-13 P1）。
@@ -460,9 +448,10 @@ class _WalletWizardState extends State<WalletWizard> {
         ),
         // 右上角常驻主菜单（语言/关于/退出，资产页同款）
         actions: [
-          // 锁屏入口（老板 2026-12-07）：向导页也接入——根部执法器覆盖任何页面，
-          // 已设 PIN 时常驻锁屏按钮；长按打开锁屏码设置弹窗（钱包占位包）
-          LockAppBarButton(db: widget.db, onConfigure: _showSetLockDialog),
+          // 向导页不显示锁屏按钮（老板 2026-12-19 改判，撤回 2026-12-07 的
+          // 「向导页也接入」决策）：首次进向导就能点锁钮进 PIN 设置不合理；
+          // 设 PIN 改由资产页入口承担。已设 PIN 后的自动锁屏不依赖此按钮——
+          // 根部执法器（AppLockEnforcer）盖在任何页面/弹窗之上照锁。
           WalletMainMenuButton(
             onOpened: () => setState(() => _menuOpen = true),
             onCanceled: () => setState(() => _menuOpen = false),
@@ -629,7 +618,9 @@ class _WalletWizardState extends State<WalletWizard> {
   }
 
   /// 步骤页标题 + 说明（einz _stepHeader 同款：居中大标题 + 灰色说明）。
-  Widget _stepHeader(String title, String hint) {
+  /// hint 传 null 则不渲染小标题（导入页 2026-12-19：腾空间给输入框）。
+  /// bottomGap：标题/说明到下方内容的间距，导入页要收紧（老板 2026-12-19）。
+  Widget _stepHeader(String title, String? hint, {double bottomGap = 20}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -638,16 +629,18 @@ class _WalletWizardState extends State<WalletWizard> {
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w700, height: 1.2),
         ),
-        const SizedBox(height: 8),
-        Text(
-          hint,
-          textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 14,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+        if (hint != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            hint,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-        const SizedBox(height: 20),
+        ],
+        SizedBox(height: bottomGap),
       ],
     );
   }
@@ -872,10 +865,14 @@ class _WalletWizardState extends State<WalletWizard> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepHeader(l10n.wizardImportTitle, l10n.wizardImportHint),
-        const SizedBox(height: 12),
+        // 说明到输入框总间距 20+12=32 → 8+8=16，减半（老板 2026-12-19）。
+        // 其中 8 放滚动视图内：全局 OutlineInputBorder 的浮动标签有一半画在
+        // 输入框顶边之上，这块 padding 让它在滚动视口内完整显示；不能改用
+        // Clip.none——那会让滚动内容溢出视口、盖住标题和主菜单。
+        _stepHeader(l10n.wizardImportTitle, null, bottomGap: 8),
         Flexible(
           child: SingleChildScrollView(
+            padding: const EdgeInsets.only(top: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

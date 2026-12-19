@@ -3968,6 +3968,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
+          // 必须 min：外层 tab 是 Align(topCenter) + FractionallySizedBox，
+          // 给到的是「最高可达整屏」的松约束；默认 max 会把每个气泡撑到整屏，
+          // From/To/comment 之间就出现一大片空白（iPhone 高屏尤其明显，
+          // macOS 矮窗看不出）。min 让气泡按内容收高（老板 2026-12-19）。
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: isSent
               ? CrossAxisAlignment.end
               : CrossAxisAlignment.start,

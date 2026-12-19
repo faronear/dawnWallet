@@ -13,6 +13,7 @@ import 'package:dawn_wallet/data/local_database.dart';
 import 'package:dawn_wallet/l10n/app_localizations.dart';
 import 'package:dawn_wallet/wallet/wallet_core.dart';
 import 'package:dawn_wallet/wallet/wallet_wizard.dart';
+import 'package:dawn_wallet/widgets/lock_app_bar_button.dart';
 
 LocalDatabase _testDb() => LocalDatabase.forTesting(NativeDatabase.memory());
 
@@ -256,5 +257,15 @@ void main() {
       isEmpty,
       reason: '超限粘贴应拒绝写入而不是静默截断',
     );
+  });
+
+  testWidgets('向导页顶栏不显示锁屏按钮（老板 2026-12-19 改判）', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    expect(find.byType(LockAppBarButton), findsNothing);
   });
 }

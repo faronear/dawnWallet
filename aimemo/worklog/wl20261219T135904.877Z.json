@@ -1,0 +1,19 @@
+{
+  "utc": "20261219T135904.877Z",
+  "time": "2026-12-19 21:59+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "撤回向导页锁屏按钮：一律不显示（老板 2026-12-19 改判）",
+      "detail": [
+        "背景：2026-12-07 commit eaf2a3e 特意把 LockAppBarButton 接进向导页（根部执法器覆盖任何页面，设 PIN 后每页可一键锁屏、长按进设置）；2026-12-14 又加了「未设 PIN 也恒显示、单击进设置」。老板 2026-12-19 认为首次进向导页就能点锁钮进 PIN 设置不合理，决定撤回：向导页一律不显示锁屏按钮。锁屏页本来就没有 LockAppBarButton（顶栏只有 ☰ 菜单），无需改。",
+        "实现：wallet_wizard.dart 删 AppBar 里的 LockAppBarButton、随之无用的 _showSetLockDialog() 与 set_lock_dialog.dart / lock_app_bar_button.dart 两个 import。资产页的锁钮保留不动。向导页的主菜单本来就不显示 PIN 行（main_menu.dart showPin=false），所以向导页现在没有任何设 PIN 入口——这是改判的预期结果，设 PIN 移到资产页。",
+        "自动锁屏不受影响：AppLockEnforcer 挂在 MaterialApp.navigatorKey（main.dart:92），到点从根 Navigator push LockPage(asOverlay:true, canDismiss:false)，盖住任何页面/路由式弹窗；app_lock_enforcer_test.dart 已有「被整页路由盖着（向导/新建账户）→ 照锁」「被路由式弹窗盖着 → 照锁」两条安全洞回归测试。",
+        "新增 wallet_wizard_test.dart 一条回归测试断言向导页 find.byType(LockAppBarButton) 为 findsNothing，防止以后无意重新接入。analyze 通过；全量 300 测试 + 定向 15 测试均通过。本条与近几轮的 UI 微调都未提交，留老板验收。"
+      ]
+    }
+  ]
+}

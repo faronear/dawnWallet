@@ -222,8 +222,10 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
       title: Center(child: Text(l10n.assetPageAddCoin)),
       titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 4),
       // M3 contentPadding 默认顶部 24，会把备注从标题推开；改为 0 让
-      // 标题-备注贴紧（底部恢复 24 默认，供 actions 间距）
-      contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+      // 标题-备注贴紧。底部 24→12（老板 2026-12-19）：表单到最后一行输入框
+      // 与 Cancel/Save 之间只隔这一档（M3 actionsPadding.top 为 0），
+      // 原先 24 显得太空，收一半。
+      contentPadding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
       // 标题下备注（老板 2026-12-11）：与 option_picker 弹层同款——12px
       // outline 居中，表明归标题一组。
       content: Column(
@@ -240,9 +242,9 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
               ),
             ),
           ),
-          // 备注（标题组）与表单之间拉开一档，分组更清楚（老板 2026-12-11：
-          // 输入框浮动标签占掉视觉上沿，间距给到 24 才有分组感）
-          const SizedBox(height: 24),
+          // 备注（标题组）与表单之间的间距（老板 2026-12-11 定 24；
+          // 2026-12-19 减半到 12——合约地址输入框上提一半，与其他收紧同档）
+          const SizedBox(height: 12),
           // 合约地址在上（老板 2026-12-12），宿主链标签在下。EVM 各主/测试
           // 网 + TON 各主/测试网（老板 2026-12-08）。
           TextField(

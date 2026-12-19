@@ -5,6 +5,7 @@
 library;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
@@ -52,6 +53,19 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
   void dispose() {
     _contractCtrl.dispose();
     super.dispose();
+  }
+
+  /// 从系统剪贴板读取文本覆盖合约地址框（老板 2026-12-19）：与转账对方
+  /// 地址框的粘贴钮同款——一键写入，省去切到系统输入法长按菜单。空剪贴板
+  /// 静默返回；粘贴同时清掉上一条错误提示（与点选宿主链一致）。
+  Future<void> _pasteFromClipboard() async {
+    final data = await Clipboard.getData(Clipboard.kTextPlain);
+    final value = data?.text?.trim();
+    if (value == null || value.isEmpty || !mounted) return;
+    setState(() {
+      _contractCtrl.text = value;
+      _error = null;
+    });
   }
 
   /// 宿主链选项标签（老板 2026-12-12）：直接做进弹窗正文（原先是只读框 +
@@ -242,25 +256,46 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
                   : l10n.addCoinContractLabel,
               filled: true,
               fillColor: Colors.white,
+              // 右侧粘贴钮（老板 2026-12-19）：与转账对方地址框同款——
+              // 一键读剪贴板写入，省去切到系统输入法的长按菜单。
+              suffixIcon: Padding(
+                padding: const EdgeInsets.only(right: 10),
+                child: _PasteAction(
+                  label: l10n.assetPagePasteAction,
+                  onPressed: _pasteFromClipboard,
+                ),
+              ),
+              // 只放开高度（图标下有小字标注，默认 48 不够）；不设 minWidth，
+              // 让按钮按内容收宽贴右缘（同转账地址框的实测结论）。
+              suffixIconConstraints: const BoxConstraints(minHeight: 48),
             ),
           ),
           const SizedBox(height: 16),
           // 宿主链：选项标签直接做进弹窗（老板 2026-12-12：删除点开弹层的
-          // 中转步骤）
-          // 宿主链：选项标签直接做进弹窗（老板 2026-12-12：删除点开弹层的
           // 中转步骤）。用 OutlineInputBorder 外框围起来，「宿主链」标签压
           // 在框线上——与合约地址输入框同一外框观感（老板 2026-12-12）
-          InputDecorator(
-            decoration: InputDecoration(
-              labelText: l10n.addCoinChainLabel,
-              border: const OutlineInputBorder(),
-              // 白底与合约地址框一致（老板 2026-12-12：默认弹窗底色跟
-              // outline 框色太接近，框线看不出）
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.fromLTRB(14, 20, 14, 14),
+          //
+          // 可上下滚动（老板 2026-12-19）：手机上链名换行成好几行，地址框
+          // 一聚焦键盘弹出又压缩弹窗——原先死 Column 会把 Cancel/Save 顶到
+          // 链名标签上、点不到。Flexible(loose) 让这块"排得下就贴着内容、
+          // 排不下才内部滚"，键盘收起高度自动回弹；标题/地址框/按钮仍是
+          // content 里的固定兄弟，不随滚（同 option_picker / 卡片网格的做法）。
+          Flexible(
+            fit: FlexFit.loose,
+            child: SingleChildScrollView(
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: l10n.addCoinChainLabel,
+                  border: const OutlineInputBorder(),
+                  // 白底与合约地址框一致（老板 2026-12-12：默认弹窗底色跟
+                  // outline 框色太接近，框线看不出）
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.fromLTRB(14, 20, 14, 14),
+                ),
+                child: _chainChips(),
+              ),
             ),
-            child: _chainChips(),
           ),
           if (_error != null) ...[
             const SizedBox(height: 8),
@@ -286,6 +321,41 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
           style: dialogKeyboardFocusStyle(FilledButton.styleFrom()),
         ),
       ],
+    );
+  }
+}
+
+/// 合约地址框右侧粘贴钮（老板 2026-12-19）：与转账对方地址框的
+/// `_LabeledIconAction` 同款图标 + 小字标注，点击读系统剪贴板。
+class _PasteAction extends StatelessWidget {
+  const _PasteAction({required this.label, this.onPressed});
+
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onPressed,
+      mouseCursor: SystemMouseCursors.click,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.content_paste, size: 20),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 10,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

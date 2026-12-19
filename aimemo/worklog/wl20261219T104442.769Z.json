@@ -1,0 +1,18 @@
+{
+  "utc": "20261219T104442.769Z",
+  "time": "2026-12-19 18:44+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "添加币种弹窗：Chain 区可滚动 + 合约地址框加粘贴钮（老板 2026-12-19）",
+      "detail": [
+        "add_coin_dialog.dart 宿主链 Wrap 外面套 Flexible(fit:loose)+SingleChildScrollView：手机上链名换行成多行、地址框聚焦键盘压缩弹窗时，原先死 Column 把 Cancel/Save 顶到链名上点不到；现在这块排得下就贴内容、排不下才内部滚，键盘收起高度自动回弹，标题/地址框/按钮不随滚（同 option_picker / ScrollableCardArea 的项目惯例）。AlertDialog 本身已把 content 放进 Flexible，故内层 Flexible 拿到的是有界 maxHeight，布局成立。",
+        "合约地址 TextField 加 suffixIcon 粘贴钮（复用 l10n.assetPagePasteAction，图标 Icons.content_paste + 小字标注，同 coin_sheet 的 _LabeledIconAction 观感），新增 _pasteFromClipboard() 读系统剪贴板整串覆盖输入框并清错误；新增局部 _PasteAction widget。需 import flutter/services.dart。",
+        "flutter analyze 该文件零问题；全量 flutter test 300 项全通过。改动只涉及 add_coin_dialog.dart 与本 worklog；工作区里 app_en.arb/app_zh.arb 的未提交文案改动非本次范围，未 stage、未提交。"
+      ]
+    }
+  ]
+}

@@ -270,7 +270,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
               suffixIconConstraints: const BoxConstraints(minHeight: 48),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
           // 宿主链：选项标签直接做进弹窗（老板 2026-12-12：删除点开弹层的
           // 中转步骤）。用 OutlineInputBorder 外框围起来，「宿主链」标签压
           // 在框线上——与合约地址输入框同一外框观感（老板 2026-12-12）
@@ -283,6 +283,12 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
           Flexible(
             fit: FlexFit.loose,
             child: SingleChildScrollView(
+              // 顶部 8 留白（老板 2026-12-19）：OutlineInputBorder 的浮动标签
+              // 有一半画在 InputDecorator 顶边之上（Flutter 的
+              // outlinedFloatingY 是负值），滚动视图会把它裁掉——压缩一开始
+              // 「Chain」标题就只剩下半截。这块 padding 在滚动视口内，给上半截
+              // 留出空间；与上面 SizedBox 从 16 收到 8 相抵，总间距不变。
+              padding: const EdgeInsets.only(top: 8),
               child: InputDecorator(
                 decoration: InputDecoration(
                   labelText: l10n.addCoinChainLabel,

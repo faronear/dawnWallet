@@ -863,11 +863,11 @@ class _WalletWizardState extends State<WalletWizard> {
   }
 
   Widget _buildImportPage() {
-    // 不再整页滚动（老板 2026-12-15）：输入框随内容自动长高，长到白卡
-    // 可用空间上限（Back/Next 按钮上方）后转为输入框内部滚动。
-    // 关键：mainAxisSize.min——少了它 Column 会先吃满外层 Flexible 给的
-    // 全部高度，白卡一开始就占满整块可用区；加上后白卡先按内容收起，
-    // 随输入行数长高，直到顶住 Back/Next 才让 TextField 内部滚动。
+    // 输入框 + 红字 + 粘贴/扫码整组可滚动（老板 2026-12-19）：原先只有
+    // TextField 套 Flexible，键盘弹出时它被压到一两行甚至看不见，而下面的
+    // 按钮还钉在原地。现在 Flexible 给整组一个有界高度，组内部滚动；
+    // 输入框拿到的是无界高度，按 minLines:3 起步、随内容自然长高，不再被压扁。
+    // mainAxisSize.min 让白卡先按内容收起，长高到顶住 Back/Next 才转内部滚动。
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -875,55 +875,63 @@ class _WalletWizardState extends State<WalletWizard> {
         _stepHeader(l10n.wizardImportTitle, l10n.wizardImportHint),
         const SizedBox(height: 12),
         Flexible(
-          child: TextField(
-            controller: _importController,
-            // minLines 起步 3 行，maxLines null = 随内容生长；外层 Flexible
-            // 给到有界高度后，超出部分由输入框内部滚动
-            minLines: 3,
-            maxLines: null,
-            maxLength: _maxImportChars,
-            maxLengthEnforcement: MaxLengthEnforcement.enforced,
-            autofocus: true,
-            decoration: InputDecoration(
-              labelText: l10n.wizardMnemonicLabel,
-              counterText: '', // 不显示字数计数器
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _importController,
+                  // minLines 起步 3 行，maxLines null = 随内容生长；滚动视图
+                  // 给无界高度，输入框永不被压缩
+                  minLines: 3,
+                  maxLines: null,
+                  maxLength: _maxImportChars,
+                  maxLengthEnforcement: MaxLengthEnforcement.enforced,
+                  autofocus: true,
+                  decoration: InputDecoration(
+                    labelText: l10n.wizardMnemonicLabel,
+                    counterText: '', // 不显示字数计数器
+                  ),
+                  onChanged: (_) => setState(() => _error = null),
+                ),
+                // 校验失败红字（老板 2026-12-15）：errorText 显示空间受限会
+                // 截断长文案（如私钥格式说明），改为独立多行红字块自动换行
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _error!,
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                // 粘贴/扫码快捷入口（老板 2026-12-15）：图标下带小字标注，
+                // 与转账弹层的动作钮同款——省去切系统输入法长按粘贴的步骤
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _WizardAction(
+                      icon: Icons.content_paste,
+                      label: l10n.assetPagePasteAction,
+                      onTap: _pasteMnemonic,
+                    ),
+                    const SizedBox(width: 24),
+                    _WizardAction(
+                      icon: Icons.qr_code_scanner,
+                      label: l10n.assetPageScanAction,
+                      onTap: _scanMnemonicQr,
+                    ),
+                  ],
+                ),
+              ],
             ),
-            onChanged: (_) => setState(() => _error = null),
           ),
         ),
-          // 校验失败红字（老板 2026-12-15）：errorText 显示空间受限会截断
-          // 长文案（如私钥格式说明），改为独立多行红字块自动换行
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _error!,
-              style: const TextStyle(
-                color: Colors.red,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                height: 1.4,
-              ),
-            ),
-          ],
-          const SizedBox(height: 8),
-          // 粘贴/扫码快捷入口（老板 2026-12-15）：图标下带小字标注，与
-          // 转账弹层的动作钮同款——省去切系统输入法长按粘贴的步骤
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _WizardAction(
-                icon: Icons.content_paste,
-                label: l10n.assetPagePasteAction,
-                onTap: _pasteMnemonic,
-              ),
-              const SizedBox(width: 24),
-              _WizardAction(
-                icon: Icons.qr_code_scanner,
-                label: l10n.assetPageScanAction,
-                onTap: _scanMnemonicQr,
-              ),
-            ],
-          ),
       ],
     );
   }

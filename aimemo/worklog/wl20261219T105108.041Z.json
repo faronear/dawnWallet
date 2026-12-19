@@ -1,0 +1,18 @@
+{
+  "utc": "20261219T105108.041Z",
+  "time": "2026-12-19 18:51+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修两处键盘压缩：Add token 的 Chain 标题裁切 + 导入页输入框压扁（老板 2026-12-19）",
+      "detail": [
+        "add_coin_dialog.dart：上一轮把宿主链 InputDecorator 套进 SingleChildScrollView 后，OutlineInputBorder 的浮动标签有一半画在 InputDecorator 顶边之上（Flutter outlinedFloatingY 为负），滚动视口把上半截裁掉，压缩一开始「Chain」只剩半截。给滚动视图加 padding top:8（在视口内，能露出标签上半截），并把上方 SizedBox 16→8 抵消，总间距不变。",
+        "wallet_wizard.dart _buildImportPage()：原先只有 TextField 套 Flexible，键盘弹出时输入框被压到一两行、而下方 paste/scan 按钮钉在原地。改为 Flexible > SingleChildScrollView > Column(mainAxisSize.min) 把输入框 + 红字 + paste/scan 整组包起来：滚动视图给输入框无界高度，minLines:3/maxLines:null 自然长高不再被压扁；按钮跟着一起滚。",
+        "flutter analyze 两文件零问题；全量 flutter test 300 项通过。只提交这两个 dart + 本 worklog；arb 及其重新生成的 app_localizations*.dart 未提交改动非本次范围。无模拟器在跑，未发热重载。"
+      ]
+    }
+  ]
+}

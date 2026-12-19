@@ -243,8 +243,9 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
             ),
           ),
           // 备注（标题组）与表单之间的间距（老板 2026-12-11 定 24；
-          // 2026-12-19 减半到 12——合约地址输入框上提一半，与其他收紧同档）
-          const SizedBox(height: 12),
+          // 2026-12-19 两次减半：24→12→6——合约地址与标题/备注本是一体信息，
+          // 贴紧些更整体）
+          const SizedBox(height: 6),
           // 合约地址在上（老板 2026-12-12），宿主链标签在下。EVM 各主/测试
           // 网 + TON 各主/测试网（老板 2026-12-08）。
           TextField(

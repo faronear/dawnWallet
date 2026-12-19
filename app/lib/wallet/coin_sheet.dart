@@ -421,6 +421,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 「余额不足」校验（审查 P3，老板 2026-12-16）。null = 还没查到。
   int? _tonNativeBalanceNanoton;
 
+  /// 当前地址的原生 EVM 余额（wei）。ERC-20 的 gas 从原生币扣：代币余额
+  /// 够但原生币不够付 gas 时同样发不出去（如 USDT 有量、ETH 为 0），
+  /// 必须与代币余额分开比（单位不同）。另存一份供「余额不足」校验；
+  /// null = 还没查到，不拦以免误报（老板 2026-12-19）。
+  BigInt? _evmNativeBalanceWei;
+
   /// 当前 TON 地址在该 jetton master 下的 wallet 合约地址（raw `0:<hex>`，
   /// 老板 2026-12-19）。由 jetton 余额查询顺带算出，和余额同槽/同代次守卫，
   /// 只在 jetton 弹层有意义。收款 tab 作「查询用」地址展示，可跳浏览器查余额。
@@ -934,6 +940,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     }
   }
 
+  /// 当前档位的 EVM 手续费（wei）：费轴展示、原生币余额校验共用同一口径。
+  /// gas 数走 [_evmGasUnits]（优先 eth_estimateGas 实测值，代币按 65000 兜底）。
+  BigInt? get _evmFeeWeiForCurrentTier {
+    final rates = _evmFeeRates ?? EvmFeeRates.fallback();
+    final gwei = _feeTier == FeeTier.custom
+        ? (_customEvmFeeGwei ?? evmWeiToGwei(rates.normalWei))
+        : evmWeiToGwei(rates.rateFor(_feeTier));
+    return _estimatedEvmFeeWei(gwei);
+  }
+
   /// 原生币转账要额外付的手续费/押金（以该币最小单位计），金额框「余额不足」
   /// 校验用。代币不叠加——它的手续费走链原生币，单位不同（老板 2026-12-16）。
   BigInt? get _spendExtraBaseUnits {
@@ -958,13 +974,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       final detail = _btcFeeDetailFor(rate);
       return detail == null ? null : BigInt.from(detail.fee);
     }
-    if (_isEvm && !_isToken) {
-      final rates = _evmFeeRates ?? EvmFeeRates.fallback();
-      final gwei = _feeTier == FeeTier.custom
-          ? (_customEvmFeeGwei ?? evmWeiToGwei(rates.normalWei))
-          : evmWeiToGwei(rates.rateFor(_feeTier));
-      return _estimatedEvmFeeWei(gwei);
-    }
+    if (_isEvm && !_isToken) return _evmFeeWeiForCurrentTier;
     if (_isTon && !_isToken) {
       return BigInt.from(_tonTypicalGasNanoton);
     }
@@ -974,6 +984,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 输入金额（含手续费/押金）是否超过当前可用余额：金额框右侧直接给红字
   /// 提示，避免用户等发送时才收到「余额不足」（老板 2026-12-16）。
   bool get _amountExceedsBalance {
+    // ERC-20 的 gas 从原生 EVM 币扣，单位与代币不同，不能加到代币金额上。
+    // 代币余额够但原生币不够付 gas（如 USDT 有量、ETH 为 0）同样报不足——
+    // 与下面的代币余额比较互相独立，代币查询失败也不影响这一路判断。
+    // 没查到原生余额时不拦，避免首轮查询中误报（老板 2026-12-19）。
+    if (_isEvm && _isToken) {
+      final native = _evmNativeBalanceWei;
+      if (native != null) {
+        final fee = _evmFeeWeiForCurrentTier;
+        if (fee != null && native < fee) return true;
+      }
+    }
     final amountText = _amountController.text.trim();
     if (amountText.isEmpty || _balanceFailed) return false;
     try {
@@ -1789,6 +1810,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 同一槽位、同一代次才允许覆盖字段（TON V5/V4 是不同账户）。
     final queryAddress = _currentAddress;
     int? freshTonNativeBalance;
+    BigInt? freshEvmNativeBalanceWei;
     String? freshJettonWalletAddress;
     String? freshBalanceSource;
     // 查询发起时先记下首选端点（老板 2026-12-19）：首次成功前占位行显示
@@ -1859,6 +1881,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         );
         freshBalanceSource = _client.currentUrlMasked;
         display = formatTokenAmount(raw, widget.coin.decimals);
+        // 顺带查原生 EVM 余额供 gas 不足校验（老板 2026-12-19）：gas 从原生币
+        // 扣，代币余额够而原生币为 0 时也要报「余额不足」，否则点发送才失败。
+        // 与 TON 押金一样先存局部变量，等下面 seq/槽位守卫通过后再写回。
+        try {
+          final wei = await _client.getBalance(_address);
+          freshEvmNativeBalanceWei = wei.getInWei;
+        } catch (_) {}
       } else {
         // 原生币（ETH）：getBalance
         final wei = await _client.getBalance(_address);
@@ -1874,6 +1903,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           _feedbackKey == slotKey &&
           queryAddress == _currentAddress) {
         _tonNativeBalanceNanoton = freshTonNativeBalance;
+      }
+      // 原生 EVM 余额同样过守卫：只收本轮、本地址的结果（老板 2026-12-19）
+      if (freshEvmNativeBalanceWei != null &&
+          _feedbackKey == slotKey &&
+          queryAddress == _currentAddress) {
+        _evmNativeBalanceWei = freshEvmNativeBalanceWei;
       }
       // jetton wallet 地址随余额查询顺带算出，同槽/同代次守卫才写回，
       // 与余额共用本方法末尾的 setState 触发 rebuild（老板 2026-12-19）。

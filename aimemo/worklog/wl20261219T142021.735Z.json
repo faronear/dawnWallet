@@ -1,0 +1,19 @@
+{
+  "utc": "20261219T142021.735Z",
+  "time": "2026-12-19 22:20+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修 ERC-20 转账：原生币不够付 gas 时不报「余额不足」（老板 2026-12-19）",
+      "detail": [
+        "现象：转 USDT 等合约币，代币余额够但 ETH 为 0，金额框不显示「余额不足」、发送钮仍可点，广播时才失败。",
+        "根因：_amountExceedsBalance 只比代币金额 vs 代币余额；_spendExtraBaseUnits 对 EVM 代币返回 null（注释说手续费走原生币单位不同），于是原生 ETH 余额从未参与校验。TON jetton 早有 _tonNativeBalanceNanoton 查押金+gas，EVM 代币缺对等的一路。",
+        "修复：coin_sheet.dart 新增 _evmNativeBalanceWei（wei），_runBalanceQuery 的 EVM 代币分支顺带 getBalance(_address)，与 TON 原生一样先存局部变量、过 seq/槽位/地址守卫才写回；抽出 _evmFeeWeiForCurrentTier 统一费轴与余额校验口径（_evmGasUnits 优先 eth_estimateGas 实测、代币 65000 兜底，费率缺行情走 EvmFeeRates.fallback）；_amountExceedsBalance 在 _balanceFailed 早退之前先判 native < fee 即报不足。未查到原生余额时不拦，避免首轮误报。",
+        "flutter analyze 该文件零问题；全量 flutter test 301 项通过。该路径无 RPC mock 基建，真机/联调需手动验证「USDT 有量 + ETH 为 0」时金额框红字与发送禁用。未提交，留老板验收。"
+      ]
+    }
+  ]
+}

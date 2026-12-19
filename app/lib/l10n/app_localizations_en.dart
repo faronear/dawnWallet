@@ -770,7 +770,4 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coinSheetBalanceProbing => 'Waiting update';
-
-  @override
-  String get coinSheetTransferComment => 'Comment';
 }

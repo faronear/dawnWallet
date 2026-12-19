@@ -735,7 +735,4 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coinSheetBalanceProbing => '等待更新';
-
-  @override
-  String get coinSheetTransferComment => '备注';
 }

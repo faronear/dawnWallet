@@ -362,6 +362,5 @@
       }
     }
   },
-  "coinSheetBalanceProbing": "Waiting update",
-  "coinSheetTransferComment": "Comment"
+  "coinSheetBalanceProbing": "Waiting update"
 }

@@ -1889,9 +1889,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       if (seq != slot.balanceQuerySeq) return;
       slot.lastFailed = true;
       if (_feedbackKey != slotKey) return;
-      // 失败同样回传：列表卡片跟着染红，数字保持原样
+      // 失败同样回传：列表卡片跟着染红。数字只用「明确按当前地址存过的值」
+      // （_storedBalanceForCurrentAddress），没有则回传 ... 占位——绝不能兜底
+      // _balance（那可能是上一个地址的数字，切抽屉+查询失败时会串到新地址卡片）。
       widget.onBalanceResult?.call(
-        _storedBalanceForCurrentAddress ?? _balance,
+        _storedBalanceForCurrentAddress ?? balancePending,
         failed: true,
       );
       if (!mounted) return;
@@ -3957,10 +3959,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 if (isSent && tx.feeText != null)
                   _HistoryTag(
                     // jetton 发款有两笔 gas（老板 2026-12-18 要分别看清）：
-                    // 内部=jetton wallet 执行转发；外部=主地址签名扣的 TON。
+                    // 内部=jetton wallet 执行转发，外部=主地址签名扣的 TON。
+                    // 两笔都是支出，英文用 int/ext（内外）而非 in/out，避免被
+                    // 误读成收入/支出；中文「内/外」本就表达内外，保持不变。
                     // 只有一个值时（原生币/无关联结果）沿用纯数值、不加前缀。
                     text: tx.feeTextExternal != null
-                        ? '${zh ? '内' : 'in'} -${tx.feeText} ${tx.feeSymbol ?? ''}'
+                        ? '${zh ? '内' : 'int'} -${tx.feeText} ${tx.feeSymbol ?? ''}'
                         : '-${tx.feeText} ${tx.feeSymbol ?? ''}',
                     bg: feeBg,
                     fg: feeFg,
@@ -3968,7 +3972,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                   ),
                 if (isSent && tx.feeTextExternal != null)
                   _HistoryTag(
-                    text: '${zh ? '外' : 'out'} -${tx.feeTextExternal} ${tx.feeSymbol ?? ''}',
+                    text: '${zh ? '外' : 'ext'} -${tx.feeTextExternal} ${tx.feeSymbol ?? ''}',
                     bg: feeBg,
                     fg: feeFg,
                     icon: Icons.local_gas_station_rounded,
@@ -4322,7 +4326,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final summary = SendProgressStore.get(_sendProgressKey ?? '')?.summary;
     if (summary == null) return const SizedBox.shrink();
     final colors = Theme.of(context).colorScheme;
-    final l10n = AppLocalizations.of(context)!;
     Widget tagChip(String tag, Color bg) => Container(
           padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
           decoration: BoxDecoration(
@@ -4372,8 +4375,37 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           colors: colors,
         ),
         textRow('Amount', '${summary.amount} ${summary.symbol}'),
+        // 备注行沿用账单历史的 comment 图标（老板 2026-12-19）：From/To/Amount
+        // 都是固定英文标签，comment 若跟随 l10n 切中文会不协调，故改用图标；
+        // 图标仍放在与 From/To 同款的灰底标签里，保持视觉一致。
         if (summary.note != null && summary.note!.isNotEmpty)
-          textRow(l10n.coinSheetTransferComment, summary.note!),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                  decoration: BoxDecoration(
+                    color: colors.onSurfaceVariant.withValues(alpha: 0.15),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Icon(Icons.chat_bubble_outline_rounded,
+                      size: 11, color: colors.onSurfaceVariant),
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    summary.note!,
+                    style: TextStyle(
+                        fontSize: 11, color: colors.onSurfaceVariant),
+                  ),
+                ),
+              ],
+            ),
+          ),
       ],
     );
   }

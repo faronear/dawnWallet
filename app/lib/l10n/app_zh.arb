@@ -362,6 +362,5 @@
       }
     }
   },
-  "coinSheetBalanceProbing": "等待更新",
-  "coinSheetTransferComment": "备注"
+  "coinSheetBalanceProbing": "等待更新"
 }

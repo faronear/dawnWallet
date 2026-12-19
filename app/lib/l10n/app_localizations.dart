@@ -1459,12 +1459,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting update'**
   String get coinSheetBalanceProbing;
-
-  /// No description provided for @coinSheetTransferComment.
-  ///
-  /// In en, this message translates to:
-  /// **'Comment'**
-  String get coinSheetTransferComment;
 }
 
 class _AppLocalizationsDelegate

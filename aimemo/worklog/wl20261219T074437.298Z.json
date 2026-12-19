@@ -1,0 +1,34 @@
+{
+  "utc": "20261219T074437.298Z",
+  "time": "2026-12-19 15:44+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "转账摘要备注去 l10n，改用账单历史 comment 图标",
+      "detail": "发送按钮下反馈区转账摘要的备注行：去掉 l10n 文字标签 coinSheetTransferComment（From/To/Amount 都固定英文，comment 随语言切中文不协调），改用账单历史同款 Icons.chat_bubble_outline_rounded 图标 + note 文字；按老板 2026-12-19 追加要求，图标仍包在与 From/To 同款的灰底标签里（onSurfaceVariant 15% 透明、圆角 4、图标 size 11），保持视觉一致。_buildTransferSummary 内不再使用的 l10n 局部变量一并删除。"
+    },
+    {
+      "brief": "清理废弃 l10n key coinSheetTransferComment",
+      "detail": "从 app_en.arb、app_zh.arb 及生成的 app_localizations.dart / app_localizations_en.dart / app_localizations_zh.dart 中移除该 key（它是文件末项，删除时同步修正 JSON 逗号与生成 getter）。全项目已无引用。"
+    },
+    {
+      "brief": "TON jetton 两笔 gas 英文标签 in/out 改 int/ext",
+      "detail": "账单历史里 jetton 发款的两笔 gas 只在 isSent 时显示、本质都是支出，英文 in/out 易被误读为收入/支出，改为 int/ext 表达内外；中文「内/外」本就表达内外含义、保持不变。位置 coin_sheet.dart 约 3967/3975。"
+    },
+    {
+      "brief": "余额查询失败回传的防御性守卫（上批遗留未提交）",
+      "detail": "onBalanceResult 失败分支由 _storedBalanceForCurrentAddress ?? _balance 改为 ?? balancePending：只用明确按当前地址存过的值，绝不兜底 _balance（切抽屉 + 查询失败时会把上一个地址的数字串到新地址卡片）。"
+    },
+    {
+      "brief": "领水反馈测试改为存储层验证（上批遗留未提交）",
+      "detail": "coin_sheet_feedback_switch_test.dart：因 UI 已不在标题下渲染领水反馈（只在顶部通知条播报），原 testWidgets 改为纯 test，验证 FaucetFeedbackStore 按地址隔离（V5 键有、V4 键无、切回 V5 仍在），去掉 pumpWidget/TonApiGate 节流冲刷等 UI 依赖。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全量 300 项通过；已执行 LEVEL=1 npm run app-mac-reload 热重载。"
+    }
+  ]
+}

@@ -241,14 +241,24 @@ Future<EvmAddressTxsPage> fetchEvmAddressTxs(
   final sent = results[0];
   final received = results[1];
 
-  final seen = <String>{};
+  // 去重键用 hash|from|to：同一笔交易在收发两路都会出现（自转账甚至两路都是
+  // 同一 from/to）。不能把 uniqueId 或 asset 放进键里——uniqueId 含查询方向，
+  // 两路不同；native ETH 的 asset 一路是 "ETH"、另一路为空，放进键会导致
+  // 同一 txid 出现两条记录、且一条没币种（老板 2026-12-19 实测）。
+  // 重复时优先保留 asset 非空的那条（显示币种）。
+  final byKey = <String, Map<String, dynamic>>{};
   final raw = <Map<String, dynamic>>[];
   for (final item in [...sent.transfers, ...received.transfers]) {
     final m = item as Map<String, dynamic>;
-    final key =
-        '${m['hash']}|${m['from']}|${m['to']}|${m['asset']}|${m['uniqueId']}';
-    if (seen.add(key)) raw.add(m);
+    final key = '${m['hash']}|${m['from']}|${m['to']}';
+    final existing = byKey[key];
+    if (existing == null) {
+      byKey[key] = m;
+    } else if ((existing['asset'] as String?)?.isEmpty ?? true) {
+      byKey[key] = m; // 旧条目无 asset，换成本条
+    }
   }
+  raw.addAll(byKey.values);
 
   final me = address.toLowerCase();
   final txs = raw.map((m) {

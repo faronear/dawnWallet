@@ -1,0 +1,8 @@
+{ "utc": "20261219T001531.093Z", "time": "2026-12-19 08:15+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "修复 EVM 历史同 txid 出现两条记录（一条无币种）", "detail": [
+      "根因：Alchemy 收发两路查询的去重键含 uniqueId 与 asset——uniqueId 含查询方向两路不同；native ETH 一路返回 asset=\"ETH\"、另一路为空，导致同一 txid 去重失败出现两条，且一条无币种（老板 2026-12-19 以 0x859c7ba… 测试网交易实测）",
+      "修复（history_client.dart）：去重键改为 hash|from|to，重复时优先保留 asset 非空的那条",
+      "验证：flutter analyze 无问题，history_client_test 30 例全过"
+    ] }
+  ] }

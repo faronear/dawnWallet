@@ -1,0 +1,10 @@
+{ "utc": "20261219T040641.376Z", "time": "2026-12-19 12:06+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "审查修复三处 + 余额占位行翻红语义修正", "detail": [
+      "P2: 历史三标志互斥——_refreshHistory/_loadGap/_loadMoreHistory 守卫两两补齐，加载空缺与加载更多不再并发写 _historyTxs",
+      "P3: sendTransfer 内部估算去掉 gasPrice（带它节点预校验 gas×price 余额，低余额失去真预估），与 estimateTransferGas 同口径",
+      "占位行语义（老板定稿）：从未成功的备注「等待更新/Waiting update + 端点」，失败随余额一起翻红，成功后回灰；成功后失败保持上次成功的值与接口仅翻红（原有逻辑确认未动）",
+      "l10n: coinSheetBalanceProbing 文案 更新中→等待更新 / Updating now→Waiting update",
+      "验证：flutter analyze 无问题，全量 300 例测试通过；未推送（等老板指示）"
+    ] }
+  ] }

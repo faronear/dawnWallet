@@ -365,7 +365,9 @@ class EthRpcClient {
     // 发送前估算 gas（老板 2026-12-19）：普通 EOA 转账估出来就是 21000，行为
     // 不变；对方账户异常（如实测 Sepolia 某账户需 ~20 万）时自动给足，避免
     // 广播成功但执行失败、白烧 21000 gas 手续费。估算失败（端点不支持/超时）
-    // 回退标准 21000，不因估算环节阻断发送。
+    // 回退标准 21000，不因估算环节阻断发送。不传 gasPrice：带它节点会预校验
+    // 「余额够 gas×price」，低余额用户预演失败→回退常量，失去真预估意义
+    // （与 estimateTransferGas 同口径，审查 P3）。
     var maxGas = gasLimit?.toInt() ?? 21000;
     if (gasLimit == null) {
       try {
@@ -374,7 +376,6 @@ class EthRpcClient {
             sender: EthereumAddress.fromHex(wallet.address.with0x),
             to: EthereumAddress.fromHex(toHex),
             value: EtherAmount.inWei(amountWei),
-            gasPrice: gasPrice,
           ),
         );
         // 估算值加 10% 余量，防执行时状态漂移导致差一点不够

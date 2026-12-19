@@ -2,7 +2,7 @@
   "notes": [
     { "brief": "EVM gas 预估接入费轴：异常收款方手续费当场看对", "detail": [
       "rpc_client 新增 estimateTransferGas 公共方法；sendTransfer 此前的内部估算改走同一口径",
-      "coin_sheet：地址/金额监听触发 _estimateEvmGasForFee（仅 EVM 原生转账，防抖按「地址|金额」去重），结果写入 _evmEstimatedGas；_evmGasUnits 优先用估算值，费轴手续费实时显示真实 gas",
+      "coin_sheet：地址/金额监听触发 _estimateEvmGasForFee（防抖按「地址|金额」去重），结果写入 _evmEstimatedGas；_evmGasUnits 优先用估算值，费轴手续费实时显示真实 gas",
       "发送路径透传预估值为 gasLimit，展示与发送同一口径；估算失败/半成品输入（FormatException）静默回退常量口径，不打断输入",
       "背景：Sepolia 实测某收款方账户需 ~20 万 gas（普通 EOA 21000），固定 21000 导致广播成功执行失败白烧手续费",
       "验证：flutter analyze 无问题，全量 295 例测试通过；未推送（等老板指示）"

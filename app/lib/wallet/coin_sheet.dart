@@ -1073,8 +1073,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     bool periodic = false,
     bool force = false,
   }) async {
-    // 全局避让：已在刷（周期刷/强刷/加载更多）时，后来的一律让位
-    if (_historyRefreshing || _historyLoadingMore) return;
+    // 全局避让：已在刷（周期刷/强刷/加载更多/补空缺）时，后来的一律让位
+    if (_historyRefreshing || _historyLoadingMore || _historyGapLoading) return;
     final addr = _selectedAddress;
     if (!periodic && !force && _historyTxsAddress == addr && !_historyStale) {
       return;
@@ -1192,7 +1192,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (cursor == null ||
         addr == null ||
         _historyLoadingMore ||
-        _historyRefreshing) {
+        _historyRefreshing ||
+        _historyGapLoading) {
       return;
     }
     setState(() => _historyLoadingMore = true);
@@ -1236,7 +1237,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (startCursor == null ||
         addr == null ||
         _historyGapLoading ||
-        _historyRefreshing) {
+        _historyRefreshing ||
+        _historyLoadingMore) {
       return;
     }
     setState(() => _historyGapLoading = true);
@@ -2178,10 +2180,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   ({String text, bool failed})? _balanceSourceNote(AppLocalizations l10n) {
     if (_balanceSource == null) {
       // 从没成功取到过余额：占位行显示正在查的接口，高度与成功后一致，
-      // 避免取到后胶囊突然撑大跳格（老板 2026-12-19）。
+      // 避免取到后胶囊突然撑大跳格（老板 2026-12-19）。失败随余额一起翻红
+      // （与成功后失败翻红同款语义），再次发起查询自然回灰。
       return (
         text: '${l10n.coinSheetBalanceProbing}\n${_balanceProbingSource ?? ''}',
-        failed: false,
+        failed: _balanceFailed,
       );
     }
     return (

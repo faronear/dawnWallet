@@ -1457,7 +1457,7 @@ abstract class AppLocalizations {
   /// No description provided for @coinSheetBalanceProbing.
   ///
   /// In en, this message translates to:
-  /// **'Updating now'**
+  /// **'Waiting update'**
   String get coinSheetBalanceProbing;
 }
 

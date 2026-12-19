@@ -769,5 +769,5 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get coinSheetBalanceProbing => 'Updating now';
+  String get coinSheetBalanceProbing => 'Waiting update';
 }

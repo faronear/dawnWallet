@@ -236,7 +236,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutTagline =>
-      'A new dawn for digital assets: multi-wallets, multi-chains and multi-coins, at one hand.';
+      'A new dawn for digital assets: multi-wallets, multi-chains and multi-coins, all in one hand.';
 
   @override
   String get aboutVersionLabel => 'Version';
@@ -589,10 +589,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageMenuAddWallet => 'Add wallet';
 
   @override
-  String get addCoinChainLabel => 'Chain';
+  String get addCoinChainLabel => 'Block chain';
 
   @override
-  String get addCoinContractLabel => 'Contract address (0x...)';
+  String get addCoinContractLabel => 'Contract address';
 
   @override
   String get addCoinJettonAddressLabel => 'Jetton master address';

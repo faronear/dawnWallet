@@ -229,7 +229,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutPageTitle => '关于 DAWN Wallet';
 
   @override
-  String get aboutTagline => '多钱包、多链、多币种，一手掌握。';
+  String get aboutTagline => '多钱包、多链、多币种资产，一手掌握。';
 
   @override
   String get aboutVersionLabel => '版本';
@@ -290,7 +290,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardWelcomeTitle => 'DAWN 向导';
 
   @override
-  String get wizardWelcomeHint => '一个钱包管理你的多链资产';
+  String get wizardWelcomeHint => '多钱包、多链、多币种资产，一手掌握。';
 
   @override
   String get wizardBackupTitle => '新建助记词';
@@ -308,10 +308,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardConfirmHint => '输入上一页上创建的助记词（12词，空格分隔）';
 
   @override
-  String get wizardImportTitle => '导入助记词';
+  String get wizardImportTitle => '导入已有钱包';
 
   @override
-  String get wizardImportHint => '输入你现有钱包的助记词或者私钥';
+  String get wizardImportHint => '输入你现有钱包的助记词或者私钥。';
 
   @override
   String get wizardNameTitle => '命名你的钱包';
@@ -568,7 +568,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addCoinChainLabel => '宿主链';
 
   @override
-  String get addCoinContractLabel => '合约地址 (0x...)';
+  String get addCoinContractLabel => '合约地址';
 
   @override
   String get addCoinJettonAddressLabel => 'Jetton 主合约地址';

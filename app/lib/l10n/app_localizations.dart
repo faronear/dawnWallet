@@ -491,7 +491,7 @@ abstract class AppLocalizations {
   /// No description provided for @aboutTagline.
   ///
   /// In en, this message translates to:
-  /// **'A new dawn for digital assets: multi-wallets, multi-chains and multi-coins, at one hand.'**
+  /// **'A new dawn for digital assets: multi-wallets, multi-chains and multi-coins, all in one hand.'**
   String get aboutTagline;
 
   /// No description provided for @aboutVersionLabel.
@@ -1133,13 +1133,13 @@ abstract class AppLocalizations {
   /// No description provided for @addCoinChainLabel.
   ///
   /// In en, this message translates to:
-  /// **'Chain'**
+  /// **'Block chain'**
   String get addCoinChainLabel;
 
   /// No description provided for @addCoinContractLabel.
   ///
   /// In en, this message translates to:
-  /// **'Contract address (0x...)'**
+  /// **'Contract address'**
   String get addCoinContractLabel;
 
   /// No description provided for @addCoinJettonAddressLabel.

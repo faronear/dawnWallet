@@ -1,0 +1,18 @@
+{
+  "utc": "20261219T015916.798Z",
+  "time": "2026-12-19 09:59+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "审查 gas 预估 commit（6a38235/9d81802）并修 3 问题",
+      "detail": "老板要求审查 gas 预估两 commit。核实核心逻辑（真实 eth_estimateGas、代币 ABI 编码、发送透传 gasLimit、端点回落）正确，发现 3 问题并全修：\n① P2 估算失败未清空旧值（coin_sheet.dart _estimateEvmGasForFee）：try 前就设 _evmEstimatedGasKey，失败 catch 只注释「保持常量口径」却没清 _evmEstimatedGas——异常收款方估到 20 万后改普通地址、估算失败会沿用 20 万（费轴虚高+发送透传）。修复：新增 _clearEvmGasEstimate()；半成品/空输入/估算失败都清空值+key（key 清空允许重试），catch 仅当 key 仍匹配时清（避免误清期间输入已变的新估算）；同一输入已估到才跳过。\n② P3 草稿恢复不触发预估：initState 恢复 to/amount 后 controller 赋值不触发 listener，费轴首次显示常量。修复：initState listener 注册后主动 unawaited(_estimateEvmGasForFee())。\n③ P3 估算传 gasPrice 低余额预演失败：web3dart estimateGas 把 gasPrice 传给 eth_estimateGas，节点会校验余额够 gas*price，低余额失败→回退常量，破坏真预估目的（老板做预估正因默认手续费导致连续转账失败）。修复：estimateTransferGas/estimateTokenTransferGas 去掉 gasPriceWei 参数与传参，估算不查余额。\n验证：analyze 2 文件无问题，flutter test 35/35，已热重载。"
+    },
+    {
+      "brief": "工作区仍有别的 agent 的 worklog 改动（gas 预估功能原文）",
+      "detail": "aimemo/worklog/wl20261219T005752.988Z.json 的改动属于 gas 预估功能本身（别的 agent），非本轮，未一并提交。"
+    }
+  ]
+}

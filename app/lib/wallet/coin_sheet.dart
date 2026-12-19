@@ -1614,6 +1614,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _amountController.addListener(_onRequiredChanged);
     // 自定义费率变化同样要刷新发送钮可用态（老板 2026-12-15）
     _customFeeCtrl.addListener(_onRequiredChanged);
+    // 草稿恢复的 to/amount 不会触发 listener（controller 赋值不触发），
+    // 主动估一次 gas，让重进弹层时费轴就显示真实手续费（审查 P3）。
+    if (_isEvm) unawaited(_estimateEvmGasForFee());
   }
 
   @override
@@ -3094,37 +3097,54 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 对当前「收款地址|金额」做一次 gas 预估（原生与 ERC-20 代币都估）。
   /// 结果写入 [_evmEstimatedGas] 供费轴展示与发送共用。地址非法/估算失败
   /// 都静默放弃——展示回退常量口径，不因预估打断输入。
+  /// 清空当前 gas 估算，回退常量口径（老板 2026-12-19 审查 P2）：输入变了
+  /// 但没估到（半成品/非法地址/网络失败）时必须清掉上一次的旧估算值——
+  /// 否则费轴与发送会沿用旧地址/旧金额的 gas，展示与执行都不准。
+  void _clearEvmGasEstimate() {
+    if (_evmEstimatedGas == null && _evmEstimatedGasKey == null) return;
+    _evmEstimatedGas = null;
+    _evmEstimatedGasKey = null;
+    if (mounted) setState(() {});
+  }
+
   Future<void> _estimateEvmGasForFee() async {
     final to = _toController.text.trim();
     final amountText = _amountController.text.trim();
     // 半成品输入（"1..3" 等）_parseAmount 会抛 FormatException——预估是
     // 锦上添花，解析不出就静默放弃，绝不能打断输入（老板 2026-12-19）。
+    // 但必须清掉旧估算：当前输入没有有效估算值时不能沿用上一次的旧值。
     final BigInt amountWei;
     try {
       amountWei = _parseAmount(amountText, widget.coin.decimals);
     } catch (_) {
+      _clearEvmGasEstimate();
       return;
     }
-    if (to.isEmpty || amountWei <= BigInt.zero) return;
+    if (to.isEmpty || amountWei <= BigInt.zero) {
+      _clearEvmGasEstimate();
+      return;
+    }
     final key = '$to|$amountText';
-    if (key == _evmEstimatedGasKey) return; // 同一输入不重复估
+    if (key == _evmEstimatedGasKey && _evmEstimatedGas != null) {
+      return; // 同一输入已估到，不重复估
+    }
     _evmEstimatedGasKey = key;
     try {
       // 原生与代币都真估：代币走合约 transfer 预演（不同合约 gas 有差异，
       /// 65000 只是粗略常量——统一给用户最准的数，老板 2026-12-19）。
+      // 估算不传 gasPrice（审查 P3）：带 gasPrice 时节点会校验余额是否够
+      // gas*price，低余额用户预演失败→回退常量，恰好破坏真预估的目的。
       final estimated = _isToken
           ? await _client.estimateTokenTransferGas(
               fromHex: _evmWallet.address.with0x,
               contractHex: widget.coin.contractAddress!,
               toHex: to,
               amount: amountWei,
-              gasPriceWei: _selectedEvmGasPriceWei,
             )
           : await _client.estimateTransferGas(
               fromHex: _evmWallet.address.with0x,
               toHex: to,
               amountWei: amountWei,
-              gasPriceWei: _selectedEvmGasPriceWei,
             );
       // 估算期间输入可能又变了：只收仍匹配当前输入的结果
       if (_evmEstimatedGasKey != key) return;
@@ -3132,7 +3152,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         setState(() => _evmEstimatedGas = estimated.toInt());
       }
     } catch (_) {
-      // 估算失败（端点不支持/余额不足预演/地址异常）：保持常量口径
+      // 估算失败（端点不支持/地址异常）：清掉旧值、真正回退常量口径。
+      // 清空 key 允许下次同一输入重试（网络抖动恢复后能估到）。
+      if (_evmEstimatedGasKey == key) _clearEvmGasEstimate();
     }
   }
 

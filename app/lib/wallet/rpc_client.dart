@@ -294,14 +294,14 @@ class EthRpcClient {
     required String fromHex,
     required String toHex,
     required BigInt amountWei,
-    BigInt? gasPriceWei,
   }) async {
+    // 不传 gasPrice：eth_estimateGas 带 gasPrice 时节点会校验余额是否够
+    // gas*price，低余额用户预演失败→回退常量，失去真预估意义（审查 P3）。
     return _run<BigInt>(
       (client) => client.estimateGas(
         sender: EthereumAddress.fromHex(fromHex),
         to: EthereumAddress.fromHex(toHex),
         value: EtherAmount.inWei(amountWei),
-        gasPrice: gasPriceWei == null ? null : EtherAmount.inWei(gasPriceWei),
       ),
     );
   }
@@ -314,19 +314,18 @@ class EthRpcClient {
     required String contractHex,
     required String toHex,
     required BigInt amount,
-    BigInt? gasPriceWei,
   }) async {
     final contract = _erc20Contract(contractHex);
     final data = contract.function('transfer').encodeCall([
       EthereumAddress.fromHex(toHex),
       amount,
     ]);
+    // 不传 gasPrice（理由同 estimateTransferGas，审查 P3）。
     return _run<BigInt>(
       (client) => client.estimateGas(
         sender: EthereumAddress.fromHex(fromHex),
         to: EthereumAddress.fromHex(contractHex),
         data: data,
-        gasPrice: gasPriceWei == null ? null : EtherAmount.inWei(gasPriceWei),
       ),
     );
   }

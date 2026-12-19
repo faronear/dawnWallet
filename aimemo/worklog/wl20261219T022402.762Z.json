@@ -1,0 +1,18 @@
+{
+  "utc": "20261219T022402.762Z",
+  "time": "2026-12-19 10:24+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修正 gas 预估：value=0 方案错误，改为失败时去掉 from 重试",
+      "detail": "老板实测余额不足时 fee 轴仍显示精确 21000。用真实地址实测根因：from 0xD9Ac74... 余额 0.0000017、to 0xD05be374...（另一个测试目标）。关键发现：\n- eth_estimateGas 校验「from 余额 >= value」，value=0.2 时 OutOfFunds 失败\n- to 0xD05be374 的 gas 与 value 强相关：value=0 → 15000，value=0.2(高余额from) → 207647（真实高 gas）\n- 去掉 from、value=0.2 → 仍返回 207647（节点不做 sender 余额检查、但保留真实 value 走完整预演）\n结论：我上一版 P3 修复（去 gasPrice）方向错——真正检查是 value 不是 gasPrice；我上一版把 value 改 0 也是错——会低估到 15000。正确方案：estimateTransferGas 先带真实 from+value 估算（最准），失败时去掉 from 重试（绕开余额检查、保留真实 value 拿 207647）。\n注意：估算修复只让 fee 轴显示真实手续费，余额不足时发送仍会失败（钱不够转 0.2），与估算口径无关。\n验证：analyze 无问题，flutter test 35/35，已热重载。"
+    },
+    {
+      "brief": "工作区仍有别的 agent 的 worklog 改动（gas 预估功能原文）",
+      "detail": "aimemo/worklog/wl20261219T005752.988Z.json 的改动属于 gas 预估功能本身（别的 agent），非本轮，未一并提交。"
+    }
+  ]
+}

@@ -295,15 +295,28 @@ class EthRpcClient {
     required String toHex,
     required BigInt amountWei,
   }) async {
-    // 不传 gasPrice：eth_estimateGas 带 gasPrice 时节点会校验余额是否够
-    // gas*price，低余额用户预演失败→回退常量，失去真预估意义（审查 P3）。
-    return _run<BigInt>(
-      (client) => client.estimateGas(
-        sender: EthereumAddress.fromHex(fromHex),
-        to: EthereumAddress.fromHex(toHex),
-        value: EtherAmount.inWei(amountWei),
-      ),
-    );
+    // 2026-12-19 实测：eth_estimateGas 会校验「from 余额 >= value」，余额不足
+    // 直接 OutOfFunds 失败。而异常收款方（实测某地址需 207647 gas）的 gas 与
+    // value 强相关——value=0 只估到 15000，会严重低估手续费。
+    // 策略：先带真实 from+value 估（最准）；失败（余额不足）时去掉 from 重试
+    // ——节点不做 sender 余额检查，但仍按真实 value 走完整预演，拿到 207647。
+    try {
+      return await _run<BigInt>(
+        (client) => client.estimateGas(
+          sender: EthereumAddress.fromHex(fromHex),
+          to: EthereumAddress.fromHex(toHex),
+          value: EtherAmount.inWei(amountWei),
+        ),
+      );
+    } catch (_) {
+      // 余额不足等原因失败：去掉 from 绕开余额检查，保留真实 value 重试
+      return _run<BigInt>(
+        (client) => client.estimateGas(
+          to: EthereumAddress.fromHex(toHex),
+          value: EtherAmount.inWei(amountWei),
+        ),
+      );
+    }
   }
 
   /// 估算一笔 ERC-20 transfer 的 gas（eth_estimateGas 预演合约调用）。

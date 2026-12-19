@@ -1,0 +1,19 @@
+{
+  "utc": "20261219T004216.599Z",
+  "time": "2026-12-19 08:42+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "ETH 转账发送前加 estimateGas 防护，失败回退 21000",
+      "detail": [
+        "背景：Sepolia 从 0xD9Ac… 转 0.2 ETH 给 0xba44… 广播成功但执行失败（status=0x0，21000 gas 全烧）——实测该收款方需 ~207647 gas（eth_estimateGas），普通 EOA 只需 21000",
+        "老板确认 0xba44 是 dawn 新建钱包、0xD9Ac 用领水功能领的 0.4 币；疑似水龙头账户特殊状态，非钱包 bug",
+        "修复（rpc_client.dart sendTransfer）：gasLimit 留空时先 eth_estimateGas（正常 EOA 仍 21000），估出值加 10% 余量；估算失败回退 21000 不阻断发送",
+        "验证：flutter analyze 无问题，全量 295 例测试通过"
+      ]
+    }
+  ]
+}

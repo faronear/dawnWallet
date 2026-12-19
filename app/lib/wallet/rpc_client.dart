@@ -290,8 +290,10 @@ class EthRpcClient {
   /// 签名并发送 ETH 转账。返回 tx hash。
   ///
   /// [wallet] 出自 wallet_core.deriveEthereumCredentials；[toHex] 收款地址；
-  /// [amountWei] 转账金额（wei，整数避免浮点误差）；[gasLimit] 留空按 21000
-  /// （标准 ETH 转账；合约调用由调用方传实际估算值）。
+  /// [amountWei] 转账金额（wei，整数避免浮点误差）；[gasLimit] 留空先
+  /// `eth_estimateGas` 估算（正常 EOA 转账即 21000），估算失败回退 21000——
+  /// 防对方账户异常（如实测 Sepolia 某账户需 ~20 万 gas）导致白烧手续费
+  /// （老板 2026-12-19）；合约调用由调用方传实际估算值。
   Future<String> sendTransfer({
     required EthWallet wallet,
     required String toHex, // with0x 形式
@@ -304,11 +306,32 @@ class EthRpcClient {
     final gasPrice = gasPriceWei != null
         ? EtherAmount.inWei(gasPriceWei)
         : await getGasPrice();
+    // 发送前估算 gas（老板 2026-12-19）：普通 EOA 转账估出来就是 21000，行为
+    // 不变；对方账户异常（如实测 Sepolia 某账户需 ~20 万）时自动给足，避免
+    // 广播成功但执行失败、白烧 21000 gas 手续费。估算失败（端点不支持/超时）
+    // 回退标准 21000，不因估算环节阻断发送。
+    var maxGas = gasLimit?.toInt() ?? 21000;
+    if (gasLimit == null) {
+      try {
+        final estimated = await _run<BigInt>(
+          (client) => client.estimateGas(
+            sender: EthereumAddress.fromHex(wallet.address.with0x),
+            to: EthereumAddress.fromHex(toHex),
+            value: EtherAmount.inWei(amountWei),
+            gasPrice: gasPrice,
+          ),
+        );
+        // 估算值加 10% 余量，防执行时状态漂移导致差一点不够
+        maxGas = (estimated.toDouble() * 1.1).ceil();
+      } catch (_) {
+        // 回退 21000
+      }
+    }
     final tx = eth.Transaction(
       to: EthereumAddress.fromHex(toHex),
       value: EtherAmount.inWei(amountWei),
       gasPrice: gasPrice,
-      maxGas: gasLimit?.toInt() ?? 21000,
+      maxGas: maxGas,
       nonce: nonce,
     );
     return _run(

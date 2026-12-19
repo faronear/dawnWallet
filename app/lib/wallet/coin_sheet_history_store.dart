@@ -18,6 +18,7 @@ class CoinSheetHistorySlot {
     this.refreshFailed = false,
     this.stale = false,
     this.hasGap = false,
+    this.gapCursor,
   });
 
   final List<AddressTx>? txs;
@@ -28,6 +29,9 @@ class CoinSheetHistorySlot {
 
   /// 断档补齐拉满上限仍没接上，中间有交易没显示（UI 提示）。
   final bool hasGap;
+
+  /// 断档补齐停下的游标，「加载空缺」从此处继续拉。
+  final String? gapCursor;
 }
 
 class CoinSheetHistoryStore {

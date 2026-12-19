@@ -1100,17 +1100,36 @@ Future<GapFillResult> mergeWithGapFill({
   // 空 txid 旧行丢弃：它们是 fresh 每次刷新都会带回的同批交易，保留会累积重复。
   merged.addAll(previous.where((tx) => tx.txid.isNotEmpty && !seen.contains(tx.txid)));
 
-  return GapFillResult(merged, hasGap: hasGap);
+  // hasGap 时把补齐停下的游标带出，供「加载空缺」按钮从此处继续拉。
+  return GapFillResult(merged, hasGap: hasGap, gapCursor: hasGap ? cursor : null);
 }
 
 /// [mergeWithGapFill] 的结果：补齐后的列表 + 是否仍有断档未补齐。
 class GapFillResult {
-  const GapFillResult(this.txs, {this.hasGap = false});
+  const GapFillResult(this.txs, {this.hasGap = false, this.gapCursor});
 
   final List<AddressTx> txs;
 
   /// 拉满补齐上限仍未接上旧列表，中间还有交易没显示（UI 需提示用户）。
   final bool hasGap;
+
+  /// 断档补齐停下的游标（hasGap 时非 null）：「加载空缺」从这里继续拉。
+  final String? gapCursor;
+}
+
+/// 「加载空缺」：从 [gapCursor] 继续拉一页，把新交易按时间降序并回去重合并进
+/// 现有列表（老板 2026-12-19）。断档交易比列表头部旧、比旧列表段新，按 blockTime
+/// 排序能落到正确位置；链上交易都有 blockTime，缺失当 0（排最后）。
+List<AddressTx> mergeGapPage(List<AddressTx> existing, List<AddressTx> page) {
+  final ids =
+      existing.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
+  final combined = <AddressTx>[...existing];
+  for (final tx in page) {
+    if (tx.txid.isNotEmpty && !ids.add(tx.txid)) continue; // 去重
+    combined.add(tx);
+  }
+  combined.sort((a, b) => (b.blockTime ?? 0).compareTo(a.blockTime ?? 0));
+  return combined;
 }
 
 /// 「加载更多」追加一页：接在现有列表后面，按 txid 去重，只收没显示过的新交易。

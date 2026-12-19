@@ -264,6 +264,7 @@ void main() {
       expect(result.txs.map((t) => t.txid).toList(),
           ['new3', 'new2', 'new1', 'old3', 'old2', 'old1']);
       expect(result.hasGap, isFalse); // 接上了，无断档
+      expect(result.gapCursor, isNull);
     });
 
     test('断档跨多页才接上', () async {
@@ -316,8 +317,9 @@ void main() {
       // 旧列表仍保留在后（已翻页不丢）
       expect(result.txs.map((t) => t.txid).toList(),
           ['fresh', 'x1', 'x2', 'x3', 'old3', 'old2', 'old1']);
-      // 拉满上限仍没接上，标记有断档
+      // 拉满上限仍没接上，标记有断档，并带出继续拉的游标
       expect(result.hasGap, isTrue);
+      expect(result.gapCursor, 'c3'); // 最后拉到的 nextCursor
     });
 
     test('previous 为空直接返回首页，不拉取', () async {
@@ -328,6 +330,37 @@ void main() {
         fetchMore: (c) async => AddressTxsPage(txs: []),
       );
       expect(result.txs.map((t) => t.txid).toList(), ['a']);
+    });
+  });
+
+  group('mergeGapPage（加载空缺按时间合并，老板 2026-12-19）', () {
+    AddressTx txAt(String id, int time) => AddressTx(
+          txid: id,
+          confirmed: true,
+          blockTime: time,
+          isSent: false,
+          peerAddress: 'peer-$id',
+          amountText: '1',
+          symbol: 'BTC',
+        );
+
+    test('新交易按 blockTime 插到正确位置（比头部旧、比尾部新）', () {
+      // 现有：t100, t80, t60（新→旧）；新拉：t90, t70 → 应插到中间
+      final existing = [txAt('a', 100), txAt('b', 80), txAt('c', 60)];
+      final merged = mergeGapPage(existing, [txAt('x', 90), txAt('y', 70)]);
+      expect(merged.map((t) => t.txid).toList(), ['a', 'x', 'b', 'y', 'c']);
+    });
+
+    test('重复 txid 被去重，不重复插入', () {
+      final existing = [txAt('a', 100), txAt('b', 80)];
+      final merged = mergeGapPage(existing, [txAt('b', 80), txAt('x', 90)]);
+      expect(merged.map((t) => t.txid).toList(), ['a', 'x', 'b']);
+    });
+
+    test('空 txid 交易也按时间合并（不去重、不丢）', () {
+      final existing = [txAt('a', 100)];
+      final merged = mergeGapPage(existing, [txAt('', 90), txAt('', 80)]);
+      expect(merged.map((t) => t.blockTime).toList(), [100, 90, 80]);
     });
   });
 

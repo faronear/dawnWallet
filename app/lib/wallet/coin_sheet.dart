@@ -796,6 +796,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         refreshFailed: _historyRefreshFailed,
         stale: _historyStale,
         hasGap: _historyHasGap,
+        gapCursor: _historyGapCursor,
       ),
     );
   }
@@ -812,6 +813,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _historyRefreshFailed = slot?.refreshFailed ?? false;
     _historyStale = slot?.stale ?? false;
     _historyHasGap = slot?.hasGap ?? false;
+    _historyGapCursor = slot?.gapCursor;
   }
 
   /// 历史刷新指示（老板 2026-12-17）：标题/地址下方的三点图标——
@@ -831,9 +833,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 「加载更多」进行中：按钮换成转圈，防重复点。
   bool _historyLoadingMore = false;
 
-  /// 断档补齐拉满上限仍未接上旧列表：中间还有交易没显示，UI 提示用户
-  /// （老板 2026-12-19 审查 P3）。随历史槽一起缓存。
+  /// 断档补齐拉满上限仍未接上旧列表：中间还有交易没显示，UI 显示「加载空缺」
+  /// 按钮（老板 2026-12-19 审查 P3）。随历史槽一起缓存。
   bool _historyHasGap = false;
+
+  /// 断档补齐停下的游标，「加载空缺」从此处继续拉。
+  String? _historyGapCursor;
+
+  /// 「加载空缺」进行中：按钮转圈、防重复点、与加载更多互斥。
+  bool _historyGapLoading = false;
 
   /// 转账标签的 UTXO 缓存（老板 2026-12-15）：档位下显示「具体手续费金额」
   /// 需要按当前金额选币算体积，UTXO 集合在切进转账标签时拉一次（四种地址
@@ -1108,6 +1116,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     List<AddressTx>? mergedTxs;
     bool hadPrevious = false;
     bool hasGap = false;
+    String? gapCursor;
     if (page != null) {
       final previous = _historyTxsAddress == addr ? _historyTxs : null;
       hadPrevious = previous != null && previous.isNotEmpty;
@@ -1127,11 +1136,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           );
           mergedTxs = result.txs;
           hasGap = result.hasGap;
+          gapCursor = result.gapCursor;
         } catch (_) {
-          // 补齐拉取失败：退回「首页+旧列表」的普通合并，不丢已有数据。
-          // 补齐没完成，可能有断档，标 hasGap 让 UI 提示。
+          // 补齐拉取失败（临时网络错误）：退回普通合并不丢数据。不标 hasGap
+          // ——没有可用游标、点了「加载空缺」也没用；下次周期刷会重新补齐。
           mergedTxs = mergeAddressTxs(page.txs, previous);
-          hasGap = true;
         }
       } else {
         mergedTxs = page.txs;
@@ -1153,6 +1162,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       if (page != null) {
         _historyTxs = mergedTxs;
         _historyHasGap = hasGap;
+        _historyGapCursor = gapCursor;
         // 合并分支刻意不碰 _historyNextCursor：游标停在用户翻到的最深处，
         // 首页/补齐页只补新交易，不把「加载更多」打回第一页。
         // 只有整体替换（无旧列表）时才用首页游标。
@@ -1215,6 +1225,62 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       if (!mounted) return;
       setState(() => _historyLoadingMore = false);
     }
+  }
+
+  /// 「加载空缺」（老板 2026-12-19）：从断档补齐停下的 [_historyGapCursor]
+  /// 继续拉，把中间没显示的交易按时间并回列表。每次点击最多拉一批（20 页），
+  /// 拉完仍有游标就保持 hasGap、可再点；拉到链头则清除断档标记。
+  Future<void> _loadGap() async {
+    final startCursor = _historyGapCursor;
+    final addr = _historyTxsAddress;
+    if (startCursor == null ||
+        addr == null ||
+        _historyGapLoading ||
+        _historyRefreshing) {
+      return;
+    }
+    setState(() => _historyGapLoading = true);
+    var cursor = startCursor;
+    var allNew = <AddressTx>[];
+    var reachedHead = false;
+    try {
+      // 一批最多 20 页，和首次补齐同量级；避免一次点击卡太久
+      for (var i = 0; i < 20 && cursor.isNotEmpty; i++) {
+        final page = await fetchAddressTxs(
+          addr,
+          chain: widget.coin.chain,
+          symbol: widget.coin.symbol,
+          contractAddress: widget.coin.contractAddress,
+          decimals: widget.coin.decimals,
+          cursor: cursor,
+        );
+        allNew.addAll(page.txs);
+        final next = page.nextCursor;
+        if (next == null) {
+          reachedHead = true;
+          cursor = '';
+          break;
+        }
+        cursor = next;
+      }
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _historyGapLoading = false);
+      return;
+    }
+    if (!mounted || addr != _selectedAddress) {
+      if (mounted) {
+        setState(() => _historyGapLoading = false);
+      }
+      return;
+    }
+    setState(() {
+      _historyGapLoading = false;
+      _historyTxs = mergeGapPage(_historyTxs ?? const <AddressTx>[], allNew);
+      _historyGapCursor = reachedHead ? null : cursor;
+      _historyHasGap = !reachedHead && cursor.isNotEmpty;
+      _stashHistory();
+    });
   }
 
   /// 发送开始时同步捕获的根 Overlay（2026-12-14）：弹层关闭后确认轮询
@@ -3621,21 +3687,25 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                       style: TextStyle(color: colors.onSurfaceVariant),
                     ),
                   ),
-                // 断档提示（老板 2026-12-19 审查 P3）：补齐拉满上限仍未接上，
-                // 中间有交易没显示，明确告知用户，不静默丢数据。
+                // 「加载空缺」（老板 2026-12-19 审查 P3）：补齐拉满上限仍未
+                // 接上旧列表，中间有交易没显示。给一个按钮从断点继续拉，
+                // 像「加载更多」一样，不用误导性的「可下拉刷新」文案。
                 if (_historyHasGap)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      zh
-                          ? '期间交易较多，部分记录未显示，可下拉刷新'
-                          : 'Many transactions in this period; some are not shown. Pull to refresh.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
+                  Align(
+                    alignment: Alignment.center,
+                    child: _historyGapLoading
+                        ? const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            ),
+                          )
+                        : TextButton(
+                            onPressed: _loadGap,
+                            child: Text(zh ? '加载空缺' : 'Load missing'),
+                          ),
                   ),
                 // 聊天式左右气泡（老板 2026-12-17 精修）：详见
                 // _buildHistoryBubble——头像 / 金额+胶囊 / 地址 / txid 四层。

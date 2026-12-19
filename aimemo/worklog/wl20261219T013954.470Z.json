@@ -1,0 +1,18 @@
+{
+  "utc": "20261219T013954.470Z",
+  "time": "2026-12-19 09:39+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "审查 cf2afd1/8ab90b5 后按老板方案：hasGap 改「加载空缺」按钮",
+      "detail": "审查发现 8ab90b5 的 hasGap 文案「可下拉刷新」误导（历史 tab 是 SingleChildScrollView 无 RefreshIndicator）；老板要求删文案改为像「加载更多」的「加载空缺」按钮，点击从断点继续拉。\n实现：\n- history_client.dart：GapFillResult 加 gapCursor（补齐停下的游标，hasGap 时带出）；新增 mergeGapPage(existing, page) 纯函数——按 txid 去重后按 blockTime 降序排序，让断档交易插到正确位置（链上交易都有 blockTime）。\n- coin_sheet_history_store.dart：CoinSheetHistorySlot 加 gapCursor，stash/restore 透传。\n- coin_sheet.dart：加 _historyGapCursor / _historyGapLoading 字段；_refreshHistory 保存 gapCursor（catch 分支不再标 hasGap——没游标点了没用，交给下次周期刷重试）；新增 _loadGap() 从 gapCursor 继续拉（一批最多 20 页，防卡太久），用 mergeGapPage 合并、更新 gapCursor/hasGap；UI 删误导文案、hasGap 时显示「加载空缺」/Load missing 按钮（独立转圈标志，与加载更多互斥）。\n- 适用性核实：历史 tab 判断 _isBtc||_isEvm||_isTon 全链走 _buildBtcHistoryTab（方法名遗留），fetchAddressTxs 按 chain 分发三链，三链 AddressTx 都带 blockTime——故自动补齐与加载空缺对所有币种生效。\n验证：flutter test 33/33（新增 gapCursor 断言 2 处 + mergeGapPage 3 用例），analyze 4 文件无问题，已热重载。"
+    },
+    {
+      "brief": "工作区有别的 agent 的 worklog 改动未提交（gas 预估功能）",
+      "detail": "aimemo/worklog/wl20261219T005752.988Z.json 的改动属于 6a38235/9d81802 gas 预估功能（别的 agent），非本轮工作，未一并提交。"
+    }
+  ]
+}

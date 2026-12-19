@@ -31,24 +31,40 @@ Future<void> showWalletSettingsSheet(
   BuildContext context, {
   required WalletAccount account,
   required VoidCallback onRename,
+  required VoidCallback onAddWallet,
+  required VoidCallback onAddCoin,
 }) {
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.white,
     builder: (context) => SafeArea(
-      child: _SettingsSheetBody(account: account, onRename: onRename),
+      child: _SettingsSheetBody(
+        account: account,
+        onRename: onRename,
+        onAddWallet: onAddWallet,
+        onAddCoin: onAddCoin,
+      ),
     ),
   );
 }
 
 class _SettingsSheetBody extends StatelessWidget {
-  const _SettingsSheetBody({required this.account, required this.onRename});
+  const _SettingsSheetBody({
+    required this.account,
+    required this.onRename,
+    required this.onAddWallet,
+    required this.onAddCoin,
+  });
 
   final WalletAccount account;
 
   /// 改名入口：与账户切换弹层同款流程——点这里关弹层再弹改名框。
   final VoidCallback onRename;
+
+  /// 添加钱包 / 添加币种：复用主菜单同款动作（关弹层后由调用方打开向导）。
+  final VoidCallback onAddWallet;
+  final VoidCallback onAddCoin;
 
   /// 备份助记词：先关弹层（einz「弹层不叠弹层」）。已设锁屏码则弹验证门，
   /// 通过后进两步展示流程；未设则弹知情选择弹窗（老板 2026-12-14）——
@@ -208,56 +224,90 @@ class _SettingsSheetBody extends StatelessWidget {
                 ),
               ),
             ),
-            // 备份助记词入口行（老板 2026-12-09）：锁图标 + 标题/副标题两行，
-            // 与弹层其它设置项并列；点击走 _backup 的验证门与展示流程
+            // 设置条目区（老板 2026-12-19）：重命名钱包 / 添加钱包 / 添加币种 /
+            // 复现助记词（或私钥），复用主菜单的 l10n 文案
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-              child: Clickable(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => _backup(context),
-                borderRadius: BorderRadius.circular(12),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 10,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _SettingsEntry(
+                    icon: Icons.edit_outlined,
+                    title: l10n.assetPageRenameTitle,
+                    onTap: onRename,
                   ),
-                  // 默认底色（老板 2026-12-12）：淡灰填充，不再用边框线——
-                  // 边框给人「这是输入框」的暗示
-                  decoration: BoxDecoration(
-                    color: Colors.black.withValues(alpha: 0.04),
-                    borderRadius: BorderRadius.circular(12),
+                  _SettingsEntry(
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: l10n.assetPageMenuAddWallet,
+                    onTap: onAddWallet,
                   ),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.lock_outline,
-                        size: 20,
-                        color: Colors.black87,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              isPrivateKeyAccount(account)
-                                  ? l10n.walletBackupPrivateKeyAction
-                                  : l10n.walletBackupMnemonic,
-                              style: const TextStyle(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Icon(Icons.chevron_right, size: 20),
-                    ],
+                  _SettingsEntry(
+                    icon: Icons.add_circle_outline,
+                    title: l10n.assetPageAddCoin,
+                    onTap: onAddCoin,
                   ),
-                ),
+                  _SettingsEntry(
+                    icon: Icons.lock_outline,
+                    title: isPrivateKeyAccount(account)
+                        ? l10n.walletBackupPrivateKeyAction
+                        : l10n.walletBackupMnemonic,
+                    onTap: () => _backup(context),
+                  ),
+                ],
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 设置弹层的单条条目：图标 + 标题 + 右侧箭头，淡灰圆角底（原备份入口行同款）。
+class _SettingsEntry extends StatelessWidget {
+  const _SettingsEntry({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Clickable(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          // 默认底色（老板 2026-12-12）：淡灰填充，不再用边框线——
+          // 边框给人「这是输入框」的暗示
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: Colors.black87),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const Icon(Icons.chevron_right, size: 20),
+            ],
+          ),
         ),
       ),
     );

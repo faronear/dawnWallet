@@ -1,0 +1,9 @@
+{ "utc": "20261219T085406.893Z", "time": "2026-12-19 16:54+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "设置弹层加四个条目、关于弹层加版本号与下载地址", "detail": [
+      "设置弹层（钱包名旁设置按钮）：条目区改为 重命名钱包/添加钱包/添加币种/复现助记词(或私钥)，复用主菜单 l10n（assetPageRenameTitle/assetPageMenuAddWallet/assetPageAddCoin/walletBackupMnemonic）；新增 _SettingsEntry 组件（图标+标题+箭头，淡灰圆角底）",
+      "showWalletSettingsSheet 新增必填 onAddWallet/onAddCoin 回调，asset_page 两处调用点传入 _openWizard/_showAddCoin",
+      "关于弹层：版本号下方加「下载地址」行，固定 latest 标签（github.com/faronear/dawnWallet/releases/tag/latest），点击唤起外部浏览器（url_launcher）",
+      "验证：flutter analyze 无问题，全量 300 例测试通过；未推送（等老板指示）"
+    ] }
+  ] }

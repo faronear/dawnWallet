@@ -11,6 +11,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../app_lock_enforcer.dart';
 import '../brand_logo.dart';
@@ -377,6 +378,30 @@ Future<void> showWalletAboutSheet(BuildContext context) {
                               ? '…'
                               : '${info.version} (${info.buildNumber})',
                           style: Theme.of(context).textTheme.bodyLarge,
+                        ),
+                        const SizedBox(height: 12),
+                        // 下载地址（老板 2026-12-19）：固定 latest 标签，
+                        // 点按跳浏览器
+                        Text(
+                          '下载地址',
+                          style: Theme.of(context).textTheme.labelMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        InkWell(
+                          onTap: () => launchUrl(
+                            Uri.parse(
+                              'https://github.com/faronear/dawnWallet/releases/tag/latest',
+                            ),
+                            mode: LaunchMode.externalApplication,
+                          ),
+                          child: Text(
+                            'github.com/faronear/dawnWallet/releases/tag/latest',
+                            style: Theme.of(context).textTheme.bodyLarge
+                                ?.copyWith(
+                                  color: const Color(0xFF2271F7),
+                                  decoration: TextDecoration.underline,
+                                ),
+                          ),
                         ),
                       ],
                     );

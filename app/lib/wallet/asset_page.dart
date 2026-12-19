@@ -1181,6 +1181,8 @@ class _AssetPageState extends State<AssetPage>
         Navigator.pop(context);
         await _renameAccount(account);
       },
+      onAddWallet: _openWizard,
+      onAddCoin: _showAddCoin,
     );
   }
 
@@ -1503,6 +1505,8 @@ class _AssetPageState extends State<AssetPage>
                                                         account,
                                                       );
                                                     },
+                                                    onAddWallet: _openWizard,
+                                                    onAddCoin: _showAddCoin,
                                                   ),
                                               padding: EdgeInsets.zero,
                                               icon: Icon(

@@ -3758,6 +3758,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     fg: warnFg,
                     icon: Icons.circle,
                   )
+                else if (tx.failed)
+                  _HistoryTag(
+                    text: zh ? '失败' : 'Failed',
+                    bg: colors.errorContainer,
+                    fg: colors.error,
+                    icon: Icons.close_rounded,
+                  )
                 else if (tx.isCoinbase)
                   _HistoryTag(
                     text: l10n.coinSheetHistoryCoinbase,

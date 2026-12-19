@@ -1,0 +1,10 @@
+{ "utc": "20261219T004604.547Z", "time": "2026-12-19 08:46+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "失败交易在账单时间戳旁加「失败」徽标", "detail": [
+      "AddressTx 新增 failed 字段（EVM 回执 status=0）",
+      "_fetchEvmGasFees 改返回 _EvmReceiptInfo（feeText+failed），回填时带上失败状态",
+      "_withFeeSymbol 重建 AddressTx 时保留 failed",
+      "coin_sheet 徽标链加 failed 分支：红底「失败/Failed」+ close 图标，与待确认/挖矿/自付自收互斥并列",
+      "验证：analyze 无问题，history_client 30 例 + coin_sheet 两文件全过"
+    ] }
+  ] }

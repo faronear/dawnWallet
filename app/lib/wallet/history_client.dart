@@ -36,6 +36,7 @@ class AddressTx {
     this.feeSymbol,
     this.note,
     this.isCoinbase = false,
+    this.failed = false,
   });
 
   final String txid;
@@ -67,6 +68,10 @@ class AddressTx {
   /// 手续费币种符号（链原生币，如 BTC/ETH/POL/TON），与实际转账代币可能不同。
   /// 用于 UI 标签写明币种，避免把手续费误认为转账代币。
   final String? feeSymbol;
+
+  /// 执行失败（EVM 回执 status=0）。广播成功不代表执行成功：gas 不足等
+  /// 原因会 revert，金额原封退回但手续费照扣（老板 2026-12-19）。
+  final bool failed;
 
   /// 交易备注（TON comment / jetton forward_payload）；无备注为 null。
   final String? note;
@@ -301,14 +306,14 @@ Future<EvmAddressTxsPage> fetchEvmAddressTxs(
   }).toList()..sort((a, b) => (b.blockTime ?? 0).compareTo(a.blockTime ?? 0));
 
   // 补查支出交易的 gas 手续费（老板 2026-12-18）：只查出去的交易 hash，
-  // 收入不显示手续费。按 txid 回填到对应 AddressTx。
+  // 收入不显示手续费。按 txid 回填到对应 AddressTx，顺带带回失败状态。
   final sentHashes = txs.where((t) => t.isSent).map((t) => t.txid).toSet();
   if (sentHashes.isNotEmpty) {
     final fees = await _fetchEvmGasFees(sentHashes, url);
     if (fees.isNotEmpty) {
       for (var i = 0; i < txs.length; i++) {
-        final feeText = fees[txs[i].txid];
-        if (feeText == null) continue;
+        final info = fees[txs[i].txid];
+        if (info == null) continue;
         final old = txs[i];
         txs[i] = AddressTx(
           txid: old.txid,
@@ -318,7 +323,8 @@ Future<EvmAddressTxsPage> fetchEvmAddressTxs(
           peerAddress: old.peerAddress,
           amountText: old.amountText,
           symbol: old.symbol,
-          feeText: feeText,
+          feeText: info.feeText,
+          failed: info.failed,
         );
       }
     }
@@ -337,17 +343,25 @@ Future<EvmAddressTxsPage> fetchEvmAddressTxs(
 String formatEvmGasFeeText(BigInt gasUsed, BigInt gasPrice) =>
     formatTokenAmount(gasUsed * gasPrice, 18);
 
+/// 一笔转出交易的回执摘要：手续费文本 + 是否执行失败（status=0）。
+class _EvmReceiptInfo {
+  const _EvmReceiptInfo({this.feeText, this.failed = false});
+  final String? feeText;
+  final bool failed;
+}
+
 /// 批量查 EVM 交易的 gas 手续费（老板 2026-12-18：代币转账也要显示手续费）。
+/// 顺带带回执行失败状态（老板 2026-12-19：失败交易要打「失败」徽标）。
 ///
 /// Alchemy 的 assetTransfers 不含 gas 字段，须用 eth_getTransactionReceipt
 /// 补查：fee(wei) = gasUsed × effectiveGasPrice，再用 formatTokenAmount 按
 /// 18 位转成原生币（ETH/POL）显示文本。查不到的 hash 不进映射（该笔不显示
 /// 手续费，不影响交易本身）。[url] 是该链的 Alchemy JSON-RPC 端点。
-Future<Map<String, String>> _fetchEvmGasFees(
+Future<Map<String, _EvmReceiptInfo>> _fetchEvmGasFees(
   Set<String> hashes,
   String url,
 ) async {
-  final result = <String, String>{};
+  final result = <String, _EvmReceiptInfo>{};
   if (hashes.isEmpty) return result;
   // 分批限并发：一次刷新可能带几十上百笔转出交易，全并发会撞 Alchemy 限流。
   const batchSize = 8;
@@ -373,6 +387,7 @@ Future<Map<String, String>> _fetchEvmGasFees(
         final decoded = jsonDecode(res.body) as Map<String, dynamic>;
         final receipt = decoded['result'] as Map<String, dynamic>?;
         if (receipt == null) return;
+        final failed = receipt['status'] == '0x0';
         final gasUsed = BigInt.tryParse(receipt['gasUsed'] as String? ?? '') ??
             BigInt.zero;
         final gasPrice = BigInt.tryParse(
@@ -381,8 +396,11 @@ Future<Map<String, String>> _fetchEvmGasFees(
                   '',
             ) ??
             BigInt.zero;
-        if (gasUsed == BigInt.zero || gasPrice == BigInt.zero) return;
-        result[hash] = formatEvmGasFeeText(gasUsed, gasPrice);
+        String? feeText;
+        if (gasUsed != BigInt.zero && gasPrice != BigInt.zero) {
+          feeText = formatEvmGasFeeText(gasUsed, gasPrice);
+        }
+        result[hash] = _EvmReceiptInfo(feeText: feeText, failed: failed);
       } catch (_) {
         // 单笔查失败：跳过，不影响其它交易
       }
@@ -967,6 +985,7 @@ AddressTxsPage _withFeeSymbol(AddressTxsPage page, String chain) {
                   feeSymbol: feeSymbol,
                   note: tx.note,
                   isCoinbase: tx.isCoinbase,
+                  failed: tx.failed,
                 ),
         )
         .toList(),

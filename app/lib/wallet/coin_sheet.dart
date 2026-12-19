@@ -3018,20 +3018,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     return rates.rateFor(_feeTier);
   }
 
-  /// EVM 估算手续费（wei）：gas 数按原生 21000 / 代币 65000 估算，乘以 gas price。
-  /// 当前转账估算用的 gas 数：原生 21000 / ERC-20 65000。原生转账若已对当前
-  /// 收款地址做过 eth_estimateGas（老板 2026-12-19），用估算值——异常账户
-  /// （~20 万 gas）的手续费当场就能看对，不会发送后才发现。
+  /// EVM 估算手续费（wei）：gas 数优先用 eth_estimateGas 实测值（原生/代币
+  /// 都估，老板 2026-12-19），未估到时回退常量口径：原生 21000 / ERC-20 65000。
   int get _evmGasUnits {
-    if (!_isToken && _evmEstimatedGas != null) return _evmEstimatedGas!;
+    if (_evmEstimatedGas != null) return _evmEstimatedGas!;
     return _isToken ? kEvmTokenTransferGasUnitsEstimate : kEvmNativeTransferGasUnits;
   }
 
-  /// 对当前「收款地址|金额」做一次 gas 预估（仅原生 EVM 转账；代币走合约
-  /// 65000 口径不变）。结果写入 [_evmEstimatedGas] 供费轴展示与发送共用。
-  /// 地址非法/估算失败都静默放弃——展示回退常量口径，不因预估打断输入。
+  /// 对当前「收款地址|金额」做一次 gas 预估（原生与 ERC-20 代币都估）。
+  /// 结果写入 [_evmEstimatedGas] 供费轴展示与发送共用。地址非法/估算失败
+  /// 都静默放弃——展示回退常量口径，不因预估打断输入。
   Future<void> _estimateEvmGasForFee() async {
-    if (_isToken) return;
     final to = _toController.text.trim();
     final amountText = _amountController.text.trim();
     // 半成品输入（"1..3" 等）_parseAmount 会抛 FormatException——预估是
@@ -3047,12 +3044,22 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (key == _evmEstimatedGasKey) return; // 同一输入不重复估
     _evmEstimatedGasKey = key;
     try {
-      final estimated = await _client.estimateTransferGas(
-        fromHex: _evmWallet.address.with0x,
-        toHex: to,
-        amountWei: amountWei,
-        gasPriceWei: _selectedEvmGasPriceWei,
-      );
+      // 原生与代币都真估：代币走合约 transfer 预演（不同合约 gas 有差异，
+      /// 65000 只是粗略常量——统一给用户最准的数，老板 2026-12-19）。
+      final estimated = _isToken
+          ? await _client.estimateTokenTransferGas(
+              fromHex: _evmWallet.address.with0x,
+              contractHex: widget.coin.contractAddress!,
+              toHex: to,
+              amount: amountWei,
+              gasPriceWei: _selectedEvmGasPriceWei,
+            )
+          : await _client.estimateTransferGas(
+              fromHex: _evmWallet.address.with0x,
+              toHex: to,
+              amountWei: amountWei,
+              gasPriceWei: _selectedEvmGasPriceWei,
+            );
       // 估算期间输入可能又变了：只收仍匹配当前输入的结果
       if (_evmEstimatedGasKey != key) return;
       if (mounted) {
@@ -4567,9 +4574,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       final toHex = toText;
       // 手续费档位/自定义 gas price 透传给 RPC（null = 节点现查）
       final gasPriceWei = _selectedEvmGasPriceWei;
-      // 原生转账透传费轴展示用的 gas 预估（异常收款方 ~20 万 gas 已在费轴
-      // 看对，发送给足同一口径）；null = sendTransfer 内部再估/回退 21000
-      final evmGasLimit = !_isToken && _evmEstimatedGas != null
+      // 原生与代币都透传费轴展示用的 gas 预估（展示与发送同一口径）；
+      // null = sendTokenTransfer 内部不设限、sendTransfer 内部再估/回退
+      final evmGasLimit = _evmEstimatedGas != null
           ? BigInt.from(_evmEstimatedGas!)
           : null;
       final hash = _isToken
@@ -4579,6 +4586,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               toHex: toHex,
               amount: _parseAmount(amountText, widget.coin.decimals),
               gasPriceWei: gasPriceWei,
+              gasLimit: evmGasLimit,
             )
           : await _client.sendTransfer(
               wallet: _evmWallet,

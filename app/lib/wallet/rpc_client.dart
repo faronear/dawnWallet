@@ -306,6 +306,31 @@ class EthRpcClient {
     );
   }
 
+  /// 估算一笔 ERC-20 transfer 的 gas（eth_estimateGas 预演合约调用）。
+  /// 正常代币 ≈ 5 万上下（合约不同有差异），供费轴展示与发送共用
+  /// （老板 2026-12-19：所有币种都给最准的估算）。失败抛错。
+  Future<BigInt> estimateTokenTransferGas({
+    required String fromHex,
+    required String contractHex,
+    required String toHex,
+    required BigInt amount,
+    BigInt? gasPriceWei,
+  }) async {
+    final contract = _erc20Contract(contractHex);
+    final data = contract.function('transfer').encodeCall([
+      EthereumAddress.fromHex(toHex),
+      amount,
+    ]);
+    return _run<BigInt>(
+      (client) => client.estimateGas(
+        sender: EthereumAddress.fromHex(fromHex),
+        to: EthereumAddress.fromHex(contractHex),
+        data: data,
+        gasPrice: gasPriceWei == null ? null : EtherAmount.inWei(gasPriceWei),
+      ),
+    );
+  }
+
   /// 签名并发送 ETH 转账。返回 tx hash。
   ///
   /// [wallet] 出自 wallet_core.deriveEthereumCredentials；[toHex] 收款地址；
@@ -437,6 +462,8 @@ class EthRpcClient {
     required BigInt amount,
     /// 调用方选定的 gas price（wei）；null = 由节点当前 eth_gasPrice 决定
     BigInt? gasPriceWei,
+    /// 调用方已有的 gas 估算值；null = 不额外设限（web3dart 按默认估算）
+    BigInt? gasLimit,
   }) async {
     final contract = _erc20Contract(contractHex);
     final nonce = await getTransactionCount(wallet.address.with0x);
@@ -448,6 +475,7 @@ class EthRpcClient {
       function: contract.function('transfer'),
       parameters: [EthereumAddress.fromHex(toHex), amount],
       gasPrice: gasPrice,
+      maxGas: gasLimit?.toInt(),
       nonce: nonce,
     );
     return _run(

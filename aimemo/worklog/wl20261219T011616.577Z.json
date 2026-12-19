@@ -1,0 +1,9 @@
+{ "utc": "20261219T011616.577Z", "time": "2026-12-19 09:16+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "gas 实时预估扩展到 EVM 代币：原生/代币统一真估", "detail": [
+      "rpc_client 新增 estimateTokenTransferGas（合约 transfer 预演），sendTokenTransfer 加 gasLimit 参数",
+      "coin_sheet _estimateEvmGasForFee 去掉仅原生限制：原生/代币都真估（不同合约 gas 有差异，65000 只是粗略常量）；发送路径两种都透传同一 gasLimit，展示与执行同口径",
+      "BTC 已有真实构建估算（estimateBtcDisplayFee 按实际 UTXO/地址算 vsize），TON 押金固定三档由协议决定——两者本就最准，无需改",
+      "验证：flutter analyze 无问题，全量 295 例测试通过；未推送（等老板指示）"
+    ] }
+  ] }

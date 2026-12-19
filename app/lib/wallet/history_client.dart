@@ -1014,6 +1014,15 @@ Future<AddressTxsPage> fetchAddressTxs(
   return _withFeeSymbol(page, chain);
 }
 
+/// 交易去重键（老板 2026-12-19 审查）：优先用 txid；空 txid（TON 偶发缺
+/// transaction_id.hash）用内容指纹。这样既能丢掉「fresh 已带回的空 id 旧副本」
+/// 避免周期刷新无限累积，又能保留深层页独有的空 id 交易不被一刀切丢弃。
+String txDedupKey(AddressTx tx) {
+  if (tx.txid.isNotEmpty) return tx.txid;
+  return 'no-id|${tx.blockTime}|${tx.isSent}|${tx.amountText}|'
+      '${tx.peerAddress}|${tx.feeText ?? ''}';
+}
+
 /// 通用历史合并（老板 2026-12-17）：新页在前、旧页保留在后，按 txid 去重。
 /// BTC 与 EVM 统一走这里（替换掉原来的 mergeBtcAddressTxs 调用）。
 List<AddressTx> mergeAddressTxs(
@@ -1021,15 +1030,10 @@ List<AddressTx> mergeAddressTxs(
   List<AddressTx>? previous,
 ) {
   if (previous == null || previous.isEmpty) return fresh;
-  // 空 txid（TON 偶发缺 transaction_id.hash）不能当去重键：fresh 里只要有一笔
-  // 空 id，freshIds 就含 ''，previous 里所有空 id 历史行都会被误判重复丢弃。
-  // previous 侧的空 id 行不保留——每次刷新 fresh 都会带回同一批交易，保留旧
-  // 副本会随周期刷新无限累积重复（fresh 侧只留本页一份，天然不重复）。
-  final freshIds =
-      fresh.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
+  final freshKeys = fresh.map(txDedupKey).toSet();
   return [
     ...fresh,
-    ...previous.where((tx) => tx.txid.isNotEmpty && !freshIds.contains(tx.txid)),
+    ...previous.where((tx) => !freshKeys.contains(txDedupKey(tx))),
   ];
 }
 
@@ -1053,52 +1057,49 @@ Future<GapFillResult> mergeWithGapFill({
 }) async {
   if (previous.isEmpty) return GapFillResult(fresh.txs);
 
-  // 旧列表里非空 txid 集合：用来判断「接上」。空 txid（TON 偶发缺 hash）
-  // 不参与，和 mergeAddressTxs 同口径。
-  // known 为空（旧列表全空 id 或全被去重掉）说明没有可靠锚点，补档循环的
-  // touchedOldList 永远不成立，会每次刷新空转拉满 maxPages——直接跳过。
-  final known = previous.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
-  if (known.isEmpty) {
-    final freshIds =
-        fresh.txs.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
-    return GapFillResult([
-      ...fresh.txs,
-      ...previous.where((tx) => tx.txid.isNotEmpty && !freshIds.contains(tx.txid)),
-    ]);
-  }
+  // 旧列表的去重键集合（txid 或空 id 内容指纹）：用来判断「接上」。
+  // 用 txDedupKey 后空 id 交易也有可靠锚点，不再一刀切排除。
+  final known = previous.map(txDedupKey).toSet();
 
   final merged = <AddressTx>[...fresh.txs];
-  final seen = merged.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
+  final seen = merged.map(txDedupKey).toSet();
 
-  bool touchedOldList() => merged.any((tx) => tx.txid.isNotEmpty && known.contains(tx.txid));
+  bool touchedOldList() => merged.any((tx) => known.contains(txDedupKey(tx)));
 
   var cursor = fresh.nextCursor;
   var pages = 0;
+  var stalled = false; // 续页返回重复数据且游标不前进 → 卡住，断档没补完
   // 首页若已含旧 txid，说明这期间没断档，直接合并旧列表即可
   while (!touchedOldList() && cursor != null && pages < maxPages) {
     final page = await fetchMore(cursor);
     pages++;
     var added = false;
     for (final tx in page.txs) {
-      if (tx.txid.isEmpty || seen.add(tx.txid)) {
+      if (seen.add(txDedupKey(tx))) {
         merged.add(tx);
         added = true;
       }
     }
-    // 整页都是重复的极端情况：游标仍要前进，避免卡在同一页空转
-    if (!added && page.nextCursor == cursor) break;
+    // 整页都是重复的极端情况：游标原地不动 → 停止，并标记断档没补完
+    if (!added && page.nextCursor == cursor) {
+      stalled = true;
+      break;
+    }
     cursor = page.nextCursor;
   }
 
   // 必须在 addAll 旧列表**之前**判定 hasGap——addAll 后 merged 含旧 txid，
   // touchedOldList() 会恒为 true，把断档误判成已补齐。
-  // 拉满 maxPages 仍没接上旧列表、且还有下一页 → 中间仍有一段交易没显示。
-  // 拉到链头（cursor=null）或已接上都不算断档（前者是全部数据，后者已补齐）。
-  final hasGap = pages >= maxPages && !touchedOldList() && cursor != null;
+  // 没接上、且还有下一页（cursor 非 null）→ 中间仍有交易没显示。两种情况：
+  //  ① 拉满 maxPages；② 游标卡住提前 break（stalled）。
+  // 拉到链头（cursor=null）或已接上都不算断档。
+  final hasGap = (pages >= maxPages || stalled) &&
+      !touchedOldList() &&
+      cursor != null;
 
   // 旧列表中没在新页出现过的交易保留在后（用户已翻的深层页不丢）。
-  // 空 txid 旧行丢弃：它们是 fresh 每次刷新都会带回的同批交易，保留会累积重复。
-  merged.addAll(previous.where((tx) => tx.txid.isNotEmpty && !seen.contains(tx.txid)));
+  // 用 txDedupKey 去重：fresh/补齐页已带回的空 id 旧副本被丢，深层页独有的保留。
+  merged.addAll(previous.where((tx) => !seen.contains(txDedupKey(tx))));
 
   // hasGap 时把补齐停下的游标带出，供「加载空缺」按钮从此处继续拉。
   return GapFillResult(merged, hasGap: hasGap, gapCursor: hasGap ? cursor : null);
@@ -1121,11 +1122,10 @@ class GapFillResult {
 /// 现有列表（老板 2026-12-19）。断档交易比列表头部旧、比旧列表段新，按 blockTime
 /// 排序能落到正确位置；链上交易都有 blockTime，缺失当 0（排最后）。
 List<AddressTx> mergeGapPage(List<AddressTx> existing, List<AddressTx> page) {
-  final ids =
-      existing.map((tx) => tx.txid).where((id) => id.isNotEmpty).toSet();
+  final ids = existing.map(txDedupKey).toSet();
   final combined = <AddressTx>[...existing];
   for (final tx in page) {
-    if (tx.txid.isNotEmpty && !ids.add(tx.txid)) continue; // 去重
+    if (!ids.add(txDedupKey(tx))) continue; // 去重（空 id 用内容指纹）
     combined.add(tx);
   }
   combined.sort((a, b) => (b.blockTime ?? 0).compareTo(a.blockTime ?? 0));

@@ -1,0 +1,18 @@
+{
+  "utc": "20261219T014606.309Z",
+  "time": "2026-12-19 09:46+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "补修审查遗漏的 2 个问题：空 txid 深层页丢失、游标卡住 hasGap 误判",
+      "detail": "老板追问审查报告 3 问题是否都修——核对发现只修了 P2 文案（改加载空缺按钮），另 2 个漏了。按建议补修：\n① 空 txid 深层页丢失（P2）：history_client.dart 新增 txDedupKey(tx)——非空用 txid、空 id 用内容指纹(no-id|blockTime|isSent|amountText|peerAddress|feeText)。mergeAddressTxs/mergeWithGapFill/mergeGapPage 统一改用它去重：fresh 已带回的空 id 旧副本被丢（避免累积），深层页独有的空 id 交易（内容指纹不同）保留。替换掉 atomcode cf2afd1 的一刀切 `tx.txid.isNotEmpty && ...`。\n② 游标卡住 hasGap 误判（P3）：mergeWithGapFill 的 `!added && page.nextCursor == cursor` break 分支加 stalled 标记，hasGap 判定改为 `(pages>=maxPages || stalled) && !touchedOldList() && cursor!=null`，带出 gapCursor 供加载空缺继续。\n验证：flutter test 35/35（新增 2 用例：深层页独有空 id 保留、游标卡住标 hasGap），analyze 无问题。纯逻辑改动，已热重载。"
+    },
+    {
+      "brief": "工作区仍有别的 agent 的 worklog 改动（gas 预估功能）",
+      "detail": "aimemo/worklog/wl20261219T005752.988Z.json 的改动属于 gas 预估功能（别的 agent），非本轮工作，未一并提交。"
+    }
+  ]
+}

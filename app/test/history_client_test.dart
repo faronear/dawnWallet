@@ -114,14 +114,34 @@ void main() {
       expect(merged.map((t) => t.txid).toList(), ['old1', 'old2']);
     });
 
-    test('previous 侧空 txid 旧行丢弃，fresh 侧保留（避免周期刷新累积重复）', () {
-      // previous 里的空 id 是历史刷新带回来的旧副本，保留会随刷新无限累积；
-      // fresh 侧本页一份天然不重复，previous 侧一律丢弃。
+    test('fresh 已带回的空 id 旧副本被去重（避免周期刷新累积重复）', () {
+      // previous 里两笔空 id 与 fresh 那笔内容相同（同 blockTime/金额/对方）→
+      // 是同批交易的旧副本，应被去重
       final previous = [_tx(''), _tx('old'), _tx('')];
       final fresh = [_tx('new'), _tx('')];
       final merged = mergeAddressTxs(fresh, previous);
       expect(merged.where((t) => t.txid.isEmpty).length, 1); // 只留 fresh 这份
       expect(merged.map((t) => t.txid).toList(), ['new', '', 'old']);
+    });
+
+    test('深层页独有的空 id 交易被保留（内容指纹不同，不被一刀切丢弃）', () {
+      // previous 里有两笔内容不同的空 id 交易（不同 blockTime），fresh 里没有 →
+      // 它们是深层页独有的交易，必须保留（老板 2026-12-19 审查 P2）
+      AddressTx emptyAt(int time) => AddressTx(
+            txid: '',
+            confirmed: true,
+            blockTime: time,
+            isSent: false,
+            peerAddress: 'peer-empty-$time',
+            amountText: '1',
+            symbol: 'TON',
+          );
+      final previous = [emptyAt(100), emptyAt(90), _tx('old')];
+      final fresh = [_tx('new')]; // fresh 不含这些空 id 交易
+      final merged = mergeAddressTxs(fresh, previous);
+      // 两笔深层空 id 交易都在（按指纹区分），没被丢
+      expect(merged.where((t) => t.txid.isEmpty).length, 2);
+      expect(merged.map((t) => t.txid).toList(), ['new', '', '', 'old']);
     });
   });
 
@@ -320,6 +340,21 @@ void main() {
       // 拉满上限仍没接上，标记有断档，并带出继续拉的游标
       expect(result.hasGap, isTrue);
       expect(result.gapCursor, 'c3'); // 最后拉到的 nextCursor
+    });
+
+    test('游标卡住（重复页且游标不前进）也标 hasGap 并带出游标', () async {
+      final fresh = AddressTxsPage(txs: [_tx('fresh')], nextCursor: 'c1');
+      final merged = await mergeWithGapFill(
+        fresh: fresh,
+        previous: oldList(),
+        fetchMore: (c) async {
+          // 返回已在 fresh 的重复交易，且 nextCursor 原地不动 → stalled
+          return AddressTxsPage(txs: [_tx('fresh')], nextCursor: 'c1');
+        },
+        maxPages: 5,
+      );
+      expect(merged.hasGap, isTrue);
+      expect(merged.gapCursor, 'c1');
     });
 
     test('previous 为空直接返回首页，不拉取', () async {

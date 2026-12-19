@@ -1,0 +1,18 @@
+{
+  "utc": "20261219T043050.110Z",
+  "time": "2026-12-19 12:30+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "余额备注行去掉翻红逻辑，始终原色",
+      "detail": "老板定稿简化：余额下的注解行（Updated at / 等待更新 + 接口）去掉翻红，始终用 onSurfaceVariant 原色。理由：失败态由余额数字自身的红色表达（_balanceFailed 时数字红），注解只是辅助信息，不抢目光。改动：_balanceSourceNote 返回类型从 ({String text, bool failed}) 简化为 String?，两处 return 去掉 failed；渲染处固定原色；更新注释。analyze 无问题。"
+    },
+    {
+      "brief": "修复 GRAM @ TON Testnet 卡片断网不翻红",
+      "detail": "老板实测：断网重启资产列表，其他卡片红三点，GRAM@TON Testnet 却蓝点；点开详情弹层关闭后才变红；联网重启后断网刷新同样它不变红。\n根因：asset_page.dart _refreshTonBalances 里测试网余额查询嵌套在主网查询之后——断网时主网查询抛错进外层 catch，只标记主网 ton 失败，测试网查询根本没执行，ton-testnet 从未标记失败→蓝点。详情弹层自己查测试网失败并 onBalanceResult 回传才标红。\n修复：主网/测试网拆成两个独立 try，各自成功清红、失败标红，断网时主网失败不再挡测试网；派生地址查询单独包 try，失败则两条都标红。实现代码注释早写的「测试网独立 try」意图。analyze 无问题，已热重载。"
+    }
+  ]
+}

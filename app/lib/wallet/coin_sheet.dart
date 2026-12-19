@@ -2175,24 +2175,17 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   }
 
   /// 余额卡内展示的余额查询来源：成功「Updated at HH:MM:SS by\n网址」，
-  /// 查询失败时翻红（老板 2026-12-16）。[-formatFeeClock] 是通用 HH:MM:SS
-  /// 格式化器，这里借来显示余额更新时间。
-  ({String text, bool failed})? _balanceSourceNote(AppLocalizations l10n) {
+  /// 余额下的注解行：更新时间/查询接口。始终用原色不翻红（老板 2026-12-19
+  /// 定稿）——失败态由余额数字自身的红色表达，注解只是辅助信息，不抢目光。
+  /// [-formatFeeClock] 是通用 HH:MM:SS 格式化器，这里借来显示余额更新时间。
+  String? _balanceSourceNote(AppLocalizations l10n) {
     if (_balanceSource == null) {
       // 从没成功取到过余额：占位行显示正在查的接口，高度与成功后一致，
-      // 避免取到后胶囊突然撑大跳格（老板 2026-12-19）。失败随余额一起翻红
-      // （与成功后失败翻红同款语义），再次发起查询自然回灰。
-      return (
-        text: '${l10n.coinSheetBalanceProbing}\n${_balanceProbingSource ?? ''}',
-        failed: _balanceFailed,
-      );
+      // 避免取到后胶囊突然撑大跳格（老板 2026-12-19）。
+      return '${l10n.coinSheetBalanceProbing}\n${_balanceProbingSource ?? ''}';
     }
-    return (
-      text:
-          '${l10n.coinSheetFeeUpdatedAt(_formatFeeClock(_balanceUpdatedAt))}\n'
-          '$_balanceSource',
-      failed: _balanceFailed,
-    );
+    return '${l10n.coinSheetFeeUpdatedAt(_formatFeeClock(_balanceUpdatedAt))}\n'
+        '$_balanceSource';
   }
 
   /// 上方板块：标题栏 + 抽屉标签 / 余额卡（老板 2026-12-16：领水已移到
@@ -2474,14 +2467,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                       // 间距 5（老板 2026-12-16）：原 10 太空，缩一半
                       padding: const EdgeInsets.only(top: 5),
                       child: Text(
-                        source.text,
+                        source,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 10,
                           height: 1.35,
-                          color: source.failed
-                              ? Colors.red
-                              : colors.onSurfaceVariant,
+                          // 注解始终原色，不随失败翻红（老板 2026-12-19）
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     );

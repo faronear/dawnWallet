@@ -829,8 +829,21 @@ class _AssetPageState extends State<AssetPage>
   /// 卡片跟随用户所选的抽屉）。
   Future<void> _refreshTonBalances(WalletAccount account, int epoch) async {
     bool valid() => mounted && _refreshEpoch == epoch;
+    // 派生地址只算一次；派生失败则主网/测试网都标记失败。
+    final DerivedAddressSet derived;
     try {
-      final derived = await _derivedFor(account);
+      derived = await _derivedFor(account);
+    } catch (_) {
+      if (valid()) {
+        _markNativeBalanceFailure('ton');
+        _markNativeBalanceFailure('ton-testnet');
+      }
+      return;
+    }
+    // 主网 / 测试网各自独立 try（老板 2026-12-19 实测）：断网时主网查询抛错
+    // 不能挡住测试网查询——否则测试网从未被标记失败，卡片一直蓝点。
+    // 两条网络互不影响：任一条失败只染红自己那条。
+    try {
       final mainNanoton = await fetchTonBalanceNanoton(
         _tonAddressFor(account, 'ton', false, derived),
       );
@@ -840,27 +853,22 @@ class _AssetPageState extends State<AssetPage>
           _balanceFailedKeys.remove('ton');
         });
       }
-      // 测试网独立 try：主网成功但测试网失败不应连带把主网也显示 balanceFailed
-      try {
-        final testNanoton = await fetchTonBalanceNanoton(
-          _tonAddressFor(account, 'ton-testnet', true, derived),
-          testnet: true,
-        );
-        if (valid()) {
-          setState(() {
-            _tonTestnetBalance = nanotonToTonString(testNanoton);
-            _balanceFailedKeys.remove('ton-testnet');
-          });
-        }
-      } catch (_) {
-        if (valid()) {
-          _markNativeBalanceFailure('ton-testnet');
-        }
+    } catch (_) {
+      if (valid()) _markNativeBalanceFailure('ton');
+    }
+    try {
+      final testNanoton = await fetchTonBalanceNanoton(
+        _tonAddressFor(account, 'ton-testnet', true, derived),
+        testnet: true,
+      );
+      if (valid()) {
+        setState(() {
+          _tonTestnetBalance = nanotonToTonString(testNanoton);
+          _balanceFailedKeys.remove('ton-testnet');
+        });
       }
     } catch (_) {
-      if (valid()) {
-        _markNativeBalanceFailure('ton');
-      }
+      if (valid()) _markNativeBalanceFailure('ton-testnet');
     }
   }
 

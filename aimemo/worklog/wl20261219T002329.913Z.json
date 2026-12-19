@@ -1,0 +1,8 @@
+{ "utc": "20261219T002329.913Z", "time": "2026-12-19 08:23+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "TON 历史游标按 BTC 口径：不满页不给 nextCursor", "detail": [
+      "背景：只有 GRAM/jetton 账单出现「加载更多」——toncenter 不返回「没有更多」信号，旧逻辑只要列表非空就给游标，按钮总在、点了会空手而归",
+      "修复（history_client.dart）：新增 _kTonHistoryPageSize=20（getTransactions limit），原生 TON 与 jetton 两处游标构造改为满页才给 nextCursor，与 BTC（满 25 条）口径一致",
+      "验证：flutter analyze 无问题，history_client_test 30 例全过"
+    ] }
+  ] }

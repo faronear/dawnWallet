@@ -427,6 +427,10 @@ const int _jettonOpInternalTransfer = 0x2c76b973;
 const int _jettonOpTransfer = 0x0f8a7ea5;
 const int _jettonOpNotification = 0x7362d09c;
 
+/// TON 历史每页条数（getTransactions limit=20，原生与 jetton 同一口径）。
+/// 满页才认为可能还有下一页（BTC 同款判断），不足满页即到链上尽头。
+const int _kTonHistoryPageSize = 20;
+
 /// 一条 jetton 消息的解析结果：[amountRaw] 是最小单位代币额（未除 decimals）；
 /// [direction] 为 'in'（收）或 'out'（发）；[peer] 是对方地址（已转 friendly 串）。
 class JettonMove {
@@ -629,9 +633,11 @@ Future<EvmAddressTxsPage> fetchTonAddressTxs(
         );
       }
 
-      // 游标：取最后一条原始交易的 lt + hash（base64，含 /+= 要原样带回）
+      // 游标：取最后一条原始交易的 lt + hash（base64，含 /+= 要原样带回）。
+      // 按 BTC 口径：只有满页（= limit 20）才认为可能还有下一页，不足满页
+      // 说明已到链上尽头，不给游标——「加载更多」按钮随之消失，不再空点。
       String? nextCursor;
-      if (list.isNotEmpty) {
+      if (list.length >= _kTonHistoryPageSize) {
         final lastTid =
             (list.last as Map<String, dynamic>)['transaction_id']
                 as Map<String, dynamic>?;
@@ -849,7 +855,7 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
       }
 
       String? nextCursor;
-      if (list.isNotEmpty) {
+      if (list.length >= _kTonHistoryPageSize) {
         final lastTid =
             (list.last as Map<String, dynamic>)['transaction_id']
                 as Map<String, dynamic>?;

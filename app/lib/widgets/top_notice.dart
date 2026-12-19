@@ -91,12 +91,16 @@ void showTopNotice(
   String message, {
   Duration duration = const Duration(seconds: 4),
   double extraTop = 0,
+  bool failed = false,
+  bool warning = false,
 }) {
   showTopNoticeOn(
     Overlay.of(context, rootOverlay: true),
     message,
     duration: duration,
     extraTop: extraTop,
+    failed: failed,
+    warning: warning,
   );
 }
 
@@ -106,6 +110,8 @@ void showTopNoticeOn(
   String message, {
   Duration duration = const Duration(seconds: 4),
   double extraTop = 0,
+  bool failed = false,
+  bool warning = false,
 }) {
   _dismissTimer?.cancel();
   _currentEntry?.remove();
@@ -130,6 +136,8 @@ void showTopNoticeOn(
         message: message,
         duration: duration,
         extraTop: extraTop,
+        failed: failed,
+        warning: warning,
         onDismissed: () {
           if (entry.mounted) entry.remove();
           if (_currentEntry == entry) _currentEntry = null;
@@ -148,11 +156,20 @@ class _TopNoticeBanner extends StatefulWidget {
     required this.duration,
     required this.onDismissed,
     this.extraTop = 0,
+    this.failed = false,
+    this.warning = false,
   });
 
   final String message;
   final Duration duration;
   final VoidCallback onDismissed;
+
+  /// 失败通知：整条背景换深红、图标换警示，文字仍白（深红底白字最清晰）。
+  final bool failed;
+
+  /// 警示通知（如确认追踪超时，结果未知）：整条背景换橙色，图标换警示。
+  /// 与 failed 互斥（调用方保证），同时为 true 时以 failed 优先。
+  final bool warning;
 
   /// 额外下移量（对话页传 `kNoticeExtraTopBelowStatusBar` = 落到状态胶囊下方）。
   final double extraTop;
@@ -196,6 +213,12 @@ class _TopNoticeBannerState extends State<_TopNoticeBanner>
 
   @override
   Widget build(BuildContext context) {
+    // 三态配色（文字始终白，kNoticeTextStyle 不改）：失败深红 / 警示深橙 / 常规深蓝灰。
+    final bgColor = widget.failed
+        ? const Color(0xFFB3261E) // 失败：Material error 深红
+        : widget.warning
+        ? const Color(0xFFB45309) // 警示：深橙（结果未知，需关注）
+        : const Color(0xFF33415A); // 常规深蓝灰
     return Positioned(
       // 完全覆盖对话顶部「双方在线状态条」（老板要求 2026-09-10）：top 与状态条
       // 同高开始（padding.top + kToolbarHeight + 4 = 状态条 margin top）——此前
@@ -228,7 +251,7 @@ class _TopNoticeBannerState extends State<_TopNoticeBanner>
                   // 继承了 `MaterialApp` 的兜底样式 `_errorTextStyle`（黄色双下划线 +
                   // monospace），与底色无关；已在 `showTopNoticeOn` 一处修掉
                   // （见那里的注释与 `test/notice_style_test.dart`）。**配色现在可以自由选。**
-                  color: const Color(0xFF33415A), // 深蓝灰（= 通知正文原本的颜色，仍在品牌色系内）
+                  color: bgColor, // 常规深蓝灰 / 失败深红
                   // 与对话页「状态胶囊」同一个圆角（chat_page 的 circular(24)）——
                   // 两边数值要一起改。注意：24 比通知自身高度的一半还大，会被 Flutter
                   // 钳到"半高"，所以两者画出来都是**完整的胶囊弧**（视觉一致，老板 2026-10-05）。
@@ -236,7 +259,7 @@ class _TopNoticeBannerState extends State<_TopNoticeBanner>
                   // 深底不需要描边（浅粉描边是浅底版的）
                   boxShadow: [
                     BoxShadow(
-                      color: const Color(0x3333415A), // 深底压在浅背景上要"浮起来"，影子稍重
+                      color: bgColor.withValues(alpha: 0.2), // 深底压在浅背景上要"浮起来"
                       blurRadius: 14,
                       offset: const Offset(0, 4),
                     ),
@@ -253,8 +276,17 @@ class _TopNoticeBannerState extends State<_TopNoticeBanner>
                       // 东西、比文字还抢眼）。
                       // 图标色：DAWN 琥珀金 #FFB930（品牌渐变金色端，深底上明亮醒目；
                       // 原 einz 品牌粉 #D6529C 已随 2026-12-06 配色统一弃用）。
-                      const Icon(Icons.campaign,
-                          size: 16, color: Color(0xFFFFB930)),
+                      Icon(
+                        widget.failed
+                            ? Icons.error_outline
+                            : widget.warning
+                            ? Icons.warning_amber_rounded
+                            : Icons.campaign,
+                        size: 16,
+                        color: widget.failed || widget.warning
+                            ? const Color(0xFFFFFFFF)
+                            : const Color(0xFFFFB930),
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(

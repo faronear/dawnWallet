@@ -351,7 +351,7 @@
   "accountBadgeMnemonic": "助记词钱包",
   "wizardScanQrTitle": "扫描二维码",
   "coinSheetTonFeeFixedHint": "TON 手续费是固定的，无需手动调整",
-  "coinSheetFeeFallbackNote": "暂无法获取行情费率，推荐费率仅供参考",
+  "coinSheetFeeFallbackNote": "暂无法获取实时行情，费率仅供参考",
   "transferAmountInsufficient": "余额不足",
   "coinSheetTonJettonFeeHint": "TON 合约代币转账需要预扣押金；转给老地址实际耗费约 0.0013 TON、新地址约 0.0022 TON（含钱包部署），未用部分自动退回或留存以备后用",
   "coinSheetFeeUpdatedAt": "更新于 {time}",
@@ -362,5 +362,6 @@
       }
     }
   },
-  "coinSheetBalanceProbing": "等待更新"
+  "coinSheetBalanceProbing": "等待更新",
+  "coinSheetTransferComment": "备注"
 }

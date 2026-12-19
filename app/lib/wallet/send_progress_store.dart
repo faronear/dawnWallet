@@ -27,10 +27,36 @@ String buildProgressKey(String accountId, String coinKey, [String? address]) =>
 
 /// 一条进度记录及其失败态（老板 2026-12-16：失败只染那一行，不整块变色）。
 class ProgressLine {
-  const ProgressLine({required this.text, required this.failed});
+  const ProgressLine({
+    required this.text,
+    required this.failed,
+    this.warning = false,
+  });
 
   final String text;
   final bool failed;
+
+  /// 警示行（如确认追踪超时，结果未知）：UI 显示橙色而非失败红。
+  /// 与 failed 可并存（整轮仍算失败，但这一行是「未知」不是「确定失败」）。
+  final bool warning;
+}
+
+/// 一笔转账的摘要（发起瞬间快照）：From/To/Amount/Notes 结构化保存，
+/// 与进度行分开，UI 用标签样式独立渲染（老板 2026-12-19）。
+class TransferSummary {
+  const TransferSummary({
+    required this.from,
+    required this.to,
+    required this.amount,
+    required this.symbol,
+    this.note,
+  });
+
+  final String from;
+  final String to;
+  final String amount;
+  final String symbol;
+  final String? note;
 }
 
 /// 单个地址的发送进度快照。
@@ -44,6 +70,7 @@ class SendProgress {
     this.txid,
     this.explorerUrl,
     this.explorerText,
+    this.summary,
   });
 
   /// 该地址是否仍有发送流程在跑（弹层重开时据此禁用发送钮）。
@@ -72,6 +99,9 @@ class SendProgress {
   /// 区块浏览器链接与显示文本（确认成功后可点）。
   final String? explorerUrl;
   final String? explorerText;
+
+  /// 发起瞬间的转账摘要（结构化），与进度行分开渲染。
+  final TransferSummary? summary;
 }
 
 /// [SendProgress.busy] 的失效阈值（2026-12-14 评审）：广播 future 若挂死
@@ -118,6 +148,7 @@ class SendProgressStore {
     String? txid,
     String? explorerUrl,
     String? explorerText,
+    bool warning = false,
   }) {
     final current = _records[coinKey];
     if (current == null || current.round != round) return;
@@ -131,11 +162,33 @@ class SendProgressStore {
               : '$line\n${current.text}'),
       lines: line == null
           ? current.lines
-          : [ProgressLine(text: line, failed: failed), ...current.lines],
+          : [ProgressLine(text: line, failed: failed, warning: warning), ...current.lines],
       round: round,
       txid: txid ?? current.txid,
       explorerUrl: explorerUrl ?? current.explorerUrl,
       explorerText: explorerText ?? current.explorerText,
+      summary: current.summary,
+    );
+  }
+
+  /// 写入本轮转账摘要（结构化，与进度行分开）。只接受同轮写入，旧轮拒绝。
+  static void setSummary(
+    String coinKey,
+    DateTime round,
+    TransferSummary summary,
+  ) {
+    final current = _records[coinKey];
+    if (current == null || current.round != round) return;
+    _records[coinKey] = SendProgress(
+      busy: current.busy,
+      failed: current.failed,
+      text: current.text,
+      lines: current.lines,
+      round: current.round,
+      txid: current.txid,
+      explorerUrl: current.explorerUrl,
+      explorerText: current.explorerText,
+      summary: summary,
     );
   }
 

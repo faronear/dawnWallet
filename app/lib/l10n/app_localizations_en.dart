@@ -754,7 +754,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coinSheetFeeFallbackNote =>
-      'Market data unavailable, recommended for reference only';
+      'Market data unavailable, for reference only';
 
   @override
   String get transferAmountInsufficient => 'Insufficient\nfunds';
@@ -770,4 +770,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get coinSheetBalanceProbing => 'Waiting update';
+
+  @override
+  String get coinSheetTransferComment => 'Comment';
 }

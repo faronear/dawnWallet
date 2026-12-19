@@ -1172,8 +1172,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       } else {
         // 失败→三点翻红（独立于 _historyFailed，有缓存也翻）
         _historyRefreshFailed = true;
+        // 认领地址（老板 2026-12-19 修复）：断网首次拉取失败时若 _historyTxsAddress
+        // 仍为 null，_buildBtcHistoryTab 的「地址变了」条件恒成立 → 每次 build 都
+        // post-frame 重拉 → 失败 → rebuild → 无限循环，错误态与 loading 快速交替
+        // 表现为「Failed to load 不断晃动」。认领后条件不再成立，停在错误态；
+        // 用户点 retry 走 _historyStale 仍会重拉。
+        _historyTxsAddress = addr;
         // 旧数据保留显示：有数据只标记失败不覆盖；没数据才走错误重试态
-        _historyFailed = _historyTxsAddress != addr || _historyTxs == null;
+        _historyFailed = _historyTxs == null;
       }
     });
     // 写回进程级 store：地址没变才算这次结果有效（老板 2026-12-19）。
@@ -1319,9 +1325,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// initState 从 FaucetFeedbackStore 回放（跨关-开留存，2026-12-14）。
   bool _faucetBusy = false;
 
-  /// 领水结果（老板 2026-12-13）：直接显示在 Request test coins 按钮下方，
-  /// 不再走顶部通知条；[failed] 为真染红（失败）。
+  /// 领水结果（老板 2026-12-13 建）：保留字段与 FaucetFeedbackStore 的读写，
+  /// 2026-12-19 起不再在标题下渲染（改为只在顶部通知条播报），但基础设施保留
+  /// 供后续复用；暂时无 UI 读取点，ignore 掉 analyzer 的 unused_field 提示。
+  // ignore: unused_field
   String? _faucetMessage;
+  // ignore: unused_field
   bool _faucetMessageFailed = false;
 
   /// 一键领水（2026-12-13）：取 PoW challenge → isolate 解算 → 提交 claim，
@@ -1418,7 +1427,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         });
       }
       // 关掉弹层也送达的顶部通知（EVM 那条文案本身就说了「已复制」）
-      showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] $successMessage');
+      // 领水结果停留 10s（老板 2026-12-19）：比默认 4s 长，用户来不及看
+      showTopNoticeOn(
+        _rootOverlay!,
+        '[${widget.coin.symbol}] $successMessage',
+        duration: const Duration(seconds: 10),
+      );
       // 到账跟踪：仅应用内领取的两条链需要（EVM 是用户自己在网页点）
       if (!_isEvmFaucetLink) {
         unawaited(
@@ -1434,6 +1448,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       showTopNoticeOn(
         _rootOverlay!,
         '[${widget.coin.symbol}] ${_errorText(l10n, e)}',
+        duration: const Duration(seconds: 10),
+        failed: true,
       );
       store(
         busy: false,
@@ -1507,23 +1523,22 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _commentController.text = _formDraft.comment ?? '';
   }
 
-  /// 反馈区摘要块（老板 2026-12-14）：改成多行无时间戳格式——
-  /// [From] 发起地址 / [To] 目标地址 / [Amount] 金额 / [Notes] 备注（有则附）。
-  /// 摘要含 From/To/Amount/Notes，反馈区自包含自解释（表单发送后不清空）。
-  ///
+  /// 反馈区摘要（老板 2026-12-14 建、2026-12-19 结构化）：From/To/Amount/
+  /// Notes 单独成块、用标签样式渲染，不再塞进进度文本区。
   /// 收发地址/金额/备注一律由调用方传入发起瞬间的快照，不读控制器——
   /// 弹层中途关掉时控制器已被 dispose（2026-12-14 评审）。
-  String _transferSummary({
+  TransferSummary _transferSummary({
     required String to,
     required String amount,
     required String comment,
   }) {
-    return [
-      '[From] $_currentAddress',
-      '[To] $to',
-      '[Amount] $amount ${widget.coin.symbol}',
-      if (comment.isNotEmpty) '[Notes] $comment',
-    ].join('\n');
+    return TransferSummary(
+      from: _currentAddress,
+      to: to,
+      amount: amount,
+      symbol: widget.coin.symbol,
+      note: comment.isNotEmpty ? comment : null,
+    );
   }
 
   /// 按当前地址（[_feedbackKey]）回传转账进度与领水反馈到 UI（2026-12-14）：
@@ -2005,21 +2020,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                         ),
                                     ],
                                   ),
-                                  if (_isFaucetAvailable &&
-                                      _faucetMessage != null) ...[
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      _faucetMessage!,
-                                      textAlign: TextAlign.right,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        height: 1.35,
-                                        color: _faucetMessageFailed
-                                            ? Colors.red
-                                            : const Color(0xFF00A7B5),
-                                      ),
-                                    ),
-                                  ],
+                                  // 领水反馈不再显示在标题下（老板 2026-12-19）：
+                                  // 只在顶部通知条播报（成功/失败各 10s），避免重复占位。
                                   const SizedBox(height: 16),
                                   Center(
                                     child: Container(
@@ -2786,10 +2788,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       failed: true,
       line: _stamp(l10n.assetPageProgressTrackTimeout),
       txid: txid,
+      warning: true,
     );
     showTopNoticeOn(
       _rootOverlay!,
       '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}',
+      warning: true,
     );
   }
 
@@ -2828,6 +2832,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           showTopNoticeOn(
             _rootOverlay!,
             '[${widget.coin.symbol}] ${l10n.assetPageTxReverted}',
+            failed: true,
           );
         } else {
           SendProgressStore.appendForRound(
@@ -2868,10 +2873,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       failed: true,
       line: _stamp(l10n.assetPageProgressTrackTimeout),
       txid: hash,
+      warning: true,
     );
     showTopNoticeOn(
       _rootOverlay!,
       '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}',
+      warning: true,
     );
   }
 
@@ -2966,7 +2973,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               _txExplorerText = txHash.isEmpty ? address : txHash;
             });
           }
-          showTopNoticeOn(_rootOverlay!, '[${widget.coin.symbol}] $statusLine');
+          // 通知条颜色与发送按钮下反馈行一致（老板 2026-12-19）：执行失败红、
+          // 未验证橙、确认成功蓝灰。之前漏传导致失败仍显示默认蓝灰。
+          showTopNoticeOn(
+            _rootOverlay!,
+            '[${widget.coin.symbol}] $statusLine',
+            failed: executionFailed,
+            warning: !executionFailed && (outcome == null || !verified),
+          );
           if (mounted) _refreshBalance();
           return;
         }
@@ -2981,10 +2995,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       failed: true,
       line: _stamp(l10n.assetPageProgressTrackTimeout),
       txid: myTxid,
+      warning: true,
     );
     showTopNoticeOn(
       _rootOverlay!,
       '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}',
+      warning: true,
     );
   }
 
@@ -3176,7 +3192,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     bool approximate = false,
     String? fallbackNote,
     String? sourceNote,
-    bool sourceStale = false,
     // TON 押金轴：固定上限、自定义档名（低/标准/高）与中性底部备注；
     // BTC/EVM 不传，保持原有快档×2 上限与慢/标准/快档名。
     double? maxRate,
@@ -3419,7 +3434,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             ),
           ),
           // 兜底行情不是实时的：在轴线标签下方、边框内补一行小字提醒；
-          // 取到行情时改为显示本次所用 API 路径（失败则灰色/红色小字）。
+          // 取到行情时改为显示本次所用 API 路径。始终原色不翻红（老板
+          // 2026-12-19：与余额注解同口径——失败/过期已由档位标注染红表达，
+          // 这行只是注解，不抢目光）。
           if (fallbackNote != null || sourceNote != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
@@ -3428,9 +3445,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 10,
-                  color: fallbackNote != null || sourceStale
-                      ? colors.error
-                      : colors.onSurfaceVariant,
+                  color: colors.onSurfaceVariant,
                 ),
               ),
             ),
@@ -3489,7 +3504,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           // 成功能力刷新时明示抓取时间与来源（老板 2026-12-16）
           : '${l10n.coinSheetFeeUpdatedAt(_formatFeeClock(_btcFeeUpdatedAt))}\n'
                 '${_btcFeeSource!}',
-      sourceStale: isStale,
       formatMark: (v) => '${isFallback ? '≈' : ''}${_formatBtcFeeRate(v)}',
       quantizeRate: (v) {
         final q = (v * 10).round() / 10;
@@ -3536,7 +3550,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           ? null
           : '${l10n.coinSheetFeeUpdatedAt(_formatFeeClock(_evmFeeUpdatedAt))}\n'
                 '${_evmFeeSource!}',
-      sourceStale: isStale,
       formatMark: (v) => '${_formatGwei(v)} gwei',
       quantizeRate: (v) {
         final q = (v * 100).round() / 100;
@@ -3635,7 +3648,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final addr = _selectedAddress;
     // 首次进入 / 地址切换 / 已标记过期：补拉一次（post-frame，避免 build
     // 期间 setState）。_refreshHistory 内部有过期判断与防重入。
-    if ((_historyTxsAddress != addr || _historyStale) && !_historyRefreshing) {
+    // _historyFailed 时不自动重拉：断网失败后停在错误态，避免「地址未认领」
+    // 或 stale 导致每次 build 都 post-frame 重拉→失败→rebuild 的无限晃动循环。
+    // 用户点错误态/三点 retry 或切 tab（stale）才会重拉。
+    if ((_historyTxsAddress != addr || _historyStale) &&
+        !_historyRefreshing &&
+        !_historyFailed) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _refreshHistory();
       });
@@ -4279,25 +4297,84 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           // 确认后的查看链接也附在最前（老板 2026-12-14）。
           if (_sendProgress != null || _txExplorerUrl != null)
             const SizedBox(height: 12),
+          // 反馈顶部的交易链接（老板 2026-12-19）：「TX」标签 + 中间省略
+          // 蓝色链接 + 拷贝钮，与账单气泡里的 TXID 行同款样式。
           if (_txExplorerUrl != null)
-            InkWell(
-              onTap: () => launchUrl(
-                Uri.parse(_txExplorerUrl!),
-                mode: LaunchMode.externalApplication,
-              ),
-              mouseCursor: SystemMouseCursors.click,
-              child: Text(
-                _txExplorerText!,
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: Color(0xFF2271F7),
-                  decoration: TextDecoration.underline,
-                ),
-              ),
+            _HistoryBubbleLinkRow(
+              text: _txExplorerText!,
+              url: _txExplorerUrl!,
+              copyText: _txExplorerText!,
+              tag: 'TX',
+              colors: Theme.of(context).colorScheme,
             ),
           if (_sendProgress != null) _buildProgressText(),
+          // 转账摘要（老板 2026-12-19）：反馈区最下方，To/Amount/Comment 标签样式
+          _buildTransferSummary(),
         ],
       ),
+    );
+  }
+
+  /// 转账摘要独立块（老板 2026-12-19）：From/To/Amount/Notes 用标签样式，
+  /// 从进度文本区拆出来。数据来自发送瞬间快照（store 的 summary），
+  /// 旧轮次没有 summary 时不渲染。
+  Widget _buildTransferSummary() {
+    final summary = SendProgressStore.get(_sendProgressKey ?? '')?.summary;
+    if (summary == null) return const SizedBox.shrink();
+    final colors = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context)!;
+    Widget tagChip(String tag, Color bg) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+          decoration: BoxDecoration(
+            color: bg,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Text(
+            tag,
+            style: TextStyle(
+              fontSize: 10,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+        );
+    Widget textRow(String tag, String value, {Color? valueColor}) => Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              tagChip(tag, colors.onSurfaceVariant.withValues(alpha: 0.15)),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  value,
+                  style: TextStyle(fontSize: 11, color: valueColor),
+                ),
+              ),
+            ],
+          ),
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _HistoryBubbleLinkRow(
+          text: summary.from,
+          url: explorerAddressUrl(widget.coin.chain, summary.from),
+          copyText: summary.from,
+          tag: 'From',
+          colors: colors,
+        ),
+        _HistoryBubbleLinkRow(
+          text: summary.to,
+          url: explorerAddressUrl(widget.coin.chain, summary.to),
+          copyText: summary.to,
+          tag: 'To',
+          colors: colors,
+        ),
+        textRow('Amount', '${summary.amount} ${summary.symbol}'),
+        if (summary.note != null && summary.note!.isNotEmpty)
+          textRow(l10n.coinSheetTransferComment, summary.note!),
+      ],
     );
   }
 
@@ -4323,7 +4400,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         for (final line in lines)
           Text(
             line.text,
-            style: textStyle.copyWith(color: line.failed ? Colors.red : normal),
+            style: textStyle.copyWith(
+              color: line.warning
+                  ? const Color(0xFFB45309) // 警示（超时）橙，与通知条一致
+                  : line.failed
+                  ? Colors.red
+                  : normal,
+            ),
           ),
       ],
     );
@@ -4368,14 +4451,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final round = DateTime.now();
     SendProgressStore.startRound(targetKey, round);
     final l10n = AppLocalizations.of(context)!;
-    // 摘要块（2026-12-14 老板拍板）：[From]/[To]/[Amount]/[Notes] 多行无
-    // 时间戳——摘要自包含自解释；表单发送后不清空，由用户自己决定何时改。
-    SendProgressStore.appendForRound(
+    // 摘要单独写（老板 2026-12-19）：From/To/Amount/Notes 结构化存进 store，
+    // 与进度行分开、独立成块用标签样式渲染（表单发送后不清空）。
+    SendProgressStore.setSummary(
       targetKey,
       round,
-      busy: true,
-      failed: false,
-      line: _transferSummary(
+      _transferSummary(
         to: toText,
         amount: amountText,
         comment: commentText,
@@ -4741,6 +4822,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         showTopNoticeOn(
           _rootOverlay!,
           '[${widget.coin.symbol}] ${_errorText(l10n, e)}',
+          failed: true,
         );
         return;
       }

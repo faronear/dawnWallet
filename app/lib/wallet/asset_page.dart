@@ -181,10 +181,10 @@ class _AssetPageState extends State<AssetPage>
       ..addAll(snap.tokens);
   }
 
-  /// 币种列表自动刷新（老板 2026-12-11）：每 179s（接近 3 分钟的质数秒，
-  /// 一轮要打 7+ 个
-  /// 公共端点，1 分钟太密易触限流；操作路径——开弹层/切钱包/下拉/点钮——
-  /// 都会即时刷，自动只是兜底）。与下拉/点按共用 _refreshing 守卫互斥。
+  /// 币种列表自动刷新（老板 2026-12-19）：每 61s（质数秒；原 179s 太长，
+  /// 老板改为 1 分钟量级，等将来用的人多了再放慢防限流）。操作路径——
+  /// 开弹层/切钱包/下拉/点钮——都会即时刷，自动只是兜底。
+  /// 与下拉/点按共用 _refreshing 守卫互斥。
   Timer? _autoRefresh;
   // —— 自动锁屏 ——计时/后台重锁已上收根部 AppLockEnforcer（2026-12-07 方案 A）：
   // 停在任何弹窗/向导/弹层上也照锁。本页只回报 PIN 状态与自选时长；
@@ -383,13 +383,13 @@ class _AssetPageState extends State<AssetPage>
     );
     _loadCoins();
     _autoRefresh = Timer.periodic(
-      const Duration(seconds: 179),
+      const Duration(seconds: 61),
       (_) => _refreshBalance(),
     );
   }
 
   /// 读全局币种列表（默认币种 + 用户添加的代币）。代币余额由
-  /// _refreshBalance 主循环统一拉取（含 179s 自动轮），这里不再单独查。
+  /// _refreshBalance 主循环统一拉取（含 61s 自动轮），这里不再单独查。
   Future<void> _loadCoins() async {
     final coins = await WalletCoinStore.loadCoins();
     if (!mounted) return;
@@ -510,13 +510,15 @@ class _AssetPageState extends State<AssetPage>
     required bool failed,
   }) {
     setState(() {
-      // 失败只标记颜色、不动数字；成功则两样都更新（2026-12-13：列表与
-      // 弹层对同一个币的状态必须同源，不能各记各的）
+      // 数字总是更新为弹层回传的 value（老板 2026-12-19 修复）：切抽屉换地址时，
+      // 新地址的余额（可能是 "..." 或无缓存值）必须覆盖旧抽屉的数字，否则标签变了
+      // 余额还停在旧地址。失败回传的 value 也是「当前地址应有值」（缓存或 ...），
+      // 并非垃圾值，所以更新数字安全；颜色单独按 failed 标记。
       if (failed) {
         _balanceFailedKeys.add(coin.key);
-        return;
+      } else {
+        _balanceFailedKeys.remove(coin.key);
       }
-      _balanceFailedKeys.remove(coin.key);
       if (coin.contractAddress != null) {
         _tokenBalances[coin.key] = value;
       } else {

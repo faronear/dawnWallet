@@ -719,7 +719,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coinSheetTonFeeFixedHint => 'TON 手续费是固定的，无需手动调整';
 
   @override
-  String get coinSheetFeeFallbackNote => '暂无法获取行情费率，推荐费率仅供参考';
+  String get coinSheetFeeFallbackNote => '暂无法获取实时行情，费率仅供参考';
 
   @override
   String get transferAmountInsufficient => '余额不足';
@@ -735,4 +735,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coinSheetBalanceProbing => '等待更新';
+
+  @override
+  String get coinSheetTransferComment => '备注';
 }

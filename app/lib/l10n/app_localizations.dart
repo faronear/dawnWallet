@@ -1433,7 +1433,7 @@ abstract class AppLocalizations {
   /// No description provided for @coinSheetFeeFallbackNote.
   ///
   /// In en, this message translates to:
-  /// **'Market data unavailable, recommended for reference only'**
+  /// **'Market data unavailable, for reference only'**
   String get coinSheetFeeFallbackNote;
 
   /// No description provided for @transferAmountInsufficient.
@@ -1459,6 +1459,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Waiting update'**
   String get coinSheetBalanceProbing;
+
+  /// No description provided for @coinSheetTransferComment.
+  ///
+  /// In en, this message translates to:
+  /// **'Comment'**
+  String get coinSheetTransferComment;
 }
 
 class _AppLocalizationsDelegate

@@ -1,0 +1,26 @@
+{
+  "utc": "20261219T060550.745Z",
+  "time": "2026-12-19 14:05+08:00",
+  "host": "doomship",
+  "os": "Darwin",
+  "user": "lukas",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "顶部通知条：三态配色 + 领水10s + 失败/警示标色",
+      "detail": "showTopNotice/On 加 failed、warning 参数；_TopNoticeBanner 三态：失败深红# B3261E+警示图标、警示深橙# B45309+warning图标、常规深蓝灰；文字恒白。领水成功/失败通知停留10s（老板要求），失败传 failed:true；标题下领水反馈渲染移除（_faucetMessage 字段与 store 读写保留备用，ignore unused_field）。转账通知补齐颜色：revert/发送失败红、确认追踪超时橙、TON 执行失败红/未验证橙（2969 漏传修复）。ProgressLine 加 warning 字段，appendForRound 加 warning 参数，超时行橙、失败红与通知条一致。"
+    },
+    {
+      "brief": "转账反馈区重构：TX 独立链接 + 摘要结构化标签块",
+      "detail": "发送按钮下反馈区：① TX 行改 _HistoryBubbleLinkRow（TX标签+中间省略蓝链接+拷贝钮，同账单气泡）；② 转账摘要从进度文本区拆出——SendProgress 加 TransferSummary 结构化字段、setSummary 方法，startRound 清空、appendForRound 透传；_buildTransferSummary 独立块渲染 From/To（可点链接+拷贝）/Amount（纯文本不标蓝不可点）/Comment（用新 l10n 键 coinSheetTransferComment）；布局 TX 在上、进度在中、摘要在下。新增 l10n 键 coinSheetTransferComment（备注/Comment）并 gen-l10n 生成三 dart。"
+    },
+    {
+      "brief": "其他修复（本批一起提交）",
+      "detail": "① 资产列表自动刷新 179s→61s（老板：原太长，将来人多再放慢）；② 断网切抽屉余额不变：_onSheetBalanceChanged 去掉 failed 早退，数字总更新为回传值（切地址时新地址值必须覆盖旧抽屉）；③ 账单页 Failed to load 不断晃动：_refreshHistory 失败时认领地址 + build 自动补拉条件加 !_historyFailed，打破无限循环；④ 余额注解行与费率兜底备注去翻红，始终原色（失败由余额数字/档位标注表达）；⑤ GRAM@TON Testnet 断网不翻红：_refreshTonBalances 主网/测试网拆独立 try（本批前已提交，确认）。"
+    },
+    {
+      "brief": "含老板改的文案",
+      "detail": "coinSheetFeeFallbackNote 中英文案（暂无法获取实时行情，费率仅供参考 / Market data unavailable, for reference only）；coinSheetBalanceProbing 等待更新/Waiting update 等由 gen-l10n 从老板改的 arb 同步生成。"
+    }
+  ]
+}

@@ -351,7 +351,7 @@
   "accountBadgeMnemonic": "Mnemonic wallet",
   "wizardScanQrTitle": "Scan QR code",
   "coinSheetTonFeeFixedHint": "TON network fee is fixed and cannot be adjusted.",
-  "coinSheetFeeFallbackNote": "Market data unavailable, recommended for reference only",
+  "coinSheetFeeFallbackNote": "Market data unavailable, for reference only",
   "transferAmountInsufficient": "Insufficient\nfunds",
   "coinSheetTonJettonFeeHint": "Jetton transfers require an upfront TON deposit; the typical cost is ~0.0013 TON to an existing address or ~0.0022 TON to a new one (including wallet deployment). Unused TON is refunded or retained for later use.",
   "coinSheetFeeUpdatedAt": "Updated at {time}",
@@ -362,5 +362,6 @@
       }
     }
   },
-  "coinSheetBalanceProbing": "Waiting update"
+  "coinSheetBalanceProbing": "Waiting update",
+  "coinSheetTransferComment": "Comment"
 }

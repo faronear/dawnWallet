@@ -287,6 +287,25 @@ class EthRpcClient {
         ),
       );
 
+  /// 估算一笔普通转账的 gas（eth_estimateGas）。正常 EOA 收款方返回 21000；
+  /// 异常账户（如实测 Sepolia 某账户需 ~20 万）返回实际所需值，供费轴展示
+  /// 与发送共用（老板 2026-12-19）。失败抛错，调用方决定回退口径。
+  Future<BigInt> estimateTransferGas({
+    required String fromHex,
+    required String toHex,
+    required BigInt amountWei,
+    BigInt? gasPriceWei,
+  }) async {
+    return _run<BigInt>(
+      (client) => client.estimateGas(
+        sender: EthereumAddress.fromHex(fromHex),
+        to: EthereumAddress.fromHex(toHex),
+        value: EtherAmount.inWei(amountWei),
+        gasPrice: gasPriceWei == null ? null : EtherAmount.inWei(gasPriceWei),
+      ),
+    );
+  }
+
   /// 签名并发送 ETH 转账。返回 tx hash。
   ///
   /// [wallet] 出自 wallet_core.deriveEthereumCredentials；[toHex] 收款地址；

@@ -323,7 +323,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardImportTitle => 'Import existing wallet';
 
   @override
-  String get wizardImportHint => 'Enter your existing mnemonic or private key.';
+  String get wizardImportHint =>
+      'Enter a 12 or 24-word mnemonic, a hex private key, or a compressed WIF private key';
 
   @override
   String get wizardNameTitle => 'Name your wallet';
@@ -719,7 +720,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardInvalidPrivateKey =>
-      'Invalid private key. A valid key must be 64 hex digits or a valid compressed WIF, no space, non-zero and below the secp256k1 order.';
+      'Invalid private key. A valid key must be 64 hex digits or a compressed WIF, no space, non-zero and below the secp256k1 order.';
 
   @override
   String get wizardDuplicatePrivateKey =>

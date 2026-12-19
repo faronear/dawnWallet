@@ -1,0 +1,7 @@
+{ "utc": "20261219T233743.198Z", "time": "2026-12-20 07:37+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "导入钱包输入框加背景 hint", "detail": [
+      "wizard 导入页 TextField 加 hintText（wizardImportHint）：「输入 12 或 24 词的助记词，或十六进制字符私钥，或压缩型 WIF 私钥」/英文对应",
+      "gen-l10n 已生成；flutter analyze 无问题，全量 301 例测试通过；未提交未推送（等老板指示）"
+    ] }
+  ] }

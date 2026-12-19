@@ -888,6 +888,8 @@ class _WalletWizardState extends State<WalletWizard> {
                   autofocus: true,
                   decoration: InputDecoration(
                     labelText: l10n.wizardMnemonicLabel,
+                    // 背景 hint（老板 2026-12-19）：明示三种可导入格式
+                    hintText: l10n.wizardImportHint,
                     counterText: '', // 不显示字数计数器
                   ),
                   onChanged: (_) => setState(() => _error = null),

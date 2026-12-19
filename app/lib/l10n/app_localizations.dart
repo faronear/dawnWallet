@@ -647,7 +647,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardImportHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter your existing mnemonic or private key.'**
+  /// **'Enter a 12 or 24-word mnemonic, a hex private key, or a compressed WIF private key'**
   String get wizardImportHint;
 
   /// No description provided for @wizardNameTitle.
@@ -1373,7 +1373,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardInvalidPrivateKey.
   ///
   /// In en, this message translates to:
-  /// **'Invalid private key. A valid key must be 64 hex digits or a valid compressed WIF, no space, non-zero and below the secp256k1 order.'**
+  /// **'Invalid private key. A valid key must be 64 hex digits or a compressed WIF, no space, non-zero and below the secp256k1 order.'**
   String get wizardInvalidPrivateKey;
 
   /// No description provided for @wizardDuplicatePrivateKey.

@@ -1,0 +1,18 @@
+{
+  "utc": "20261219T081341.360Z",
+  "time": "2026-12-19 16:13+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "链上核实 jetton 转账押金退款公式并写入 aimemo",
+      "detail": "老板用 testnet 失败交易 e2bbdbf6…（0.01 押金、故意调低手续费触发 709）核对主币/合约币账单手续费口径。用 tonapi v2 逐笔追踪：主账户 tx（外部 gas 688493≈0.000688493，即 app「外部手续费」）+ 主 jetton wallet tx（内部 gas 201026=0.000201026，即 app「内部手续费」）。成功转账押金退款公式：退回=押金−主wallet内部gas−转给对方wallet的value−对方wallet的gas/通知费（实测押金0.15那笔对方wallet退excess 0.132789796）；失败交易 aborted+out_msgs空+bounce=false，押金扣内部gas后滞留 jetton wallet 合约不退回。更新 aimemo/20261218_ton_jetton_fees.md 追加该章节，附查 jetton wallet 余额的公开浏览器（TonScan/Tonviewer/官方 explorer/TONAPI）。"
+    },
+    {
+      "brief": "附带结论（未改代码）",
+      "detail": "确认 app 现有实现正确：主币账单纳入 jetton 发款显示 TON 押金+外部 gas，收入方向 value<=1 被跳过（fetchTonAddressTxs:619）；ETH 主币账单已能显示 ERC-20 转账及手续费，NFT 将来再做；TON 主币账单不纳入 jetton 代币转账（设计取舍）。本轮仅调研与记录，无代码改动、无 commit。"
+    }
+  ]
+}

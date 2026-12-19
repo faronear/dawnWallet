@@ -109,7 +109,9 @@ Future<EvmFeeQuote?> fetchEvmFeeRates(EthRpcClient client) async {
     final history = await client.getFeeHistory();
     return (
       rates: EvmFeeRates.fromFeeHistory(history),
-      source: '${client.currentUrlMasked} · eth_feeHistory(p10/p50/p90)',
+      // 费率轴下只标 RPC 方法名「eth_feeHistory」，不再带 (p10/p50/p90)
+      // 后缀（老板 2026-12-19：分位说明对费率轴展示多余）
+      source: '${client.currentUrlMasked}:eth_feeHistory',
     );
   } catch (_) {
     try {

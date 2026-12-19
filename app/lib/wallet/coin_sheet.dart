@@ -5399,8 +5399,10 @@ class _AddressRowState extends State<_AddressRow> {
             semanticLabel: AppLocalizations.of(context)?.assetPageCopyAction,
           ),
           padding: EdgeInsets.zero,
-          // 36×36 命中区（老板 2026-12-08 复核定档）
-          constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+          // 28×28 命中区（老板 2026-12-19）：原 36×36 在 iOS 上把行高撑到
+          // 36、上下各多出约 8px 空白（macOS 桌面 visualDensity 更紧不明显，
+          // iOS 自适应密度不压缩就特别明显）——收紧到 28 与文字行高接近
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
           visualDensity: VisualDensity.compact,
         ),
       ],

@@ -1,0 +1,8 @@
+{ "utc": "20261219T235544.549Z", "time": "2026-12-20 07:55+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "地址行间距修复 + EVM 费率来源去分位后缀", "detail": [
+      "_AddressRow 拷贝按钮命中区 36→28：iOS visualDensity 不压缩 36 高度，地址行上下大间距（macOS 桌面档紧凑不明显）",
+      "evm_fee 费率来源串去掉 (p10/p50/p90) 后缀：费率轴展示分位说明多余",
+      "验证：flutter analyze 无问题，全量测试通过；已热重载，未推送"
+    ] }
+  ] }

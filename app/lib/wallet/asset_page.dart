@@ -3256,36 +3256,50 @@ class _WalletCard extends StatelessWidget {
                     ),
                     // 居中主体：总额（主角）+ 名称
                     Positioned.fill(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          // 资金总额（占位 '0.00'，接入各链余额求和，
-                          // 老板 2026-12-08）
-                          Text(
-                            '0.00',
-                            style: TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.onSurface,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
+                      child: LayoutBuilder(
+                        builder: (context, boxConstraints) => Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            // 资金总额（占位 '0.00'，接入各链余额求和，
+                            // 老板 2026-12-08）
+                            Text(
+                              '0.00',
+                              style: TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w700,
+                                color: scheme.onSurface,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
                             ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            account.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                              color: current
-                                  ? scheme.onSurface
-                                  : scheme.onSurfaceVariant,
+                            const SizedBox(height: 2),
+                            // 钱包名称可换行（老板 2026-12-20）：名字越来越长，
+                            // 先在卡内折行；只有整卡高度都放不下才省略号。
+                            // 注意 Flutter 里 overflow:ellipsis 配 maxLines:null
+                            // 会强制单行省略、根本不换行——必须按卡片剩余高度
+                            // 算出 maxLines 才能既折行又兜底省略。
+                            // 预算扣掉余额行 + 间距（约 26px），14px 字约 20px/行。
+                            Text(
+                              account.name,
+                              maxLines: math.max(
+                                1,
+                                (math.max(0.0, boxConstraints.maxHeight - 26) /
+                                        20)
+                                    .floor(),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: current
+                                    ? scheme.onSurface
+                                    : scheme.onSurfaceVariant,
+                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                   ],

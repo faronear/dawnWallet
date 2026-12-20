@@ -29,8 +29,6 @@ import '../widgets/cancel_button.dart';
 import '../widgets/dialog_keyboard.dart';
 import '../widgets/lock_app_bar_button.dart';
 import '../widgets/main_menu.dart';
-import '../widgets/menu_action_rows.dart';
-import '../widgets/menu_metrics.dart';
 import '../widgets/menu_scrim.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/set_lock_dialog.dart';
@@ -1524,118 +1522,147 @@ class _AssetPageState extends State<AssetPage>
                                     // 左区（钱包）与右区（币种）之间也留同样的 8px：左区被名称
                                     // 顶满时，设置钮与添加币种钮不会贴在一起（老板 2026-12-12）
                                     const SizedBox(width: 8),
-                                    // 添加按钮（老板 2026-12-15：放刷新左边；点击原地
-                                    // 弹出下拉菜单，可选「添加钱包」「添加币种」，分别
-                                    // 通往向导与添加币种弹窗；图标沿用 add_circle_outline）
-                                    SizedBox(
-                                      width: 34,
-                                      height: 34,
-                                      child: PopupMenuButton<String>(
-                                        key: const Key(
-                                          'assetPageAddMenuButton',
+                                    // 添加币种（老板 2026-12-20）：原先是下拉菜单
+                                    // （添加钱包/添加币种），现换成圆加号按钮直达
+                                    // 添加币种弹窗。窗口够宽时旁边带上「Add token」
+                                    // 文字，窄窗口缩成单独圆加号（左区名字用
+                                    // Expanded 吃掉剩余空间，故按整窗宽度判定）。
+                                    () {
+                                      final addLabel =
+                                          AppLocalizations.of(context)!
+                                              .assetPageAddCoin;
+                                      final wide =
+                                          MediaQuery.sizeOf(context).width >=
+                                              540;
+                                      if (!wide) {
+                                        return SizedBox(
+                                          width: 34,
+                                          height: 34,
+                                          child: IconButton(
+                                            key: const Key(
+                                              'assetPageAddMenuButton',
+                                            ),
+                                            onPressed: _showAddCoin,
+                                            padding: EdgeInsets.zero,
+                                            icon: Icon(
+                                              Icons.add_circle_outline,
+                                              size: 18,
+                                              // 与宽窗口带文字的形态同色（用本行
+                                              // 其他图标的品牌深蓝黑，不抢眼）
+                                              color: const Color(0xFF1E2A44),
+                                              semanticLabel: addLabel,
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                      return SizedBox(
+                                        height: 34,
+                                        child: InkWell(
+                                          key: const Key('assetPageAddMenuButton'),
+                                          onTap: _showAddCoin,
+                                          mouseCursor: SystemMouseCursors.click,
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.add_circle_outline,
+                                                  size: 18,
+                                                  color: Color(0xFF1E2A44),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  addLabel,
+                                                  style: const TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: Color(0xFF1E2A44),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
                                         ),
-                                        tooltip: '',
-                                        padding: EdgeInsets.zero,
-                                        position: PopupMenuPosition.under,
-                                        icon: const Icon(Icons.add, size: 18),
-                                        onSelected: (value) {
-                                          // 等菜单 Route 完全关闭再动作，避免
-                                          // MenuRoute/DialogRoute 交叉卸载
-                                          Future<void>.delayed(
-                                            const Duration(milliseconds: 300),
-                                            () {
-                                              if (!context.mounted) return;
-                                              if (value == 'addWallet') {
-                                                _openWizard();
-                                              } else if (value == 'addCoin') {
-                                                _showAddCoin();
-                                              }
-                                            },
-                                          );
-                                        },
-                                        itemBuilder: (menuContext) {
-                                          final l10n = AppLocalizations.of(
-                                            menuContext,
-                                          )!;
-                                          final labelStyle = menuLabelStyle(
-                                            menuContext,
-                                          );
-                                          return [
-                                            PopupMenuItem<String>(
-                                              mouseCursor:
-                                                  SystemMouseCursors.click,
-                                              height: kMenuRowHeight,
-                                              value: 'addWallet',
-                                              child: Row(
-                                                children: [
-                                                  Text(
-                                                    l10n.assetPageMenuAddWallet,
-                                                    style: labelStyle,
-                                                  ),
-                                                  const Spacer(),
-                                                  Icon(
-                                                    Icons
-                                                        .account_balance_wallet_outlined,
-                                                    size: 18,
-                                                    color: labelStyle.color,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            PopupMenuItem<String>(
-                                              mouseCursor:
-                                                  SystemMouseCursors.click,
-                                              height: kMenuRowHeight,
-                                              value: 'addCoin',
-                                              child: Row(
-                                                children: [
-                                                  Text(
-                                                    l10n.assetPageAddCoin,
-                                                    style: labelStyle,
-                                                  ),
-                                                  const Spacer(),
-                                                  Icon(
-                                                    Icons.add_circle_outline,
-                                                    size: 18,
-                                                    color: labelStyle.color,
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ];
-                                        },
-                                      ),
-                                    ),
+                                      );
+                                    }(),
                                     const SizedBox(width: 8),
                                     // 手动刷新全部余额（老板 2026-12-11）：刷新中转圈禁点。
-                                    // 刷新/设置统一 34×34 图标钮（与钱包名称胶囊同高，
-                                    // 老板 2026-12-12），两钮间距 8
-                                    SizedBox(
-                                      width: 34,
-                                      height: 34,
-                                      child: IconButton(
-                                        onPressed: _refreshing
-                                            ? null
-                                            : _refreshBalance,
-                                        padding: EdgeInsets.zero,
-                                        icon: _refreshing
-                                            ? const SizedBox(
-                                                width: 18,
-                                                height: 18,
-                                                child:
-                                                    CircularProgressIndicator(
-                                                      strokeWidth: 2.2,
-                                                    ),
-                                              )
-                                            : Icon(
-                                                Icons.refresh,
-                                                size: 18,
-                                                semanticLabel:
-                                                    AppLocalizations.of(context)
-                                                        ?.refresh,
+                                    // 宽窗口带「Refresh/刷新余额」文字、蓝色，
+                                    // 与添加币种同款；窄窗口缩成单独圆钮（老板
+                                    // 2026-12-20），两钮间距 8。
+                                    () {
+                                      final refreshLabel =
+                                          AppLocalizations.of(context)!
+                                              .refreshBalances;
+                                      final refreshIcon = _refreshing
+                                          ? const SizedBox(
+                                              width: 18,
+                                              height: 18,
+                                              child:
+                                                  CircularProgressIndicator(
+                                                strokeWidth: 2.2,
+                                                color: Color(0xFF1E2A44),
                                               ),
-                                      ),
-                                    ),
+                                            )
+                                          : Icon(
+                                              Icons.refresh,
+                                              size: 18,
+                                              color: const Color(0xFF1E2A44),
+                                              semanticLabel: refreshLabel,
+                                            );
+                                      if (MediaQuery.sizeOf(context).width <
+                                          540) {
+                                        return SizedBox(
+                                          width: 34,
+                                          height: 34,
+                                          child: IconButton(
+                                            onPressed: _refreshing
+                                                ? null
+                                                : _refreshBalance,
+                                            padding: EdgeInsets.zero,
+                                            icon: refreshIcon,
+                                          ),
+                                        );
+                                      }
+                                      return SizedBox(
+                                        height: 34,
+                                        child: InkWell(
+                                          onTap: _refreshing
+                                              ? null
+                                              : _refreshBalance,
+                                          mouseCursor:
+                                              SystemMouseCursors.click,
+                                          borderRadius:
+                                              BorderRadius.circular(18),
+                                          child: Padding(
+                                            padding:
+                                                const EdgeInsets.symmetric(
+                                              horizontal: 8,
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                refreshIcon,
+                                                const SizedBox(width: 4),
+                                                Text(
+                                                  refreshLabel,
+                                                  style: const TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: Color(0xFF1E2A44),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }(),
                                   ],
                                 ),
                               ),

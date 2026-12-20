@@ -121,20 +121,40 @@ void _expectStatusIconsVisible(WidgetTester tester, double width) {
   expect(addRect.left, greaterThanOrEqualTo(0));
   expect(addRect.right, lessThanOrEqualTo(width), reason: '添加钮被挤出窗口');
 
-  // 设置 / 添加 / 刷新 三个图标钮定宽 34×34（胶囊里的箭头不是钮）
-  for (final icon in [Icons.settings, Icons.refresh]) {
-    final button = tester.getSize(
-      find
-          .ancestor(
-            of: find.byIcon(icon).first,
-            matching: find.byType(IconButton),
-          )
-          .first,
-    );
-    expect(button.width, 34, reason: '图标钮宽度不该被压缩');
-    expect(button.height, 34, reason: '图标钮高度不该被压缩');
+  // 设置钮恒为 34×34（胶囊里的箭头不是钮）
+  final settingsButton = tester.getSize(
+    find
+        .ancestor(
+          of: find.byIcon(Icons.settings).first,
+          matching: find.byType(IconButton),
+        )
+        .first,
+  );
+  expect(settingsButton, const Size(34, 34));
+
+  // 刷新钮：窄窗口纯图标 34×34；宽窗口带「Refresh」文字，高仍 34
+  final refreshSized = find.ancestor(
+    of: find.byIcon(Icons.refresh).first,
+    matching: find.byWidgetPredicate(
+      (w) => w is SizedBox && w.height == 34,
+    ),
+  );
+  expect(refreshSized, findsOneWidget);
+  final refreshSize = tester.getSize(refreshSized);
+  expect(refreshSize.height, 34, reason: '刷新钮高度不随宽度变化');
+  if (width >= 540) {
+    expect(refreshSize.width, greaterThan(34), reason: '宽窗口刷新带文字');
+  } else {
+    expect(refreshSize.width, 34, reason: '窄窗口刷新缩成单独图标');
   }
-  expect(tester.getSize(addButton), const Size(34, 34));
+  // 宽窗口加号带「Add token」文字，高仍 34、宽大于 34；窄窗口才是纯 34×34
+  final addSize = tester.getSize(addButton);
+  expect(addSize.height, 34, reason: '添加钮高度不随宽度变化');
+  if (width >= 540) {
+    expect(addSize.width, greaterThan(34), reason: '宽窗口应在圆加旁显示文字');
+  } else {
+    expect(addSize, const Size(34, 34), reason: '窄窗口缩成单独圆加号');
+  }
 }
 
 double _nameTextWidth(WidgetTester tester, String name) =>

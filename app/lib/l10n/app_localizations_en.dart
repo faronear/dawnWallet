@@ -37,6 +37,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get refresh => 'Refresh';
 
   @override
+  String get refreshBalances => 'Refresh';
+
+  @override
   String get back => 'Back';
 
   @override
@@ -353,11 +356,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardMnemonicLabel => 'Mnemonic or private key';
 
   @override
-  String get wizardConfirmMnemonicLabel => 'Mnemonic on the previous page';
+  String get wizardConfirmMnemonicLabel =>
+      'Enter the mnemonic on the previous page';
 
   @override
   String get wizardConfirmMnemonicHint =>
-      'Enter the 12 words on the previous page, in the original order, separated by space or newline';
+      'Enter the words on the previous page, in the original order, separated by space or newline';
 
   @override
   String get wizardImportHint =>
@@ -719,7 +723,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardPrivateKeyDisclosureBody =>
-      'You entered a private key. This key can import your EVM and BTC assets.';
+      'You entered a private key. This key can import your BTC and EVM assets.';
 
   @override
   String get wizardPrivateKeyDisclosureConfirm => 'Import';

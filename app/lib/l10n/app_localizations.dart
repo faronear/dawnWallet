@@ -152,6 +152,12 @@ abstract class AppLocalizations {
   /// **'Refresh'**
   String get refresh;
 
+  /// No description provided for @refreshBalances.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get refreshBalances;
+
   /// No description provided for @back.
   ///
   /// In en, this message translates to:
@@ -707,13 +713,13 @@ abstract class AppLocalizations {
   /// No description provided for @wizardConfirmMnemonicLabel.
   ///
   /// In en, this message translates to:
-  /// **'Mnemonic on the previous page'**
+  /// **'Enter the mnemonic on the previous page'**
   String get wizardConfirmMnemonicLabel;
 
   /// No description provided for @wizardConfirmMnemonicHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter the 12 words on the previous page, in the original order, separated by space or newline'**
+  /// **'Enter the words on the previous page, in the original order, separated by space or newline'**
   String get wizardConfirmMnemonicHint;
 
   /// No description provided for @wizardImportHint.
@@ -1373,7 +1379,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardPrivateKeyDisclosureBody.
   ///
   /// In en, this message translates to:
-  /// **'You entered a private key. This key can import your EVM and BTC assets.'**
+  /// **'You entered a private key. This key can import your BTC and EVM assets.'**
   String get wizardPrivateKeyDisclosureBody;
 
   /// No description provided for @wizardPrivateKeyDisclosureConfirm.

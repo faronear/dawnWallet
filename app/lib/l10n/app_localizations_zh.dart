@@ -37,6 +37,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get refresh => '刷新';
 
   @override
+  String get refreshBalances => '刷新余额';
+
+  @override
   String get back => '返回';
 
   @override
@@ -241,7 +244,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resetEntrancePinLabel => '锁屏码';
 
   @override
-  String get assetPageRenameTitle => '重命名钱包';
+  String get assetPageRenameTitle => '修改钱包名称';
 
   @override
   String get assetPageMyAccounts => '我的钱包';
@@ -341,10 +344,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardMnemonicLabel => '助记词或私钥';
 
   @override
-  String get wizardConfirmMnemonicLabel => '上一页的助记词';
+  String get wizardConfirmMnemonicLabel => '输入上一页的助记词';
 
   @override
-  String get wizardConfirmMnemonicHint => '输入上一页创建的 12 个词，按照原始词序，用空格或换行分隔';
+  String get wizardConfirmMnemonicHint => '输入上一页创建的词，按照原始词序，用空格或换行分隔';
 
   @override
   String get wizardImportHint => '输入 12 或 24 词的助记词，或者 hex 字符串私钥，或者压缩型的 WIF 私钥';
@@ -559,10 +562,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get assetPageAddCoin => '添加币种';
+  String get assetPageAddCoin => '添加合约币';
 
   @override
-  String get assetPageAddCoinNote => '设置新币种的合约地址及宿主链';
+  String get assetPageAddCoinNote => '设置合约地址及宿主链';
 
   @override
   String get assetPageMenuSettings => '设置钱包';
@@ -686,15 +689,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardPrivateKeyDisclosureTitle => '导入私钥';
 
   @override
-  String get wizardPrivateKeyDisclosureBody =>
-      '您输入了一个私钥。这把私钥只能导入 EVM 与 BTC 资产。';
+  String get wizardPrivateKeyDisclosureBody => '您输入了一个私钥，将只能导入 BTC 与 EVM 资产。';
 
   @override
   String get wizardPrivateKeyDisclosureConfirm => '导入';
 
   @override
   String get wizardInvalidPrivateKey =>
-      '无效的私钥。有效私钥必须为64个十六进制字符，或者为压缩型 WIF，无空格，且不为 0、不超过 secp256k1 阶。';
+      '无效的私钥。有效私钥必须为64个 hex 字符，或者为压缩型 WIF，无空格，且不为 0、不超过 secp256k1 阶。';
 
   @override
   String get wizardDuplicatePrivateKey => '该私钥对应的钱包已存在';

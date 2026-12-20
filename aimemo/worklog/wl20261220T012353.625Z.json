@@ -1,0 +1,14 @@
+{
+  "utc": "20261220T012353.625Z",
+  "time": "2026-12-20 09:23+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "CI testAll 失败定位与修复：测试匹配器未跟上 '@ '→'/' 文案改动",
+      "detail": "老板要求直接本地跑 testAll 查错。本地复现：唯一失败项是 coin_sheet_order_test.dart:165（点第 3 张卡片弹层应停在它上面，found 0 widgets）。根因：commit b80c8bb 把标题链名从 '@ 链名' 改成 '/链名'（无空格），但 coin_sheet_order_test.dart 与 coin_sheet_pager_test.dart 里同款 _coinTitle 匹配器还在断言 texts[1] == '@ $chain'，弹层/卡片 UI 本身没有问题。修复：两个匹配器改为 '/$chain'，重跑两个测试文件全过（+8）。gh token 曾失效（EOF），老板重新 gh auth refresh 后确认 CI run 50561947534 失败即此因。"
+    }
+  ]
+}

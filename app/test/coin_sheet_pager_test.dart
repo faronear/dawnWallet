@@ -107,7 +107,7 @@ Finder _coinTitle(String symbol, String chain) {
     }
 
     element.visitChildren(collect);
-    return texts.length == 2 && texts[0] == symbol && texts[1] == '@ $chain';
+    return texts.length == 2 && texts[0] == symbol && texts[1] == '/$chain';
   });
 }
 

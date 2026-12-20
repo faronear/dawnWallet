@@ -21,6 +21,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
 import '../widgets/address_scan_dialog.dart';
 import '../widgets/busy_button.dart';
+import '../widgets/clickable.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/send_confirm_dialog.dart';
 import '../widgets/sheet_close_button.dart';
@@ -5103,6 +5104,14 @@ class _ThickArrowPainter extends CustomPainter {
 /// 这个高度，Wrap 居中后整行基线一致；胶囊图标/文字也据此垂直居中。
 const double kHistoryAmountLineHeight = 22;
 
+/// 地址/交易链接与拷贝钮的胶囊热区（老板 2026-12-20）：高度与 From/To/TX
+/// 标签同档（文字行 + 上下 1px），hover/点击时整块变色，给出明确可点范围，
+/// 防止点错地方。用 Clickable 统一全 app 的悬浮/按压反馈口径。
+const _kLinkPillPadding = EdgeInsets.symmetric(horizontal: 4, vertical: 1);
+const _kLinkPillRadius = BorderRadius.all(Radius.circular(6));
+const _kLinkPillHoverAlpha = 0.10;
+const _kLinkPillPressAlpha = 0.14;
+
 /// 历史交易气泡里的小胶囊徽标（老板 2026-12-17）：方向（收款/发送）、
 /// 状态（待确认/挖矿奖励/自付自收）、以及元信息（手续费/时间）统一用它。
 /// 颜色由调用方按语义传入，样式只在这里定一处。
@@ -5233,46 +5242,57 @@ class _HistoryBubbleLinkRowState extends State<_HistoryBubbleLinkRow> {
           const SizedBox(width: 5),
         ],
         Flexible(
-          child: InkWell(
-            // 链接（老板 2026-12-16 补）：有 URL 才可点跳浏览器，手型
-            // 光标 + 品牌蓝给可点暗示
+          // 地址/交易链接：文字行高度的胶囊热区，hover/点击整块变色
+          // （老板 2026-12-20），有 URL 才跳浏览器
+          child: Clickable(
             onTap: widget.url == null
                 ? null
                 : () => launchUrl(
                     Uri.parse(widget.url!),
                     mode: LaunchMode.externalApplication,
                   ),
-            mouseCursor: widget.url == null
-                ? MouseCursor.defer
-                : SystemMouseCursors.click,
-            borderRadius: BorderRadius.circular(4),
-            child: MiddleEllipsisText(
-              widget.text,
-              style: TextStyle(
-                fontSize: 11,
-                fontFamily: monospaceFontFamily,
-                color: widget.url == null
-                    ? widget.colors.onSurfaceVariant
-                    : linkColor,
+            borderRadius: _kLinkPillRadius,
+            hoverAlpha: _kLinkPillHoverAlpha,
+            pressAlpha: _kLinkPillPressAlpha,
+            child: Padding(
+              padding: _kLinkPillPadding,
+              child: MiddleEllipsisText(
+                widget.text,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontFamily: monospaceFontFamily,
+                  color: widget.url == null
+                      ? widget.colors.onSurfaceVariant
+                      : linkColor,
+                ),
               ),
             ),
           ),
         ),
         if (widget.copyText != null && widget.copyText!.isNotEmpty) ...[
           const SizedBox(width: 4),
-          IconButton(
-            onPressed: _copy,
-            icon: Icon(
-              _copied ? Icons.check : Icons.copy_rounded,
-              size: 14,
-              color: _copied
-                  ? widget.colors.primary
-                  : widget.colors.onSurfaceVariant,
-              semanticLabel: AppLocalizations.of(context)?.assetPageCopyAction,
+          // 拷贝钮同为文字行高度的胶囊热区，hover/点击单独变色，与地址
+          // 各自成块——防止点错地方（老板 2026-12-20）
+          Semantics(
+            button: true,
+            label: AppLocalizations.of(context)?.assetPageCopyAction,
+            onTap: _copy,
+            child: Clickable(
+              onTap: _copy,
+              borderRadius: _kLinkPillRadius,
+              hoverAlpha: _kLinkPillHoverAlpha,
+              pressAlpha: _kLinkPillPressAlpha,
+              child: Padding(
+                padding: _kLinkPillPadding,
+                child: Icon(
+                  _copied ? Icons.check : Icons.copy_rounded,
+                  size: 14,
+                  color: _copied
+                      ? widget.colors.primary
+                      : widget.colors.onSurfaceVariant,
+                ),
+              ),
             ),
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            visualDensity: VisualDensity.compact,
           ),
         ],
       ],
@@ -5380,41 +5400,49 @@ class _AddressRowState extends State<_AddressRow> {
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
-          // 地址可点击跳区块链浏览器（老板 2026-12-12）：链已接浏览器时
-          // 整段地址可点，手型光标 + 悬浮变色给出可点暗示；未接的链原样。
-          child: InkWell(
+          // 地址可点跳浏览器：文字行高度的胶囊热区，hover/点击整块变色
+          // （老板 2026-12-20），未接浏览器的链保持原样不响应。
+          child: Clickable(
             onTap: explorerUrl == null
                 ? null
                 : () => launchUrl(
                     Uri.parse(explorerUrl),
                     mode: LaunchMode.externalApplication,
                   ),
-            mouseCursor: explorerUrl == null
-                ? MouseCursor.defer
-                : SystemMouseCursors.click,
-            child: MiddleEllipsisText(
-              widget.address,
-              style: monospaceStyle(Theme.of(context).textTheme.bodySmall)
-                  .copyWith(color: explorerColor),
+            borderRadius: _kLinkPillRadius,
+            hoverAlpha: _kLinkPillHoverAlpha,
+            pressAlpha: _kLinkPillPressAlpha,
+            child: Padding(
+              padding: _kLinkPillPadding,
+              child: MiddleEllipsisText(
+                widget.address,
+                style: monospaceStyle(Theme.of(context).textTheme.bodySmall)
+                    .copyWith(color: explorerColor),
+              ),
             ),
           ),
         ),
         // 按钮与地址文字间距 4（老板 2026-12-08）
         const SizedBox(width: 4),
-        IconButton(
-          onPressed: _copy,
-          icon: Icon(
-            _copied ? Icons.check : Icons.copy_rounded,
-            size: 18,
-            color: _copied ? colors.primary : colors.onSurfaceVariant,
-            semanticLabel: AppLocalizations.of(context)?.assetPageCopyAction,
+        // 拷贝钮同样是文字行高度的胶囊热区，hover/点击单独变色
+        Semantics(
+          button: true,
+          label: AppLocalizations.of(context)?.assetPageCopyAction,
+          onTap: _copy,
+          child: Clickable(
+            onTap: _copy,
+            borderRadius: _kLinkPillRadius,
+            hoverAlpha: _kLinkPillHoverAlpha,
+            pressAlpha: _kLinkPillPressAlpha,
+            child: Padding(
+              padding: _kLinkPillPadding,
+              child: Icon(
+                _copied ? Icons.check : Icons.copy_rounded,
+                size: 18,
+                color: _copied ? colors.primary : colors.onSurfaceVariant,
+              ),
+            ),
           ),
-          padding: EdgeInsets.zero,
-          // 28×28 命中区（老板 2026-12-19）：原 36×36 在 iOS 上把行高撑到
-          // 36、上下各多出约 8px 空白（macOS 桌面 visualDensity 更紧不明显，
-          // iOS 自适应密度不压缩就特别明显）——收紧到 28 与文字行高接近
-          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-          visualDensity: VisualDensity.compact,
         ),
       ],
     );

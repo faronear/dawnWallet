@@ -83,8 +83,9 @@ Future<void> _openTransferTab(
                 context,
                 account: account,
                 coins: [coin],
-                initialBalanceFor:
-                    initialBalance == null ? null : (_) => initialBalance,
+                initialBalanceFor: initialBalance == null
+                    ? null
+                    : (_) => initialBalance,
               ),
               child: const Text('open'),
             ),
@@ -111,9 +112,7 @@ Future<void> _fillForm(
   required String to,
   required String amount,
 }) async {
-  final editable = find.byWidgetPredicate(
-    (w) => w is TextField && !w.readOnly,
-  );
+  final editable = find.byWidgetPredicate((w) => w is TextField && !w.readOnly);
   await tester.enterText(editable.at(0), to);
   await tester.enterText(editable.at(1), amount);
   await tester.pump();
@@ -169,11 +168,7 @@ void main() {
     await _openTransferTab(tester, coin: _btc);
 
     await _fillForm(tester, to: 'bc1qexample', amount: '0.000000001');
-    expect(
-      _sendEnabled(tester),
-      isFalse,
-      reason: 'BTC 只到 8 位小数，超出精度不该可点',
-    );
+    expect(_sendEnabled(tester), isFalse, reason: 'BTC 只到 8 位小数，超出精度不该可点');
 
     await _fillForm(tester, to: 'bc1qexample', amount: '0.00000001');
     expect(_sendEnabled(tester), isTrue, reason: '1 satoshi 是有效金额');
@@ -237,7 +232,6 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-
   testWidgets('EVM 手续费轴：三档 gwei 可点，换算原生币手续费', (tester) async {
     await _openTransferTab(tester);
     // RPC 在测试环境取不到 gasPrice → 兜底 1 gwei（前缀 ≈）
@@ -255,23 +249,59 @@ void main() {
     expect(normalCenter.dx - slowCenter.dx, greaterThan(30));
     expect(fastCenter.dx - normalCenter.dx, greaterThan(30));
     final sliderRect = tester.getRect(find.byType(Slider));
-    expect(slowCenter.dx,
-        closeTo(sliderRect.left + sliderRect.width / 6, 1.0));
-    expect(normalCenter.dx,
-        closeTo(sliderRect.left + sliderRect.width / 2, 1.0));
-    expect(fastCenter.dx,
-        closeTo(sliderRect.left + sliderRect.width * 5 / 6, 1.0));
-    expect(tester.widget<Slider>(find.byType(Slider)).value, closeTo(0.5, 0.001));
+    expect(slowCenter.dx, closeTo(sliderRect.left + sliderRect.width / 6, 1.0));
+    expect(
+      normalCenter.dx,
+      closeTo(sliderRect.left + sliderRect.width / 2, 1.0),
+    );
+    expect(
+      fastCenter.dx,
+      closeTo(sliderRect.left + sliderRect.width * 5 / 6, 1.0),
+    );
+    expect(
+      tester.widget<Slider>(find.byType(Slider)).value,
+      closeTo(0.5, 0.001),
+    );
 
     await tester.ensureVisible(find.text('快'));
     await tester.pump();
     await tester.tap(find.text('快'));
     await tester.pump();
     expect(find.textContaining('≈1.25 gwei * 21000 gas ='), findsOneWidget);
-    expect(tester.widget<Slider>(find.byType(Slider)).value,
-        closeTo(5 / 6, 0.001));
-    expect(find.textContaining('ETH'), findsWidgets,
-        reason: '手续费显示的是链原生币 ETH，不是代币符号');
+    expect(
+      tester.widget<Slider>(find.byType(Slider)).value,
+      closeTo(5 / 6, 0.001),
+    );
+    expect(
+      find.textContaining('ETH'),
+      findsWidgets,
+      reason: '手续费显示的是链原生币 ETH，不是代币符号',
+    );
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('地址行拷贝只剩裸图标，不再有按钮底撑高行高', (tester) async {
+    await _openTransferTab(tester);
+    // IconButton 的 Material 盒（哪怕 shrinkWrap 也 24×24，默认 padded 48）
+    // 会把地址行撑高；现在两处拷贝钮都换成裸 Icon + 手势，行高只由图标决定。
+    final copyIconButton = find.byWidgetPredicate(
+      (w) =>
+          w is IconButton &&
+          w.icon is Icon &&
+          (w.icon as Icon).icon == Icons.copy_rounded,
+    );
+    expect(copyIconButton, findsNothing);
+    final copyIcon = find.byWidgetPredicate(
+      (w) => w is Icon && w.icon == Icons.copy_rounded,
+    );
+    expect(copyIcon, findsWidgets);
+    expect(
+      tester.getRect(copyIcon.first).height,
+      18,
+      reason: '余额胶囊的拷贝图标本身 18px，没有按钮背景盒',
+    );
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
@@ -284,8 +314,7 @@ void main() {
     )!;
     expect(find.text(l10n.coinSheetTonFeeFixedHint), findsOneWidget);
     expect(find.textContaining('≈ 0.0005'), findsOneWidget);
-    expect(find.byType(Slider), findsNothing,
-        reason: 'TON 手续费不可调，不显示费率滑块');
+    expect(find.byType(Slider), findsNothing, reason: 'TON 手续费不可调，不显示费率滑块');
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
@@ -295,7 +324,11 @@ void main() {
     await _openTransferTab(tester, coin: _ton, initialBalance: '0.001');
 
     // 0.01 + 典型 gas 0.0005 远超余额 0.001
-    await _fillForm(tester, to: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', amount: '0.01');
+    await _fillForm(
+      tester,
+      to: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      amount: '0.01',
+    );
     expect(_sendEnabled(tester), isFalse, reason: '余额不足不该可点');
 
     // 地址清空后仍禁用（其它校验照常生效）

@@ -229,7 +229,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutPageTitle => '关于 DAWN Wallet';
 
   @override
-  String get aboutTagline => '多钱包、多链、多币种资产，一手掌握。';
+  String get aboutTagline => '多钱包、多链、多币种，一手掌握自己的数字资产。';
 
   @override
   String get aboutVersionLabel => '版本';
@@ -290,7 +290,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardWelcomeTitle => 'DAWN 向导';
 
   @override
-  String get wizardWelcomeHint => '多钱包、多链、多币种资产，一手掌握。';
+  String get wizardWelcomeHint => '多钱包、多链、多币种资产，一手掌握自己的数字资产。';
 
   @override
   String get wizardBackupTitle => '新建助记词';

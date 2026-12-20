@@ -434,6 +434,7 @@ class _AboutInfoRow extends StatelessWidget {
                 )
               : InkWell(
                   onTap: onTap,
+                  mouseCursor: SystemMouseCursors.click,
                   child: Text(
                     value,
                     textAlign: TextAlign.right,

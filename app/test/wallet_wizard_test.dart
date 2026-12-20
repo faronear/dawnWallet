@@ -67,7 +67,7 @@ void main() {
     // 落盘在测试环境不可用（Keychain 缺失），不要求 doneId 被设置
   });
 
-  testWidgets('导入流：32 字节 hex 私钥自动识别，确认框取消/确认分支', (tester) async {
+  testWidgets('导入流：32 字节 hex 私钥自动识别，直接进入命名页', (tester) async {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('zh'),
       supportedLocales: AppLocalizations.supportedLocales,
@@ -84,18 +84,7 @@ void main() {
     await tester.tap(find.text(l10n.wizardNext));
     await tester.pumpAndSettle();
 
-    // 风险告知框：取消留在导入页
-    expect(find.text(l10n.wizardPrivateKeyDisclosureTitle), findsOneWidget);
-    expect(find.text(l10n.wizardPrivateKeyDisclosureBody), findsOneWidget);
-    await tester.tap(find.text(l10n.cancel));
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.wizardImportTitle), findsOneWidget);
-
-    // 再点一次 → 确认 → 进命名页，常驻私钥提示可见
-    await tester.tap(find.text(l10n.wizardNext));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text(l10n.wizardPrivateKeyDisclosureConfirm));
-    await tester.pumpAndSettle();
+    // 不再弹风险告知框，直接进命名页（老板 2026-12-20）
     expect(find.text(l10n.wizardNameTitle), findsOneWidget);
     // 私钥常驻提示已删（2026-12-15）：命名页不再显示 wizardPrivateKeyNote
     expect(find.text('私钥账户仅显示 EVM 与 BTC'), findsNothing);
@@ -141,7 +130,7 @@ void main() {
     expect(find.text(l10n.wizardImportTitle), findsOneWidget);
   });
 
-  testWidgets('导入流：压缩 WIF 自动识别并走风险确认框', (tester) async {
+  testWidgets('导入流：压缩 WIF 自动识别并直接进入命名页', (tester) async {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('zh'),
       supportedLocales: AppLocalizations.supportedLocales,
@@ -156,9 +145,6 @@ void main() {
     await tester.enterText(
         find.byType(TextField), 'KwDiBf89QgGbjEhKnhXJuH7LrciVrZi3qYjgd9M7rFU73sVHnoWn');
     await tester.tap(find.text(l10n.wizardNext));
-    await tester.pumpAndSettle();
-    expect(find.text(l10n.wizardPrivateKeyDisclosureTitle), findsOneWidget);
-    await tester.tap(find.text(l10n.wizardPrivateKeyDisclosureConfirm));
     await tester.pumpAndSettle();
     expect(find.text(l10n.wizardNameTitle), findsOneWidget);
   });

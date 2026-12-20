@@ -716,16 +716,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setLockDialogTitleHasPin => 'Update PIN';
 
   @override
-  String get wizardPrivateKeyDisclosureTitle => 'Import private key';
-
-  @override
-  String get wizardPrivateKeyDisclosureBody =>
-      'You entered a private key. This key can import your BTC and EVM assets.';
-
-  @override
-  String get wizardPrivateKeyDisclosureConfirm => 'Import';
-
-  @override
   String get wizardInvalidPrivateKey =>
       'Invalid private key. A valid key must be 64 hex digits or a compressed WIF, no space, non-zero and below the secp256k1 order.';
 

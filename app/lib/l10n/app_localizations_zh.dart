@@ -683,15 +683,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setLockDialogTitleHasPin => '更改锁屏码';
 
   @override
-  String get wizardPrivateKeyDisclosureTitle => '导入私钥';
-
-  @override
-  String get wizardPrivateKeyDisclosureBody => '您输入了一个私钥，将只能导入 BTC 与 EVM 资产。';
-
-  @override
-  String get wizardPrivateKeyDisclosureConfirm => '导入';
-
-  @override
   String get wizardInvalidPrivateKey =>
       '无效的私钥。有效私钥必须为64个 hex 字符，或者为压缩型 WIF，无空格，且不为 0、不超过 secp256k1 阶。';
 

@@ -21,9 +21,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/brand_tokens.dart';
 import '../widgets/address_scan_dialog.dart';
 import '../widgets/brand_gradient_background.dart';
-import '../widgets/cancel_button.dart';
 import '../widgets/clickable.dart';
-import '../widgets/dialog_keyboard.dart';
 import '../widgets/main_menu.dart';
 import '../widgets/sheet_close_button.dart';
 import '../widgets/menu_scrim.dart';
@@ -248,31 +246,6 @@ class _WalletWizardState extends State<WalletWizard> {
     );
   }
 
-  /// 私钥导入的风险告知与确认（2026-12-15）：取消留在导入页，确认才进命名页。
-  /// 与助记词的双格式歧义弹窗分开——私钥是「另一类账户」，不能静默替用户
-  /// 承担「无法从助记词恢复」的后果。
-  Future<bool?> _askPrivateKeyDisclosure() {
-    return showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Center(child: Text(l10n.wizardPrivateKeyDisclosureTitle)),
-        content: Text(l10n.wizardPrivateKeyDisclosureBody),
-        actions: [
-          // 与其他弹窗同款的灰底取消钮（2026-12-15：裸 TextButton 无底色、
-          // 高度偏小，比「确认导入」的 FilledButton 小太多）
-          CancelButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            style: dialogKeyboardFocusStyle(grayButtonStyle()),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(l10n.wizardPrivateKeyDisclosureConfirm),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _next() async {
     final flow = _flow!;
     // 每轮「下一步」先清红字，再按当前页校验（einz 同款：校验失败红字停留本页）
@@ -292,8 +265,8 @@ class _WalletWizardState extends State<WalletWizard> {
           setState(() => _error = l10n.wizardInvalidPrivateKey);
           return;
         }
-        final agreed = await _askPrivateKeyDisclosure();
-        if (!mounted || agreed != true) return; // 取消：留在本页
+        // 私钥风险告知弹窗已删（老板 2026-12-20：多此一举），识别为合法
+        // 私钥后直接进入命名页
         setState(() {
           flow.generated = normalizePrivateKeyHex(rawKeyInput);
           _importedPrivateKey = true;
@@ -314,8 +287,8 @@ class _WalletWizardState extends State<WalletWizard> {
           setState(() => _error = l10n.wizardUncompressedWif);
           return;
         }
-        final agreed = await _askPrivateKeyDisclosure();
-        if (!mounted || agreed != true) return; // 取消：留在本页
+        // 私钥风险告知弹窗已删（老板 2026-12-20：多此一举），识别为合法
+        // 私钥后直接进入命名页
         setState(() {
           flow.generated = wif.hex;
           _importedPrivateKey = true;

@@ -1364,24 +1364,6 @@ abstract class AppLocalizations {
   /// **'Update PIN'**
   String get setLockDialogTitleHasPin;
 
-  /// No description provided for @wizardPrivateKeyDisclosureTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Import private key'**
-  String get wizardPrivateKeyDisclosureTitle;
-
-  /// No description provided for @wizardPrivateKeyDisclosureBody.
-  ///
-  /// In en, this message translates to:
-  /// **'You entered a private key. This key can import your BTC and EVM assets.'**
-  String get wizardPrivateKeyDisclosureBody;
-
-  /// No description provided for @wizardPrivateKeyDisclosureConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Import'**
-  String get wizardPrivateKeyDisclosureConfirm;
-
   /// No description provided for @wizardInvalidPrivateKey.
   ///
   /// In en, this message translates to:

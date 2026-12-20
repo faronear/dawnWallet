@@ -365,7 +365,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardImportHint =>
-      'Enter a 12 or 24-word mnemonic, a hex or compressed WIF private key';
+      'Enter your 12 or 24-word mnemonic, or your hex or compressed WIF private key';
 
   @override
   String get wizardAccountNameLabel => 'Wallet name';
@@ -379,7 +379,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardDuplicateMnemonic =>
-      'A wallet with this mnemonic already exists. Switch to it in the wallet list.';
+      'A wallet with this mnemonic already exists in the app.';
 
   @override
   String get wizardMnemonicMismatch =>
@@ -721,7 +721,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardDuplicatePrivateKey =>
-      'A wallet with this private key already exists';
+      'A wallet with this private key already exists in the app.';
 
   @override
   String get walletBackupPrivateKeyTitle => 'Reveal your private key';
@@ -738,7 +738,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardUncompressedWif =>
-      'Uncompressed WIF is not supported yet. Use a compressed WIF (starting with K/L/c) or a 32-byte hex private key.';
+      'Uncompressed WIF (5/9) is not supported yet. Use a compressed WIF (K/L/c) or a hex private key.';
 
   @override
   String get coinSheetHistoryCoinbase => 'Mining reward';

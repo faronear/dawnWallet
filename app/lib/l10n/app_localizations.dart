@@ -725,7 +725,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardImportHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter a 12 or 24-word mnemonic, a hex or compressed WIF private key'**
+  /// **'Enter your 12 or 24-word mnemonic, or your hex or compressed WIF private key'**
   String get wizardImportHint;
 
   /// No description provided for @wizardAccountNameLabel.
@@ -749,7 +749,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardDuplicateMnemonic.
   ///
   /// In en, this message translates to:
-  /// **'A wallet with this mnemonic already exists. Switch to it in the wallet list.'**
+  /// **'A wallet with this mnemonic already exists in the app.'**
   String get wizardDuplicateMnemonic;
 
   /// No description provided for @wizardMnemonicMismatch.
@@ -1373,7 +1373,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardDuplicatePrivateKey.
   ///
   /// In en, this message translates to:
-  /// **'A wallet with this private key already exists'**
+  /// **'A wallet with this private key already exists in the app.'**
   String get wizardDuplicatePrivateKey;
 
   /// No description provided for @walletBackupPrivateKeyTitle.
@@ -1403,7 +1403,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardUncompressedWif.
   ///
   /// In en, this message translates to:
-  /// **'Uncompressed WIF is not supported yet. Use a compressed WIF (starting with K/L/c) or a 32-byte hex private key.'**
+  /// **'Uncompressed WIF (5/9) is not supported yet. Use a compressed WIF (K/L/c) or a hex private key.'**
   String get wizardUncompressedWif;
 
   /// No description provided for @coinSheetHistoryCoinbase.

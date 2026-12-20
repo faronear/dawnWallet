@@ -350,7 +350,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardConfirmMnemonicHint => '输入上一页创建的词，按照原始词序，用空格或换行分隔';
 
   @override
-  String get wizardImportHint => '输入 12 或 24 词的助记词，或者 hex 字符串私钥，或者压缩型的 WIF 私钥';
+  String get wizardImportHint => '输入你的 12 或 24 词的助记词，或者 hex 字符串、或压缩型的 WIF 私钥';
 
   @override
   String get wizardAccountNameLabel => '钱包名';
@@ -703,7 +703,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wizardUncompressedWif =>
-      '未压缩 WIF 暂不支持；请改用压缩 WIF（K/L/c 开头）或 32 字节 hex 私钥';
+      '暂不支持非压缩 WIF (5/9 开头)；请改用压缩 WIF（K/L/c 开头）或 hex 格式的私钥';
 
   @override
   String get coinSheetHistoryCoinbase => '挖矿奖励';

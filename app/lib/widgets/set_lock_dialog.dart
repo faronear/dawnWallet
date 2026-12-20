@@ -752,10 +752,15 @@ class _FullWidthTrackShape extends SliderTrackShape {
     bool isDiscrete = false,
   }) {
     final trackHeight = sliderTheme.trackHeight ?? 4.0;
-    // 两端内缩到端点标注的中点位置（老板 2026-12-20）：标注 10 秒（最左）
-    // 与停用/60 分钟（最右）都在轴外缘内侧，各留 20（16 略少、24 太多，
-    // 老板实测调整），轴线正好落在两端标注的视觉中点之间。
-    const inset = 16.0;
+    // 轴线两端内缩到标注中心再向外 4px（老板 2026-12-20）：基准用与
+    // _lockAxisLabels 同源的 max(overlayW/2, thumbW/2) 派生（默认 24），
+    // 减 4 后 thumb/大圆点比标注中心略靠外（默认 20），比正中间更贴外沿。
+    // 从主题派生而非硬编码，主题/字体尺寸变化时轴线与标注始终同步、不会错位。
+    final thumbWidth =
+        sliderTheme.thumbShape?.getPreferredSize(true, false).width ?? 0.0;
+    final overlayWidth =
+        sliderTheme.overlayShape?.getPreferredSize(true, false).width ?? 0.0;
+    final inset = math.max(overlayWidth / 2, thumbWidth / 2) - 4;
     return Rect.fromLTWH(
       offset.dx + inset,
       offset.dy + (parentBox.size.height - trackHeight) / 2,

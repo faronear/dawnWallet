@@ -90,7 +90,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageSetLockOffLabel => '停用';
 
   @override
-  String get chatPageSetLockOffExplain => '清除当前锁屏码，不再自动锁屏';
+  String get chatPageSetLockOffExplain => '清除锁屏码，停用自动锁屏';
 
   @override
   String lockDurationSecs(int n) {

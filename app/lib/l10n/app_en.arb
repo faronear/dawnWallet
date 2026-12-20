@@ -33,7 +33,7 @@
   "chatPageSetLockSubmitChange": "Update",
   "chatPageSetLockDurationLabel": "Lock after inactivity",
   "chatPageSetLockOffLabel": "Stop",
-  "chatPageSetLockOffExplain": "Remove PIN and do not auto-lock",
+  "chatPageSetLockOffExplain": "Remove PIN and stop auto-lock",
   "lockDurationSecs": "{n} s",
   "@lockDurationSecs": {
     "placeholders": {

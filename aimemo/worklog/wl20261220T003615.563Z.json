@@ -1,0 +1,18 @@
+{
+  "utc": "20261220T003615.563Z",
+  "time": "2026-12-20 08:36+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "锁屏时长轴 inset 改为从主题派生（圆点贴标注外沿）",
+      "detail": "set_lock_dialog.dart 的 _FullWidthTrackShape：原 atomcode 固定 inset=16（老板嫌太靠外、点击大圆点顶到标签外沿）。改为从 sliderTheme 派生：inset=max(overlayW/2,thumbW/2)-4，默认 overlayW=48/thumbW=20 → inset=24-4=20。与标注定位 _lockAxisLabels 同源、抗主题变化；默认比标注中心略靠外 4px，圆点贴近标签外沿。老板先选派生值 24（圆点=标注正中），后追加「多减 4 看看」定案为 20。flutter analyze 通过、全量 301 测试通过、已热重载。"
+    },
+    {
+      "brief": "并入在途的锁屏停用文案改动",
+      "detail": "chatPageSetLockOffExplain：en 'Remove PIN and do not auto-lock'→'Remove PIN and stop auto-lock'，zh '清除当前锁屏码，不再自动锁屏'→'清除锁屏码，停用自动锁屏'（arb + 3 生成 dart）。atomcode/老板在途改动，本次一并提交。"
+    }
+  ]
+}

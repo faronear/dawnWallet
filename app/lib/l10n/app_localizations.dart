@@ -257,7 +257,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPageSetLockOffExplain.
   ///
   /// In en, this message translates to:
-  /// **'Remove PIN and do not auto-lock'**
+  /// **'Remove PIN and stop auto-lock'**
   String get chatPageSetLockOffExplain;
 
   /// No description provided for @lockDurationSecs.

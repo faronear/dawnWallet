@@ -91,7 +91,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageSetLockOffLabel => 'Stop';
 
   @override
-  String get chatPageSetLockOffExplain => 'Remove PIN and do not auto-lock';
+  String get chatPageSetLockOffExplain => 'Remove PIN and stop auto-lock';
 
   @override
   String lockDurationSecs(int n) {

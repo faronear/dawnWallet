@@ -33,7 +33,7 @@
   "chatPageSetLockSubmitChange": "更改",
   "chatPageSetLockDurationLabel": "自动锁屏每当离开",
   "chatPageSetLockOffLabel": "停用",
-  "chatPageSetLockOffExplain": "清除当前锁屏码，不再自动锁屏",
+  "chatPageSetLockOffExplain": "清除锁屏码，停用自动锁屏",
   "lockDurationSecs": "{n} 秒",
   "@lockDurationSecs": {
     "placeholders": {

@@ -1,0 +1,9 @@
+{ "utc": "20261220T005059.945Z", "time": "2026-12-20 08:50+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "链名 '@ ' 换 '/' 无空格（三处）", "detail": [
+      "链名已有胶囊背景，'@ ' 的「账号/提及」联想不再需要；改用 '/' 表达「某币基于某链」的路径关系",
+      "三处：详情弹层标题链名胶囊（coin_sheet.dart）、资产页币种卡首行小字（asset_page.dart）、显示/隐藏通知 title（asset_page.dart）",
+      "样式：USDT/Ethereum——斜杠紧贴无空格",
+      "验证：flutter analyze 两文件无问题，已热重载；未推送（等老板指示）"
+    ] }
+  ] }

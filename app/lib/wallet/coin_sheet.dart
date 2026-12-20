@@ -2381,7 +2381,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  '@ ${chainDisplayName(widget.coin.chain)}',
+                                  '/${chainDisplayName(widget.coin.chain)}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(

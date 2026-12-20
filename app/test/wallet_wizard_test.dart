@@ -7,17 +7,31 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:dawn_wallet/data/local_database.dart';
 import 'package:dawn_wallet/l10n/app_localizations.dart';
 import 'package:dawn_wallet/wallet/wallet_core.dart';
+import 'package:dawn_wallet/wallet/wallet_store.dart';
 import 'package:dawn_wallet/wallet/wallet_wizard.dart';
 import 'package:dawn_wallet/widgets/lock_app_bar_button.dart';
 
 LocalDatabase _testDb() => LocalDatabase.forTesting(NativeDatabase.memory());
 
 void main() {
+  setUp(() {
+    PackageInfo.setMockInitialValues(
+      appName: 'test',
+      packageName: 'faronear.dawn.test',
+      version: '0.0.0',
+      buildNumber: '1',
+      buildSignature: 'test',
+    );
+    FlutterSecureStorage.setMockInitialValues({});
+    WalletStore.clearInMemory();
+  });
   testWidgets('创建流：入口 → 展示助记词 → 勾选备份 → 抄写确认 → 命名', (tester) async {
     // doneId 在测试环境不会被设置（Keychain 缺失，saveAccount 抛 UnsupportedError）
     // ignore: unused_local_variable
@@ -243,6 +257,35 @@ void main() {
       isEmpty,
       reason: '超限粘贴应拒绝写入而不是静默截断',
     );
+  });
+
+  testWidgets('导入流：重复凭据在输入页点下一步就红字提示，不进命名页', (tester) async {
+    const mnemonic =
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+    // 先存一个已有账户（同一份助记词）
+    await WalletStore.saveAccount(WalletAccount(
+      id: 'existing', name: '已有钱包', mnemonic: mnemonic,
+      nextIndex: 1, order: 0,
+    ));
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WalletWizard)),
+    )!;
+    await tester.tap(find.text(l10n.wizardImportCardTitle));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), mnemonic);
+    await tester.tap(find.text(l10n.wizardNext));
+    await tester.pumpAndSettle();
+
+    expect(find.text(l10n.wizardDuplicateMnemonic), findsOneWidget,
+        reason: '重复应在输入页显示红字');
+    expect(find.text(l10n.wizardNameTitle), findsNothing,
+        reason: '重复时不能进入命名页');
   });
 
   testWidgets('向导页顶栏不显示锁屏按钮（老板 2026-12-19 改判）', (tester) async {

@@ -126,26 +126,9 @@ class _WalletWizardState extends State<WalletWizard> {
           : l10n.wizardInvalidMnemonic);
       return;
     }
-    // 防重复：同一凭据只能有一个账户（重复点完成/导入同一份都不再建新账户）。
-    // 私钥按规范化 hex 比，且只在同为私钥账户之间比，避免与助记词误判。
-    final normalized = privateKey
-        ? normalizePrivateKeyHex(flow.generated)
-        : flow.generated.trim().toLowerCase();
+    // 防重复已前置到导入输入页「下一步」（老板 2026-12-20）：那时就弹
+    // 对话框拦截，不再等到命名页才报。
     final existing = await WalletStore.loadAccounts();
-    final dup = existing.values.any((a) {
-      if (privateKey) {
-        return isPrivateKeyAccount(a) &&
-            normalizePrivateKeyHex(a.mnemonic) == normalized;
-      }
-      if (isPrivateKeyAccount(a)) return false;
-      return a.mnemonic.trim().toLowerCase() == normalized;
-    });
-    if (dup) {
-      setState(() => _error = privateKey
-          ? l10n.wizardDuplicatePrivateKey
-          : l10n.wizardDuplicateMnemonic);
-      return;
-    }
     // 账户 id：8 位随机（非助记词哈希——避免同助记词可关联）
     final id = List.generate(
         8, (_) => '0123456789abcdef'[Random.secure().nextInt(16)]).join();
@@ -246,6 +229,23 @@ class _WalletWizardState extends State<WalletWizard> {
     );
   }
 
+  /// 凭据是否已被导入过（老板 2026-12-20：前置到输入页拦截）。
+  /// 私钥按规范化 hex 比且只在私钥账户之间比，避免与助记词误判。
+  Future<bool> _isDuplicateCredential({
+    required bool privateKey,
+    required String normalized,
+  }) async {
+    final existing = await WalletStore.loadAccounts();
+    return existing.values.any((a) {
+      if (privateKey) {
+        return isPrivateKeyAccount(a) &&
+            normalizePrivateKeyHex(a.mnemonic) == normalized;
+      }
+      if (isPrivateKeyAccount(a)) return false;
+      return a.mnemonic.trim().toLowerCase() == normalized;
+    });
+  }
+
   Future<void> _next() async {
     final flow = _flow!;
     // 每轮「下一步」先清红字，再按当前页校验（einz 同款：校验失败红字停留本页）
@@ -266,9 +266,16 @@ class _WalletWizardState extends State<WalletWizard> {
           return;
         }
         // 私钥风险告知弹窗已删（老板 2026-12-20：多此一举），识别为合法
-        // 私钥后直接进入命名页
+        // 私钥后直接进入命名页；重复私钥在当前页就弹框拦截
+        final normalized = normalizePrivateKeyHex(rawKeyInput);
+        if (await _isDuplicateCredential(
+            privateKey: true, normalized: normalized)) {
+          // 不弹窗，红字直接提示在输入框下方（老板 2026-12-20）
+          setState(() => _error = l10n.wizardDuplicatePrivateKey);
+          return;
+        }
         setState(() {
-          flow.generated = normalizePrivateKeyHex(rawKeyInput);
+          flow.generated = normalized;
           _importedPrivateKey = true;
           _importedTonNative = false;
           _page = 2;
@@ -287,8 +294,13 @@ class _WalletWizardState extends State<WalletWizard> {
           setState(() => _error = l10n.wizardUncompressedWif);
           return;
         }
-        // 私钥风险告知弹窗已删（老板 2026-12-20：多此一举），识别为合法
-        // 私钥后直接进入命名页
+        // 同上：重复私钥在当前页就弹框拦截
+        if (await _isDuplicateCredential(
+            privateKey: true, normalized: wif.hex)) {
+          // 不弹窗，红字直接提示在输入框下方（老板 2026-12-20）
+          setState(() => _error = l10n.wizardDuplicatePrivateKey);
+          return;
+        }
         setState(() {
           flow.generated = wif.hex;
           _importedPrivateKey = true;
@@ -304,6 +316,14 @@ class _WalletWizardState extends State<WalletWizard> {
           .toLowerCase();
       final bip39Valid = validateMnemonic(text);
       final tonValid = isTonNativeMnemonic(text);
+      // 重复助记词在输入页就弹框拦截，不再等命名页（老板 2026-12-20）
+      if (bip39Valid || tonValid) {
+        if (await _isDuplicateCredential(
+            privateKey: false, normalized: text)) {
+          setState(() => _error = l10n.wizardDuplicateMnemonic);
+          return;
+        }
+      }
       // 两种格式都能解读（TON 用 BIP39 词表，24 词短语约有 1/256 概率也
       // 过 BIP39 校验和）：此时静默挑一个就是导错钱包——TON 词当成 BIP39
       // 会派生出一整套空地址。让用户选语义（2026-12-13 评审 P1）。

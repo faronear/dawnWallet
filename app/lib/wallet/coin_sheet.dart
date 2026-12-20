@@ -4100,7 +4100,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 colors: colors,
               ),
             ],
-            const SizedBox(height: 3),
+            const SizedBox(height: 4),
             // ④ TXID 行：始终可跳浏览器+拷贝
             _HistoryBubbleLinkRow(
               text: tx.txid,
@@ -5107,8 +5107,10 @@ const double kHistoryAmountLineHeight = 22;
 /// 地址/交易链接与拷贝钮的胶囊热区（老板 2026-12-20）：高度与 From/To/TX
 /// 标签同档（文字行 + 上下 1px），hover/点击时整块变色，给出明确可点范围，
 /// 防止点错地方。用 Clickable 统一全 app 的悬浮/按压反馈口径。
-const _kLinkPillPadding = EdgeInsets.symmetric(horizontal: 4, vertical: 1);
-const _kLinkPillRadius = BorderRadius.all(Radius.circular(6));
+// 老板 2026-12-20 定档：热区上下 2（4 觉得偏多，最终折中），圆角 999
+// 做成真正的胶囊形。
+const _kLinkPillPadding = EdgeInsets.symmetric(horizontal: 4, vertical: 2);
+const _kLinkPillRadius = BorderRadius.all(Radius.circular(999));
 const _kLinkPillHoverAlpha = 0.10;
 const _kLinkPillPressAlpha = 0.14;
 

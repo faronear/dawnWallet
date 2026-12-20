@@ -1,0 +1,20 @@
+{
+  "utc": "20261220T034458.859Z",
+  "time": "2026-12-20 11:44+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "全币种 decimals/金额口径审计（老板 2026-12-20：包括待添加的合约币）",
+      "detail": [
+        "逐项核对内建币：ETH/sepolia/polygon/amoy=18 ✓，USDT(主网合约)=6 ✓，TON/GRAM 主网+测试网=9 ✓，BTC 主网+测试网原为默认 18 ✗（应为 8）。",
+        "BTC 错误 decimals 的实际影响：coin_sheet 的 _amountSatsForEstimate 与 _amountExceedsBalance 用 widget.coin.decimals 解析金额/余额，而手续费是 sat；按 18 解析会把 sat 手续费当 1e-10 倍，余额校验里的手续费等于没算。BTC 发送走 parseBtcAmountToSats（硬编码 8）和 satoshiToBtcString 显示，所以转账本身和显示是对的——只有手续费校验失效。修复：内建 BTC 两条都写 decimals: 8，配合刚加的 builtin 回填，老持久化记录也会被纠正。",
+        "待添加合约币：EVM 走 rpc.getTokenDecimals（合约 decimals() 真实值），TON jetton 走链上/URI 元数据（缺则兜底 9），口径正确；但两边都缺少异常值防御——恶意/损坏合约返回超大 decimals 会让 BigInt.pow(18..) 爆炸或余额显示失真。修复：add_coin_dialog 提交前统一校验 0<=decimals<=30（与 jetton 离线元数据口径一致），不合法抛给既有红字提示。",
+        "其余 decimals 用法核对：余额显示 nanotonToTonString 硬编码 9、satoshiToBtcString 硬编码 8、history 的 EVM 用接口返回的 decimal、jetton 用传入 decimals——与币种的 decimals 各自独立且正确，无同类问题。",
+        "flutter analyze 零问题；全量 305 测试通过。未提交，留老板验收。"
+      ]
+    }
+  ]
+}

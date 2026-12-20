@@ -1,0 +1,20 @@
+{
+  "utc": "20261220T033744.002Z",
+  "time": "2026-12-20 11:37+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修 testnet GRAM 转账：金额按 18 位编码成 2.67e9 GRAM + 失败交易误报确认（老板 2026-12-20）",
+      "detail": [
+        "老板实测：转 2.67 GRAM 测试币，Dawn 报「链上已确认」，tonviewer 显示 Failed，value 是 2,670,000,000 GRAM。交易 756542cc...d428a。",
+        "链上证据（toncenter v3 traces 实测）：签名消息体里 grams.value=2670000000000000000（2.67e18 nanoton = 2.67e9 GRAM），说明金额被按 18 位小数编码；账户余额只有 7.089 GRAM，于是 action.tot_actions=1、skipped_actions=1、msgs_created=0（转账根本没发），但 action.success=true、no_funds=false、result_code=0、compute exit_code=0。",
+        "根因一（金额）：WalletCoinStore.loadCoins 对持久化内建币回填 icon/symbol/name 时，decimals 用 c.decimals（老条目缺省 18），TON/GRAM 原生精度 9 一直没纠正。修复：把 decimals 纳入回填条件，且一律取 builtin.decimals。新增 wallet_coin_store_test.dart 锁住老条目 decimals=18 被纠正为 9。",
+        "根因二（误报）：parseTonTraceOutcome 只查 aborted/exit_code/success/no_funds/result_code，漏了 action 被跳过。修复：补查 skipped_actions>0 或 tot_actions>0 且 msgs_created=0 判失败。新增两条真实样本形态的测试（失败样本 + 正常 msgs_created=1 成功样本）。",
+        "flutter analyze 零问题；全量 305 测试通过。未提交，留老板验收。注意：修复一要靠 App 重启/重新 loadCoins 读库（_cache 会缓存旧 decimals）。"
+      ]
+    }
+  ]
+}

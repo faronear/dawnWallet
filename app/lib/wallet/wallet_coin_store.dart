@@ -41,12 +41,8 @@ bool isTestnetChain(String chain) =>
 
 /// 该链是否是 EVM 系（私钥导入账户只显示这些链 + BTC，不显示 TON）。
 /// 与 [isTestnetChain] 同款「唯一真相」，新增 EVM 链时只改这里。
-bool isEvmChain(String chain) => const {
-      'ethereum',
-      'sepolia',
-      'polygon',
-      'polygon-amoy',
-    }.contains(chain);
+bool isEvmChain(String chain) =>
+    const {'ethereum', 'sepolia', 'polygon', 'polygon-amoy'}.contains(chain);
 
 /// 一个币种（原生币或合约代币）。
 class WalletCoin {
@@ -95,26 +91,26 @@ class WalletCoin {
   String get key => contractAddress != null ? '$chain:$contractAddress' : chain;
 
   Map<String, dynamic> toJson() => {
-        'chain': chain,
-        'symbol': symbol,
-        'name': name,
-        'custom': custom,
-        'contract_address': contractAddress,
-        'decimals': decimals,
-        'sort_order': sortOrder,
-        'icon_asset': iconAsset,
-      };
+    'chain': chain,
+    'symbol': symbol,
+    'name': name,
+    'custom': custom,
+    'contract_address': contractAddress,
+    'decimals': decimals,
+    'sort_order': sortOrder,
+    'icon_asset': iconAsset,
+  };
 
   static WalletCoin fromJson(Map<String, dynamic> json) => WalletCoin(
-        chain: json['chain'] as String,
-        symbol: json['symbol'] as String,
-        name: json['name'] as String,
-        custom: json['custom'] as bool? ?? false,
-        contractAddress: json['contract_address'] as String?,
-        decimals: (json['decimals'] as num?)?.toInt() ?? 18,
-        sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
-        iconAsset: json['icon_asset'] as String?,
-      );
+    chain: json['chain'] as String,
+    symbol: json['symbol'] as String,
+    name: json['name'] as String,
+    custom: json['custom'] as bool? ?? false,
+    contractAddress: json['contract_address'] as String?,
+    decimals: (json['decimals'] as num?)?.toInt() ?? 18,
+    sortOrder: (json['sort_order'] as num?)?.toInt() ?? 0,
+    iconAsset: json['icon_asset'] as String?,
+  );
 }
 
 class WalletCoinStore {
@@ -128,15 +124,17 @@ class WalletCoinStore {
   /// 上次使用的钱包 id（老板 2026-12-12）：启动时恢复到退出前的钱包，
   /// 与钱包排序无关。纯 UI 元数据存 AppState（id 非敏感，不进 Keychain）。
   static Future<String?> loadLastAccountId() async {
-    final row = await (_db.select(_db.appState)
-          ..where((s) => s.key.equals(_lastAccountKey)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.appState,
+    )..where((s) => s.key.equals(_lastAccountKey))).getSingleOrNull();
     final value = row?.value ?? '';
     return value.isEmpty ? null : value;
   }
 
   static Future<void> saveLastAccountId(String id) async {
-    await _db.into(_db.appState).insertOnConflictUpdate(
+    await _db
+        .into(_db.appState)
+        .insertOnConflictUpdate(
           AppStateCompanion.insert(key: _lastAccountKey, value: id),
         );
   }
@@ -146,9 +144,9 @@ class WalletCoinStore {
   /// 迁移：首次读取时把各账户旧数据里的 hidden_coins 合并（并集）进全局，
   /// 避免丢失任一账户此前的隐藏设置；之后账户结构不再持有该字段。
   static Future<Set<String>> loadHiddenKeys() async {
-    final row = await (_db.select(_db.appState)
-          ..where((s) => s.key.equals(_hiddenKey)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.appState,
+    )..where((s) => s.key.equals(_hiddenKey))).getSingleOrNull();
     if (row?.value != null && row!.value.isNotEmpty) {
       return (jsonDecode(row.value) as List).cast<String>().toSet();
     }
@@ -167,9 +165,13 @@ class WalletCoinStore {
   }
 
   static Future<void> saveHiddenKeys(Set<String> keys) async {
-    await _db.into(_db.appState).insertOnConflictUpdate(
+    await _db
+        .into(_db.appState)
+        .insertOnConflictUpdate(
           AppStateCompanion.insert(
-              key: _hiddenKey, value: jsonEncode(keys.toList())),
+            key: _hiddenKey,
+            value: jsonEncode(keys.toList()),
+          ),
         );
   }
 
@@ -200,6 +202,10 @@ class WalletCoinStore {
       symbol: 'BTC',
       name: 'Bitcoin',
       custom: false,
+      // BTC 最小单位 satoshi 是 1e-8 BTC（不是默认 18）。金额/手续费校验
+      // 用 coin.decimals 解析余额和输入，若按 18 会把 sat 手续费当 1e-10
+      // 倍，余额校验里的手续费等于没算（老板 2026-12-20 全币种审计）。
+      decimals: 8,
       iconAsset: 'assets/coins/btc.png',
     ),
     WalletCoin(
@@ -207,6 +213,7 @@ class WalletCoinStore {
       symbol: 'BTC',
       name: 'Bitcoin Testnet',
       custom: false,
+      decimals: 8,
       iconAsset: 'assets/coins/btc.png',
     ),
     WalletCoin(
@@ -256,19 +263,22 @@ class WalletCoinStore {
   /// 无记录返回默认币种。
   static Future<List<WalletCoin>> loadCoins() async {
     if (_cache != null) return _cache!;
-    final row = await (_db.select(_db.appState)
-          ..where((s) => s.key.equals(_key)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.appState,
+    )..where((s) => s.key.equals(_key))).getSingleOrNull();
     final raw = row?.value;
     // 新安装（无持久化记录）：预置币按字母顺序作为初始排序（老板
     // 2026-12-14）；同 symbol（主网/测试网成对）按全名次级排序。
     // 用户此后拖拽排序经 saveOrder 持久化，覆盖此初始序。
     if (raw == null || raw.isEmpty) {
-      return _cache = [...builtinCoins]..sort((a, b) {
-        final bySymbol = a.symbol.toLowerCase().compareTo(b.symbol.toLowerCase());
-        if (bySymbol != 0) return bySymbol;
-        return a.name.toLowerCase().compareTo(b.name.toLowerCase());
-      });
+      return _cache = [...builtinCoins]
+        ..sort((a, b) {
+          final bySymbol = a.symbol.toLowerCase().compareTo(
+            b.symbol.toLowerCase(),
+          );
+          if (bySymbol != 0) return bySymbol;
+          return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+        });
     }
     final persisted = (jsonDecode(raw) as List)
         .map((e) => WalletCoin.fromJson(e as Map<String, dynamic>))
@@ -286,16 +296,22 @@ class WalletCoinStore {
       if (c.custom) continue;
       final builtin = builtinCoins.where((b) => b.key == c.key).firstOrNull;
       if (builtin == null) continue;
+      // decimals 也必须回填（老板 2026-12-20 实测）：老持久化条目在没有
+      // decimals 字段时按默认 18 反序列化，TON/GRAM 原生精度是 9——若只在
+      // 图标/名字变化时同步，旧 GRAM 会一直用 18，输 2.67 被编码成
+      // 2.67e9 GRAM，链上因余额不足跳过转账却报确认。原生币精度固定，
+      // 一律以 builtin 为准。
       if (c.iconAsset != builtin.iconAsset ||
           c.symbol != builtin.symbol ||
-          c.name != builtin.name) {
+          c.name != builtin.name ||
+          c.decimals != builtin.decimals) {
         persisted[persisted.indexOf(c)] = WalletCoin(
           chain: c.chain,
           symbol: builtin.symbol,
           name: builtin.name,
           custom: c.custom,
           contractAddress: c.contractAddress,
-          decimals: c.decimals,
+          decimals: builtin.decimals,
           sortOrder: c.sortOrder,
           iconAsset: builtin.iconAsset,
         );
@@ -313,9 +329,12 @@ class WalletCoinStore {
   /// 提示用户，而不是静默关闭弹窗，老板 2026-12-09）。
   static Future<bool> addToken(WalletCoin coin) async {
     final coins = await loadCoins();
-    final exists = coins.any((c) =>
-        c.chain == coin.chain &&
-        c.contractAddress?.toLowerCase() == coin.contractAddress?.toLowerCase());
+    final exists = coins.any(
+      (c) =>
+          c.chain == coin.chain &&
+          c.contractAddress?.toLowerCase() ==
+              coin.contractAddress?.toLowerCase(),
+    );
     if (exists) return false;
     // 新增币追加到列表末尾（老板 2026-12-09：最新加的排最下方，与资产页
     // 「添加新币种」卡——可见长卡和隐藏币圆卡之间——的位置呼应）。
@@ -327,10 +346,14 @@ class WalletCoinStore {
   /// 否则内建币种的顺序无法保留）。
   static Future<void> saveOrder(List<WalletCoin> ordered) async {
     _cache = ordered;
-    await _db.into(_db.appState).insertOnConflictUpdate(AppStateCompanion.insert(
-          key: _key,
-          value: jsonEncode(ordered.map((c) => c.toJson()).toList()),
-        ));
+    await _db
+        .into(_db.appState)
+        .insertOnConflictUpdate(
+          AppStateCompanion.insert(
+            key: _key,
+            value: jsonEncode(ordered.map((c) => c.toJson()).toList()),
+          ),
+        );
   }
 }
 
@@ -340,8 +363,7 @@ class WalletCoinStore {
 String formatTokenAmount(BigInt raw, int decimals, {int fractionDigits = 6}) {
   final unit = BigInt.from(10).pow(decimals);
   final whole = raw ~/ unit;
-  final frac =
-      (raw % unit) * BigInt.from(10).pow(fractionDigits) ~/ unit;
+  final frac = (raw % unit) * BigInt.from(10).pow(fractionDigits) ~/ unit;
   var fracStr = frac.toString().padLeft(fractionDigits, '0');
   fracStr = fracStr.replaceAll(RegExp(r'0+$'), ''); // 去小数尾零
   return fracStr.isEmpty ? '$whole' : '$whole.$fracStr';

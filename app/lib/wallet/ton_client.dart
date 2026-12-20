@@ -17,13 +17,9 @@ import 'ton_api_gate.dart';
 import 'wallet_error.dart';
 
 /// TON 公共 API 端点（顺序即优先级；主网/测试网各自独立）。
-const List<String> tonMainnetApis = [
-  'https://toncenter.com/api/v2',
-];
+const List<String> tonMainnetApis = ['https://toncenter.com/api/v2'];
 
-const List<String> tonTestnetApis = [
-  'https://testnet.toncenter.com/api/v2',
-];
+const List<String> tonTestnetApis = ['https://testnet.toncenter.com/api/v2'];
 
 /// 单次请求超时：节点无响应时不能让转账/余额查询无限转圈。
 const Duration _tonHttpTimeout = Duration(seconds: 15);
@@ -85,7 +81,8 @@ Future<int> fetchTonBalanceNanoton(
 String nanotonToTonString(int nanoton, {int fractionDigits = 9}) {
   final whole = nanoton ~/ tonNanotonPerUnit;
   // 全程 BigInt 运算（int 与 BigInt 不能直接混算）
-  final frac = (BigInt.from(nanoton % tonNanotonPerUnit) *
+  final frac =
+      (BigInt.from(nanoton % tonNanotonPerUnit) *
           BigInt.from(10).pow(fractionDigits)) ~/
       BigInt.from(tonNanotonPerUnit);
   var fracStr = frac.toString().padLeft(fractionDigits, '0');
@@ -193,9 +190,10 @@ Future<int> fetchTonSeqno(String address, {bool testnet = false}) async {
       if (stack.isEmpty) return 0;
       // seqno 是 uint257：['num', '0x...']
       final cell = (stack.first.last as String?) ?? '0x0';
-      return BigInt.parse(cell.startsWith('0x') ? cell.substring(2) : cell,
-              radix: 16)
-          .toInt();
+      return BigInt.parse(
+        cell.startsWith('0x') ? cell.substring(2) : cell,
+        radix: 16,
+      ).toInt();
     } catch (e) {
       lastError = e;
     }
@@ -229,8 +227,7 @@ Future<String> fetchTonLastTxHash(
   final bases = testnet ? tonTestnetApis : tonMainnetApis;
   Object? lastError;
   for (final base in bases) {
-    final uri =
-        Uri.parse('$base/getTransactions?address=$address&limit=1');
+    final uri = Uri.parse('$base/getTransactions?address=$address&limit=1');
     try {
       // 走 toncenter 节流闸：与余额/seqno 同一 host 串行队列（1 req/s）
       final res = await TonApiGate.instance.run(
@@ -269,7 +266,9 @@ Future<String> fetchTonLastTxHash(
     }
   }
   throw WalletError(
-      WalletErrorCode.queryFailed, 'TON last tx hash: $lastError');
+    WalletErrorCode.queryFailed,
+    'TON last tx hash: $lastError',
+  );
 }
 
 /// 解析 toncenter v3 `traces` 响应：检查整条消息链是否有交易 aborted /
@@ -278,9 +277,7 @@ Future<String> fetchTonLastTxHash(
 ///
 /// [verified] = 是否真的解析到了交易；取不到时不该当成「成功」，由调用方
 /// 降级为「已上链、结果待核实」（老板 2026-12-16）。
-({bool failed, bool verified}) parseTonTraceOutcome(
-  Map<String, dynamic> json,
-) {
+({bool failed, bool verified}) parseTonTraceOutcome(Map<String, dynamic> json) {
   // toncenter v3 实测返回 traces，官方文档示例写 result——两种都接，避免
   // 键名差异让所有转账永远停在「未验证」（审查 P2，老板 2026-12-16）。
   final traces = (json['traces'] ?? json['result']) as List?;
@@ -299,8 +296,9 @@ Future<String> fetchTonLastTxHash(
     final tx = value as Map<String, dynamic>;
     final description = tx['description'] as Map<String, dynamic>? ?? {};
     // v3 主网/测试网字段名可能是 compute_ph 或 computePhase，两种都认
-    final compute = (description['compute_ph'] ??
-            description['computePhase']) as Map<String, dynamic>? ??
+    final compute =
+        (description['compute_ph'] ?? description['computePhase'])
+            as Map<String, dynamic>? ??
         const <String, dynamic>{};
     // 只有拿到 compute phase 才算「验证过」：仅有 description（storage /
     // tick-tock 等）的交易没有执行结果，不能据此报确认成功（审查 P2）。
@@ -315,10 +313,28 @@ Future<String> fetchTonLastTxHash(
     // action 阶段：余额不足时 compute exit_code 仍是 0，但 action.success=false /
     // no_funds=true / result_code != 0——TON 原生转账余额不足正是这种（老板
     // 2026-12-16 实测：探浏览器 failed，我们却报 Confirmed）。
-    final action = (description['action'] ??
-            description['action_phase']) as Map<String, dynamic>? ??
+    final action =
+        (description['action'] ?? description['action_phase'])
+            as Map<String, dynamic>? ??
         const <String, dynamic>{};
     if (action['success'] == false || action['no_funds'] == true) failed = true;
+    // 实测（老板 2026-12-20 testnet GRAM 2.67）：金额被按 18 位小数编码成
+    // 2.67e9 GRAM，余额不够——但 action.success=true、no_funds=false、
+    // result_code=0，只有 skipped_actions=1 / msgs_created=0 表明转账根本
+    // 没发出去，浏览器判 Failed。不能只看 success/no_funds（审查 P2 遗漏）。
+    final skipped = action['skipped_actions'] ?? action['skippedActions'];
+    final msgsCreated = action['msgs_created'] ?? action['msgsCreated'];
+    final totActions = action['tot_actions'] ?? action['totActions'];
+    if (skipped is num && skipped > 0) failed = true;
+    if (skipped is String && skipped.isNotEmpty && skipped != '0') {
+      failed = true;
+    }
+    if (totActions is num &&
+        totActions > 0 &&
+        msgsCreated is num &&
+        msgsCreated == 0) {
+      failed = true;
+    }
     final resultCode = action['result_code'];
     if (resultCode is num && resultCode != 0) failed = true;
     if (resultCode is String && resultCode.isNotEmpty && resultCode != '0') {

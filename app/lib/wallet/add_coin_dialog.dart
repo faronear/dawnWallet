@@ -169,6 +169,12 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
         name = await rpc.getTokenName(addr) ?? symbol;
         decimals = await rpc.getTokenDecimals(addr);
       }
+      // 异常 decimals 会让 amount 的 BigInt.pow 爆炸或余额显示失真——
+      // EVM 合约和 jetton 元数据都可能是恶意/损坏的，统一卡在 0..30
+      // （与 jetton 离线元数据的口径一致，老板 2026-12-20 全币种审计）。
+      if (decimals < 0 || decimals > 30) {
+        throw FormatException('invalid token decimals: $decimals');
+      }
       final added = await WalletCoinStore.addToken(
         WalletCoin(
           chain: _chain,

@@ -644,12 +644,6 @@ abstract class AppLocalizations {
   /// **'Import existing wallet'**
   String get wizardImportTitle;
 
-  /// No description provided for @wizardImportHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter a 12 or 24-word mnemonic, a hex private key, or a compressed WIF private key'**
-  String get wizardImportHint;
-
   /// No description provided for @wizardNameTitle.
   ///
   /// In en, this message translates to:
@@ -709,6 +703,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mnemonic or private key'**
   String get wizardMnemonicLabel;
+
+  /// No description provided for @wizardImportHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a 12 or 24-word mnemonic, a hex or compressed WIF private key'**
+  String get wizardImportHint;
 
   /// No description provided for @wizardAccountNameLabel.
   ///

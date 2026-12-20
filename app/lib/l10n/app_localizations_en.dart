@@ -323,10 +323,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardImportTitle => 'Import existing wallet';
 
   @override
-  String get wizardImportHint =>
-      'Enter a 12 or 24-word mnemonic, a hex private key, or a compressed WIF private key';
-
-  @override
   String get wizardNameTitle => 'Name your wallet';
 
   @override
@@ -356,6 +352,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardMnemonicLabel => 'Mnemonic or private key';
+
+  @override
+  String get wizardImportHint =>
+      'Enter a 12 or 24-word mnemonic, a hex or compressed WIF private key';
 
   @override
   String get wizardAccountNameLabel => 'Wallet name';

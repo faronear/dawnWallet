@@ -1,0 +1,22 @@
+{
+  "utc": "20261220T013406.247Z",
+  "time": "2026-12-20 09:34+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "详情弹层：从余额胶囊开始滚动，标题/合约地址/抽屉标签/底部标签固定（老板 2026-12-19~20）",
+      "detail": [
+        "现象：手机上键盘一弹，转账表单被压缩得很难操作——余额胶囊钉在顶部吃掉一大截可用高度。",
+        "老板明确边界（两次纠正）：最顶端标题、合约地址、抽屉标签页都不动；最底部标签条也不动；只从余额开始滚动。",
+        "最终结构：_CoinSheetBody.build = SafeArea > Column(max) > [固定 _buildTopPanel（标题行 + 合约地址副标题 + 抽屉选择器），Expanded > Container(浅灰底) > SingleChildScrollView(controller:_sheetScrollCtrl) > Column(_buildBalanceCapsule + Padding(top14) > IndexedStack(三个 tab))，固定 Container(浅灰底) > _buildBottomTabBar]。",
+        "实现：从 _buildTopPanel 拆出 _buildBalanceCapsule 独立方法放进滚动区；删除 _topMinScroll 及 3 处调用；收款/转账 tab 各自的内层 SingleChildScrollView 改 Padding，避免嵌套滚动挡住 ensureVisible 把聚焦输入框滚进视野。新增 _sheetScrollCtrl，dispose 释放，_selectSheetTab 切 tab jumpTo(0) 归零。",
+        "IndexedStack 仍各 tab 独立保状态；隐藏币透明蒙版照旧。dart format 后 analyze 零问题，全量 301 测试通过。",
+        "随后按老板要求收紧余额到 tab 标题的间距：胶囊外 Padding 底部 16→8、tab 区 Padding top 14→6，合计 30→14（约减半）。",
+        "注意：结构性重构（diff 约 450 行主要是缩进），需老板在 iPhone 上实测键盘弹出时胶囊可滚走、标题/合约地址/抽屉标签/底部标签都不动、切 tab 位置归零。未提交，留验收。"
+      ]
+    }
+  ]
+}

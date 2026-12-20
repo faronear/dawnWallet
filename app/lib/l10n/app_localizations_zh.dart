@@ -311,9 +311,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardImportTitle => '导入已有钱包';
 
   @override
-  String get wizardImportHint => '输入 12 或 24 词的助记词，或十六进制字符私钥，或压缩型 WIF 私钥';
-
-  @override
   String get wizardNameTitle => '命名你的钱包';
 
   @override
@@ -342,6 +339,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wizardMnemonicLabel => '助记词或私钥';
+
+  @override
+  String get wizardImportHint => '输入 12 或 24 词的助记词，或者 hex 字符串私钥，或者压缩型的 WIF 私钥';
 
   @override
   String get wizardAccountNameLabel => '钱包名';

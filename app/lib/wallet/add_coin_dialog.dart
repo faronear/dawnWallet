@@ -45,7 +45,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
   bool _busy = false;
   String? _error;
 
-  static final _addressRegExp = RegExp(r'^0x[0-9a-fA-F]{40}$');
+  static final _addressRegExp = RegExp(r'^(?:0x)?[0-9a-fA-F]{40}$');
 
   bool get _isTon => _chain.startsWith('ton');
 
@@ -119,8 +119,9 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
       _busy = true;
       _error = null;
     });
-    // 合约地址统一规范化：EVM 必须 0x40hex；TON 接受 UQ/EQ/0Q/kQ/raw，
-    // 存 raw 供余额查询复用（同一账户哈希，写法不同）。
+    // 合约地址统一规范化：EVM 必须 40 位 hex（0x 前缀可选，校验后统一补上，
+    // 老板 2026-12-19）；TON 接受 UQ/EQ/0Q/kQ/raw，存 raw 供余额查询复用
+    //（同一账户哈希，写法不同）。
     String contractAddress = addr;
     if (_isTon) {
       try {
@@ -139,6 +140,9 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
         _error = l10n.addCoinInvalidAddress;
       });
       return;
+    } else if (!contractAddress.startsWith('0x')) {
+      // 0x 前缀可选（与导入私钥同口径），存储前统一补上
+      contractAddress = '0x$contractAddress';
     }
 
     EthRpcClient? rpc;

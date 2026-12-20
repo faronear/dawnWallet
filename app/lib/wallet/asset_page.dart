@@ -1166,24 +1166,6 @@ class _AssetPageState extends State<AssetPage>
     );
   }
 
-  /// 主菜单「设置当前钱包」：打开当前账户的设置弹层（与资产页钱包卡上的
-  /// 设置按钮同一路径，老板 2026-12-09）。
-  void _showAccountSettings() {
-    final account = _accounts?[_currentId];
-    if (account == null) return;
-    showWalletSettingsSheet(
-      context,
-      account: account,
-      onRename: () async {
-        // 先关弹层再弹改名框（einz 同款"弹层不叠弹窗"）
-        Navigator.pop(context);
-        await _renameAccount(account);
-      },
-      onAddWallet: _openWizard,
-      onAddCoin: _showAddCoin,
-    );
-  }
-
   // 横滑切换钱包的起点（onPointerDown 记录、onPointerUp 消费，见 build）。
   Offset? _walletSwipeStart;
 
@@ -1368,7 +1350,12 @@ class _AssetPageState extends State<AssetPage>
                         WalletMainMenuButton(
                           showPin: true,
                           onAddCoin: _showAddCoin,
-                          onSettings: _showAccountSettings,
+                          // 重命名当前钱包：直接弹改名框，与设置弹层里的
+                          // 改名入口同一动作（老板 2026-12-20）
+                          onRename: () {
+                            final current = _current;
+                            if (current != null) _renameAccount(current);
+                          },
                           onAddWallet: _openWizard,
                           onOpened: () => setState(() => _menuOpen = true),
                           onCanceled: () => setState(() => _menuOpen = false),

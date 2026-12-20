@@ -594,9 +594,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Set the contract address and host chain of the new token';
 
   @override
-  String get assetPageMenuSettings => 'Wallet settings';
-
-  @override
   String get assetPageMenuAddWallet => 'Add wallet';
 
   @override

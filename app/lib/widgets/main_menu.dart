@@ -75,7 +75,7 @@ class WalletMainMenuButton extends StatefulWidget {
     this.showPin = false,
     this.db,
     this.onAddCoin,
-    this.onSettings,
+    this.onRename,
     this.onAddWallet,
   });
 
@@ -89,9 +89,9 @@ class WalletMainMenuButton extends StatefulWidget {
   /// 添加币种与向导/锁屏页无关，老板 2026-12-09）。
   final VoidCallback? onAddCoin;
 
-  /// 「设置当前钱包」回调：非 null 时菜单显示该条目（仅资产页传入——
-  /// 打开当前账户的设置弹层，老板 2026-12-09）。
-  final VoidCallback? onSettings;
+  /// 「重命名当前钱包」回调：非 null 时菜单显示该条目（仅资产页传入——
+  /// 直接弹改名框，与设置弹层里的改名入口同一动作，老板 2026-12-20）。
+  final VoidCallback? onRename;
 
   /// 「添加新钱包」回调：非 null 时菜单显示该条目（仅资产页传入——
   /// 通往新建账户向导，老板 2026-12-09）。
@@ -184,7 +184,7 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
             if (value == 'about') showWalletAboutSheet(context);
             if (value == 'exit') showWalletExitDialog(context);
             if (value == 'addCoin') widget.onAddCoin?.call();
-            if (value == 'settings') widget.onSettings?.call();
+            if (value == 'rename') widget.onRename?.call();
             if (value == 'addWallet') widget.onAddWallet?.call();
           });
         },
@@ -226,23 +226,24 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                   ],
                 ),
               ),
-            // 当前钱包（老板 2026-12-09）：仅资产页显示，放 PIN 下方；
-            // 文案用「当前钱包」而非「账户设置」（避免互联网账户歧义）
-            if (widget.onSettings != null)
+            // 重命名当前钱包（老板 2026-12-20）：仅资产页显示，放 PIN 下方；
+            // 文案与设置弹层里的改名入口共用 assetPageRenameTitle，点击
+            // 直接弹改名框（不再打开设置弹层）。
+            if (widget.onRename != null)
               PopupMenuItem(
                 mouseCursor: SystemMouseCursors.click,
                 height: kMenuRowHeight,
-                value: 'settings',
+                value: 'rename',
                 child: Row(
                   children: [
                     Text(
-                      l10n.assetPageMenuSettings,
+                      l10n.assetPageRenameTitle,
                       style: menuLabelStyle(context),
                     ),
                     const Spacer(),
-                    // 与钱包状态条设置按钮同图标（Icons.settings，老板 2026-12-12）
+                    // 改名语义：与设置弹层里的编辑图标同款
                     Icon(
-                      Icons.settings,
+                      Icons.edit_outlined,
                       size: 18,
                       color: menuLabelStyle(context).color,
                     ),

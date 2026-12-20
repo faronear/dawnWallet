@@ -302,7 +302,6 @@
   },
   "assetPageAddCoin": "添加合约币",
   "assetPageAddCoinNote": "设置合约地址及宿主链",
-  "assetPageMenuSettings": "设置钱包",
   "assetPageMenuAddWallet": "添加钱包",
   "addCoinChainLabel": "宿主链",
   "addCoinContractLabel": "合约地址",

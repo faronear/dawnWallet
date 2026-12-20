@@ -305,7 +305,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardConfirmTitle => '确认助记词';
 
   @override
-  String get wizardConfirmHint => '输入上一页上创建的助记词（12词，空格分隔）';
+  String get wizardConfirmHint => '输入上一页创建的助记词';
 
   @override
   String get wizardImportTitle => '导入已有钱包';
@@ -341,6 +341,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardMnemonicLabel => '助记词或私钥';
 
   @override
+  String get wizardConfirmMnemonicLabel => '上一页的助记词';
+
+  @override
+  String get wizardConfirmMnemonicHint => '输入上一页创建的 12 个词，按照原始词序，用空格或换行分隔';
+
+  @override
   String get wizardImportHint => '输入 12 或 24 词的助记词，或者 hex 字符串私钥，或者压缩型的 WIF 私钥';
 
   @override
@@ -351,7 +357,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wizardInvalidMnemonic =>
-      '无效的助记词。有效的助记词是 12 或 24 词，空格或换行间隔，并且必须符合原始顺序。请检查拼写和顺序。';
+      '无效的助记词。有效的助记词是 12 或 24 词，空格或换行间隔，并且必须符合原始词序。请检查拼写和顺序。';
 
   @override
   String get wizardDuplicateMnemonic => '该助记词对应的钱包已存在，请返回在钱包列表中切换';

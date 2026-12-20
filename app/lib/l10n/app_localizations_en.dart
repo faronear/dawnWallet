@@ -317,7 +317,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardConfirmHint =>
-      'Enter the mnemonic created on the previous page (12 words, separated by spaces).';
+      'Enter the mnemonic created on the previous page';
 
   @override
   String get wizardImportTitle => 'Import existing wallet';
@@ -326,8 +326,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardNameTitle => 'Name your wallet';
 
   @override
-  String get wizardNameHint =>
-      'This name is stored locally only and can be changed anytime.';
+  String get wizardNameHint => '';
 
   @override
   String get wizardCreateCardTitle => 'Create';
@@ -352,6 +351,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardMnemonicLabel => 'Mnemonic or private key';
+
+  @override
+  String get wizardConfirmMnemonicLabel => 'Mnemonic on the previous page';
+
+  @override
+  String get wizardConfirmMnemonicHint =>
+      'Enter the 12 words on the previous page, in the original order, separated by space or newline';
 
   @override
   String get wizardImportHint =>

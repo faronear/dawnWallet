@@ -503,7 +503,14 @@ class _WalletWizardState extends State<WalletWizard> {
                                   ),
                                 ],
                               ),
-                              padding: const EdgeInsets.all(20),
+                              padding: EdgeInsets.fromLTRB(
+                                20,
+                                20,
+                                20,
+                                // 导入页 paste/scan 到卡片下边缘 20→10（老板
+                                // 2026-12-20），其余步骤页保持 20
+                                !_flow!.isCreate && _page == 1 ? 10 : 20,
+                              ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 // 卡片按内容自适应高度，不预先拉长（einz 同款）
@@ -811,34 +818,54 @@ class _WalletWizardState extends State<WalletWizard> {
   }
 
   Widget _buildConfirmPage() {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _stepHeader(l10n.wizardConfirmTitle, l10n.wizardConfirmHint),
-          TextField(
-            controller: _importController,
-            maxLines: 3,
-            decoration: InputDecoration(
-              labelText: l10n.wizardMnemonicLabel,
+    // 与导入页同款：输入框随内容自动长高/缩短（老板 2026-12-20），起步
+    // 3 行，顶端最多长到白卡底部、顶住 Back/Next 才转内部滚动。
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // 不显示小标题 wizardConfirmHint（老板 2026-12-20）：腾空间给输入框
+        _stepHeader(l10n.wizardConfirmTitle, null),
+        Flexible(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.only(top: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _importController,
+                  // minLines 起步 3 行，maxLines null = 随内容生长；
+                  // 滚动视图给无界高度，输入框永不被压缩
+                  minLines: 3,
+                  maxLines: null,
+                  decoration: InputDecoration(
+                    // 创建流只接受助记词，不用导入页的「Mnemonic or private key」
+                    // （老板 2026-12-20）
+                    labelText: l10n.wizardConfirmMnemonicLabel,
+                    // 背景 hint（老板 2026-12-20）：提示 12 词、空格或换行分隔
+                    hintText: l10n.wizardConfirmMnemonicHint,
+                  ),
+                  onChanged: (_) => setState(() => _error = null),
+                ),
+                // 同导入页：红字独立多行显示，不被 errorText 截断
+                if (_error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _error!,
+                    style: const TextStyle(
+                      color: Colors.red,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w500,
+                      height: 1.4,
+                    ),
+                  ),
+                ],
+              ],
             ),
-            onChanged: (_) => setState(() => _error = null),
           ),
-          // 同导入页：红字独立多行显示，不被 errorText 截断
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              _error!,
-              style: const TextStyle(
-                color: Colors.red,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -879,9 +906,9 @@ class _WalletWizardState extends State<WalletWizard> {
               children: [
                 TextField(
                   controller: _importController,
-                  // minLines 起步 3 行，maxLines null = 随内容生长；滚动视图
-                  // 给无界高度，输入框永不被压缩
-                  minLines: 3,
+                  // minLines 起步 2 行（老板 2026-12-20），maxLines null =
+                  // 随内容生长；滚动视图给无界高度，输入框永不被压缩
+                  minLines: 2,
                   maxLines: null,
                   maxLength: _maxImportChars,
                   maxLengthEnforcement: MaxLengthEnforcement.enforced,

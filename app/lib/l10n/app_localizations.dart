@@ -635,7 +635,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardConfirmHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter the mnemonic created on the previous page (12 words, separated by spaces).'**
+  /// **'Enter the mnemonic created on the previous page'**
   String get wizardConfirmHint;
 
   /// No description provided for @wizardImportTitle.
@@ -653,7 +653,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardNameHint.
   ///
   /// In en, this message translates to:
-  /// **'This name is stored locally only and can be changed anytime.'**
+  /// **''**
   String get wizardNameHint;
 
   /// No description provided for @wizardCreateCardTitle.
@@ -703,6 +703,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mnemonic or private key'**
   String get wizardMnemonicLabel;
+
+  /// No description provided for @wizardConfirmMnemonicLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mnemonic on the previous page'**
+  String get wizardConfirmMnemonicLabel;
+
+  /// No description provided for @wizardConfirmMnemonicHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the 12 words on the previous page, in the original order, separated by space or newline'**
+  String get wizardConfirmMnemonicHint;
 
   /// No description provided for @wizardImportHint.
   ///

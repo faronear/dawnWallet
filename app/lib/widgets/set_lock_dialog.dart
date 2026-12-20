@@ -673,7 +673,15 @@ class _SetLockDialogState extends State<SetLockDialog> {
                       // 时长轴滑块保持 Material 默认蓝（派生色比 electricBlue 略沉，
                       // 与提交按钮的电光蓝形成控件/动作的层次差异——老板 2026-12-06
                       // 确认"层级差异是特性"，控件强调色不并入主蓝统一）
-                      Slider(
+                      SliderTheme(
+                        // 轴线两端向外伸展（老板 2026-12-20）：默认
+                        // RoundSliderTrackShape 两端各留半个 thumb 的内缩，
+                        // 轴比两端正下方的标注更靠里——改为无内缩的矩形
+                        // 轨道，轴线与标注两端对齐。
+                        data: SliderTheme.of(context).copyWith(
+                          trackShape: const _FullWidthTrackShape(),
+                        ),
+                        child: Slider(
                         value: _axisT,
                         min: 0,
                         // 未设 PIN 时没有停用顶点，轴只到时长段末尾（60 分钟档）
@@ -682,6 +690,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
                             ? l10n.chatPageSetLockOffLabel
                             : _formatLockSeconds(_axisSeconds, l10n),
                         onChanged: (value) => setState(() => _axisT = value),
+                      ),
                       ),
                       _lockAxisLabels(
                         l10n,
@@ -724,6 +733,87 @@ class _SetLockDialogState extends State<SetLockDialog> {
                   : l10n.setPinDialogSetPin),
         ),
       ],
+    );
+  }
+}
+
+/// 无内缩的滑块轨道（老板 2026-12-20）：默认 RoundSliderTrackShape 两端
+/// 各留半个 thumb 宽的内缩，轴线比两端正下方的标注更靠里；本 shape 让
+/// 轴线从最左像素画到最右像素，与标注两端对齐。
+class _FullWidthTrackShape extends SliderTrackShape {
+  const _FullWidthTrackShape();
+
+  @override
+  Rect getPreferredRect({
+    required RenderBox parentBox,
+    Offset offset = Offset.zero,
+    required SliderThemeData sliderTheme,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+  }) {
+    final trackHeight = sliderTheme.trackHeight ?? 4.0;
+    // 两端内缩到端点标注的中点位置（老板 2026-12-20）：标注 10 秒（最左）
+    // 与停用/60 分钟（最右）都在轴外缘内侧，各留 20（16 略少、24 太多，
+    // 老板实测调整），轴线正好落在两端标注的视觉中点之间。
+    const inset = 16.0;
+    return Rect.fromLTWH(
+      offset.dx + inset,
+      offset.dy + (parentBox.size.height - trackHeight) / 2,
+      parentBox.size.width - inset * 2,
+      trackHeight,
+    );
+  }
+
+  @override
+  void paint(
+    PaintingContext context,
+    Offset offset, {
+    required RenderBox parentBox,
+    required SliderThemeData sliderTheme,
+    required Animation<double> enableAnimation,
+    required Offset thumbCenter,
+    Offset? secondaryOffset,
+    bool isEnabled = false,
+    bool isDiscrete = false,
+    TextDirection textDirection = TextDirection.ltr,
+  }) {
+    final trackRect = getPreferredRect(
+      parentBox: parentBox,
+      offset: offset,
+      sliderTheme: sliderTheme,
+      isEnabled: isEnabled,
+      isDiscrete: isDiscrete,
+    );
+    // 左右各收 2px 圆角半径内的胶囊轨道，视觉上仍延伸到行两端
+    final paintRect = Rect.fromLTWH(
+      trackRect.left + 2,
+      trackRect.top,
+      trackRect.width - 4,
+      trackRect.height,
+    );
+    final activeEnd = thumbCenter.dx.clamp(
+      paintRect.left,
+      paintRect.right,
+    );
+    final activePaint = Paint()
+      ..color = sliderTheme.activeTrackColor ?? Colors.blue;
+    final inactivePaint = Paint()
+      ..color = sliderTheme.inactiveTrackColor ?? Colors.blueGrey;
+    context.canvas.drawRRect(
+      RRect.fromRectAndCorners(
+        Rect.fromLTRB(paintRect.left, paintRect.top, activeEnd, paintRect.bottom),
+        topLeft: const Radius.circular(2),
+        bottomLeft: const Radius.circular(2),
+      ),
+      activePaint,
+    );
+    context.canvas.drawRRect(
+      RRect.fromRectAndCorners(
+        Rect.fromLTRB(activeEnd, paintRect.top, paintRect.right, paintRect.bottom),
+        topRight: const Radius.circular(2),
+        bottomRight: const Radius.circular(2),
+      ),
+      inactivePaint,
     );
   }
 }

@@ -1,0 +1,8 @@
+{ "utc": "20261220T001510.223Z", "time": "2026-12-20 08:15+08:00", "host": "doomship.local", "os": "Darwin", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "锁屏时长轴全宽轨道定制，两端内缩 16 对齐标注", "detail": [
+      "新增 _FullWidthTrackShape（继承 SliderTrackShape）：getPreferredRect 两端各内缩 16px（老板实测 24 太多/16 合适），paint 以 thumb 中心分界绘制 active/inactive 胶囊",
+      "原因：Material 默认轨道两端各留半个 thumb 内缩，轴线比两端标注更靠里；标注定位维持原始公式不动",
+      "验证：flutter analyze 无问题，热重载已确认；未推送（等老板指示）"
+    ] }
+  ] }

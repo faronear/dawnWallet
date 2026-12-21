@@ -1064,11 +1064,17 @@ class _AssetPageState extends State<AssetPage>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text(
-                              current?.name ?? '',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 16,
+                            // 名字过长时按可用宽度省略（老板 2026-12-21）：Flexible
+                            // 把 Row 的剩余宽度给文字，编辑钮始终紧跟其后、不被挤出弹层。
+                            Flexible(
+                              child: Text(
+                                current?.name ?? '',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 16,
+                                ),
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -1137,51 +1143,62 @@ class _AssetPageState extends State<AssetPage>
                         },
                       ),
                     ),
-                    // 设置弹层的四个操作平移到这里（老板 2026-12-21）：
-                    // 改名 / 添加钱包 / 添加币种 / 复现助记词（或私钥）。
-                    // 原底部大「＋ 添加账户」按钮已由这里的「添加钱包」条目取代。
+                    // 底部四个功能按钮（老板 2026-12-21：参考 einz「+」附件菜单的
+                    // 动作卡片，把原来一条条的设置项改成一排图标+文字的按钮）。
+                    // 改名 / 添加钱包 / 添加币种 / 复现助记词（或私钥），行为不变。
                     Padding(
                       padding: const EdgeInsets.only(top: 16),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                      child: Row(
                         children: [
-                          _SettingsEntry(
-                            icon: Icons.edit_outlined,
-                            title: l10n.assetPageRenameTitle,
-                            onTap: () {
-                              final target = current;
-                              if (target == null) return;
-                              Navigator.pop(context);
-                              _renameAccount(target);
-                            },
+                          Expanded(
+                            child: _SheetActionCard(
+                              icon: Icons.edit_outlined,
+                              label: l10n.assetPageRenameTitle,
+                              accent: _sheetActionRenameColor,
+                              onTap: () {
+                                final target = current;
+                                if (target == null) return;
+                                Navigator.pop(context);
+                                _renameAccount(target);
+                              },
+                            ),
                           ),
-                          _SettingsEntry(
-                            icon: Icons.account_balance_wallet_outlined,
-                            title: l10n.assetPageMenuAddWallet,
-                            onTap: () {
-                              Navigator.pop(context);
-                              _openWizard();
-                            },
+                          Expanded(
+                            child: _SheetActionCard(
+                              icon: Icons.account_balance_wallet_outlined,
+                              label: l10n.assetPageMenuAddWallet,
+                              accent: _sheetActionAddWalletColor,
+                              onTap: () {
+                                Navigator.pop(context);
+                                _openWizard();
+                              },
+                            ),
                           ),
-                          _SettingsEntry(
-                            icon: Icons.add_circle_outline,
-                            title: l10n.assetPageAddCoin,
-                            onTap: () {
-                              Navigator.pop(context);
-                              _showAddCoin();
-                            },
+                          Expanded(
+                            child: _SheetActionCard(
+                              icon: Icons.add_circle_outline,
+                              label: l10n.assetPageAddCoin,
+                              accent: _sheetActionAddCoinColor,
+                              onTap: () {
+                                Navigator.pop(context);
+                                _showAddCoin();
+                              },
+                            ),
                           ),
-                          _SettingsEntry(
-                            icon: Icons.lock_outline,
-                            title: current != null && isPrivateKeyAccount(current)
-                                ? l10n.walletBackupPrivateKeyAction
-                                : l10n.walletBackupMnemonic,
-                            onTap: () {
-                              final target = current;
-                              if (target == null) return;
-                              backupFromSheet(context, target);
-                            },
+                          Expanded(
+                            child: _SheetActionCard(
+                              icon: Icons.lock_outline,
+                              label:
+                                  current != null && isPrivateKeyAccount(current)
+                                      ? l10n.walletBackupPrivateKeyAction
+                                      : l10n.walletBackupMnemonic,
+                              accent: _sheetActionBackupColor,
+                              onTap: () {
+                                final target = current;
+                                if (target == null) return;
+                                backupFromSheet(context, target);
+                              },
+                            ),
                           ),
                         ],
                       ),
@@ -3007,48 +3024,77 @@ class _WalletGridState extends State<_WalletGrid> {
   }
 }
 
-/// 切换弹层底部的设置条目：图标 + 标题 + 右侧箭头，淡灰圆角底。
-/// 原设置弹层已删（老板 2026-12-21），这四个操作全并进账户切换弹层。
-class _SettingsEntry extends StatelessWidget {
-  const _SettingsEntry({
+// 钱包弹层底部四个功能按钮的入口类型色（参考 einz「+」附件菜单：按类型分色、
+// 同类同色——这里的区别是「这里能做什么」，不是「这条消息被选中」）。
+const Color _sheetActionRenameColor = Color(0xFF26A69A); // 改名：青
+const Color _sheetActionAddWalletColor = Color(0xFF3949AB); // 添加钱包：靛
+const Color _sheetActionAddCoinColor = Color(0xFF8E24AA); // 添加币种：紫
+const Color _sheetActionBackupColor = Color(0xFF1E88E5); // 备份：蓝
+
+/// 切换弹层底部的功能按钮（老板 2026-12-21：参考 einz「+」附件菜单的动作卡片）：
+/// 图标按入口类型染色、整卡铺同色 10% 淡底，按下整卡缩到 0.94、松开弹回（110ms）。
+/// 文字维持默认深色，浅色底上最清楚。
+class _SheetActionCard extends StatefulWidget {
+  const _SheetActionCard({
     required this.icon,
-    required this.title,
+    required this.label,
+    required this.accent,
     required this.onTap,
   });
 
   final IconData icon;
-  final String title;
+  final String label;
+  final Color accent;
   final VoidCallback onTap;
 
   @override
+  State<_SheetActionCard> createState() => _SheetActionCardState();
+}
+
+class _SheetActionCardState extends State<_SheetActionCard> {
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed == value) return;
+    setState(() => _pressed = value);
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Clickable(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.04),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            children: [
-              Icon(icon, size: 20, color: Colors.black87),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+    final accent = widget.accent;
+    return Listener(
+      // 只做按压视觉反馈，不参与手势竞争（点按仍由内层 Clickable 处理）。
+      onPointerDown: (_) => _setPressed(true),
+      onPointerUp: (_) => _setPressed(false),
+      onPointerCancel: (_) => _setPressed(false),
+      child: AnimatedScale(
+        scale: _pressed ? 0.94 : 1.0,
+        duration: const Duration(milliseconds: 110),
+        curve: Curves.easeOut,
+        child: Clickable(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.10),
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(widget.icon, size: 26, color: accent),
+                const SizedBox(height: 8),
+                Text(
+                  widget.label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12),
                 ),
-              ),
-              const Icon(Icons.chevron_right, size: 20),
-            ],
+              ],
+            ),
           ),
         ),
       ),

@@ -1,0 +1,22 @@
+{
+  "utc": "20261221T074153.113Z",
+  "time": "2026-12-21 15:41+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "钱包弹层底部功能项改成按钮网格",
+      "detail": "老板要求参考 einz「+」附件菜单（添加图片/视频/文件那张弹层）改 dawn 钱包弹层下方的功能选项。asset_page.dart 的 _showAccountSwitcher 底部四条 _SettingsEntry（改名 / 添加钱包 / 添加币种 / 备份）改成一排四个 Expanded 的 _SheetActionCard：图标按类型染色（青/靛/紫/蓝）、整卡铺同色 10% 淡底、圆角 16、按下整卡缩到 0.94 松开弹回（110ms），图标 26、文字 12 居中最多两行省略。行为完全不变（改名/向导/加币/备份仍是原来的 onTap）。删掉已无用的 _SettingsEntry。"
+    },
+    {
+      "brief": "弹层标题长钱包名省略",
+      "detail": "老板追加：当前钱包名很长会撑破钱包弹层标题栏。标题 Row 里 Text 包一层 Flexible（Row mainAxisSize.min、父级 Column stretch 提供有界宽），Text maxLines:1 + TextOverflow.ellipsis；编辑钮留在文字右侧紧跟随、不被挤出。查过 Flutter RenderFlex 源码确认 min 模式 Flexible 拿到的是 flexSpace=maxMainSize−非flex 占用，有界宽下按可用宽省略成立。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全绿（309）；未 commit、未推送（先请老板验收）。"
+    }
+  ]
+}

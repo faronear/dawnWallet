@@ -1,0 +1,50 @@
+{
+  "utc": "20261220T232455.493Z",
+  "time": "2026-12-21 07:24+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "顶栏布局再精简（测试方案，未提交）",
+      "detail": "老板 2026-12-21 第二轮：删掉刚挪上顶栏的设置齿轮，刷新钮顶替其位（34×34 纯图标，宽窗口也不带文字）；删掉 Settings 行的圆加号 Add token 按钮，整行下架（保留 6px 顶栏与列表间距）。现顶栏＝Logo + 名称胶囊 + 刷新 + 锁屏 + 主菜单；Settings 行消失。"
+    },
+    {
+      "brief": "备份入口挪主菜单，删设置弹层",
+      "detail": "删设置钮前确认它是「备份助记词」唯一入口（wallet_settings_sheet.dart 的 _backup 是 showMnemonicBackupSheet 唯一调用方），已就此问老板，老板选「只把备份挪进主菜单，删掉设置弹层」。做法：把 _backup 的锁屏码验证门原样搬到 wallet_backup_sheet.dart 新公开函数 showMnemonicBackupWithGate（无 PIN 知情选择弹窗/设 PIN 后顺势验证/根 Navigator context 全部保留）；WalletMainMenuButton 加 onBackup 回调与「复现助记词」菜单项（复用 l10n.walletBackupMnemonic、Icons.backup_outlined）；asset_page 传 onBackup。git rm wallet_settings_sheet.dart。"
+    },
+    {
+      "brief": "回归测试同步",
+      "detail": "asset_page_status_bar_test.dart：图标检查从四个缩到两个（expand_more + refresh），删掉添加钮/设置钮相关断言，刷新钮改为恒 34×34；窄窗口用例改断言「刷新钮与胶囊同处顶栏、在其右侧」。flutter analyze 无问题，flutter test 306 全过，已发 LEVEL=1 热重载。"
+    },
+    {
+      "brief": "补：备份菜单项文案随钱包类型切换",
+      "detail": "老板指出新菜单项写死「Reveal mnemonic」是回归——旧设置弹层按 isPrivateKeyAccount(account) 在「复现私钥 / 复现助记词」间切换。修法：WalletMainMenuButton 加 backupIsPrivateKey 布尔参数（默认 false，向导/锁屏页不受影响），菜单项据此选 l10n.walletBackupPrivateKeyAction 或 walletBackupMnemonic；asset_page 传 account != null && isPrivateKeyAccount(account)。wallet_main_menu_test.dart 加回归用例（zh locale 下私钥账户显示「复现私钥」、助记词账户显示「复现助记词」）。flutter analyze 无问题，flutter test 307 全过，已热重载。"
+    },
+    {
+      "brief": "补：设置齿轮恢复（备份两处都在）",
+      "detail": "老板要求「钱包名称胶囊旁把设置按钮放回去」，并确认恢复原设置弹层、主菜单备份保留。做法：git checkout HEAD 恢复 wallet_settings_sheet.dart，asset_page 重新 import，_buildWalletIdentity 在胶囊右侧加回 34×34 设置齿轮（点开 showWalletSettingsSheet），顺序为 胶囊 + 设置 + 刷新。注意：现在设置弹层内的 _backup 与 wallet_backup_sheet.dart 的 showMnemonicBackupWithGate 是两份重复的验证门逻辑（行为一致），后续可抽成一份，本轮未动。asset_page_status_bar_test.dart 同步：图标检查加回 Icons.settings、两个钮恒 34×34、窄窗口断言设置与刷新同处顶栏且在胶囊右侧；中等窗口名字宽度下限 150→120（设置多占 42px）。flutter analyze 无问题，flutter test 307 全过，已热重载。"
+    },
+    {
+      "brief": "补：备份验证门抽共用 + 顶栏图标放大",
+      "detail": "老板同意去重。wallet_settings_sheet.dart 删掉 _NoPinChoice 枚举与 110 行 _backup 内联逻辑，改为 pop 前抓根 context、再 await showMnemonicBackupWithGate(root, account: account)，与主菜单共用 wallet_backup_sheet.dart 里那一份验证门；同步清掉 5 个不再用的 import（app_lock/local_database/main_menu/pin_prompt/set_lock_dialog）。行为不变（无 PIN 知情选择 / 设 PIN 后顺势验证 / 根 Navigator context）。图标：设置与刷新从 size 18 提到 20（锁屏图标 24，仍明显小一档），刷新转圈 SizedBox 同步 18→20。flutter analyze 无问题，flutter test 307 全过，已热重载。"
+    },
+    {
+      "brief": "补：币种详情弹层升高盖到币种列表",
+      "detail": "老板指出钱包名称行删掉后，弹层顶部不必再留那条。coin_sheet.dart 高度公式从 screenHeight - topInset - 2*kToolbarHeight - 8 改为只扣 1 个 kToolbarHeight，弹层上沿升高 56px，盖到币种列表区；顶部安全区取调用方 context 的逻辑、底部 SafeArea 在固定高度内消化均不变。coin_sheet_pager_test.dart 真机尺寸用例期望从 48+2*kToolbarHeight+8 改为 48+kToolbarHeight+8，并改名「弹层盖到币种列表」。flutter analyze 无问题，flutter test 307 全过，已热重载。"
+    },
+    {
+      "brief": "补：所有弹层统一最高高度",
+      "detail": "老板要求其他弹层最高高度也设为币种详情弹层那个值。sheet_metrics.dart 新增 kSheetMaxHeight(screenHeight, topInset) = 屏高 − 顶部安全区 − kToolbarHeight − 8，以及统一入口 showDawnBottomSheet（isScrollControlled + constraints.maxHeight 封顶，背景色可选）。coin_sheet.dart 的固定高度改调 kSheetMaxHeight，与其余弹层共用同一公式。改走公共入口的 7 处：设置弹层、导入格式选择、账户切换弹层、助记词备份弹层、无 PIN 知情选择弹层、通用选项弹层、关于弹层；lib 下只剩 coin_sheet 直接调 showModalBottomSheet（自带固定高度）。flutter analyze 无问题，flutter test 307 全过，已热重载。"
+    },
+    {
+      "brief": "补：修 resize 后弹层顶到窗口顶部",
+      "detail": "老板指出统一入口的 maxHeight 用 showModalBottomSheet 的 constraints 传，只在打开瞬间算一次；桌面窗口 resize 压矮后旧上限不动，高弹层会顶到窗口顶。修法：showDawnBottomSheet 不再传 constraints，改为在 builder 内用 ConstrainedBox(maxHeight: kSheetMaxHeight(MediaQuery.sizeOf(sheetContext).height, topInset))，随窗口重建实时重算；topInset 仍从调用方 context 取（route 内被 removePadding 抹成 0）。理由：iPhone XR 上高弹层盖满窗口会把关闭钮压到系统时间处点不到。新增 test/sheet_metrics_test.dart 两例（resize 后顶边仍为 kToolbarHeight+8、矮内容贴合内容）。flutter analyze 无问题，flutter test 309 全过，已热重载。"
+    },
+    {
+      "brief": "未提交原因",
+      "detail": "仍是老板验收中的布局试验，不 commit、不推送。工作区含两条未跟踪 worklog，老板点头后一并提交。"
+    }
+  ]
+}

@@ -2,21 +2,21 @@ import 'package:flutter/material.dart';
 
 import 'labeled_checkbox.dart';
 import 'sheet_close_button.dart';
+import 'sheet_metrics.dart';
 import '../theme/brand_tokens.dart';
 
 /// 打开选项弹层（界面语言 / 阅后即焚 / 附件存储共用的入口）。
 ///
-/// `isScrollControlled`：解除默认 9/16 屏高上限，允许弹层用到满窗高——桌面窗口
-/// 缩小时弹层高度保持到窗口压到其上边沿才一起往下压（与「我的通道」等弹层同
-/// 口径，老板 2026-10-02）；内容矮时仍贴合内容，手机上看不出差别。选项区本身
-/// 可滚（见 [_OptionPickerSheetState.build]），矮窗由滚动吸收。
+/// 走统一弹层入口 [showDawnBottomSheet]：解除默认 9/16 屏高上限，但封顶在
+/// 「屏高 − 顶部安全区 − 顶栏 − 8」（与币种详情弹层同口径，老板 2026-12-21），
+/// 不会盖住顶栏；内容矮时仍贴合内容，手机上看不出差别。选项区本身可滚
+/// （见 [_OptionPickerSheetState.build]），矮窗由滚动吸收。
 Future<T?> showOptionPickerSheet<T>({
   required BuildContext context,
   required WidgetBuilder builder,
 }) {
-  return showModalBottomSheet<T>(
+  return showDawnBottomSheet<T>(
     context: context,
-    isScrollControlled: true,
     builder: builder,
   );
 }

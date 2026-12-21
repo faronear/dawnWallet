@@ -24,6 +24,7 @@ import '../widgets/brand_gradient_background.dart';
 import '../widgets/clickable.dart';
 import '../widgets/main_menu.dart';
 import '../widgets/sheet_close_button.dart';
+import '../widgets/sheet_metrics.dart';
 import '../widgets/menu_scrim.dart';
 import 'wallet_core.dart';
 import 'private_key.dart';
@@ -164,9 +165,8 @@ class _WalletWizardState extends State<WalletWizard> {
   /// 2026-12-15 重设计：改底部弹层（SheetFrame 同款外框，关闭钮/下滑即取消）；
   /// 去掉取消钮，两个格式做成**完全平等**的等宽同款按钮——不暗示优先级。
   Future<bool?> _askImportFormat() {
-    return showModalBottomSheet<bool>(
+    return showDawnBottomSheet<bool>(
       context: context,
-      isScrollControlled: true,
       backgroundColor: Colors.white,
       builder: (dialogContext) => SheetFrame(
         child: SafeArea(

@@ -25,6 +25,7 @@ import '../widgets/clickable.dart';
 import '../widgets/middle_ellipsis_text.dart';
 import '../widgets/send_confirm_dialog.dart';
 import '../widgets/sheet_close_button.dart';
+import '../widgets/sheet_metrics.dart';
 import '../widgets/top_notice.dart';
 import 'btc_client.dart';
 import 'btc_faucet.dart';
@@ -127,6 +128,9 @@ Future<void> showCoinSheet(
   // 顶部安全区（showModalBottomSheet 内部行为），必须从调用方 context 取
   // 真实顶部安全区，否则计算高度时少减一个状态栏高度，真机（如 iPhone XR）
   // 上弹层会顶到钱包信息栏、遮住钱包名称。
+  // 弹层上沿留「顶部安全区 + 顶栏标题条 + 8 间距」。原先还要再留一条钱包
+  // 名称条（共 2 × kToolbarHeight），老板 2026-12-21 删掉那一行后改为只留
+  // 顶栏，弹层升高一个 kToolbarHeight，直接盖到币种列表区。
   final topInset = MediaQuery.paddingOf(context).top;
   return showModalBottomSheet<void>(
     context: context,
@@ -255,17 +259,13 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
         ? const Color(0xFF00E676)
         : null;
     return Container(
-      // 撑满遮住整个列表（老板 2026-12-13）：留出状态栏 + 顶栏标题条 +
-      // 钱包名称条（Logo/账户名所在行），用户随时能看到在哪个钱包操作，
-      // 弹层内部三标签自滚动。翻页时外框不动，只有内容跟着换。
+      // 撑满遮住整个列表（老板 2026-12-13）：顶部只留状态栏 + 顶栏标题条
+      // + 8 间距。原先还留一条钱包名称条（Logo/账户名所在行），那行已删，
+      // 2026-12-21 改为只扣一个 kToolbarHeight，弹层升高盖到币种列表区。
       // 高度只扣顶部安全区；底部安全区由容器内的 SafeArea 在固定高度内
       // 消化（原先把 SafeArea 包在容器外，会把整个弹层再向上推一个底部
-      // 安全区的距离，iPhone XR 等有底部小横条的机型因此遮住钱包名称）。
-      height:
-          MediaQuery.sizeOf(context).height -
-          widget.topInset -
-          2 * kToolbarHeight -
-          8,
+      // 安全区的距离，iPhone XR 等有底部小横条的机型因此遮住钱包名称栏）。
+      height: kSheetMaxHeight(MediaQuery.sizeOf(context).height, widget.topInset),
       // 圆角与 Material 3 bottom sheet 默认值一致
       decoration: ShapeDecoration(
         color: bg,

@@ -21,7 +21,12 @@ const _payload = AppLockPayload(
   entranceId: 'wallet',
 );
 
-Future<void> _pumpMenu(WidgetTester tester, {required LocalDatabase db}) async {
+Future<void> _pumpMenu(
+  WidgetTester tester, {
+  required LocalDatabase db,
+  VoidCallback? onBackup,
+  bool backupIsPrivateKey = false,
+}) async {
   await tester.pumpWidget(MaterialApp(
     navigatorKey: AppLockEnforcer.navigatorKey,
     localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -29,7 +34,12 @@ Future<void> _pumpMenu(WidgetTester tester, {required LocalDatabase db}) async {
     locale: const Locale('zh'),
     home: Scaffold(
       appBar: AppBar(actions: [
-        WalletMainMenuButton(showPin: true, db: db),
+        WalletMainMenuButton(
+          showPin: true,
+          db: db,
+          onBackup: onBackup,
+          backupIsPrivateKey: backupIsPrivateKey,
+        ),
       ]),
       body: const SizedBox(),
     ),
@@ -98,6 +108,22 @@ void main() {
         reason: '广播后菜单自查 DB → 时长消失，不等宿主 rebuild');
     expect(find.byIcon(Icons.lock_outline), findsOneWidget,
         reason: 'PIN 行常驻，只是不再显示时长');
+  });
+
+  testWidgets('备份菜单项文案随钱包类型切换：私钥账户显示「复现私钥」', (tester) async {
+    final db = LocalDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await _pumpMenu(tester, db: db, onBackup: () {}, backupIsPrivateKey: false);
+    await _openMenu(tester);
+    expect(find.text('复现助记词'), findsOneWidget);
+    expect(find.text('复现私钥'), findsNothing);
+    await _closeMenu(tester);
+
+    await _pumpMenu(tester, db: db, onBackup: () {}, backupIsPrivateKey: true);
+    await _openMenu(tester);
+    expect(find.text('复现私钥'), findsOneWidget);
+    expect(find.text('复现助记词'), findsNothing);
   });
 
   testWidgets('清 PIN 的集中回报只产生两次广播：监听方自查不回报（无回环）',

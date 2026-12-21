@@ -304,11 +304,11 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('有顶部/底部安全区的真机（iPhone XR 尺寸）：弹层不遮钱包信息栏', (tester) async {
+  testWidgets('有顶部/底部安全区的真机（iPhone XR 尺寸）：弹层盖到币种列表', (tester) async {
     // iPhone XR：414×896，状态栏 48、底部小横条 34。弹层 route 会抹掉顶部
-    // padding；修复前高度少减 48，SafeArea 又把底部 34 加在容器外，弹层被
-    // 整体上推，盖住钱包名称栏。修复后顶部应留出「状态栏 + 顶栏 + 信息栏」，
-    // 底部 34 在弹层固定高度内让给内容做内边距。
+    // padding，必须从调用方 context 取真实 topInset。钱包名称行删掉后，
+    // 顶部只留「状态栏 + 顶栏 + 8 间距」，弹层升高一个 kToolbarHeight 盖住
+    // 币种列表区；底部 34 在弹层固定高度内让给内容做内边距。
     tester.view.physicalSize = const Size(414, 896);
     tester.view.devicePixelRatio = 1;
     tester.view.padding = const FakeViewPadding(top: 48, bottom: 34);
@@ -318,7 +318,7 @@ void main() {
 
     await _openSheet(tester);
     final pageRect = tester.getRect(find.byType(PageView));
-    expect(pageRect.top, 48 + 2 * kToolbarHeight + 8);
+    expect(pageRect.top, 48 + kToolbarHeight + 8);
     expect(pageRect.bottom, 896 - 34);
 
     await tester.pumpWidget(const SizedBox());

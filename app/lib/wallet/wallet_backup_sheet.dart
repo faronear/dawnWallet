@@ -11,8 +11,14 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../data/app_lock.dart';
+import '../data/local_database.dart';
 import '../l10n/app_localizations.dart';
+import '../widgets/main_menu.dart' show walletPlaceholderPayload;
+import '../widgets/pin_prompt.dart';
+import '../widgets/set_lock_dialog.dart' show showWalletSetLockDialog;
 import '../widgets/sheet_close_button.dart';
+import '../widgets/sheet_metrics.dart';
 import 'wallet_store.dart';
 
 /// 弹出助记词备份展示弹层（调用前必须已通过锁屏码验证门）。
@@ -20,9 +26,8 @@ Future<void> showMnemonicBackupSheet(
   BuildContext context, {
   required WalletAccount account,
 }) {
-  return showModalBottomSheet<void>(
+  return showDawnBottomSheet<void>(
     context: context,
-    isScrollControlled: true,
     backgroundColor: Colors.white,
     builder: (context) => SafeArea(
       child: _BackupSheetBody(
@@ -31,6 +36,116 @@ Future<void> showMnemonicBackupSheet(
       ),
     ),
   );
+}
+
+/// 无锁屏码时知情选择弹窗的选项：null（关闭弹窗）= 什么也不做。
+enum _NoPinChoice { setup, view }
+
+/// 弹出助记词备份（带锁屏码验证门）。
+///
+/// 原在账户设置弹层里，老板 2026-12-21 下架设置按钮后挪到主菜单直连。
+/// 已设锁屏码 → 弹验证门 → 通过后进两步展示；未设 → 知情选择弹窗
+/// （「设置锁屏码 / 继续查看」），关闭则什么也不做。PIN 挡不住攻击者
+/// （他自己设一个就能看），是否设置留给用户根据环境安全自行决定。
+///
+/// 所有后续弹窗/通知都用**根 Navigator 的 context**（常驻不销毁）——此前
+/// 在原 context 上判 `mounted`，弹层一关就全部短路，「输完 PIN 后没有
+/// 任何页面出来」即此因。
+Future<void> showMnemonicBackupWithGate(
+  BuildContext context, {
+  required WalletAccount account,
+}) async {
+  final root = Navigator.of(context, rootNavigator: true).context;
+  final db = LocalDatabase.shared;
+  final l10n = AppLocalizations.of(root)!;
+  final lock = AppLockService(db);
+  final hasPin = await lock.hasConfig && await lock.isSetup;
+  if (!hasPin) {
+    if (!root.mounted) return;
+    // 底部弹层而不是 AlertDialog（老板 2026-12-14）：与其他选择弹层同形态
+    final choice = await showDawnBottomSheet<_NoPinChoice>(
+      context: root,
+      backgroundColor: Colors.white,
+      builder: (context) => SheetFrame(
+        child: SafeArea(
+          child: Padding(
+            // 标题上距 14 与其他弹层统一（老板 2026-12-15）
+            padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Text(
+                    l10n.walletBackupNoPinTitle,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 16,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  l10n.walletBackupNoPinWarning,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 14, height: 1.5),
+                ),
+                const SizedBox(height: 20),
+                // 两个按钮左右横排、等宽等高（老板 2026-12-14）
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () =>
+                            Navigator.pop(context, _NoPinChoice.setup),
+                        child: Text(l10n.walletBackupSetupPin),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        // 红色警示：无 PIN 复现助记词是高风险动作
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Theme.of(context).colorScheme.error,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () =>
+                            Navigator.pop(context, _NoPinChoice.view),
+                        child: Text(l10n.walletBackupContinueView),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (choice == _NoPinChoice.view) {
+      if (!root.mounted) return;
+      await showMnemonicBackupSheet(root, account: account);
+      return;
+    }
+    if (choice != _NoPinChoice.setup || !root.mounted) return;
+    // 设置锁屏码；关闭弹窗后若确实设好了，顺势走验证门，省一次重复点击
+    await showWalletSetLockDialog(
+      root,
+      payload: walletPlaceholderPayload(),
+      db: db,
+    );
+    if (!root.mounted) return;
+    if (!await lock.hasConfig || !await lock.isSetup) return;
+  }
+  if (!root.mounted) return;
+  final pin = await promptLockCode(
+    root,
+    db: db,
+    title: l10n.walletBackupGateTitle,
+    hint: l10n.walletBackupGateHint,
+  );
+  if (pin == null || !root.mounted) return;
+  await showMnemonicBackupSheet(root, account: account);
 }
 
 /// 流程状态机：0 = 风险提示页，1 = 按住显示页。

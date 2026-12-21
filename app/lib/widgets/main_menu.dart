@@ -27,6 +27,7 @@ import 'menu_metrics.dart';
 import 'option_picker_sheet.dart';
 import 'set_lock_dialog.dart';
 import 'sheet_close_button.dart';
+import 'sheet_metrics.dart';
 
 /// 钱包占位锁包：锁包结构沿袭聊天时代（需 spaceKey/spaceId/entranceId），
 /// 但钱包数据都在 WalletStore（Keychain），锁包只管 PIN 与时长——
@@ -77,6 +78,8 @@ class WalletMainMenuButton extends StatefulWidget {
     this.onAddCoin,
     this.onRename,
     this.onAddWallet,
+    this.onBackup,
+    this.backupIsPrivateKey = false,
   });
 
   /// 菜单展开/收起回调：页面用它开合背景蒙版（einz 1e09358b 同步）。
@@ -96,6 +99,14 @@ class WalletMainMenuButton extends StatefulWidget {
   /// 「添加新钱包」回调：非 null 时菜单显示该条目（仅资产页传入——
   /// 通往新建账户向导，老板 2026-12-09）。
   final VoidCallback? onAddWallet;
+
+  /// 「备份助记词」回调：非 null 时菜单显示该条目（仅资产页传入）。
+  /// 老板 2026-12-21 下架设置按钮后，备份入口从设置弹层挪到这里。
+  final VoidCallback? onBackup;
+
+  /// 当前钱包是私钥导入账户时菜单显示「复现私钥」而非「复现助记词」
+  /// （沿用设置弹层旧口径，老板 2026-12-21 指出）。
+  final bool backupIsPrivateKey;
 
   /// 测试注入用；默认 `LocalDatabase.shared`。
   final LocalDatabase? db;
@@ -186,6 +197,7 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
             if (value == 'addCoin') widget.onAddCoin?.call();
             if (value == 'rename') widget.onRename?.call();
             if (value == 'addWallet') widget.onAddWallet?.call();
+            if (value == 'backup') widget.onBackup?.call();
           });
         },
         itemBuilder: (context) {
@@ -290,6 +302,30 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                   ],
                 ),
               ),
+            // 备份助记词（老板 2026-12-21）：设置弹层下架后唯一的备份入口，
+            // 与钱包管理组同列，紧随添加币种之后
+            if (widget.onBackup != null)
+              PopupMenuItem(
+                mouseCursor: SystemMouseCursors.click,
+                height: kMenuRowHeight,
+                value: 'backup',
+                child: Row(
+                  children: [
+                    Text(
+                      widget.backupIsPrivateKey
+                          ? l10n.walletBackupPrivateKeyAction
+                          : l10n.walletBackupMnemonic,
+                      style: menuLabelStyle(context),
+                    ),
+                    const Spacer(),
+                    Icon(
+                      Icons.backup_outlined,
+                      size: 18,
+                      color: menuLabelStyle(context).color,
+                    ),
+                  ],
+                ),
+              ),
             // 与 About/Exit 分组之间的分割线保留
             const PopupMenuDivider(height: kMenuDividerHeight),
             PopupMenuItem(
@@ -318,9 +354,8 @@ const String _kDownloadUrl =
 /// 关于弹层（einz AboutSheet 的钱包版：底部弹层 + 右上关闭钮 + Logo +
 /// 品牌语 + 版本号）。
 Future<void> showWalletAboutSheet(BuildContext context) {
-  return showModalBottomSheet<void>(
+  return showDawnBottomSheet<void>(
     context: context,
-    isScrollControlled: true,
     builder: (context) => SheetFrame(
       child: SafeArea(
         child: Column(

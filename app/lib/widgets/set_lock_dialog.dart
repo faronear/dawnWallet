@@ -288,7 +288,6 @@ class _SetLockDialogState extends State<SetLockDialog> {
         showTopNoticeOn(
           overlay,
           l10n.chatPageSetLockDone(_formatLockSeconds(_axisSeconds, l10n)),
-          extraTop: kNoticeExtraTopBelowStatusBar,
         );
       } catch (e) {
         if (!mounted) return; // 弹窗可能已被关闭（barrier/返回），避免 setState on disposed
@@ -321,7 +320,6 @@ class _SetLockDialogState extends State<SetLockDialog> {
     showTopNoticeOn(
       overlay,
       l10n.chatPageSetLockDone(_formatLockSeconds(_axisSeconds, l10n)),
-      extraTop: kNoticeExtraTopBelowStatusBar,
     );
     Navigator.of(context).pop(true);
   }
@@ -342,8 +340,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
       await AppLockService(widget.db).clearPackage();
       if (!mounted) return;
       Navigator.of(context).pop(true); // 菜单刷新「PIN: 未设置」
-      showTopNoticeOn(overlay, l10n.chatPageSetLockCleared,
-          extraTop: kNoticeExtraTopBelowStatusBar);
+      showTopNoticeOn(overlay, l10n.chatPageSetLockCleared);
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = l10n.setPinDialogSetupFailed('$e'));

@@ -331,7 +331,9 @@ class _AssetPageState extends State<AssetPage>
         ? AppLocalizations.of(context)!.assetPageCoinShown(title)
         : AppLocalizations.of(context)!.assetPageCoinHidden(title);
     await WalletCoinStore.saveHiddenKeys(_hidden);
-    showTopNoticeOn(overlay, text);
+    // 顶部两栏合并后（2026-12-21）：通知条骑在顶栏底边与弹层上沿/资产列表顶的
+    // 交界处，不再整条盖住弹层关闭钮。
+    showTopNoticeOn(overlay, text, straddleTopBar: true);
     await _load();
     await _loadCoins();
   }
@@ -1648,6 +1650,7 @@ class _AssetPageState extends State<AssetPage>
                                                     AppLocalizations.of(
                                                       context,
                                                     )!.assetPageMoreChainsSoon,
+                                                    straddleTopBar: true,
                                                   );
                                                   return;
                                                 }

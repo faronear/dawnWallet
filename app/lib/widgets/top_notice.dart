@@ -7,17 +7,6 @@ import 'clickable.dart';
 OverlayEntry? _currentEntry;
 Timer? _dismissTimer;
 
-/// 对话页用的「状态条下方」额外偏移：状态胶囊高 `kStatusAvatarSize`(40) + 下 margin 6。
-///
-/// **为什么不用测量**：状态胶囊的高度由头像决定（`kStatusAvatarSize = 40`，左块没有纵向
-/// 内边距），加 `margin 4 / 6` 就是常量。`kStatusAvatarSize` 定义在 chat_page.dart，
-/// 而 chat_page import 了本文件——**不能反向 import**（会成环），所以这里写死 46 并注明来源。
-///
-/// 背景（老板 2026-10-05）：通知原先**故意**盖住状态条（2026-09-10 为躲开标题栏里的
-/// 汉堡菜单），但现在状态胶囊里也有可点对象了（对方芯片 / 头像 / 邀请链接）→ 改为落在
-/// 它**下方**（消息列表顶部，那一带没有可点对象）。
-const double kNoticeExtraTopBelowStatusBar = 46;
-
 /// 通知条正文样式（深底浅字，老板 2026-10-05 定）。[ellipsizeToNoticeLine] 的实测
 /// 截断与 [_TopNoticeBanner] 共用这一份——"量得的宽度"必须等于"画出来的宽度"。
 const TextStyle kNoticeTextStyle = TextStyle(
@@ -93,6 +82,7 @@ void showTopNotice(
   double extraTop = 0,
   bool failed = false,
   bool warning = false,
+  bool straddleTopBar = true,
 }) {
   showTopNoticeOn(
     Overlay.of(context, rootOverlay: true),
@@ -101,6 +91,7 @@ void showTopNotice(
     extraTop: extraTop,
     failed: failed,
     warning: warning,
+    straddleTopBar: straddleTopBar,
   );
 }
 
@@ -112,6 +103,7 @@ void showTopNoticeOn(
   double extraTop = 0,
   bool failed = false,
   bool warning = false,
+  bool straddleTopBar = true,
 }) {
   _dismissTimer?.cancel();
   _currentEntry?.remove();
@@ -138,6 +130,7 @@ void showTopNoticeOn(
         extraTop: extraTop,
         failed: failed,
         warning: warning,
+        straddleTopBar: straddleTopBar,
         onDismissed: () {
           if (entry.mounted) entry.remove();
           if (_currentEntry == entry) _currentEntry = null;
@@ -158,6 +151,7 @@ class _TopNoticeBanner extends StatefulWidget {
     this.extraTop = 0,
     this.failed = false,
     this.warning = false,
+    this.straddleTopBar = true,
   });
 
   final String message;
@@ -171,8 +165,13 @@ class _TopNoticeBanner extends StatefulWidget {
   /// 与 failed 互斥（调用方保证），同时为 true 时以 failed 优先。
   final bool warning;
 
-  /// 额外下移量（对话页传 `kNoticeExtraTopBelowStatusBar` = 落到状态胶囊下方）。
+  /// 额外下移量（常规通知为 0；从锚点再往下推的保留口子）。
   final double extraTop;
+
+  /// 顶部两栏合并后：通知条不再整条落在顶栏下方盖住弹层关闭钮 / 资产列表，
+  /// 而是以锚点为中心骑在「顶栏底边 ↔ 弹层上沿 / 资产列表顶」的交界线上，两边各压一部分。
+  /// 默认开启；全项目通知统一走此口径。
+  final bool straddleTopBar;
 
   @override
   State<_TopNoticeBanner> createState() => _TopNoticeBannerState();
@@ -224,80 +223,92 @@ class _TopNoticeBannerState extends State<_TopNoticeBanner>
       // 同高开始（padding.top + kToolbarHeight + 4 = 状态条 margin top）——此前
       // top +8 再叠加内层 Padding top 8，背景从状态条中部开始、只遮下半部分。
       // 不用 SafeArea（top 已显式避开状态栏，避免重复内边距）。
-      top: MediaQuery.paddingOf(context).top + kToolbarHeight + 4 + widget.extraTop,
+      top:
+          MediaQuery.paddingOf(context).top +
+          kToolbarHeight +
+          4 +
+          widget.extraTop,
       left: 0,
       right: 0,
-      child: Clickable(
-        onTap: _dismiss,
-        // 深蓝灰底：黑色遮罩看不见，反馈换成白色系（老板 2026-10-10 统一交互反馈）
-        overlayColor: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        child: FadeTransition(
-          opacity: _slide,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: const Offset(0, -1),
-              end: Offset.zero,
-            ).animate(_slide),
-            child: Padding(
-              // top 0：背景贴 Positioned top，与状态条同高开始往下绘制
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  // **深底浅字**（老板 2026-10-05 定）：通知是"临时抢注意力"的东西，
-                  // 浅粉白那版和状态条一个风格、落在它下方时抓不住眼睛。
-                  // ⚠️ 2026-09-08 / 09-10 曾把"文字下面的黄色横线"误判成配色问题，反复在
-                  // 浅底/深底之间来回改——**那是错的**。黄线真因是根 Overlay 里的文字
-                  // 继承了 `MaterialApp` 的兜底样式 `_errorTextStyle`（黄色双下划线 +
-                  // monospace），与底色无关；已在 `showTopNoticeOn` 一处修掉
-                  // （见那里的注释与 `test/notice_style_test.dart`）。**配色现在可以自由选。**
-                  color: bgColor, // 常规深蓝灰 / 失败深红
-                  // 与对话页「状态胶囊」同一个圆角（chat_page 的 circular(24)）——
-                  // 两边数值要一起改。注意：24 比通知自身高度的一半还大，会被 Flutter
-                  // 钳到"半高"，所以两者画出来都是**完整的胶囊弧**（视觉一致，老板 2026-10-05）。
-                  borderRadius: BorderRadius.circular(24),
-                  // 深底不需要描边（浅粉描边是浅底版的）
-                  boxShadow: [
-                    BoxShadow(
-                      color: bgColor.withValues(alpha: 0.2), // 深底压在浅背景上要"浮起来"
-                      blurRadius: 14,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                child: Padding(
-                  // 做薄（老板 2026-10-05）：通知现在落在消息列表上方，越薄遮挡越少。
-                  // 左边 12（略小于右 14）：行首是图标，图标自身有留白，视觉上才居中。
-                  padding: const EdgeInsets.fromLTRB(12, 6, 14, 6),
-                  child: Row(
-                    children: [
-                      // 通知图标（老板 2026-10-05 定）：小喇叭——"这是在播报一件事"。
-                      // 换掉了原来的白底品牌 Logo 徽章（那个白方块在深底上是全条最亮的
-                      // 东西、比文字还抢眼）。
-                      // 图标色：DAWN 琥珀金 #FFB930（品牌渐变金色端，深底上明亮醒目；
-                      // 原 einz 品牌粉 #D6529C 已随 2026-12-06 配色统一弃用）。
-                      Icon(
-                        widget.failed
-                            ? Icons.error_outline
-                            : widget.warning
-                            ? Icons.warning_amber_rounded
-                            : Icons.campaign,
-                        size: 16,
-                        color: widget.failed || widget.warning
-                            ? const Color(0xFFFFFFFF)
-                            : const Color(0xFFFFB930),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          widget.message,
-                          maxLines: 3,
-                          overflow: TextOverflow.ellipsis,
-                          // 浅字（深底上可读；不加粗、无任何装饰）
-                          style: kNoticeTextStyle,
-                        ),
+      // 资产页：按自身高度上移半条，把锚点从「顶边」变成「中心」——骑在顶栏底边
+      // 与弹层上沿/资产列表顶的交界线上。FractionalTranslation 按自身尺寸位移，
+      // 一行/多行都精确居中；对话页 translation 为 0，行为不变。
+      child: FractionalTranslation(
+        translation: widget.straddleTopBar
+            ? const Offset(0, -0.5)
+            : Offset.zero,
+        child: Clickable(
+          onTap: _dismiss,
+          // 深蓝灰底：黑色遮罩看不见，反馈换成白色系（老板 2026-10-10 统一交互反馈）
+          overlayColor: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          child: FadeTransition(
+            opacity: _slide,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, -1),
+                end: Offset.zero,
+              ).animate(_slide),
+              child: Padding(
+                // top 0：背景贴 Positioned top，与状态条同高开始往下绘制
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 0),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    // **深底浅字**（老板 2026-10-05 定）：通知是"临时抢注意力"的东西，
+                    // 浅粉白那版和状态条一个风格、落在它下方时抓不住眼睛。
+                    // ⚠️ 2026-09-08 / 09-10 曾把"文字下面的黄色横线"误判成配色问题，反复在
+                    // 浅底/深底之间来回改——**那是错的**。黄线真因是根 Overlay 里的文字
+                    // 继承了 `MaterialApp` 的兜底样式 `_errorTextStyle`（黄色双下划线 +
+                    // monospace），与底色无关；已在 `showTopNoticeOn` 一处修掉
+                    // （见那里的注释与 `test/notice_style_test.dart`）。**配色现在可以自由选。**
+                    color: bgColor, // 常规深蓝灰 / 失败深红
+                    // 与对话页「状态胶囊」同一个圆角（chat_page 的 circular(24)）——
+                    // 两边数值要一起改。注意：24 比通知自身高度的一半还大，会被 Flutter
+                    // 钳到"半高"，所以两者画出来都是**完整的胶囊弧**（视觉一致，老板 2026-10-05）。
+                    borderRadius: BorderRadius.circular(24),
+                    // 深底不需要描边（浅粉描边是浅底版的）
+                    boxShadow: [
+                      BoxShadow(
+                        color: bgColor.withValues(alpha: 0.2), // 深底压在浅背景上要"浮起来"
+                        blurRadius: 14,
+                        offset: const Offset(0, 4),
                       ),
                     ],
+                  ),
+                  child: Padding(
+                    // 做薄（老板 2026-10-05）：通知现在落在消息列表上方，越薄遮挡越少。
+                    // 左边 12（略小于右 14）：行首是图标，图标自身有留白，视觉上才居中。
+                    padding: const EdgeInsets.fromLTRB(12, 6, 14, 6),
+                    child: Row(
+                      children: [
+                        // 通知图标（老板 2026-10-05 定）：小喇叭——"这是在播报一件事"。
+                        // 换掉了原来的白底品牌 Logo 徽章（那个白方块在深底上是全条最亮的
+                        // 东西、比文字还抢眼）。
+                        // 图标色：DAWN 琥珀金 #FFB930（品牌渐变金色端，深底上明亮醒目；
+                        // 原 einz 品牌粉 #D6529C 已随 2026-12-06 配色统一弃用）。
+                        Icon(
+                          widget.failed
+                              ? Icons.error_outline
+                              : widget.warning
+                              ? Icons.warning_amber_rounded
+                              : Icons.campaign,
+                          size: 16,
+                          color: widget.failed || widget.warning
+                              ? const Color(0xFFFFFFFF)
+                              : const Color(0xFFFFB930),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            widget.message,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            // 浅字（深底上可读；不加粗、无任何装饰）
+                            style: kNoticeTextStyle,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),

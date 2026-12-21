@@ -1,0 +1,26 @@
+{
+  "utc": "20261221T065825.185Z",
+  "time": "2026-12-21 14:58+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "资产页通知条骑在顶栏/弹层交界处",
+      "detail": "老板指出前面几个 commit 把顶部两栏（AppBar + Settings 行）合并后，通知条也要向上推，压在顶栏底边与弹层最高上限/资产列表顶之间。确认口径＝『跨在两者交界处』（居中骑线，两边各压一部分）。做法：top_notice.dart 给 showTopNotice/showTopNoticeOn/_TopNoticeBanner 加布尔参数 straddleTopBar（默认 false，对话页不受影响）；_TopNoticeBanner.build 把 Clickable 包进 FractionalTranslation(translation: straddleTopBar ? Offset(0,-0.5) : Offset.zero)，按自身高度上移半条，令 Positioned 的 top 锚点从『顶边』变『中心』，一行/多行都精确居中。asset_page.dart 两处通知（_onCoinVisibilityChanged 显隐币种、更多链提示）传 straddleTopBar: true。"
+    },
+    {
+      "brief": "补：默认改为骑线，覆盖币种弹层通知",
+      "detail": "老板反馈『通知条高度没变化』——定位到币种弹层 coin_sheet.dart 的 12 处 showTopNoticeOn 都没传 straddleTopBar，从弹层触发的通知（转账广播/确认/超时等）位置完全没动。改为默认 straddleTopBar=true（showTopNotice / showTopNoticeOn / _TopNoticeBanner 三处默认值），所有通知自动骑线；asset_page 两处显式 true 保留（老板要求防呆）。"
+    },
+    {
+      "brief": "补：PIN 弹窗通知也骑线，全项目统一",
+      "detail": "老板说他前面测的一直是 PIN 设置弹窗（set_lock_dialog.dart / showWalletSetLockDialog）导致的通知条，也要放到合并后的顶栏下面；要求所有弹窗通知都这样改，除非有特殊弹窗。核查：showWalletSetLockDialog 只从 asset_page 顶栏锁按钮 / 主菜单 / 备份弹层三处调，全在资产页场景，且弹窗在发通知前已 pop；无 chat_page.dart（早已裁掉）。它的 extraTop: kNoticeExtraTopBelowStatusBar(46) 是从已删的对话页复制遗留，会让通知落到顶栏下方 46px 处——与『骑在顶栏/弹层交界』冲突。删掉三处 extraTop 与 straddleTopBar:false，统一走默认骑线；顺手删除已无引用的 kNoticeExtraTopBelowStatusBar 常量与过时注释。结论：全项目无特殊弹窗例外。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全绿（309）；已发 LEVEL=1 热重载。未 commit、未推送（微小 UI 改动，先请老板验收）。"
+    }
+  ]
+}

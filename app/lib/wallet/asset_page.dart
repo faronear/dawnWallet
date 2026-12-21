@@ -1159,7 +1159,9 @@ class _AssetPageState extends State<AssetPage>
                                   ? constraints.maxWidth
                                   : _sheetActionCardWidth;
                           return Wrap(
-                            alignment: WrapAlignment.center,
+                            // 每行都从左缘起排（老板 2026-12-21）：第二行起的第一个
+                            // 按钮也要靠左，不随行内剩余空间居中。
+                            alignment: WrapAlignment.start,
                             spacing: _sheetActionSpacing,
                             runSpacing: _sheetActionSpacing,
                             children: [

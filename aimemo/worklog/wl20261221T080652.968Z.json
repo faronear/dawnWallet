@@ -1,0 +1,22 @@
+{
+  "utc": "20261221T080652.968Z",
+  "time": "2026-12-21 16:06+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "功能按钮 Wrap 改左对齐",
+      "detail": "老板要求第二行起的第一个按钮也靠左对齐。Wrap 的 alignment 从 WrapAlignment.center 改为 WrapAlignment.start，每行都从左缘起排，不再按行内剩余空间居中。"
+    },
+    {
+      "brief": "老板暂缓：删除 Add wallet 按钮",
+      "detail": "老板先说『删除 Add wallet 按钮』，随即说『先不删，等我查看第二行的样子』。本轮未删除该按钮，等老板看过第二行布局再定。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全绿（309）；未 commit、未推送（先请老板验收）。"
+    }
+  ]
+}

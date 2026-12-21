@@ -3089,12 +3089,19 @@ class _SheetActionCardState extends State<_SheetActionCard> {
               children: [
                 Icon(widget.icon, size: 26, color: accent),
                 const SizedBox(height: 8),
-                Text(
-                  widget.label,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12),
+                // 标签区定高（老板 2026-12-21）：两行文案也不顶高卡片，所有按钮等高。
+                // 12 号字两行约 30px，给 32px 容纳；单行则垂直居中在这一格里。
+                SizedBox(
+                  height: 32,
+                  child: Center(
+                    child: Text(
+                      widget.label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12),
+                    ),
+                  ),
                 ),
               ],
             ),

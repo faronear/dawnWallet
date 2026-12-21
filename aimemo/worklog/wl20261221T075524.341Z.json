@@ -1,0 +1,18 @@
+{
+  "utc": "20261221T075524.341Z",
+  "time": "2026-12-21 15:55+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "功能按钮等高：标签区定高 32",
+      "detail": "老板反馈上一版按钮文字两行时比单行按钮高。_SheetActionCard 的标签 Text 外包 SizedBox(height:32) + Center，单行/两行都占同一格、垂直居中，所有按钮等高。12 号字两行约 30px，32 容纳。其余不变。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全绿（309）；未 commit、未推送（先请老板验收）。"
+    }
+  ]
+}

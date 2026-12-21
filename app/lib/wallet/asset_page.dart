@@ -1150,54 +1150,68 @@ class _AssetPageState extends State<AssetPage>
                     // 将来加按钮直接往这个列表里塞，放不下自动换行。
                     Padding(
                       padding: const EdgeInsets.only(top: 16),
-                      child: Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: _sheetActionSpacing,
-                        runSpacing: _sheetActionSpacing,
-                        children: [
-                          _SheetActionCard(
-                            icon: Icons.edit_outlined,
-                            label: l10n.assetPageRenameTitle,
-                            accent: _sheetActionRenameColor,
-                            onTap: () {
-                              final target = current;
-                              if (target == null) return;
-                              Navigator.pop(context);
-                              _renameAccount(target);
-                            },
-                          ),
-                          _SheetActionCard(
-                            icon: Icons.account_balance_wallet_outlined,
-                            label: l10n.assetPageMenuAddWallet,
-                            accent: _sheetActionAddWalletColor,
-                            onTap: () {
-                              Navigator.pop(context);
-                              _openWizard();
-                            },
-                          ),
-                          _SheetActionCard(
-                            icon: Icons.add_circle_outline,
-                            label: l10n.assetPageAddCoin,
-                            accent: _sheetActionAddCoinColor,
-                            onTap: () {
-                              Navigator.pop(context);
-                              _showAddCoin();
-                            },
-                          ),
-                          _SheetActionCard(
-                            icon: Icons.lock_outline,
-                            label:
-                                current != null && isPrivateKeyAccount(current)
-                                    ? l10n.walletBackupPrivateKeyAction
-                                    : l10n.walletBackupMnemonic,
-                            accent: _sheetActionBackupColor,
-                            onTap: () {
-                              final target = current;
-                              if (target == null) return;
-                              backupFromSheet(context, target);
-                            },
-                          ),
-                        ],
+                      // 窗口 resize 时 LayoutBuilder 重建：卡宽夹到可用宽（更窄时
+                      // 最低 1 列），Wrap 按可用宽自动排 1~4+ 列、放不下换行。
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final cardWidth =
+                              constraints.maxWidth < _sheetActionCardWidth
+                                  ? constraints.maxWidth
+                                  : _sheetActionCardWidth;
+                          return Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: _sheetActionSpacing,
+                            runSpacing: _sheetActionSpacing,
+                            children: [
+                              _SheetActionCard(
+                                width: cardWidth,
+                                icon: Icons.edit_outlined,
+                                label: l10n.assetPageRenameTitle,
+                                accent: _sheetActionRenameColor,
+                                onTap: () {
+                                  final target = current;
+                                  if (target == null) return;
+                                  Navigator.pop(context);
+                                  _renameAccount(target);
+                                },
+                              ),
+                              _SheetActionCard(
+                                width: cardWidth,
+                                icon: Icons.account_balance_wallet_outlined,
+                                label: l10n.assetPageMenuAddWallet,
+                                accent: _sheetActionAddWalletColor,
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  _openWizard();
+                                },
+                              ),
+                              _SheetActionCard(
+                                width: cardWidth,
+                                icon: Icons.add_circle_outline,
+                                label: l10n.assetPageAddCoin,
+                                accent: _sheetActionAddCoinColor,
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  _showAddCoin();
+                                },
+                              ),
+                              _SheetActionCard(
+                                width: cardWidth,
+                                icon: Icons.lock_outline,
+                                label:
+                                    current != null && isPrivateKeyAccount(current)
+                                        ? l10n.walletBackupPrivateKeyAction
+                                        : l10n.walletBackupMnemonic,
+                                accent: _sheetActionBackupColor,
+                                onTap: () {
+                                  final target = current;
+                                  if (target == null) return;
+                                  backupFromSheet(context, target);
+                                },
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ],
@@ -3028,9 +3042,10 @@ const Color _sheetActionAddWalletColor = Color(0xFF3949AB); // 添加钱包：�
 const Color _sheetActionAddCoinColor = Color(0xFF8E24AA); // 添加币种：紫
 const Color _sheetActionBackupColor = Color(0xFF1E88E5); // 备份：蓝
 
-// 按钮定宽 + 间距（老板 2026-12-21）：不随弹层伸缩，列数由 Wrap 按可用宽自适应，
-// 将来加按钮放不下自动换行。宽度取 einz 附件卡片的 96，间距 12。
-const double _sheetActionCardWidth = 96;
+// 按钮基准宽 + 间距（老板 2026-12-21）：列数由 Wrap 按可用宽自适应，将来加按钮
+// 放不下自动换行。基准宽 72 → 最小 app 宽 360（弹层左右各 16 → 可用 328）能排
+// 4 列：(328 − 3×12)/4 = 73 ≥ 72。窗口更窄时实际宽度夹到可用宽，最低降到 1 列。
+const double _sheetActionCardWidth = 72;
 const double _sheetActionSpacing = 12;
 
 /// 切换弹层底部的功能按钮（老板 2026-12-21：参考 einz「+」附件菜单的动作卡片）：
@@ -3038,12 +3053,15 @@ const double _sheetActionSpacing = 12;
 /// 文字维持默认深色，浅色底上最清楚。
 class _SheetActionCard extends StatefulWidget {
   const _SheetActionCard({
+    required this.width,
     required this.icon,
     required this.label,
     required this.accent,
     required this.onTap,
   });
 
+  /// 实际卡宽（由外层 LayoutBuilder 按可用宽给出）：基准 72，窗口更窄时夹到可用宽。
+  final double width;
   final IconData icon;
   final String label;
   final Color accent;
@@ -3078,7 +3096,7 @@ class _SheetActionCardState extends State<_SheetActionCard> {
           onTap: widget.onTap,
           borderRadius: BorderRadius.circular(16),
           child: Container(
-            width: _sheetActionCardWidth,
+            width: widget.width,
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
             decoration: BoxDecoration(
               color: accent.withValues(alpha: 0.10),

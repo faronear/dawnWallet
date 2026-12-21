@@ -1,0 +1,18 @@
+{
+  "utc": "20261221T075916.030Z",
+  "time": "2026-12-21 15:59+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "功能按钮基准宽 96→72，360 宽排 4 列，更窄降 1 列",
+      "detail": "老板要求缩小按钮宽度，让最小 app 宽 360 也能放 4 列，但更窄时降到最低 1 列，且随窗口 resize 列数自适应。核算：macOS 最小窗宽 360（MainFlutterWindow.swift），弹层满宽、左右各 16 内边距 → 可用 328；间距 12、4 卡需 4W+3×12≤328 → W≤73，取基准宽 72。_sheetActionCardWidth 96→72。Wrap 外再包 LayoutBuilder，卡宽按可用宽夹到 min(72, maxWidth)，窗口更窄时卡变窄、最低 1 列；Wrap 随 resize 重建自动排 1~4+ 列。_SheetActionCard 加 width 参数（由外层算），Container 用它。行为不变。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全绿（309）；未 commit、未推送（先请老板验收）。"
+    }
+  ]
+}

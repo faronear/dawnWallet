@@ -3066,9 +3066,10 @@ const Color _sheetActionAddCoinColor = Color(0xFF8E24AA); // 添加币种：紫
 const Color _sheetActionBackupColor = Color(0xFF1E88E5); // 备份：蓝
 
 // 按钮基准宽 + 间距（老板 2026-12-21）：列数由 Wrap 按可用宽自适应，将来加按钮
-// 放不下自动换行。基准宽回到 96（72 太窄、按钮被拉长不好看）；窗口更窄时实际
-// 宽度夹到可用宽，最低降到 1 列。
-const double _sheetActionCardWidth = 96;
+// 放不下自动换行。基准宽 90：360 窗口下弹层内宽 328、按钮区左右各 12 内边距 →
+// 可用 304，3×90 + 2×12 = 294 ≤ 304，正好 3 个一行（96 只能放 2 个）。72 太窄、
+// 按钮被拉长不好看，故取 90。窗口更窄时夹到可用宽，最低降到 1 列。
+const double _sheetActionCardWidth = 90;
 const double _sheetActionSpacing = 12;
 
 /// 切换弹层底部的功能按钮（老板 2026-12-21：参考 einz「+」附件菜单的动作卡片）：

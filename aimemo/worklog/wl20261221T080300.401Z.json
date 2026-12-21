@@ -1,0 +1,18 @@
+{
+  "utc": "20261221T080300.401Z",
+  "time": "2026-12-21 16:03+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "按钮基准宽 72→96（回退）",
+      "detail": "老板反馈 72 宽下按钮被拉长、不好看，改回原来的 96。只改 _sheetActionCardWidth 72→96；LayoutBuilder + Wrap 的自适应列数、卡宽夹到可用宽（最低 1 列）和标签区定高等其余行为全部保留。代价：最小 app 宽 360 下从 4 列退回 3 列（老板接受）。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全绿（309）；未 commit、未推送（先请老板验收）。"
+    }
+  ]
+}

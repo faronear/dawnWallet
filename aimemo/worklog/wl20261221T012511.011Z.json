@@ -1,0 +1,38 @@
+{
+  "utc": "20261221T012511.011Z",
+  "time": "2026-12-21 09:25+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "设置弹层并入钱包切换弹层（试验，未提交）",
+      "detail": "老板 2026-12-21 再进一步：把设置按钮里的功能集成到切换钱包弹层。asset_page.dart 的 _showAccountSwitcher：标题从 assetPageMyAccounts（My wallets）换成当前钱包名 + 编辑钮（照搬设置弹层标题行），中间仍是钱包方卡网格，底部四个操作平移自设置弹层（改名 / 添加钱包 / 添加币种 / 备份）。原来的大「＋ 添加账户」按钮删掉——底部「添加钱包」条目已覆盖该入口。SettingsEntry 从 wallet_settings_sheet.dart 私有改为公开（加 super.key 消除 use_key_in_widget_constructors lint），两个弹层共用。"
+    },
+    {
+      "brief": "备份入口再收敛",
+      "detail": "把「先 pop 当前弹层再走验证门」抽成 wallet_backup_sheet.dart 的 backupFromSheet(context, account)，设置弹层与账户切换弹层共用；设置弹层删掉自己的 _backup 方法。备份菜单项文案仍随助记词/私钥账户切换。"
+    },
+    {
+      "brief": "静态「添加钱包」卡进网格 slot 0",
+      "detail": "老板问过「做成卡片放列表第一个但不参与拖拽是否影响排序」，答复是不会——前提是不塞进 _list。实现：_WalletGrid 加 onAddWallet 回调；Stack 里新增一个 AnimatedPositioned(ValueKey('add-wallet-card')) 占 slot 0，放 _AddWalletCard（与钱包卡同尺寸/圆角，淡灰底+加号，无 DragTarget/LongPressDraggable）；rows/totalH 按 n+1 格算；钱包卡 AnimatedPositioned 的 left/top 整体 +1 槽位。_list、_displayedSlot、_persist 全部不动，拖拽下标与 order 持久化不受影响。底部「添加钱包」SettingsEntry 暂留（与卡片重复，等老板定）。"
+    },
+    {
+      "brief": "钱包卡片列数自适应",
+      "detail": "老板要大屏弹层变宽时一行卡片数也自适应，别把卡片拉大。_WalletGridState 加 _cardWidth=140 / _gap=8 / _maxColumns=8 常量，build 里按 constraints.maxWidth 算 columns（沿用 _HiddenCoinTray 口径），cellW=(maxWidth−(columns−1)*gap)/columns，rows 与 AnimatedPositioned 的 left/top 全改用 columns；_displayedSlot 与 _persist 仍按 _list 线性下标，拖拽不受影响。480 宽弹层仍 3 列/卡约 144，更宽则 4+ 列且卡保持约 140~170。LayoutBuilder 随窗口 resize 重建，列数实时变。"
+    },
+    {
+      "brief": "列数口径最终拍板：手机固定 3 / 桌面自适应不限上限",
+      "detail": "老板反复后定稿：手机固定 3 卡一行（2 卡太占地方）；桌面按弹层宽度自适应、最少 1 列、最多不限（防将来弹层宽度上限也取消）。_WalletGridState.build 用 Theme.of(context).platform 判 iOS/Android → 固定 _minColumns(3)；其余平台 rawColumns = (maxWidth+gap)/(cardWidth+gap)，<1 取 1，不设上限。中间试过 8 列/5 列封顶，均已按老板要求去掉。随后老板要求最小窗口 360px 也能放 3 列：_cardWidth 从 140 降到 104（弹层左右各 16 内边距 → 可用 328，(328+8)/(104+8)=3 正好 3 列）。"
+    },
+    {
+      "brief": "删顶部设置齿轮与设置弹层",
+      "detail": "老板确认删除。asset_page.dart 的 _buildWalletIdentity 删掉设置 IconButton（顶栏只剩名称胶囊 + 刷新），删掉 wallet_settings_sheet.dart import 与文件（git rm -f，因本轮有本地改动）；SettingsEntry 从该文件的公开组件搬成 asset_page.dart 私有 _SettingsEntry（切换弹层底部四个条目继续用）。同步 asset_page_status_bar_test.dart：图标检查去掉 Icons.settings、刷新钮恒 34×34、窄窗口断言改为「刷新与胶囊同处顶栏」、中等窗口名字宽度下限恢复 150。清理若干过时注释。备份仍在主菜单与切换弹层两处。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全绿（app 309 + shared 92，analyze 均过）；已发 LEVEL=1 热重载。未 commit、未推送。"
+    }
+  ]
+}

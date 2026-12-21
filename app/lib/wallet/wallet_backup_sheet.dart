@@ -148,6 +148,15 @@ Future<void> showMnemonicBackupWithGate(
   await showMnemonicBackupSheet(root, account: account);
 }
 
+/// 从弹层里点备份的入口：先关弹层（einz「弹层不叠弹窗」），再走验证门。
+/// pop 前抓根 Navigator 的 context——弹层一关原 context 就失效，后续弹窗
+/// 一律用它（老板 2026-12-21）。设置弹层与账户切换弹层共用。
+Future<void> backupFromSheet(BuildContext context, WalletAccount account) async {
+  final root = Navigator.of(context, rootNavigator: true).context;
+  Navigator.pop(context);
+  await showMnemonicBackupWithGate(root, account: account);
+}
+
 /// 流程状态机：0 = 风险提示页，1 = 按住显示页。
 class _BackupSheetBody extends StatefulWidget {
   const _BackupSheetBody({

@@ -1,7 +1,7 @@
 // 资产页顶栏布局回归（老板 2026-12-12 立，2026-12-21 新布局调整）：
-// 顶栏＝Logo + 名字胶囊 + 设置 + 刷新 + 锁屏 + 主菜单；Settings 行已下架
-// （添加币种按钮删掉，备份入口在主菜单与设置弹层两处都在）。三条硬约束：
-//   1) 胶囊箭头、设置与刷新图标在任何窗口宽度下都完整可见（不被压缩、不被裁掉）；
+// 顶栏＝Logo + 名字胶囊 + 刷新 + 锁屏 + 主菜单；Settings 行与设置弹层已删，
+// 其四个操作并入账户切换弹层，备份入口仍在主菜单保留一份。三条硬约束：
+//   1) 胶囊箭头与刷新图标在任何窗口宽度下都完整可见（不被压缩、不被裁掉）；
 //   2) 名称胶囊按名字自己的宽度走——短名不撑满整行，长名只长到可用空间为止；
 //   3) 窗口压窄时名称先收，胶囊不会被压到看不见名字——产品层面的兜底是
 //      窗口最小宽度 360（macOS contentMinSize / Windows ptMinTrackSize /
@@ -93,12 +93,11 @@ Future<void> _pumpAssetPage(
   }
 }
 
-/// 顶栏胶囊箭头、设置齿轮与刷新图标都必须完整落在窗口内；两个图标钮
-/// 恒为 34×34（压缩的是名字，不是图标）。
+/// 顶栏胶囊箭头与刷新图标都必须完整落在窗口内；刷新钮恒为 34×34
+/// （压缩的是名字，不是图标）。
 void _expectStatusIconsVisible(WidgetTester tester, double width) {
   for (final icon in [
     Icons.expand_more,
-    Icons.settings,
     Icons.refresh,
   ]) {
     final finder = find.byIcon(icon).first;
@@ -112,18 +111,16 @@ void _expectStatusIconsVisible(WidgetTester tester, double width) {
     );
   }
 
-  // 设置与刷新钮在顶栏，固定 34×34 纯图标（压缩的是名字，不是图标）
-  for (final icon in [Icons.settings, Icons.refresh]) {
-    final button = tester.getSize(
-      find
-          .ancestor(
-            of: find.byIcon(icon).first,
-            matching: find.byType(IconButton),
-          )
-          .first,
-    );
-    expect(button, const Size(34, 34), reason: '图标 ${icon.codePoint} 钮尺寸');
-  }
+  // 刷新钮在顶栏，固定 34×34 纯图标（压缩的是名字，不是图标）
+  final refreshButton = tester.getSize(
+    find
+        .ancestor(
+          of: find.byIcon(Icons.refresh).first,
+          matching: find.byType(IconButton),
+        )
+        .first,
+  );
+  expect(refreshButton, const Size(34, 34));
 }
 
 double _nameTextWidth(WidgetTester tester, String name) =>
@@ -200,15 +197,14 @@ void main() {
       lessThan(_naturalNameWidth(tester, name)),
       reason: '放不下应截断',
     );
-    // 设置齿轮恢复后顶栏多占 42px（钮 34 + 间距 8），名字可用宽度相应缩水
-    expect(textWidth, greaterThan(120), reason: '截断也要尽量占满可用宽度');
+    expect(textWidth, greaterThan(150), reason: '截断也要尽量占满可用宽度');
     await tester.pumpWidget(const SizedBox());
   });
 
-  testWidgets('窄窗口：胶囊不被压没，设置与刷新钮与胶囊同处顶栏', (tester) async {
+  testWidgets('窄窗口：胶囊不被压没，刷新钮与胶囊同处顶栏', (tester) async {
     // 360 是产品最小窗口宽（macOS contentMinSize / Windows ptMinTrackSize /
-    // Linux size request）；新布局下顶栏要挤进 Logo + 胶囊 + 设置 + 刷新 +
-    // 锁屏 + 主菜单，名称在这里被压到最窄。
+    // Linux size request）；新布局下顶栏要挤进 Logo + 胶囊 + 刷新 + 锁屏 +
+    // 主菜单，名称在这里被压到最窄。
     const width = 360.0;
     final name = 'a' * 30;
     await _pumpAssetPage(tester, width: width, name: name);
@@ -226,33 +222,25 @@ void main() {
       reason: '名称胶囊不能被压到 3 个图标钮的宽度以下',
     );
 
-    // 设置与刷新钮都在顶栏同一行（顶边对齐），紧随胶囊右侧
+    // 刷新钮与名称胶囊同处顶栏同一行（顶边对齐），紧随胶囊右侧
     final capsuleRect = tester.getRect(capsule);
-    Rect buttonRect(IconData icon) => tester.getRect(
+    final refreshRect = tester.getRect(
       find
           .ancestor(
-            of: find.byIcon(icon).first,
+            of: find.byIcon(Icons.refresh).first,
             matching: find.byType(IconButton),
           )
           .first,
     );
-    for (final icon in [Icons.settings, Icons.refresh]) {
-      final rect = buttonRect(icon);
-      expect(
-        rect.top,
-        closeTo(capsuleRect.top, 0.5),
-        reason: '图标 ${icon.codePoint} 应与名称胶囊同处顶栏',
-      );
-      expect(
-        rect.left,
-        greaterThanOrEqualTo(capsuleRect.right),
-        reason: '图标 ${icon.codePoint} 应在胶囊右侧',
-      );
-    }
     expect(
-      buttonRect(Icons.settings).right,
-      lessThanOrEqualTo(buttonRect(Icons.refresh).left),
-      reason: '设置应在刷新左侧',
+      refreshRect.top,
+      closeTo(capsuleRect.top, 0.5),
+      reason: '刷新钮应与名称胶囊同处顶栏',
+    );
+    expect(
+      refreshRect.left,
+      greaterThanOrEqualTo(capsuleRect.right),
+      reason: '刷新钮应在胶囊右侧',
     );
     await tester.pumpWidget(const SizedBox());
   });

@@ -45,7 +45,6 @@ import 'send_progress_store.dart';
 import 'ton_client.dart';
 import 'wallet_backup_sheet.dart';
 import 'wallet_coin_store.dart';
-import 'wallet_settings_sheet.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
 import 'wallet_wizard.dart';
@@ -983,7 +982,7 @@ class _AssetPageState extends State<AssetPage>
     }
   }
 
-  /// 改名（设置弹层标题行点编辑 → 关弹层 → 弹改名框 → 保存）。
+  /// 改名（账户切换弹层标题行点编辑 → 关弹层 → 弹改名框 → 保存）。
   Future<void> _renameAccount(WalletAccount account) async {
     final l10n = AppLocalizations.of(context)!;
     final controller = TextEditingController(text: account.name);
@@ -1030,9 +1029,10 @@ class _AssetPageState extends State<AssetPage>
     return list;
   }
 
-  /// 账户切换/添加弹层（einz space_switcher 同款布局：账户卡片列表，
-  /// 左侧账户名 + 右侧创建日期 yyyy-mm-dd；当前账户用主色高亮；
-  /// 账户名旁编辑图标 → 行内改名；底部「＋ 添加账户」通往向导）。
+  /// 账户切换 + 钱包设置弹层（老板 2026-12-21 把设置弹层并进来）：
+  /// 标题＝当前钱包名 + 编辑钮，中间是账户卡片网格，底部是原设置弹层的
+  /// 四个操作（改名 / 添加钱包 / 添加币种 / 备份），原来的大「＋ 添加账户」
+  /// 按钮被底部的「添加钱包」条目取代，已删除。
   ///
   /// 弹层是独立 route，页面 setState 不会重建它——改名后用 **StatefulBuilder
   /// 的局部 setState** 刷新弹层内的卡片（并同步页面数据）。
@@ -1042,6 +1042,8 @@ class _AssetPageState extends State<AssetPage>
       builder: (context) => StatefulBuilder(
         builder: (context, setSheetState) {
           final accounts = _accounts ?? const <String, WalletAccount>{};
+          final current = _current;
+          final l10n = AppLocalizations.of(context)!;
           return SheetFrame(
             child: SafeArea(
               child: Padding(
@@ -1052,17 +1054,42 @@ class _AssetPageState extends State<AssetPage>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 标题居中、上 14 下 5（老板 2026-12-11：标题-副标题间距
-                    // 与各弹层统一减半）；关闭钮由 SheetFrame 统一钉在左上角
+                    // 标题换成当前钱包名 + 编辑钮（老板 2026-12-21：把设置
+                    // 弹层的标题行搬过来，关闭钮仍由 SheetFrame 钉在左上角）
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 5),
+                      padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                       child: Center(
-                        child: Text(
-                          AppLocalizations.of(context)!.assetPageMyAccounts,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            fontSize: 16,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              current?.name ?? '',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 16,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            Clickable(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () {
+                                final target = current;
+                                if (target == null) return;
+                                Navigator.pop(context);
+                                _renameAccount(target);
+                              },
+                              circle: true,
+                              child: const SizedBox(
+                                width: 28,
+                                height: 28,
+                                child: Icon(
+                                  Icons.edit_outlined,
+                                  size: 16,
+                                  color: Colors.black87,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -1082,10 +1109,14 @@ class _AssetPageState extends State<AssetPage>
                     // 钱包方卡网格（每行最多 3 张）：一钱包=一把锁（助记词即锁，
                     // 给用户实体记忆）；长按卡片即拖，松手即持久化顺序
                     Flexible(
-                      child: _WalletGrid(
-                        accounts: _sortedAccounts(accounts),
-                        currentId: _currentId,
-                        onSelect: (a) {
+                            child: _WalletGrid(
+                              accounts: _sortedAccounts(accounts),
+                              currentId: _currentId,
+                              onAddWallet: () {
+                                Navigator.pop(context);
+                                _openWizard();
+                              },
+                              onSelect: (a) {
                           Navigator.pop(context);
                           if (a.id != _currentId) {
                             // 直接切：原先的 300ms 延迟是基于「pop 动画与切数据
@@ -1104,40 +1135,53 @@ class _AssetPageState extends State<AssetPage>
                         },
                       ),
                     ),
-                    // 底部「＋ 添加账户」通往向导（einz space_switcher 同款位置，
-                    // 固定在弹层底部不随列表滚动）
+                    // 设置弹层的四个操作平移到这里（老板 2026-12-21）：
+                    // 改名 / 添加钱包 / 添加币种 / 复现助记词（或私钥）。
+                    // 原底部大「＋ 添加账户」按钮已由这里的「添加钱包」条目取代。
                     Padding(
-                      // 上方留白与弹层底部一致（老板 2026-12-08：上 16 = 下 16）
                       padding: const EdgeInsets.only(top: 16),
-                      // einz space_switcher「添加另一个秘境」同款：常态淡灰底
-                      // 提示"这里可以点"，悬浮/按住再渐变加深；图标+文字整体居中
-                      child: Material(
-                        color: Colors.black.withValues(alpha: 0.05),
-                        borderRadius: BorderRadius.circular(12),
-                        clipBehavior: Clip.antiAlias, // 让 ink 跟着圆角裁
-                        child: InkWell(
-                          mouseCursor: SystemMouseCursors.click,
-                          hoverColor: Colors.black.withValues(alpha: 0.10),
-                          highlightColor: Colors.black.withValues(alpha: 0.14),
-                          onTap: () {
-                            Navigator.pop(context);
-                            _openWizard();
-                          },
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 12),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                const Icon(Icons.add),
-                                const SizedBox(width: 6),
-                                Text(
-                                  AppLocalizations.of(context)!
-                                      .assetPageMenuAddWallet,
-                                ),
-                              ],
-                            ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _SettingsEntry(
+                            icon: Icons.edit_outlined,
+                            title: l10n.assetPageRenameTitle,
+                            onTap: () {
+                              final target = current;
+                              if (target == null) return;
+                              Navigator.pop(context);
+                              _renameAccount(target);
+                            },
                           ),
-                        ),
+                          _SettingsEntry(
+                            icon: Icons.account_balance_wallet_outlined,
+                            title: l10n.assetPageMenuAddWallet,
+                            onTap: () {
+                              Navigator.pop(context);
+                              _openWizard();
+                            },
+                          ),
+                          _SettingsEntry(
+                            icon: Icons.add_circle_outline,
+                            title: l10n.assetPageAddCoin,
+                            onTap: () {
+                              Navigator.pop(context);
+                              _showAddCoin();
+                            },
+                          ),
+                          _SettingsEntry(
+                            icon: Icons.lock_outline,
+                            title: current != null && isPrivateKeyAccount(current)
+                                ? l10n.walletBackupPrivateKeyAction
+                                : l10n.walletBackupMnemonic,
+                            onTap: () {
+                              final target = current;
+                              if (target == null) return;
+                              backupFromSheet(context, target);
+                            },
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -1209,10 +1253,10 @@ class _AssetPageState extends State<AssetPage>
     _refreshBalance();
   }
 
-  /// 钱包身份组：名称胶囊（→账户切换）+ 设置齿轮 + 刷新余额钮。
+  /// 钱包身份组：名称胶囊（→账户切换）+ 刷新余额钮。
   /// 老板 2026-12-21 新布局测试：从 Settings 行挪到顶栏，取代原
-  /// 「DAWN Wallet +」添加钱包胶囊；Logo 保留在最左。设置齿轮按老板
-  /// 要求恢复（点开原设置弹层），备份在主菜单与设置弹层两处都在。
+  /// 「DAWN Wallet +」添加钱包胶囊；Logo 保留在最左。设置齿轮与设置弹层
+  /// 已删，其四个操作全部并入账户切换弹层（备份仍在主菜单也有一份）。
   Widget _buildWalletIdentity(BuildContext context, WalletAccount account) {
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -1279,33 +1323,6 @@ class _AssetPageState extends State<AssetPage>
           ),
         ),
         const SizedBox(width: 8),
-        // 设置齿轮（老板 2026-12-21 恢复）：点开原账户设置弹层
-        // （改名 / 添加钱包 / 添加币种 / 备份助记词）。
-        SizedBox(
-          width: 34,
-          height: 34,
-          child: IconButton(
-            onPressed: () => showWalletSettingsSheet(
-              context,
-              account: account,
-              onRename: () async {
-                // 先关弹层再弹改名框（einz 同款「弹层不叠弹窗」）
-                Navigator.pop(context);
-                await _renameAccount(account);
-              },
-              onAddWallet: _openWizard,
-              onAddCoin: _showAddCoin,
-            ),
-            padding: EdgeInsets.zero,
-            icon: Icon(
-              Icons.settings,
-              // 老板 2026-12-21：比锁屏图标（24）小一档，别太迷你
-              size: 20,
-              semanticLabel: AppLocalizations.of(context)?.settings,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
         // 手动刷新全部余额（老板 2026-12-11 立，2026-12-21 挪到顶栏）：
         // 刷新中转圈禁点。顶栏空间紧，固定 34×34 纯图标，不随窗口变宽带文字。
         SizedBox(
@@ -1325,7 +1342,7 @@ class _AssetPageState extends State<AssetPage>
                   )
                 : Icon(
                     Icons.refresh,
-                    // 与设置齿轮同档：比锁屏图标（24）小一档
+                    // 比锁屏图标（24）小一档
                     size: 20,
                     color: const Color(0xFF1E2A44),
                     semanticLabel:
@@ -1431,7 +1448,7 @@ class _AssetPageState extends State<AssetPage>
                           ),
                           // 新布局（老板 2026-12-21 测试）：顶栏原「DAWN Wallet +」
                           // 添加钱包胶囊换成「钱包名称胶囊 + 设置 + 刷新」——这几件
-                          // 从下方 Settings 行挪上来；添加钱包入口在主菜单与设置弹层。
+                          // 从下方 Settings 行挪上来；添加钱包入口在主菜单与账户切换弹层。
                           // Logo 保留在最左，窄窗口整组一起按 Flexible 收窄。
                           if (account != null) ...[
                             const SizedBox(width: 4),
@@ -1448,7 +1465,7 @@ class _AssetPageState extends State<AssetPage>
                         WalletMainMenuButton(
                           showPin: true,
                           onAddCoin: _showAddCoin,
-                          // 重命名当前钱包：直接弹改名框，与设置弹层里的
+                          // 重命名当前钱包：直接弹改名框，与切换弹层里的
                           // 改名入口同一动作（老板 2026-12-20）
                           onRename: () {
                             final current = _current;
@@ -2710,12 +2727,17 @@ class _WalletGrid extends StatefulWidget {
   const _WalletGrid({
     required this.accounts,
     required this.currentId,
+    required this.onAddWallet,
     required this.onSelect,
     required this.onChanged,
   });
 
   final List<WalletAccount> accounts;
   final String? currentId;
+
+  /// 静态「添加钱包」卡（占 slot 0，不进 _list、不参与排序）的点击回调。
+  final VoidCallback onAddWallet;
+
   final ValueChanged<WalletAccount> onSelect;
 
   /// 拖拽落定、顺序持久化后通知父页刷新（余额列表等跟顺序无关，仅重载）。
@@ -2726,6 +2748,16 @@ class _WalletGrid extends StatefulWidget {
 }
 
 class _WalletGridState extends State<_WalletGrid> {
+  /// 卡片目标宽度：可用宽度放得下就多塞一张，避免大屏弹层被拉得过大。
+  /// 取 104 是为了在最小窗口 360px 上（弹层左右各 16 内边距 → 可用 328）
+  /// 仍能放下 3 列：(328+8)/(104+8)=3（老板 2026-12-21）。
+  static const double _cardWidth = 104;
+  static const double _gap = 8;
+  /// 手机固定 3 卡一行（老板 2026-12-21：3 卡够了，2 卡太占地方）。
+  /// 桌面按弹层宽度自适应，最少 1 列、不设上限——将来若连弹层宽度上限也
+  /// 取消，列数照样跟着宽度走。
+  static const int _minColumns = 3;
+
   /// 工作副本：拖拽期间不动，松手提交顺序后写回本地库。
   late List<WalletAccount> _list;
 
@@ -2787,11 +2819,25 @@ class _WalletGridState extends State<_WalletGrid> {
           // 每行 3 张方卡：槽位坐标手算（列 x、行 y），卡片挂 AnimatedPositioned
           // ——重排时其他卡**自动滑进空位**（老板 2026-12-08，系统
           // ReorderableListView 同款体验）
-          const gap = 8.0;
-          final cellW = (constraints.maxWidth - 2 * gap) / 3;
+          // 列数自适应：卡片目标宽 _cardWidth，放得下就多塞一张；大屏弹层
+          // 变宽时不会把卡片拉成巨无霸（老板 2026-12-21）
+          // 手机固定 3 卡一行；桌面按弹层宽度自适应，最少 1 列、不设上限
+          final platform = Theme.of(context).platform;
+          final isMobile = platform == TargetPlatform.iOS ||
+              platform == TargetPlatform.android;
+          final rawColumns =
+              (constraints.maxWidth + _gap) ~/ (_cardWidth + _gap);
+          final columns = isMobile
+              ? _minColumns
+              : (rawColumns < 1 ? 1 : rawColumns);
+          final cellW =
+              (constraints.maxWidth - (columns - 1) * _gap) / columns;
           final cellH = cellW;
-          final rows = (_list.length + 2) ~/ 3;
-          final totalH = rows * cellH + (rows - 1) * gap;
+          // slot 0 留给静态「添加钱包」卡，钱包卡整体后移一格。_list 仍是
+          // 纯钱包数据，拖拽下标与持久化 order 都不受影响（老板 2026-12-21）
+          final cells = _list.length + 1;
+          final rows = (cells + columns - 1) ~/ columns;
+          final totalH = rows * cellH + (rows - 1) * _gap;
           // 矮屏时网格可能超出可用高度：套 SingleChildScrollView 内部滚动，
           // 底部「添加账户」按钮固定在弹层底部不随列表滚（老板 2026-12-12 反馈）
           return SingleChildScrollView(
@@ -2800,13 +2846,25 @@ class _WalletGridState extends State<_WalletGrid> {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
+                  // 静态「添加钱包」卡：占 slot 0，不进 _list、不参与拖拽排序
+                  AnimatedPositioned(
+                    key: const ValueKey('add-wallet-card'),
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    left: 0,
+                    top: 0,
+                    width: cellW,
+                    height: cellH,
+                    child: _AddWalletCard(onTap: widget.onAddWallet),
+                  ),
                   for (var i = 0; i < _list.length; i++)
                     AnimatedPositioned(
                       key: ValueKey(_list[i].id),
                       duration: const Duration(milliseconds: 200),
                       curve: Curves.easeOut,
-                      left: (_displayedSlot(i) % 3) * (cellW + gap),
-                      top: (_displayedSlot(i) ~/ 3) * (cellH + gap),
+                      // +1 给静态添加卡腾出 slot 0；_displayedSlot 仍是 _list 下标
+                      left: ((_displayedSlot(i) + 1) % columns) * (cellW + _gap),
+                      top: ((_displayedSlot(i) + 1) ~/ columns) * (cellH + _gap),
                       width: cellW,
                       height: cellH,
                       child: DragTarget<String>(
@@ -2942,6 +3000,104 @@ class _WalletGridState extends State<_WalletGrid> {
       // 方向合理但不如单点手型统一）
       mouseCursor: SystemMouseCursors.click,
       dimmed: dimmed,
+    );
+  }
+}
+
+/// 切换弹层底部的设置条目：图标 + 标题 + 右侧箭头，淡灰圆角底。
+/// 原设置弹层已删（老板 2026-12-21），这四个操作全并进账户切换弹层。
+class _SettingsEntry extends StatelessWidget {
+  const _SettingsEntry({
+    required this.icon,
+    required this.title,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String title;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Clickable(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 20, color: Colors.black87),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+              const Icon(Icons.chevron_right, size: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 静态「添加钱包」卡：与钱包方卡同尺寸/圆角，淡灰底 + 加号，占网格 slot 0。
+/// 不进 _list、不参与拖拽排序（老板 2026-12-21）。
+class _AddWalletCard extends StatelessWidget {
+  const _AddWalletCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: EdgeInsets.zero,
+      color: Colors.black.withValues(alpha: 0.05),
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        mouseCursor: SystemMouseCursors.click,
+        hoverColor: BrandTokens.inkScrimColor.withValues(
+          alpha: BrandTokens.inkHoverOpacity,
+        ),
+        highlightColor: BrandTokens.inkScrimColor.withValues(
+          alpha: BrandTokens.inkHighlightOpacity,
+        ),
+        splashColor: BrandTokens.inkScrimColor.withValues(
+          alpha: BrandTokens.inkSplashOpacity,
+        ),
+        onTap: onTap,
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.add, size: 28, color: Colors.black87),
+              const SizedBox(height: 6),
+              Text(
+                AppLocalizations.of(context)!.assetPageMenuAddWallet,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.black87,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

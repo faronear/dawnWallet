@@ -1173,12 +1173,53 @@ class _AssetPageState extends State<AssetPage>
                                 constraints.maxWidth < _sheetActionCardWidth
                                     ? constraints.maxWidth
                                     : _sheetActionCardWidth;
-                            // 一行最多能放几列：把 Wrap 限宽到整行宽度，使其整体居中，
-                            // 同时每行都从左缘起排——第二行的第一个与第一行第一个对齐。
-                            final columns =
+                            final cards = <Widget>[
+                              _SheetActionCard(
+                                width: cardWidth,
+                                icon: Icons.edit_outlined,
+                                label: l10n.assetPageRenameTitle,
+                                accent: _sheetActionRenameColor,
+                                onTap: () {
+                                  final target = current;
+                                  if (target == null) return;
+                                  Navigator.pop(context);
+                                  _renameAccount(target);
+                                },
+                              ),
+                              _SheetActionCard(
+                                width: cardWidth,
+                                icon: Icons.add_circle_outline,
+                                label: l10n.assetPageAddCoin,
+                                accent: _sheetActionAddCoinColor,
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  _showAddCoin();
+                                },
+                              ),
+                              _SheetActionCard(
+                                width: cardWidth,
+                                icon: Icons.lock_outline,
+                                label:
+                                    current != null &&
+                                            isPrivateKeyAccount(current)
+                                        ? l10n.walletBackupPrivateKeyAction
+                                        : l10n.walletBackupMnemonic,
+                                accent: _sheetActionBackupColor,
+                                onTap: () {
+                                  final target = current;
+                                  if (target == null) return;
+                                  backupFromSheet(context, target);
+                                },
+                              ),
+                            ];
+                            // 列数取「可用宽能放下的」与「按钮总数」的较小值：限宽到
+                            // 实际按钮占的整行宽度，整块 Center 居中；每行从同一左缘
+                            // 起排，第二行第一个与第一行第一个对齐。将来加按钮也适用。
+                            final fit =
                                 ((constraints.maxWidth + _sheetActionSpacing) /
                                         (cardWidth + _sheetActionSpacing))
                                     .floor();
+                            final columns = fit < cards.length ? fit : cards.length;
                             final rowWidth = columns * cardWidth +
                                 (columns - 1) * _sheetActionSpacing;
                             return Center(
@@ -1189,45 +1230,7 @@ class _AssetPageState extends State<AssetPage>
                                   alignment: WrapAlignment.start,
                                   spacing: _sheetActionSpacing,
                                   runSpacing: _sheetActionSpacing,
-                                  children: [
-                                    _SheetActionCard(
-                                      width: cardWidth,
-                                      icon: Icons.edit_outlined,
-                                      label: l10n.assetPageRenameTitle,
-                                      accent: _sheetActionRenameColor,
-                                      onTap: () {
-                                        final target = current;
-                                        if (target == null) return;
-                                        Navigator.pop(context);
-                                        _renameAccount(target);
-                                      },
-                                    ),
-                                    _SheetActionCard(
-                                      width: cardWidth,
-                                      icon: Icons.add_circle_outline,
-                                      label: l10n.assetPageAddCoin,
-                                      accent: _sheetActionAddCoinColor,
-                                      onTap: () {
-                                        Navigator.pop(context);
-                                        _showAddCoin();
-                                      },
-                                    ),
-                                    _SheetActionCard(
-                                      width: cardWidth,
-                                      icon: Icons.lock_outline,
-                                      label:
-                                          current != null &&
-                                                  isPrivateKeyAccount(current)
-                                              ? l10n.walletBackupPrivateKeyAction
-                                              : l10n.walletBackupMnemonic,
-                                      accent: _sheetActionBackupColor,
-                                      onTap: () {
-                                        final target = current;
-                                        if (target == null) return;
-                                        backupFromSheet(context, target);
-                                      },
-                                    ),
-                                  ],
+                                  children: cards,
                                 ),
                               ),
                             );

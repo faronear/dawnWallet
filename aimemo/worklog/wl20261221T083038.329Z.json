@@ -1,0 +1,18 @@
+{
+  "utc": "20261221T083038.329Z",
+  "time": "2026-12-21 16:30+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "三个按钮整块居中：列数按按钮数封顶",
+      "detail": "老板指出删掉添加钱包后只剩 3 个按钮，在底部按钮区里也要居中（上一版限宽到整行 4 列宽，3 个按钮靠左、整块看着偏左）。改法：先把 cards 列表构建出来，列数 columns = min(可用宽能放下的列数 fit, cards.length)，限宽 rowWidth 到实际按钮占的整行宽，外层 Center 居中、Wrap 内 alignment:start 各行首位对齐。这样 3 按钮在宽窗口下也整块居中；将来加按钮自动适用。其余不变。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全绿（309）；未 commit、未推送（先请老板验收）。"
+    }
+  ]
+}

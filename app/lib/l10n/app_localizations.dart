@@ -305,7 +305,7 @@ abstract class AppLocalizations {
   /// Inline error when the change-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified
   ///
   /// In en, this message translates to:
-  /// **'You haven\'t changed anything'**
+  /// **'You haven\'t changed PIN settings'**
   String get chatPageSetLockNothingChanged;
 
   /// Top notice after PIN is set (duration = auto-lock delay, e.g. "5 minutes")

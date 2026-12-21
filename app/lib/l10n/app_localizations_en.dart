@@ -120,7 +120,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageSetLockPinRequired => 'Enter a new PIN';
 
   @override
-  String get chatPageSetLockNothingChanged => 'You haven\'t changed anything';
+  String get chatPageSetLockNothingChanged =>
+      'You haven\'t changed PIN settings';
 
   @override
   String chatPageSetLockDone(String duration) {

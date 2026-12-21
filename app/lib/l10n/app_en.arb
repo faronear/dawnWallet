@@ -58,7 +58,7 @@
   "@chatPageSetLockPinRequired": {
     "description": "Inline error when submit is tapped with both PIN fields empty and no PIN set"
   },
-  "chatPageSetLockNothingChanged": "You haven't changed anything",
+  "chatPageSetLockNothingChanged": "You haven't changed PIN settings",
   "@chatPageSetLockNothingChanged": {
     "description": "Inline error when the change-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified"
   },

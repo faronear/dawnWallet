@@ -118,7 +118,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageSetLockPinRequired => '请输入新 PIN';
 
   @override
-  String get chatPageSetLockNothingChanged => '你没有做任何修改';
+  String get chatPageSetLockNothingChanged => '你没有修改锁屏码设置';
 
   @override
   String chatPageSetLockDone(String duration) {

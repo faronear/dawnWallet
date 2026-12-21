@@ -1,0 +1,26 @@
+{
+  "utc": "20261221T073244.554Z",
+  "time": "2026-12-21 15:32+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "跟随 einz 9c4c7d3 移植 PIN 弹窗「无变化提交不拦住」",
+      "detail": "老板要求跟随 einz 最新提交 9c4c7d3de99a0f675b15393ac907c0e8d978fe88 实现同样改动。dawnWallet 的 set_lock_dialog.dart（einz _SetLockDialog 的钱包版）结构一致，照搬：_submit 加 unchanged 判据（changePin ? pin==_oldCtrl.text && !secondsChanged : !secondsChanged）；删掉新旧码相同的红字分支（旧码已在上一步验过，原样重写一次即可）；两条成功路径的通知改为 unchanged ? chatPageSetLockNothingChanged : chatPageSetLockDone；不改 PIN 分支里 !secondsChanged 不再红字 return，改为只有 secondsChanged 才验码写盘，无变化也按成功提交关闭弹窗。chatPageSetLockSameAsOld 键沿用 einz 做法保留（虽已无用）。"
+    },
+    {
+      "brief": "文案同步（5 个 l10n 文件）",
+      "detail": "chatPageSetLockNothingChanged：中文「你没有做任何修改」→「你没有修改锁屏码设置」，英文 \"You haven't changed anything\" → \"You haven't changed PIN settings\"。同步 app_zh.arb / app_en.arb / app_localizations.dart / app_localizations_zh.dart / app_localizations_en.dart。arb 的 description 仍写「红字提示」，现已是顶部通知，按 einz 同款未改。"
+    },
+    {
+      "brief": "未移植的部分",
+      "detail": "einz 该提交还含「invite 链接字号 12 常规 → 13 + w600」与 chat_page_menu_test.dart 测试调整。dawnWallet 已裁掉 chat page，无状态胶囊 invite 链接（仅 lock_page 的忘记 PIN 提示文案提到邀请码，非可点链接），故样式部分无对应代码；dawnWallet 也没有 chat_page_menu_test.dart 这类 PIN 弹窗 UI 测试，测试部分无对应文件，未新增。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全绿（309）；未 commit、未推送（先请老板验收）。"
+    }
+  ]
+}

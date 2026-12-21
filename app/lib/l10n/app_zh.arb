@@ -58,7 +58,7 @@
   "@chatPageSetLockPinRequired": {
     "description": "未设锁屏码时两框全空点「启用」的红字提示"
   },
-  "chatPageSetLockNothingChanged": "你没有做任何修改",
+  "chatPageSetLockNothingChanged": "你没有修改锁屏码设置",
   "@chatPageSetLockNothingChanged": {
     "description": "已设锁屏码的更改弹窗里，PIN 和自动锁屏时长都没动就点「更改」的红字提示"
   },

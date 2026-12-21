@@ -246,6 +246,11 @@ class _SetLockDialogState extends State<SetLockDialog> {
     // 时长是否真的动过（初始值还没异步读回时不写盘）
     final secondsChanged =
         _initialSeconds != null && _axisSeconds != _initialSeconds;
+    // 实际是否无变化（跟随 einz 9c4c7d3，老板 2026-12-21）：新 PIN 填了但和旧码相同、
+    // 且时长也没动，也算无变化——后台虽原样重写一次，提示仍用「未做修改」而非「已设置」。
+    final unchanged = changePin
+        ? pin == _oldCtrl.text && !secondsChanged
+        : !secondsChanged;
     Future<void> saveSecondsIfChanged() async {
       if (secondsChanged) {
         await AppLockService(widget.db).saveLockSeconds(_axisSeconds);
@@ -260,12 +265,8 @@ class _SetLockDialogState extends State<SetLockDialog> {
         existingVault = await _verifyOldPin();
         if (existingVault == null) return; // 校验失败已在表单内置 _error
       }
-      // 新旧码相同 → 红字提示，不真去设置。放在旧码校验之后：先验完旧码再比，
-      // 避免把"你猜对了当前锁屏码"当成提示漏出去
-      if (_hasPin && pin == _oldCtrl.text) {
-        setState(() => _error = l10n.chatPageSetLockSameAsOld);
-        return;
-      }
+      // 新旧码相同不再拦（跟随 einz 9c4c7d3，老板 2026-12-21）：旧码已在上一步验过，
+      // 原样重写一次即可；提示改走下方 unchanged 分支的「未做修改」，不再红字卡住用户。
       if (!AppLockService.isPinDigitsOnly(pin)) {
         setState(() => _error = l10n.setPinDialogPinDigitsOnly);
         return;
@@ -287,7 +288,9 @@ class _SetLockDialogState extends State<SetLockDialog> {
         Navigator.of(context).pop(true);
         showTopNoticeOn(
           overlay,
-          l10n.chatPageSetLockDone(_formatLockSeconds(_axisSeconds, l10n)),
+          unchanged
+              ? l10n.chatPageSetLockNothingChanged
+              : l10n.chatPageSetLockDone(_formatLockSeconds(_axisSeconds, l10n)),
         );
       } catch (e) {
         if (!mounted) return; // 弹窗可能已被关闭（barrier/返回），避免 setState on disposed
@@ -301,25 +304,28 @@ class _SetLockDialogState extends State<SetLockDialog> {
 
     // 不改 PIN：只提交时长。已设锁屏码时**改时长同样要验老 PIN**（einz 同款）：
     // 时长也是锁配置的一部分，手机被他人短暂拿到不该能把自动锁改到永不/极短。
+    // 什么都没动也按成功提交（跟随 einz 9c4c7d3，老板 2026-12-21）：不再红字拦住用户——
+    // 后台忽略这次无变化的提交（不验码、不写盘），直接走到下方给提示并关闭弹窗。
     if (!_hasPin) {
       // 未设锁屏码时两框全空就点「启用」＝什么都没设：留在弹窗内红字要求输入
       setState(() => _error = l10n.chatPageSetLockPinRequired);
       return;
     }
-    if (!secondsChanged) {
-      // 已设锁屏码、PIN 和时长都没动：红字明示"没有做任何修改"
-      setState(() => _error = l10n.chatPageSetLockNothingChanged);
-      return;
+    // 只有时长真的动过才验老 PIN 并写盘；无变化跳过，按成功提交处理。
+    if (secondsChanged) {
+      final existingVault = await _verifyOldPin();
+      if (!mounted) return;
+      if (existingVault == null) return; // 校验失败已在表单内置 _error
+      await AppLockService(widget.db).saveLockSeconds(_axisSeconds);
+      if (!mounted) return;
     }
-    // 时长动过：先验老 PIN（与改码同一套防爆破），通过才写盘
-    final existingVault = await _verifyOldPin();
-    if (!mounted) return;
-    if (existingVault == null) return; // 校验失败已在表单内置 _error
-    await AppLockService(widget.db).saveLockSeconds(_axisSeconds);
-    if (!mounted) return;
+    // 回 true：调用方要重载时长，菜单右侧的「已设置 · 时长」显示随弹窗关闭即时刷新。
+    // 无变化时说「未做修改」，不动"已设置"的谎报。
     showTopNoticeOn(
       overlay,
-      l10n.chatPageSetLockDone(_formatLockSeconds(_axisSeconds, l10n)),
+      unchanged
+          ? l10n.chatPageSetLockNothingChanged
+          : l10n.chatPageSetLockDone(_formatLockSeconds(_axisSeconds, l10n)),
     );
     Navigator.of(context).pop(true);
   }

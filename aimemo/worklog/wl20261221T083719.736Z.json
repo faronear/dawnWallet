@@ -1,0 +1,18 @@
+{
+  "utc": "20261221T083719.736Z",
+  "time": "2026-12-21 16:37+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "去掉操作区与卡片列表之间的分隔线",
+      "detail": "老板要求不要操作按钮和钱包卡片之间的分隔线。删掉那段 Divider（含其 top:12 Padding），只保留淡灰圆角底衬做分区。按钮区其余不变。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全绿（309）；未 commit、未推送（先请老板验收）。"
+    }
+  ]
+}

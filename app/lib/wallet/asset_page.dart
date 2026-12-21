@@ -1143,16 +1143,8 @@ class _AssetPageState extends State<AssetPage>
                         },
                       ),
                     ),
-                    // 操作区与上方钱包卡片列表分区（老板 2026-12-21）：一条分隔线 +
-                    // 淡灰圆角底衬，把「卡片列表」和「功能操作」视觉上分成两块。
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Divider(
-                        height: 1,
-                        color: Theme.of(context).colorScheme.outline
-                            .withValues(alpha: 0.20),
-                      ),
-                    ),
+                    // 操作区与上方钱包卡片列表分区（老板 2026-12-21）：淡灰圆角
+                    // 底衬把「卡片列表」和「功能操作」视觉上分成两块（不加分隔线）。
                     Padding(
                       padding: const EdgeInsets.only(top: 12),
                       child: Container(

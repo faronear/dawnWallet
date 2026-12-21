@@ -1,0 +1,26 @@
+{
+  "utc": "20261221T081426.374Z",
+  "time": "2026-12-21 16:14+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "删除底部「添加钱包」按钮",
+      "detail": "老板确认删除底部功能按钮里的 Add wallet（添加钱包）。入口仍在钱包卡片网格 slot 0 的静态添加卡，不重复。删除对应 _SheetActionCard 与已无用的 _sheetActionAddWalletColor 常量。"
+    },
+    {
+      "brief": "操作区与卡片列表分区",
+      "detail": "老板要求给操作按钮和上方钱包卡片列表做分隔/分区视觉：卡片网格与按钮区之间加一条 Divider（outline@0.20），按钮区整块套淡灰圆角底衬（black@0.03, 圆角 16）+ 内边距 12，视觉上分成两块。"
+    },
+    {
+      "brief": "按钮整体居中 + 各行左对齐",
+      "detail": "老板澄清：所有按钮作为整体居中对齐，第二行起的第一个按钮要和第一行第一个对齐（不是整块靠左）。做法：LayoutBuilder 算列数 columns=(maxWidth+spacing)/(cardWidth+spacing)，Wrap 限宽到整行宽度 rowWidth=columns*cardWidth+(columns-1)*spacing，外层 Center(heightFactor:1) 使整块居中；Wrap 内 alignment:start 使每行从同一左缘起排——两条件同时满足。resize 时随可用宽重建。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全绿（309）；未 commit、未推送（先请老板验收）。"
+    }
+  ]
+}

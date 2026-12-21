@@ -1143,62 +1143,59 @@ class _AssetPageState extends State<AssetPage>
                         },
                       ),
                     ),
-                    // 底部四个功能按钮（老板 2026-12-21：参考 einz「+」附件菜单的
-                    // 动作卡片，把原来一条条的设置项改成一排图标+文字的按钮）。
-                    // 改名 / 添加钱包 / 添加币种 / 复现助记词（或私钥），行为不变。
+                    // 底部功能按钮（老板 2026-12-21：参考 einz「+」附件菜单的动作卡片，
+                    // 把原来一条条的设置项改成图标+文字的按钮）。改名 / 添加钱包 /
+                    // 添加币种 / 复现助记词（或私钥），行为不变。
+                    // 按钮定宽不随弹层拉伸，列数交给 Wrap 按可用宽度自适应、间距 12；
+                    // 将来加按钮直接往这个列表里塞，放不下自动换行。
                     Padding(
                       padding: const EdgeInsets.only(top: 16),
-                      child: Row(
+                      child: Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: _sheetActionSpacing,
+                        runSpacing: _sheetActionSpacing,
                         children: [
-                          Expanded(
-                            child: _SheetActionCard(
-                              icon: Icons.edit_outlined,
-                              label: l10n.assetPageRenameTitle,
-                              accent: _sheetActionRenameColor,
-                              onTap: () {
-                                final target = current;
-                                if (target == null) return;
-                                Navigator.pop(context);
-                                _renameAccount(target);
-                              },
-                            ),
+                          _SheetActionCard(
+                            icon: Icons.edit_outlined,
+                            label: l10n.assetPageRenameTitle,
+                            accent: _sheetActionRenameColor,
+                            onTap: () {
+                              final target = current;
+                              if (target == null) return;
+                              Navigator.pop(context);
+                              _renameAccount(target);
+                            },
                           ),
-                          Expanded(
-                            child: _SheetActionCard(
-                              icon: Icons.account_balance_wallet_outlined,
-                              label: l10n.assetPageMenuAddWallet,
-                              accent: _sheetActionAddWalletColor,
-                              onTap: () {
-                                Navigator.pop(context);
-                                _openWizard();
-                              },
-                            ),
+                          _SheetActionCard(
+                            icon: Icons.account_balance_wallet_outlined,
+                            label: l10n.assetPageMenuAddWallet,
+                            accent: _sheetActionAddWalletColor,
+                            onTap: () {
+                              Navigator.pop(context);
+                              _openWizard();
+                            },
                           ),
-                          Expanded(
-                            child: _SheetActionCard(
-                              icon: Icons.add_circle_outline,
-                              label: l10n.assetPageAddCoin,
-                              accent: _sheetActionAddCoinColor,
-                              onTap: () {
-                                Navigator.pop(context);
-                                _showAddCoin();
-                              },
-                            ),
+                          _SheetActionCard(
+                            icon: Icons.add_circle_outline,
+                            label: l10n.assetPageAddCoin,
+                            accent: _sheetActionAddCoinColor,
+                            onTap: () {
+                              Navigator.pop(context);
+                              _showAddCoin();
+                            },
                           ),
-                          Expanded(
-                            child: _SheetActionCard(
-                              icon: Icons.lock_outline,
-                              label:
-                                  current != null && isPrivateKeyAccount(current)
-                                      ? l10n.walletBackupPrivateKeyAction
-                                      : l10n.walletBackupMnemonic,
-                              accent: _sheetActionBackupColor,
-                              onTap: () {
-                                final target = current;
-                                if (target == null) return;
-                                backupFromSheet(context, target);
-                              },
-                            ),
+                          _SheetActionCard(
+                            icon: Icons.lock_outline,
+                            label:
+                                current != null && isPrivateKeyAccount(current)
+                                    ? l10n.walletBackupPrivateKeyAction
+                                    : l10n.walletBackupMnemonic,
+                            accent: _sheetActionBackupColor,
+                            onTap: () {
+                              final target = current;
+                              if (target == null) return;
+                              backupFromSheet(context, target);
+                            },
                           ),
                         ],
                       ),
@@ -3024,12 +3021,17 @@ class _WalletGridState extends State<_WalletGrid> {
   }
 }
 
-// 钱包弹层底部四个功能按钮的入口类型色（参考 einz「+」附件菜单：按类型分色、
+// 钱包弹层底部功能按钮的入口类型色（参考 einz「+」附件菜单：按类型分色、
 // 同类同色——这里的区别是「这里能做什么」，不是「这条消息被选中」）。
 const Color _sheetActionRenameColor = Color(0xFF26A69A); // 改名：青
 const Color _sheetActionAddWalletColor = Color(0xFF3949AB); // 添加钱包：靛
 const Color _sheetActionAddCoinColor = Color(0xFF8E24AA); // 添加币种：紫
 const Color _sheetActionBackupColor = Color(0xFF1E88E5); // 备份：蓝
+
+// 按钮定宽 + 间距（老板 2026-12-21）：不随弹层伸缩，列数由 Wrap 按可用宽自适应，
+// 将来加按钮放不下自动换行。宽度取 einz 附件卡片的 96，间距 12。
+const double _sheetActionCardWidth = 96;
+const double _sheetActionSpacing = 12;
 
 /// 切换弹层底部的功能按钮（老板 2026-12-21：参考 einz「+」附件菜单的动作卡片）：
 /// 图标按入口类型染色、整卡铺同色 10% 淡底，按下整卡缩到 0.94、松开弹回（110ms）。
@@ -3076,6 +3078,7 @@ class _SheetActionCardState extends State<_SheetActionCard> {
           onTap: widget.onTap,
           borderRadius: BorderRadius.circular(16),
           child: Container(
+            width: _sheetActionCardWidth,
             padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
             decoration: BoxDecoration(
               color: accent.withValues(alpha: 0.10),

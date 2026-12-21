@@ -1,0 +1,18 @@
+{
+  "utc": "20261221T075008.741Z",
+  "time": "2026-12-21 15:50+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "功能按钮改定宽 Wrap：间距 + 自适应列数",
+      "detail": "老板反馈上一版四个按钮用 Expanded 平铺、彼此没间距且不随弹层变形。改为 Wrap(alignment:center, spacing:runSpacing:12) + 按钮定宽 96（沿用 einz 附件卡片宽度），去掉四个 Expanded。效果：按钮之间有 12 间距；按钮大小固定不随弹层拉伸；列数由 Wrap 按可用宽自适应（360 宽屏 3 列 + 1 换行，480 宽屏 4 列）；将来加按钮直接往 children 里塞，放不下自动换行。新增常量 _sheetActionCardWidth=96 / _sheetActionSpacing=12，_SheetActionCard 的 Container 加 width。行为仍不变。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全绿（309）；未 commit、未推送（先请老板验收）。"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "utc": "20261221T084141.273Z",
+  "time": "2026-12-21 16:41+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "钱包卡片区上下沿磨砂玻璃渐隐",
+      "detail": "老板要求卡片区上下沿滚动时像资产列表一样柔和淡出、不被直直切断。_WalletGridState.build 把 SingleChildScrollView 提为局部变量 scrollView，当 totalH>constraints.maxHeight（内容超出、会滚动）时套 ShaderMask：LinearGradient 顶部 transparent→white、底部 white→transparent，固定 12px fade（按 bounds.height 换算 stops），blendMode dstIn。内容放得下时不套，避免完整显示的卡片被削淡。资产列表原是顶部单侧 12px ShaderMask（asset_page.dart ~1583），此处上下双侧同款。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；flutter test 全绿（309）；未 commit、未推送（先请老板验收）。"
+    }
+  ]
+}

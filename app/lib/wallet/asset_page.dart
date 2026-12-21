@@ -2887,7 +2887,7 @@ class _WalletGridState extends State<_WalletGrid> {
           final totalH = rows * cellH + (rows - 1) * _gap;
           // 矮屏时网格可能超出可用高度：套 SingleChildScrollView 内部滚动，
           // 底部「添加账户」按钮固定在弹层底部不随列表滚（老板 2026-12-12 反馈）
-          return SingleChildScrollView(
+          final scrollView = SingleChildScrollView(
             child: SizedBox(
               height: totalH,
               child: Stack(
@@ -3031,6 +3031,30 @@ class _WalletGridState extends State<_WalletGrid> {
                 ],
               ),
             ),
+          );
+          // 卡片区上下沿磨砂玻璃渐隐（老板 2026-12-21）：与资产列表顶部渐隐同款，
+          // 滚动时卡片在上下沿柔和淡出、不被直直切断。仅在内容超出可视高度（会滚动）
+          // 时套用；放得下时不淡出，免得把完整显示的卡片也削掉一截。
+          if (totalH <= constraints.maxHeight) return scrollView;
+          return ShaderMask(
+            shaderCallback: (bounds) {
+              const fadePx = 12.0;
+              final fade =
+                  bounds.height > fadePx * 2 ? fadePx / bounds.height : 0.5;
+              return LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: const [
+                  Colors.transparent,
+                  Colors.white,
+                  Colors.white,
+                  Colors.transparent,
+                ],
+                stops: [0.0, fade, 1 - fade, 1.0],
+              ).createShader(bounds);
+            },
+            blendMode: BlendMode.dstIn,
+            child: scrollView,
           );
         },
       ),

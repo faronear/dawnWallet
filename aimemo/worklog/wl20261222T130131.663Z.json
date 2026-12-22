@@ -1,0 +1,18 @@
+{
+  "utc": "20261222T130131.663Z",
+  "time": "2026-12-22 21:01+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "点输入区外收键盘推广到全 App（根部 DismissKeyboard）",
+      "detail": "老板要求：向导页等所有带输入框的页面也要能点空白处收键盘（此前只在转账弹层有）。做法：新建 widgets/dismiss_keyboard.dart —— DismissKeyboard(GestureDetector translucent + onTap:FocusManager.instance.primaryFocus?.unfocus())，挂到 main.dart MaterialApp.builder 根部一次（包住原 Listener/Focus/Scroll 链），覆盖所有路由（向导/锁屏/资产页）、弹窗、弹层。用 primaryFocus 而非 FocusScope.of(context)：根部 scope 是根 scope，unfocus 对它是 no-op（focus_manager.dart unfocus(): enclosingScope==null 直接 return），primaryFocus 才是真正持焦点的输入框。translucent 不抢输入框/按钮/拖拽/滚动手势。coin_sheet.dart 删掉自己那份局部 GestureDetector（改由根部统一），只留键盘抬升 Padding。"
+    },
+    {
+      "brief": "验证",
+      "detail": "新增 test/dismiss_keyboard_test.dart：点输入框聚焦、再点输入框不收、点空白区失焦，全绿。flutter analyze 无问题；npm run testAll 全部通过（app 325 例 + shared）。未 commit、未推送。"
+    }
+  ]
+}

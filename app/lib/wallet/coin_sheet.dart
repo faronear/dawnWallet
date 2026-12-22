@@ -265,13 +265,9 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
     // 随之缩短，发送钮可随滚动进入视野。adjustResize 平台 size 已缩小、
     // viewInsets.bottom=0，此式自然退化为原高度，不会重复扣减。
     final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
-    return GestureDetector(
-      // 点弹层内非输入区收键盘（老板 2026-12-22）：点按上半部分/空白处
-      // primaryFocus 失焦，软键盘收起。translucent 让子节点（输入框/按钮/
-      // 拖拽/滚动）照常接收手势，只有「没人接」的点按才落到这层。
-      behavior: HitTestBehavior.translucent,
-      onTap: () => FocusScope.of(context).unfocus(),
-      child: Padding(
+    // 点弹层内非输入区收键盘由根部 DismissKeyboard 统一处理（老板 2026-12-22），
+    // 这里只负责把弹层抬到键盘上沿。
+    return Padding(
         padding: EdgeInsets.only(bottom: keyboardInset),
         child: Container(
       // 撑满遮住整个列表（老板 2026-12-13）：顶部只留状态栏 + 顶栏标题条
@@ -352,9 +348,8 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
           ),
         ),
       ),
-        ),
-      ),
-    );
+    ),
+  );
   }
 }
 

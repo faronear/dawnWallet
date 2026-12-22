@@ -16,6 +16,7 @@ import 'data/locale_settings.dart';
 import 'l10n/app_localizations.dart';
 import 'lock_page.dart';
 import 'widgets/dialog_keyboard.dart';
+import 'widgets/dismiss_keyboard.dart';
 import 'widgets/cancel_button.dart';
 import 'wallet/asset_page.dart';
 import 'wallet/coin_sheet_draft_store.dart';
@@ -111,7 +112,9 @@ class _DawnAppState extends State<DawnApp> {
             ),
           ),
         );
-        return child;
+        // 点输入区外收键盘（老板 2026-12-22）：挂根部一次，覆盖所有页面
+        // （向导/锁屏/资产页）、弹窗、弹层；translucent 不抢子节点手势。
+        return DismissKeyboard(child: child);
       },
       // 关掉 Flutter 默认的 DEBUG 角标（右上角斜条）：该角标只是 debug 模式
       // 提示，正式 App Store 截图/提审不允许出现（有被拒先例）；

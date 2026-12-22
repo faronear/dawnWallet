@@ -2800,6 +2800,10 @@ class _WalletGridState extends State<_WalletGrid> {
   /// 仍能放下 3 列：(328+8)/(104+8)=3（老板 2026-12-21）。
   static const double _cardWidth = 104;
   static const double _gap = 8;
+  /// 卡片区上下磨砂渐隐区的高度（老板 2026-12-21）。卡片区上下各留一段等高的
+  /// 空白，滚动到顶/底时首末行卡片完整、不顶进磨砂区——否则磨砂盖在卡片上，
+  /// 让人误以为上下还有内容可拉（与币种列表 padding 同款做法）。
+  static const double _fadePx = 12;
   /// 手机固定 3 卡一行（老板 2026-12-21：3 卡够了，2 卡太占地方）。
   /// 桌面按弹层宽度自适应，最少 1 列、不设上限——将来若连弹层宽度上限也
   /// 取消，列数照样跟着宽度走。
@@ -2888,6 +2892,9 @@ class _WalletGridState extends State<_WalletGrid> {
           // 矮屏时网格可能超出可用高度：套 SingleChildScrollView 内部滚动，
           // 底部「添加账户」按钮固定在弹层底部不随列表滚（老板 2026-12-12 反馈）
           final scrollView = SingleChildScrollView(
+            // 上下留白与磨砂渐隐区等高：滚到顶/底时首末行卡片完整、不顶进磨砂区
+            // （老板 2026-12-21；与币种列表 padding 24 + 渐隐 24 同款做法）。
+            padding: EdgeInsets.symmetric(vertical: _fadePx),
             child: SizedBox(
               height: totalH,
               child: Stack(
@@ -3035,12 +3042,12 @@ class _WalletGridState extends State<_WalletGrid> {
           // 卡片区上下沿磨砂玻璃渐隐（老板 2026-12-21）：与资产列表顶部渐隐同款，
           // 滚动时卡片在上下沿柔和淡出、不被直直切断。仅在内容超出可视高度（会滚动）
           // 时套用；放得下时不淡出，免得把完整显示的卡片也削掉一截。
-          if (totalH <= constraints.maxHeight) return scrollView;
+          if (totalH + _fadePx * 2 <= constraints.maxHeight) return scrollView;
           return ShaderMask(
             shaderCallback: (bounds) {
-              const fadePx = 12.0;
-              final fade =
-                  bounds.height > fadePx * 2 ? fadePx / bounds.height : 0.5;
+              final fade = bounds.height > _fadePx * 2
+                  ? _fadePx / bounds.height
+                  : 0.5;
               return LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,

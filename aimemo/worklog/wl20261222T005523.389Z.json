@@ -1,0 +1,18 @@
+{
+  "utc": "20261222T005523.389Z",
+  "time": "2026-12-22 08:55+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "钱包卡网格磨砂渐隐：滚到顶/底不再盖住卡片（老板 2026-12-22）",
+      "detail": "老板反馈：切换弹层里的钱包卡网格滚到顶/到底时，上下沿的磨砂渐隐仍盖在首末行卡片上，让人误以为还有内容可拉；并猜测『间距不够大』或『磨砂区太大』。根因：ShaderMask 的上下渐隐是静态的（固定 12px），而滚动内容没有上下留白，首末行卡片正好顶在渐隐区里。修法（asset_page.dart _WalletGridState）：新增 _fadePx=12 常量；SingleChildScrollView 加 padding: EdgeInsets.symmetric(vertical: _fadePx)——滚到顶时首行卡片在 y=12（渐隐区之下）、滚到底时末行卡片止于 maxH-12，两端卡片都完整；早退判断改为 totalH + _fadePx*2 <= maxHeight（含 padding 才不滚）。shaderCallback 复用 _fadePx 常量。与币种列表 padding 24 + 渐隐 24 同款做法。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过；macOS 模拟器 pid 98335 已 LEVEL=1 热重载。截图确认切换弹层顶行卡片完整可见、不再被磨砂盖住。未 commit（UI 改动先请老板验收）。"
+    }
+  ]
+}

@@ -258,14 +258,30 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
     final borderColor = widget.coins[_index].isTestnet
         ? const Color(0xFF00E676)
         : null;
-    return Container(
+    // 键盘弹出时把弹层抬到键盘上沿（老板 2026-12-22）：showModalBottomSheet
+    // 不会自动加 viewInsets 底部内边距，固定高度的弹层底缘仍钉在屏幕底，
+    // 手机键盘会盖住手续费与发送钮。做法：容器高度减键盘高 + 底部补同高
+    // Padding——弹层顶缘保持原位（仍在顶栏下），底缘抬到键盘上沿，内容区
+    // 随之缩短，发送钮可随滚动进入视野。adjustResize 平台 size 已缩小、
+    // viewInsets.bottom=0，此式自然退化为原高度，不会重复扣减。
+    final keyboardInset = MediaQuery.viewInsetsOf(context).bottom;
+    return GestureDetector(
+      // 点弹层内非输入区收键盘（老板 2026-12-22）：点按上半部分/空白处
+      // primaryFocus 失焦，软键盘收起。translucent 让子节点（输入框/按钮/
+      // 拖拽/滚动）照常接收手势，只有「没人接」的点按才落到这层。
+      behavior: HitTestBehavior.translucent,
+      onTap: () => FocusScope.of(context).unfocus(),
+      child: Padding(
+        padding: EdgeInsets.only(bottom: keyboardInset),
+        child: Container(
       // 撑满遮住整个列表（老板 2026-12-13）：顶部只留状态栏 + 顶栏标题条
       // + 8 间距。原先还留一条钱包名称条（Logo/账户名所在行），那行已删，
       // 2026-12-21 改为只扣一个 kToolbarHeight，弹层升高盖到币种列表区。
       // 高度只扣顶部安全区；底部安全区由容器内的 SafeArea 在固定高度内
       // 消化（原先把 SafeArea 包在容器外，会把整个弹层再向上推一个底部
       // 安全区的距离，iPhone XR 等有底部小横条的机型因此遮住钱包名称栏）。
-      height: kSheetMaxHeight(MediaQuery.sizeOf(context).height, widget.topInset),
+      height: kSheetMaxHeight(MediaQuery.sizeOf(context).height, widget.topInset) -
+          keyboardInset,
       // 圆角与 Material 3 bottom sheet 默认值一致
       decoration: ShapeDecoration(
         color: bg,
@@ -334,6 +350,8 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
               },
             ),
           ),
+        ),
+      ),
         ),
       ),
     );

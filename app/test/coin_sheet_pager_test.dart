@@ -324,4 +324,28 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('键盘弹出时弹层底缘抬到键盘上沿（老板 2026-12-22）', (tester) async {
+    // 手机键盘弹出只改 viewInsets.bottom，不改 size.height（adjustPan 语义）。
+    // 弹层顶缘保持顶栏下不动，底缘抬到键盘上沿，发送钮可滚入视野不被盖住。
+    const keyboardHeight = 300.0;
+    tester.view.physicalSize = const Size(414, 896);
+    tester.view.devicePixelRatio = 1;
+    tester.view.padding = const FakeViewPadding(top: 48, bottom: 34);
+    tester.view.viewInsets = const FakeViewPadding(bottom: keyboardHeight);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPadding);
+    addTearDown(tester.view.resetViewInsets);
+
+    await _openSheet(tester);
+    final pageRect = tester.getRect(find.byType(PageView));
+    // 顶缘仍在「状态栏 + 顶栏 + 8」（键盘不改顶缘）
+    expect(pageRect.top, 48 + kToolbarHeight + 8);
+    // 底缘 = 屏幕底 − 键盘高 − 底部小横条（SafeArea 仍在固定高度内消化）
+    expect(pageRect.bottom, 896 - keyboardHeight - 34);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }

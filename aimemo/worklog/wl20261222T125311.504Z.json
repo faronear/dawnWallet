@@ -1,0 +1,18 @@
+{
+  "utc": "20261222T125311.504Z",
+  "time": "2026-12-22 20:53+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复转账弹层键盘遮挡发送钮 + 点按收键盘",
+      "detail": "老板反馈：手机转账界面弹键盘会盖住手续费及以下、发送钮点不到；点上半部分也收不了键盘。根因：coin_sheet.dart 的 _CoinSheetPager 弹层用固定高度 kSheetMaxHeight，showModalBottomSheet（isScrollControlled）不会自动加 viewInsets 底部内边距（Flutter bottom_sheet.dart 源码确认只 removePadding(removeTop:true)），键盘盖住底缘；且全弹层无收键盘手势。修法：pager build 取 MediaQuery.viewInsetsOf(context).bottom，Container 高度减 keyboardInset、外面套同高 Padding(bottom:keyboardInset)——顶缘保持顶栏下不动、底缘抬到键盘上沿（adjustResize 平台 size 已缩小、viewInsets.bottom=0 自然退化为原高，不重复扣）。整块再套 GestureDetector(behavior:translucent, onTap:FocusScope.of(context).unfocus())，点输入区外的空白处收键盘，translucent 让输入框/按钮/拖拽/滚动照常接收手势。"
+    },
+    {
+      "brief": "验证",
+      "detail": "新增 coin_sheet_pager_test 键盘例：模拟 viewInsets.bottom=300（adjustPan 语义，size 不变），断言弹层顶缘仍在顶栏下、底缘抬到 896−300−34；全绿。flutter analyze 无问题；npm run testAll 全部通过（app 324 例 + shared）。未 commit、未推送。"
+    }
+  ]
+}

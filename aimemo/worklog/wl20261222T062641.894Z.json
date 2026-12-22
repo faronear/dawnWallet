@@ -1,0 +1,22 @@
+{
+  "utc": "20261222T062641.894Z",
+  "time": "2026-12-22 14:26+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "搭币价归一层 + 接入 CoinMarketCap Basic",
+      "detail": "老板定：搭可换源的适配层再接 CMC。新增三个文件：price_provider.dart（归一化 CoinPrice{coinKey,symbol,usd,updatedAt,source} + PriceFetchException + 抽象 PriceProvider.fetchPrices），cmc_price_provider.dart（CMC 实现，String.fromEnvironment('APIKEY_CMC') 读 key，http GET /v1/cryptocurrency/quotes/latest?id=&convert=USD，X-CMC_PRO_API_KEY 头；parseCmcQuotes 纯函数兼容 v1 data Map+quote.USD 与 v3 data List+quote 数组），price_service.dart（defaultPriceProvider() 单一切换点）。CMC UCID 单一真相：BTC=1/ETH=1027/POL=28321（不是旧 MATIC 3890）/GRAM(TON)=11419/USDT 合约=825；测试网币与陌生代币不映射（不取价）。换源只改 price_service 一行 + 新写一个 provider，业务代码不动。"
+    },
+    {
+      "brief": "key 与模板",
+      "detail": "APIKEY_CMC 走编译期 dart-define-from-file（localConfig.*.json 已 gitignore），仅在新 localConfig.example.json 加空占位与说明（Basic 免费 15000 credits/月、50 次/分、含商用许可）。真实 key 不进仓库。"
+    },
+    {
+      "brief": "验证",
+      "detail": "新增 test/price_provider_test.dart 10 例（映射/两种响应形态/error_code 非零/非 JSON/无 key 不发请求/HTTP 429），全绿；flutter analyze 无问题；npm run testAll 全部通过（app+shared）。未 commit、未推送（先请老板验收）。"
+    }
+  ]
+}

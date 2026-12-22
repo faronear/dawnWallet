@@ -4,5 +4,7 @@
   "APIKEY_ALCHEMY": "",
   "_about_toncenter": "toncenter API key：主网/测试网是两把不同的 key（官方 Each network requires its own key；Free 档每网络 1 把）。Telegram @toncenter 机器人 → Manage API Keys → 选网络建 key。无 key 1 req/s，有 key 10 req/s；填了自动带 X-API-Key 并放宽节流间隔。",
   "APIKEY_TONCENTER": "",
-  "APIKEY_TONCENTER_TESTNET": ""
+  "APIKEY_TONCENTER_TESTNET": "",
+  "_about_cmc": "CoinMarketCap Basic API key（币价行情，2026-12-22）：coinmarketcap.com 免费注册 → Developer Portal 建 key，Basic 层 15000 credits/月、50 次/分、含商用许可（单产品≤10万用户），数据 15~60s 更新。填在 APIKEY_CMC；上架前建议把 key 挪到自建服务器转发——客户端二进制里的 key 任何人都能提取。",
+  "APIKEY_CMC": ""
 }

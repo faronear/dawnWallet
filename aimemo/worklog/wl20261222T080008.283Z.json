@@ -1,0 +1,22 @@
+{
+  "utc": "20261222T080008.283Z",
+  "time": "2026-12-22 16:00+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "CoinGecko 供应商 + 默认源切换到它",
+      "detail": "老板已申请 CoinGecko Demo key 放 localConfig（键名 APIKEY_COINGECHO，老板自己拼的），要求先用它。新建 coingecko_price_provider.dart：String.fromEnvironment('APIKEY_COINGECHO')，GET api.coingecko.com/api/v3/simple/price?ids=&vs_currencies=usd&include_last_updated_at=true，x-cg-demo-api-key 头（付费 pro 域/头不同，不混用）。coin→id 映射：bitcoin/ethereum/polygon-ecosystem-token/the-open-network(GRAM)/tether(USDT 合约)，实测 /simple/price 6 个 id 都有 usd 报价。parseCoinGeckoQuotes 纯函数（usd + last_updated_at 秒→UTC）。测试网与陌生币不取价。price_service defaultPriceProvider() 从 CMC 切到 CoinGecko。example 配置加 APIKEY_COINGECHO 占位。"
+    },
+    {
+      "brief": "资产页余额下方接入 USD 估值",
+      "detail": "老板选：余额下方一行小字、失败显示占位破折号。asset_page.dart 新增 _prices（coinKey→CoinPrice）；_refreshPrices(epoch) 随余额刷新并发取价，成功整批替换、失败保留旧值不造假也不弹通知；余额是纯十进制文本（toEtherString/formatTokenAmount/satoshiToBtcString/nanotonToTonString），double.tryParse × 价格算 USD，intl NumberFormat.currency 格式化「≈ $1,234.56」（< $0.01 用 6 位小数）。_coinUsdText：测试网币/pending→null 不渲染；取价失败/未取到→「≈ —」占位。_CoinCard 加 usdApprox 参数，余额下方渲染 fontSize 11 灰字。"
+    },
+    {
+      "brief": "验证",
+      "detail": "price_provider_test.dart 增至 14 例（含 CoinGecko 映射/解析/demo 头与 ids 参数/无 key 不发请求/429）；flutter analyze 无问题；npm run testAll 全部通过（app+shared）。未 commit、未推送。真实取价需编译期注入 APIKEY_COINGECHO。热重载已发。"
+    }
+  ]
+}

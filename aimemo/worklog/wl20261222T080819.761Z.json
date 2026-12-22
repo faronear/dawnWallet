@@ -1,0 +1,22 @@
+{
+  "utc": "20261222T080819.761Z",
+  "time": "2026-12-22 16:08+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复：APIKEY_COINGECHO → APIKEY_COINGECKO（全破折号的根因）",
+      "detail": "老板反馈资产页 USD 估值全是「≈ —」。根因：老板把 localConfig.*.json 的键名从拼错的 APIKEY_COINGECHO 改成 APIKEY_COINGECKO（并存入 github secrets），但代码 coingecko_price_provider.dart 仍读旧名 String.fromEnvironment('APIKEY_COINGECHO') → 取到空 key → 取价全部抛 PriceFetchException → _prices 空 → 全是破折号。改代码三处（文档注释、fromEnvironment、异常文案）为 APIKEY_COINGECKO，localConfig.example.json 占位与说明同步。核查：三个 localConfig.*.json 已是新键名；代码/模板无旧名残留。"
+    },
+    {
+      "brief": "为何必须重启而非热重载",
+      "detail": "dart-define 是编译期常量，热重载（LEVEL=1）不会重新读取环境变量。当前运行的 app 是用 --dart-define-from-file=localConfig.macos.json 启动的，但那是改名前的编译产物，kCoinGeckoApiKey 仍是空。需 npm run app-mac-run 重新编译注入新键名才会生效。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；price_provider_test 14 例全绿。本地 curl 实测 CoinGecko 被沙箱 DNS 污染到 198.18.x.x（基准 IP）连不上，但 WebFetch（真实网络）能取到报价，说明代码/网络在真实环境没问题——以老板 app 侧实际表现为准。"
+    }
+  ]
+}

@@ -14,6 +14,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' as intl;
 
 import '../app_lock_enforcer.dart';
 import '../brand_logo.dart';
@@ -40,6 +41,8 @@ import 'coin_sheet.dart';
 import 'coin_sheet_draft_store.dart';
 import 'btc_client.dart';
 import 'jetton_client.dart';
+import 'price_provider.dart' show CoinPrice;
+import 'price_service.dart' show defaultPriceProvider;
 import 'rpc_client.dart';
 import 'send_progress_store.dart';
 import 'ton_client.dart';
@@ -192,6 +195,9 @@ class _AssetPageState extends State<AssetPage>
   List<WalletCoin> _coins = WalletCoinStore.builtinCoins;
   // 代币余额：key 用 coin.key（chain:合约），同地址跨链不串味
   final Map<String, String> _tokenBalances = {};
+  // 币价快照：coin.key → CoinPrice（老板 2026-12-22）。随余额刷新一并取，
+  // 失败保留旧值不造假；仅内存不持久化（陈旧价格有误导性）。
+  final Map<String, CoinPrice> _prices = {};
   // 每账户派生缓存（老板 2026-12-11）：BIP39 种子 + BIP32/SLIP-0010 派生是
   // 重同步计算（几十至几百 ms），在 isolate 里跑（compute）不阻塞 UI；
   // _derivedCache 存算好的结果，_deriving 存进行中的 future 去重。
@@ -503,6 +509,28 @@ class _AssetPageState extends State<AssetPage>
     return _balance; // 原生 ETH
   }
 
+  /// 卡片余额下方的 USD 估值文本（老板 2026-12-22）。
+  /// - 测试网币 / 币余额还在 pending（"..."）→ null，不渲染估值行。
+  /// - 取到价且余额可解析 → 「≈ $1,234.56」。
+  /// - 取价失败 / 没价 / 余额暂不可解析 → 「≈ —」（占位破折号，位置不跳动）。
+  String? _coinUsdText(WalletCoin coin) {
+    if (coin.isTestnet) return null;
+    final balance = _coinBalanceText(coin);
+    if (balance == null || balance == balancePending) return null;
+    final price = _prices[coin.key];
+    if (price == null) return '≈ —';
+    final amount = double.tryParse(balance);
+    if (amount == null) return '≈ —';
+    final usd = amount * price.usd;
+    // 小额（< $0.01 非零）用更多小数位，避免显示成 $0.00。
+    final digits = usd > 0 && usd < 0.01 ? 6 : 2;
+    final formatted = intl.NumberFormat.currency(
+      symbol: r'$',
+      decimalDigits: digits,
+    ).format(usd);
+    return '≈ $formatted';
+  }
+
   /// 币种弹层刷新成功后的余额回传（老板 2026-12-11）：更新列表页对应币种
   /// 状态并入 session 缓存（归属当前钱包时），弹层与列表金额保持一致。
   void _onSheetBalanceChanged(
@@ -658,6 +686,22 @@ class _AssetPageState extends State<AssetPage>
     await _refreshBalance();
   }
 
+  /// 取币价（老板 2026-12-22）：随余额刷新一并拉，成功整批替换快照，失败
+  /// 保留上一轮旧值（不静默造假）。[epoch] 守卫同余额刷新——切钱包后旧轮
+  /// 结果作废。取价失败不影响余额刷新，也不弹通知（估值只是附加信息）。
+  Future<void> _refreshPrices(int epoch) async {
+    bool valid() => mounted && _refreshEpoch == epoch;
+    try {
+      final prices = await defaultPriceProvider().fetchPrices(_coins);
+      if (!valid()) return;
+      setState(() => _prices
+        ..clear()
+        ..addAll(prices));
+    } on Object {
+      // 取价失败保留旧价：估值行沿用上一轮，不造假也不打断余额。
+    }
+  }
+
   Future<void> _refreshBalance() async {
     final account = _current;
     if (account == null) return;
@@ -716,6 +760,8 @@ class _AssetPageState extends State<AssetPage>
       // 合约代币（USDT 等）：原先只在 _loadCoins 里查，与 _load 竞跑清
       // 缓存会丢结果 → 卡片无限呼吸；并入主循环后每轮全量刷新都覆盖
       _refreshTokenBalances(account, epoch),
+      // 币价（老板 2026-12-22）：与余额并发取，失败不影响其余分支
+      _refreshPrices(epoch),
     ];
     try {
       await Future.wait(others);
@@ -1650,6 +1696,10 @@ class _AssetPageState extends State<AssetPage>
                                               balance: _coinBalanceText(
                                                 _visibleCoins[i],
                                               ),
+                                              // 余额下方 USD 估值（2026-12-22）
+                                              usdApprox: _coinUsdText(
+                                                _visibleCoins[i],
+                                              ),
                                               // 余额获取失败染红（2026-12-13）
                                               failed: _balanceFailedKeys
                                                   .contains(
@@ -2197,6 +2247,7 @@ class _CoinCard extends StatelessWidget {
     required this.name,
     required this.onTap,
     this.balance,
+    this.usdApprox,
     this.address,
     this.addressPending = false,
     this.testnet = false,
@@ -2228,6 +2279,10 @@ class _CoinCard extends StatelessWidget {
 
   /// 余额展示文本；null = 未上线币种（右端显示"即将支持"）。
   final String? balance;
+
+  /// 余额下方的 USD 估值文本（老板 2026-12-22）；null = 不渲染该行
+  /// （测试网币 / 余额未就绪），「≈ —」= 取价失败占位。
+  final String? usdApprox;
 
   /// 收款地址（每链取一种最通用写法，见 DerivedAddressSet.displayAddress）；
   /// null = 未上线的链或暂无账户——不渲染地址行。
@@ -2521,6 +2576,15 @@ class _CoinCard extends StatelessWidget {
                           AppLocalizations.of(context)!.assetPageMoreChainsSoon,
                           style: TextStyle(fontSize: 12, color: secondaryText),
                         ),
+                      // 余额下方的 USD 估值（老板 2026-12-22）：一行小字，
+                      // 「≈ —」= 取价失败占位。刷新期间不呼吸，稳定不跳。
+                      if (usdApprox != null) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          usdApprox!,
+                          style: TextStyle(fontSize: 11, color: secondaryText),
+                        ),
+                      ],
                     ],
                   ),
                 ],

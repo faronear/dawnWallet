@@ -9,6 +9,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 import 'package:dawn_wallet/wallet/cmc_price_provider.dart';
+import 'package:dawn_wallet/wallet/coingecko_price_provider.dart';
 import 'package:dawn_wallet/wallet/price_provider.dart';
 import 'package:dawn_wallet/wallet/wallet_coin_store.dart';
 
@@ -172,6 +173,99 @@ void main() {
       final provider = CmcPriceProvider(client: client, apiKey: 'test-key');
       expect(
         () => provider.fetchPrices([_coin('bitcoin', symbol: 'BTC')]),
+        throwsA(isA<PriceFetchException>().having(
+          (e) => e.statusCode,
+          'statusCode',
+          429,
+        )),
+      );
+    });
+  });
+
+  group('CoinGecko 供应商', () {
+    test('coinGeckoIdFor 映射（含 GRAM→the-open-network、USDT→tether）', () {
+      expect(coinGeckoIdFor(_coin('bitcoin', symbol: 'BTC')), 'bitcoin');
+      expect(coinGeckoIdFor(_coin('ethereum', symbol: 'ETH')), 'ethereum');
+      expect(coinGeckoIdFor(_coin('polygon', symbol: 'POL')),
+          'polygon-ecosystem-token');
+      expect(coinGeckoIdFor(_coin('ton', symbol: 'GRAM')), 'the-open-network');
+      expect(
+        coinGeckoIdFor(_coin('ethereum', symbol: 'USDT',
+            contract: '0xdAC17F958D2ee523a2206206994597C13D831ec7')),
+        'tether',
+      );
+      expect(coinGeckoIdFor(_coin('ton-testnet', symbol: 'GRAM')), isNull);
+      expect(
+        coinGeckoIdFor(_coin('ethereum', symbol: 'FOO', contract: '0xdeadbeef')),
+        isNull,
+      );
+    });
+
+    test('parseCoinGeckoQuotes 解析 usd + last_updated_at', () {
+      final body = jsonEncode({
+        'bitcoin': {'usd': 76975, 'last_updated_at': 1779092258},
+        'the-open-network': {'usd': 0.712644, 'last_updated_at': 1779092258},
+      });
+      final prices = parseCoinGeckoQuotes(
+        body,
+        {'bitcoin': ['bitcoin'], 'the-open-network': ['ton']},
+        'CoinGecko',
+      );
+      expect(prices['bitcoin']!.usd, 76975);
+      expect(prices['ton']!.usd, 0.712644);
+      expect(prices['bitcoin']!.updatedAt.isUtc, isTrue);
+      expect(prices['bitcoin']!.source, 'CoinGecko');
+    });
+
+    test('fetchPrices 走 demo 头与正确的 ids 参数，返回归一化价', () async {
+      Uri? capturedUri;
+      Map<String, String>? capturedHeaders;
+      final client = MockClient((request) async {
+        capturedUri = request.url;
+        capturedHeaders = request.headers;
+        return http.Response(
+          jsonEncode({
+            'bitcoin': {'usd': 44899, 'last_updated_at': 1779092258},
+          }),
+          200,
+        );
+      });
+      final provider =
+          CoinGeckoPriceProvider(client: client, apiKey: 'CG-test-key');
+      final prices = await provider.fetchPrices([
+        _coin('bitcoin', symbol: 'BTC'),
+        _coin('ton', symbol: 'GRAM'),
+      ]);
+      expect(prices['bitcoin']!.usd, 44899);
+      expect(capturedUri!.host, 'api.coingecko.com');
+      expect(capturedUri!.path, '/api/v3/simple/price');
+      expect(capturedUri!.queryParameters['ids'], 'bitcoin,the-open-network');
+      expect(capturedUri!.queryParameters['vs_currencies'], 'usd');
+      expect(capturedHeaders!['x-cg-demo-api-key'], 'CG-test-key');
+    });
+
+    test('无 key 不发请求、HTTP 非 200 抛异常', () async {
+      var called = false;
+      final noKey = CoinGeckoPriceProvider(
+        client: MockClient((_) async {
+          called = true;
+          return http.Response('{}', 200);
+        }),
+        apiKey: '',
+      );
+      expect(
+        () => noKey.fetchPrices([_coin('bitcoin', symbol: 'BTC')]),
+        throwsA(isA<PriceFetchException>()),
+      );
+      await Future<void>.delayed(Duration.zero);
+      expect(called, isFalse);
+
+      final bad = CoinGeckoPriceProvider(
+        client: MockClient((_) async => http.Response('rate limited', 429)),
+        apiKey: 'CG-test-key',
+      );
+      expect(
+        () => bad.fetchPrices([_coin('bitcoin', symbol: 'BTC')]),
         throwsA(isA<PriceFetchException>().having(
           (e) => e.statusCode,
           'statusCode',

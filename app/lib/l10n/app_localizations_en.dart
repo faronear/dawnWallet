@@ -769,7 +769,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferAmountInsufficient => 'Insufficient\nfunds';
 
   @override
-  String get transferFeeInsufficient => 'Insufficient fee';
+  String transferFeeInsufficient(String coin) {
+    return 'Insufficient $coin for fees';
+  }
 
   @override
   String get coinSheetTonJettonFeeHint =>

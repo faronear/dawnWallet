@@ -3740,7 +3740,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       },
       feeText: feeText,
       insufficientNote: _feeExceedsNativeBalance
-          ? l10n.transferFeeInsufficient
+          ? l10n.transferFeeInsufficient(
+              nativeFeeSymbolForChain(widget.coin.chain),
+            )
           : null,
       onCustomRate: (rate) => setState(() {
         _feeTier = FeeTier.custom;
@@ -3815,8 +3817,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       },
       // 与原生 TON 的 ≈0.0005 同款：押金是预扣估值，带约等号（老板 2026-12-16）
       feeText: '≈ $depositText $symbol',
-      insufficientNote:
-          _feeExceedsNativeBalance ? l10n.transferFeeInsufficient : null,
+      insufficientNote: _feeExceedsNativeBalance
+          ? l10n.transferFeeInsufficient(symbol)
+          : null,
       infoNote: l10n.coinSheetTonJettonFeeHint,
       onCustomRate: (rate) => setState(() {
         _feeTier = FeeTier.custom;

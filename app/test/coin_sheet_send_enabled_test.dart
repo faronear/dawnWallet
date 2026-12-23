@@ -358,7 +358,7 @@ void main() {
     // 金额在代币余额内：金额框不再报余额不足；原生余额未查到时不误报手续费不足
     await _fillForm(tester, to: to, amount: '0.5');
     expect(find.text(l10n.transferAmountInsufficient), findsNothing);
-    expect(find.text(l10n.transferFeeInsufficient), findsNothing);
+    expect(find.text(l10n.transferFeeInsufficient('GRAM')), findsNothing);
     expect(_sendEnabled(tester), isTrue);
 
     await tester.pumpWidget(const SizedBox());

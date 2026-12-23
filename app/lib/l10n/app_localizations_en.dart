@@ -770,7 +770,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String transferFeeInsufficient(String coin) {
-    return '$coin insufficient for fees';
+    return 'Insufficient $coin for fees';
   }
 
   @override

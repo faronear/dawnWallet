@@ -12,7 +12,8 @@
         "老板反馈：EVM 合约币能检测手续费不足，TON 合约币仍没有。",
         "排查：_feeExceedsNativeBalance 的 TON 分支逻辑本身正确，但依赖 _tonNativeBalanceNanoton；而 jetton 余额查询分支末尾 try { freshTonNativeBalance = await fetchTonBalanceNanoton(...) } catch (_) {} 静默吞掉 toncenter 偶发限流/超时，字段保持 null → 判为不不足 → 红字不显示。EVM 走 Alchemy 多端点，故很少触发。",
         "修复：① CoinSheetRuntimeStore 新增 tonNativeBalanceNanoton 跨币种共享缓存（键 账户id|ton|owner地址），原生 GRAM 与 jetton 弹层共用，clearAccount/clearAll 一并清；② jetton 分支原生余额查询失败重试一次，仍失败退回共享缓存，成功即写缓存；原生 TON 分支成功也写缓存；initState 与 _selectTonVersion 按新地址恢复缓存；③ 抽出纯函数 tonJettonFeeExceedsNativeBalance(nativeNanoton, deposit, typicalGasNanoton) 供 _feeExceedsNativeBalance 调用与单测。",
-        "验证：新增 ton_jetton_fee_insufficient_test.dart 5 例（0/低余额/恰好等于押金/覆盖押金+gas/高押金/未查到、缓存分键与清理）；flutter analyze 无问题，npm run testAll 全绿。"
+        "验证：新增 ton_jetton_fee_insufficient_test.dart 5 例（0/低余额/恰好等于押金/覆盖押金+gas/高押金/未查到、缓存分键与清理）；flutter analyze 无问题，npm run testAll 全绿。",
+        "老板复核（2026-12-23）：TON 合约币手续费不足现在正确；此前那个 testnet 账户其实有 GRAM，老板原以为是 0，所以当初「TON 没检测到」也可能是余额本就够——静默 catch 是真实存在的健壮性缺口，但未必是那次现象的根因。"
       ]
     }
   ]

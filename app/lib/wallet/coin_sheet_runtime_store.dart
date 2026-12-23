@@ -34,12 +34,26 @@ class CoinSheetRuntimeStore {
 
   static CoinSheetRuntimeSlot? get(String key) => _records[key];
 
+  /// TON 原生余额（nanoton）跨币种共享缓存，键 `账户id|ton|owner地址`
+  /// （老板 2026-12-23）：原生 GRAM 与 jetton 弹层的 coin.key 不同，但
+  /// jetton 押金同样从这个 owner 地址的原生余额扣。jetton 余额查询顺带
+  /// 查原生余额若偶发失败（429/超时），用这份缓存兜底「手续费不足」判断，
+  /// 避免余额明明为 0 却静默放行。
+  static final Map<String, int> tonNativeBalanceNanoton = {};
+
+  static String tonNativeBalanceKey(String accountId, String ownerAddress) =>
+      '$accountId|ton|$ownerAddress';
+
   /// 清掉某账户的全部槽位（账户删除/登出处调用；与草稿/反馈等 store 的
   /// clearAccount 口径一致：key 以「账户id|」开头）。
   static void clearAccount(String accountId) {
     _records.removeWhere((key, _) => key.startsWith('$accountId|'));
+    tonNativeBalanceNanoton.removeWhere((key, _) => key.startsWith('$accountId|'));
   }
 
   /// 清空全部槽位（硬重置本地数据时调用，2026-12-14 评审）。
-  static void clearAll() => _records.clear();
+  static void clearAll() {
+    _records.clear();
+    tonNativeBalanceNanoton.clear();
+  }
 }

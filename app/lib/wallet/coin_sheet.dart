@@ -53,6 +53,20 @@ import 'wallet_store.dart';
 /// balancePending 同款；老板 2026-12-17：统一用常量，别在多处硬编码 '...'）。
 const String balancePending = '...';
 
+/// TON jetton 押金是否超过本币（GRAM）余额（纯函数便于单测，老板 2026-12-23）。
+/// 押金之外还得留一点 TON 付外层 gas（典型 ~0.0005 TON），否则余额恰好等于
+/// 押金时红字不显示、广播却因 gas 不足失败（主题 C）。
+bool tonJettonFeeExceedsNativeBalance(
+  int? nativeNanoton,
+  double deposit, {
+  int typicalGasNanoton = 500000,
+}) {
+  if (nativeNanoton == null) return false;
+  return BigInt.from(nativeNanoton) <
+      tonJettonDepositToNanoton(deposit) +
+          BigInt.from(typicalGasNanoton);
+}
+
 /// 链 id → 区块链浏览器「交易页」基址（老板 2026-12-14：广播成功就挂
 /// 链接，用户第一时间去浏览器看进度）；null = 该链未接浏览器。TON 交易
 /// 哈希广播时拿不到（sendBoc 无返回），不走这里。
@@ -1014,13 +1028,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       return native != null && fee != null && native < fee;
     }
     if (_isTon) {
-      final tonBalance = _tonNativeBalanceNanoton;
-      if (tonBalance == null) return false;
-      // 押金之外还得留一点 TON 付外层 gas（典型 ~0.0005 TON），否则
-      // 余额恰好等于押金时红字不显示、广播却因 gas 不足失败（主题 C）
-      return BigInt.from(tonBalance) <
-          tonJettonDepositToNanoton(_currentTonJettonDeposit) +
-              BigInt.from(_tonTypicalGasNanoton);
+      final tonBalance = _tonNativeBalanceNanoton ??
+          CoinSheetRuntimeStore.tonNativeBalanceNanoton[
+              CoinSheetRuntimeStore.tonNativeBalanceKey(
+                  widget.account.id, _tonSelectedAddress)];
+      return tonJettonFeeExceedsNativeBalance(
+        tonBalance,
+        _currentTonJettonDeposit,
+        typicalGasNanoton: _tonTypicalGasNanoton,
+      );
     }
     return false;
   }
@@ -1672,6 +1688,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _balanceFailed = _storedFailedForCurrentAddress ?? widget.initialFailed;
     _balance =
         _storedBalanceForCurrentAddress ?? widget.initialBalance ?? _balance;
+    // TON 原生余额跨币种共享：原生 GRAM 弹层查过的值，jetton 弹层打开即能
+    // 用于押金/手续费不足判断，不必等本轮余额查询回来（老板 2026-12-23）。
+    if (_isTon) {
+      _tonNativeBalanceNanoton = CoinSheetRuntimeStore.tonNativeBalanceNanoton[
+          CoinSheetRuntimeStore.tonNativeBalanceKey(
+              widget.account.id, _tonSelectedAddress)];
+    }
     // 来源说明与余额同槽回放（老板 2026-12-19）：切回/重开既有余额就有一行
     // Updated at，不再清空重取导致屏幕跳格。
     _balanceSource = _storedBalanceSource;
@@ -1883,6 +1906,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           }
           display = formatTokenAmount(raw, widget.coin.decimals);
           // 顺带查原生 TON 余额供押金校验；失败不影响代币余额显示/红字。
+          // 偶发限流/超时重试一次，再退回跨币种共享缓存（老板 2026-12-23）：
+          // 否则原生余额为 0 却因这一路静默失败而漏掉「手续费不足」。
           // 先存局部变量，等下面 seq/槽位守卫通过后再写回字段——否则
           // V5↔V4 切换时在途的旧查询会拿别人账户的余额覆盖当前值。
           try {
@@ -1890,7 +1915,25 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               _tonSelectedAddress,
               testnet: testnet,
             );
-          } catch (_) {}
+          } catch (_) {
+            try {
+              freshTonNativeBalance = await fetchTonBalanceNanoton(
+                _tonSelectedAddress,
+                testnet: testnet,
+              );
+            } catch (_) {}
+          }
+          final tonNativeKey = CoinSheetRuntimeStore.tonNativeBalanceKey(
+            widget.account.id,
+            _tonSelectedAddress,
+          );
+          if (freshTonNativeBalance != null) {
+            CoinSheetRuntimeStore.tonNativeBalanceNanoton[tonNativeKey] =
+                freshTonNativeBalance;
+          } else {
+            freshTonNativeBalance =
+                CoinSheetRuntimeStore.tonNativeBalanceNanoton[tonNativeKey];
+          }
         } else {
           // 原生 TON：toncenter v2（主网/测试网端点按 chain 选）
           final nanoton = await fetchTonBalanceNanoton(
@@ -1898,6 +1941,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             testnet: testnet,
             onSource: (source) => freshBalanceSource = source,
           );
+          CoinSheetRuntimeStore.tonNativeBalanceNanoton[
+              CoinSheetRuntimeStore.tonNativeBalanceKey(
+                  widget.account.id, _tonSelectedAddress)] = nanoton;
           display = nanotonToTonString(nanoton);
         }
       } else if (_isToken) {
@@ -2697,9 +2743,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     setState(() {
       _tonContractVersion = value;
       _draft.tonContractVersion = value;
-      // V5/V4 是不同账户：旧余额作废，等新地址查询回来再填，别拿旧值
-      // 判断新地址的押金够不够（主题 A，老板 2026-12-16）。
-      _tonNativeBalanceNanoton = null;
+      // V5/V4 是不同账户：旧余额作废，只恢复新地址自己的共享缓存
+      // （按 owner 地址分键，不串地址；主题 A，老板 2026-12-16）。
+      _tonNativeBalanceNanoton = CoinSheetRuntimeStore.tonNativeBalanceNanoton[
+          CoinSheetRuntimeStore.tonNativeBalanceKey(
+              widget.account.id, _tonSelectedAddress)];
       // V5/V4 是不同 owner → 不同 jetton wallet，旧地址作废等新查询回填
       _jettonWalletAddress = null;
       final slot = CoinSheetRuntimeStore.get(_feedbackKey);

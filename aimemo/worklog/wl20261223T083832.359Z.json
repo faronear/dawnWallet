@@ -1,0 +1,19 @@
+{
+  "utc": "20261223T083832.359Z",
+  "time": "2026-12-23 16:38+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修 Receive/Transfer 上滑拉长变空白（IndexedStack 被 Activity 撑高 + iOS 回弹）",
+      "detail": [
+        "老板 2026-12-23 反馈：Receive/Transfer tab 手指向上滑有几率能不断拉长页面、变成整页空白，推测 Activity 页面被拉长。",
+        "根因：coin_sheet.dart 三个 tab 放在 IndexedStack 里，而 RenderIndexedStack 会布局全部子节点并按最大子节点定高；Activity 历史一长（30 笔 ≈ 数千 px），Receive/Transfer 就继承了这份滚动高度，上滑滑进一大片空白；叠加 iOS 默认 BouncingScrollPhysics 橡皮筋回弹，看起来像「页面被不断拉长」。",
+        "修复：① IndexedStack 只布局当前 tab，非当前 tab 用 SizedBox.shrink() 占位（各 tab 持久状态均在 _CoinSheetBodyState，不靠非当前 tab 保活）；② 弹层 SingleChildScrollView 加 ClampingScrollPhysics，禁止 iOS 回弹拉长内容。",
+        "验证：新增 coin_sheet_tab_height_test.dart（预置 30 笔历史到 CoinSheetHistoryStore，断言 Activity 滚动高度明显大于 Receive/Transfer，切回后恢复原值）；反向验证过去掉修复时该测试确实失败；testAll 全绿。"
+      ]
+    }
+  ]
+}

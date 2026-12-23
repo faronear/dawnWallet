@@ -282,8 +282,8 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
     // 点弹层内非输入区收键盘由根部 DismissKeyboard 统一处理（老板 2026-12-22），
     // 这里只负责把弹层抬到键盘上沿。
     return Padding(
-        padding: EdgeInsets.only(bottom: keyboardInset),
-        child: Container(
+      padding: EdgeInsets.only(bottom: keyboardInset),
+      child: Container(
       // 撑满遮住整个列表（老板 2026-12-13）：顶部只留状态栏 + 顶栏标题条
       // + 8 间距。原先还留一条钱包名称条（Logo/账户名所在行），那行已删，
       // 2026-12-21 改为只扣一个 kToolbarHeight，弹层升高盖到币种列表区。
@@ -2114,6 +2114,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                   : const Color(0xFFF5F6F8),
               child: SingleChildScrollView(
                 controller: _sheetScrollCtrl,
+                // iOS 默认 BouncingScrollPhysics：滚到底继续上拉会橡皮筋式
+                // 拉长内容、露出空白（老板 2026-12-23 报「能不断拉长页面」）。
+                // 弹层是固定高度的表单/账单，不需要回弹，夹住边界即可。
+                physics: const ClampingScrollPhysics(),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -2124,11 +2128,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                       padding: const EdgeInsets.only(top: 6),
                       child: IndexedStack(
                         index: _sheetTab,
+                        // 只布局当前 tab，非当前 tab 用零尺寸占位（老板 2026-12-23）：
+                        // IndexedStack 会把所有子节点都布局并按最大子节点定高，
+                        // Activity 历史一长，Receive/Transfer 就继承它的滚动高度，
+                        // 上滑能滑进一大片空白、iOS 回弹时像「页面被不断拉长」。
+                        // 各 tab 的持久状态都在 _CoinSheetBodyState 里，不靠
+                        // 非当前 tab 保活；切回时按当前状态重建即可。
                         children: [
                           // ── 收款 tab：二维码 + 地址行（原常驻块整体迁入）──
                           // CenterMinScroll（老板 2026-12-14）：内容纵向对齐顶部，
                           // 超出时可滚动。
-                          Padding(
+                          _sheetTab == 0
+                              ? Padding(
                             padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2258,15 +2269,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                 ],
                               ],
                             ),
-                          ),
+                              )
+                              : const SizedBox.shrink(),
                           // ── 转账 tab：表单迁入（原 _showSendDialog AlertDialog）──
-                          _buildSendTab(),
+                          _sheetTab == 1
+                              ? _buildSendTab()
+                              : const SizedBox.shrink(),
                           // ── 交易历史 tab：BTC 走 Esplora；EVM 走 Alchemy
                           // getAssetTransfers（代币跟自己合约 erc20）；TON 走
                           // toncenter getTransactions（2026-12-17 全链覆盖）──
-                          _isBtc || _isEvm || _isTon
-                              ? _buildBtcHistoryTab(colors)
-                              : Column(
+                          _sheetTab == 2
+                              ? (_isBtc || _isEvm || _isTon
+                                  ? _buildBtcHistoryTab(colors)
+                                  : Column(
                                   mainAxisSize: MainAxisSize.min,
                                   crossAxisAlignment: CrossAxisAlignment.center,
                                   children: [
@@ -2288,7 +2303,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                       ),
                                     ),
                                   ],
-                                ),
+                                ))
+                              : const SizedBox.shrink(),
                         ],
                       ),
                     ),

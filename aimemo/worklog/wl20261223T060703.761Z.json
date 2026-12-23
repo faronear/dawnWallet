@@ -1,0 +1,20 @@
+{
+  "utc": "20261223T060703.761Z",
+  "time": "2026-12-23 14:07+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修 TON 系列转账备注消失（toncenter msg.dataText 形态）",
+      "detail": [
+        "现象：从某版本起 TON 系列历史气泡里看不到转账备注；气泡样式代码与备注渲染块（coin_sheet.dart:4127）自 c9da519 以来未改，排除 UI 回归。",
+        "根因：实测 toncenter v2 getTransactions（经 Clash 代理 7897）现在把 msg_data 按 @type 分类返回——纯文本 comment 走 {\"@type\":\"msg.dataText\",\"text\":\"<base64 UTF-8 明文>\"}（并附 message 明文），不再是 {\"body\":\"<base64 BOC cell>\"}；msg.dataRaw 才带 body（BOC）。而 history_client.dart 只读 msg_data.body 交给 parseTonComment（按 BOC 解析），纯文本备注全部取不到。",
+        "实测样本：testnet 0QDCpe-F1fuGQmpTyLd4ANDp_o9r5nHQMnN9rrlOcudsbxxF 的领水交易 in_msg.msg_data = msg.dataText，text=aHR0cHM6Ly90Lm1lL3Rlc3RnaXZlcl90b25fYm90 → https://t.me/testgiver_ton_bot；USDT master 合约的 msg.dataRaw 则带 body=te6cc...。",
+        "修复：history_client.dart 新增 parseTonMsgComment(msg) 统一取备注——msg.dataText 解 base64 UTF-8（失败退回 message 明文），msg.dataRaw / 旧无 @type 仍走 parseTonComment(body)；原生 TON 历史（inMsg + outMsgs）与 jetton 历史（inMsg + outMsg）两处备注调用都改用它。",
+        "验证：history_client_test.dart 新增 5 例（真实 msg.dataText 样本、中文 UTF-8、text 非 base64 兜底、msg.dataRaw/旧形态回归、空备注）；flutter analyze 无问题，npm run testAll 全部通过。"
+      ]
+    }
+  ]
+}

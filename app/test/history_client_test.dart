@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ton_dart/ton_dart.dart' show TonAddress, beginCell;
 
@@ -427,6 +429,66 @@ void main() {
       expect(parseTonComment(null), isNull);
       expect(parseTonComment(''), isNull);
       expect(parseTonComment('garbage'), isNull);
+    });
+  });
+
+  group('parseTonMsgComment（toncenter msg.dataText / msg.dataRaw 兼容，老板 2026-12-22）', () {
+    test('msg.dataText：纯文本 comment 的 text 是 base64 UTF-8，不是 BOC', () {
+      // 真实 toncenter getTransactions 样本（testnet 0QDCpe... 领水交易）
+      final msg = <String, dynamic>{
+        'msg_data': <String, dynamic>{
+          '@type': 'msg.dataText',
+          'text': 'aHR0cHM6Ly90Lm1lL3Rlc3RnaXZlcl90b25fYm90',
+        },
+        'message': 'https://t.me/testgiver_ton_bot',
+      };
+      expect(parseTonMsgComment(msg), 'https://t.me/testgiver_ton_bot');
+    });
+
+    test('msg.dataText：中文 UTF-8 备注', () {
+      final msg = <String, dynamic>{
+        'msg_data': <String, dynamic>{
+          '@type': 'msg.dataText',
+          'text': base64.encode(utf8.encode('测试中文备注')),
+        },
+      };
+      expect(parseTonMsgComment(msg), '测试中文备注');
+    });
+
+    test('msg.dataText：text 非 base64 时退回 message 明文', () {
+      final msg = <String, dynamic>{
+        'msg_data': <String, dynamic>{
+          '@type': 'msg.dataText',
+          'text': 'plain text comment',
+        },
+        'message': 'plain text comment',
+      };
+      expect(parseTonMsgComment(msg), 'plain text comment');
+    });
+
+    test('msg.dataRaw / 旧版无 @type：body 仍走 BOC 解析', () {
+      const notification =
+          'te6cckEBAgEAWgABZnNi0JwAAAAAAAAAAF6CHUsgCAGFS98Lq/cMhNSnkW7wAaHT/R7XzOOgZOb7XXKc5c7Y3wEARAAAAABjYW4gZGF3biBhZGQgY29tbWVudD8gZ3JhbSA5OTcH+JWh';
+      for (final type in ['msg.dataRaw', null]) {
+        final msg = <String, dynamic>{
+          'msg_data': <String, dynamic>{
+            '@type': ?type,
+            'body': notification,
+          },
+        };
+        expect(parseTonMsgComment(msg), 'can dawn add comment? gram 997');
+      }
+    });
+
+    test('无 msg_data / 空备注返回 null', () {
+      expect(parseTonMsgComment(null), isNull);
+      expect(parseTonMsgComment(<String, dynamic>{}), isNull);
+      expect(
+        parseTonMsgComment(<String, dynamic>{
+          'msg_data': <String, dynamic>{'@type': 'msg.dataText', 'text': ''},
+        }),
+        isNull,
+      );
     });
   });
 }

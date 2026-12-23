@@ -540,6 +540,33 @@ String? _decodeCommentText(Cell cell) {
   }
 }
 
+/// 从 toncenter v2 的一条消息里取备注（老板 2026-12-22 修 TON 备注消失）。
+///
+/// toncenter 现在把 `msg_data` 按 `@type` 分类返回，纯文本备注不再是 BOC cell：
+/// - `msg.dataText`：`text` 是 **base64 编码的 UTF-8 明文**（没有 op=0 前缀），
+///   不能再交给 [parseTonComment]（那会按 BOC 解析直接失败）；`message` 是
+///   toncenter 解好的明文，可作兜底。
+/// - `msg.dataRaw`（及旧版无 `@type` 的响应）：`body` 才是 base64 BOC cell，
+///   交给 [parseTonComment] 解 op=0 文本或 jetton forward_payload。
+String? parseTonMsgComment(Map<String, dynamic>? msg) {
+  final msgData = msg?['msg_data'] as Map<String, dynamic>?;
+  if (msgData == null) return null;
+  if (msgData['@type'] == 'msg.dataText') {
+    final text = msgData['text'] as String?;
+    String? decoded;
+    if (text != null && text.isNotEmpty) {
+      try {
+        decoded = utf8.decode(base64.decode(text));
+      } catch (_) {
+        // text 非 base64 时退回 toncenter 已解好的 message 字段
+      }
+    }
+    decoded ??= msg!['message'] as String?;
+    return (decoded == null || decoded.isEmpty) ? null : decoded;
+  }
+  return parseTonComment(msgData['body'] as String?);
+}
+
 /// 用 toncenter v2 `getTransactions` 按地址拉历史（新→旧）。
 ///
 /// [address] 本地址（EQ/UQ...）。[testnet] 选测试网端点。[cursor] 续页，
@@ -621,17 +648,13 @@ Future<EvmAddressTxsPage> fetchTonAddressTxs(
           peer = source;
         }
 
-        // 备注（老板 2026-12-18）：收款在 in_msg body，发款在转出消息 body。
-        String? note = parseTonComment(
-          ((inMsg['msg_data'] as Map<String, dynamic>?)?['body']) as String?,
-        );
+        // 备注（老板 2026-12-18）：收款在 in_msg body，发款在转出消息 body；
+        // 2026-12-22 起 toncenter 纯文本 comment 走 msg.dataText.text，统一由
+        // parseTonMsgComment 兼容两种 msg_data 形态。
+        String? note = parseTonMsgComment(inMsg);
         if (note == null) {
           for (final om in outMsgs) {
-            note = parseTonComment(
-              (((om as Map<String, dynamic>)['msg_data'] as Map<String, dynamic>?)
-                      ?['body'])
-                  as String?,
-            );
+            note = parseTonMsgComment(om as Map<String, dynamic>);
             if (note != null) break;
           }
         }
@@ -796,7 +819,7 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
 
         JettonMove? outgoing;
         String outPeer = '';
-        String? outBody;
+        Map<String, dynamic>? outMsg;
         if (income == null) {
           // 发款：扫 out_msgs 找 internal_transfer / transfer body
           for (final om in (tx['out_msgs'] as List?) ?? const []) {
@@ -807,7 +830,7 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
             if (move != null) {
               outgoing = move;
               outPeer = (omMap['destination'] as String?) ?? move.peer;
-              outBody = obody;
+              outMsg = omMap;
               break;
             }
           }
@@ -819,9 +842,9 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
         final sendHash = isSent ? (inMsg['hash'] as String?) : null;
         // 备注（老板 2026-12-18）：jetton 的 transfer / notification body 落在
         // wallet 地址的 in_msg 上（含 forward_payload 备注），发款也一样——
-        // 所以一律先解析 inBody，取不到再退回 outBody。
-        String? note = parseTonComment(inBody);
-        note ??= parseTonComment(outBody);
+        // 所以一律先解析 inMsg，取不到再退回 outMsg；同时兼容 msg.dataText。
+        String? note = parseTonMsgComment(inMsg);
+        note ??= parseTonMsgComment(outMsg);
 
         sentTxIndices.add(txs.length);
         sendHashes.add(sendHash ?? '');

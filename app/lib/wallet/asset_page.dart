@@ -1222,8 +1222,12 @@ class _AssetPageState extends State<AssetPage>
                                 width: cardWidth,
                                 icon: Icons.add,
                                 label: l10n.assetPageMenuAddWallet,
-                                // 与网格静态「添加钱包」卡同款中性深灰，不另起第 4 种强调色
+                                // 淡黄款色：与钱包卡同款奶金→柔金渐变圆底，图标用深金保证对比
                                 accent: _sheetActionAddWalletColor,
+                                circleDecoration: const BoxDecoration(
+                                  gradient: BrandTokens.walletCardGradient,
+                                  shape: BoxShape.circle,
+                                ),
                                 onTap: () {
                                   Navigator.pop(context);
                                   _openWizard();
@@ -3163,16 +3167,16 @@ class _WalletGridState extends State<_WalletGrid> {
 
 // 钱包弹层底部功能按钮的入口类型色（参考 einz「+」附件菜单：按类型分色、
 // 同类同色——这里的区别是「这里能做什么」，不是「这条消息被选中」）。
-const Color _sheetActionAddWalletColor = Color(0xFF424242); // 添加钱包：中性深灰（同网格静态添加卡）
+// 添加钱包：图标深金（与钱包卡 walletCardActiveBorderColor 同色），圆底用 walletCardGradient 淡黄渐变
+const Color _sheetActionAddWalletColor = BrandTokens.walletCardActiveBorderColor;
 const Color _sheetActionRenameColor = Color(0xFF26A69A); // 改名：青
 const Color _sheetActionAddCoinColor = Color(0xFF8E24AA); // 添加币种：紫
 const Color _sheetActionBackupColor = Color(0xFF1E88E5); // 备份：蓝
 
-// 按钮基准宽 + 间距（老板 2026-12-21）：列数由 Wrap 按可用宽自适应，将来加按钮
-// 放不下自动换行。基准宽 90：360 窗口下弹层内宽 328、按钮区左右各 12 内边距 →
-// 可用 304，3×90 + 2×12 = 294 ≤ 304，正好 3 个一行（96 只能放 2 个）。72 太窄、
-// 按钮被拉长不好看，故取 90。窗口更窄时夹到可用宽，最低降到 1 列。
-const double _sheetActionCardWidth = 90;
+// 按钮基准宽 + 间距（老板 2026-12-23 定）：360 最小窗口下弹层内宽 328，
+// 4×72 + 3×12 = 324 ≤ 328，保证 4 个按钮一行不换行；圆形图案直径 56 在 72 宽里
+// 左右各留 8，标签两行 12 号字也放得下。窗口更窄时夹到可用宽。
+const double _sheetActionCardWidth = 72;
 const double _sheetActionSpacing = 12;
 
 /// 切换弹层底部的功能按钮（老板 2026-12-23）：圆形淡底图标 + 圆外下方文字，
@@ -3185,14 +3189,18 @@ class _SheetActionCard extends StatefulWidget {
     required this.label,
     required this.accent,
     required this.onTap,
+    this.circleDecoration,
   });
 
-  /// 实际按钮宽（由外层 LayoutBuilder 按可用宽给出）：基准 90，窗口更窄时夹到可用宽。
+  /// 实际按钮宽（由外层 LayoutBuilder 按可用宽给出）：基准 72，窗口更窄时夹到可用宽。
   final double width;
   final IconData icon;
   final String label;
   final Color accent;
   final VoidCallback onTap;
+
+  /// 圆形图标底自定义装饰（null = 同色 12% 淡底）。Add wallet 用钱包卡的淡黄渐变。
+  final BoxDecoration? circleDecoration;
 
   @override
   State<_SheetActionCard> createState() => _SheetActionCardState();
@@ -3231,10 +3239,11 @@ class _SheetActionCardState extends State<_SheetActionCard> {
                 Container(
                   width: 56,
                   height: 56,
-                  decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.12),
-                    shape: BoxShape.circle,
-                  ),
+                  decoration: widget.circleDecoration ??
+                      BoxDecoration(
+                        color: accent.withValues(alpha: 0.12),
+                        shape: BoxShape.circle,
+                      ),
                   child: Center(
                     child: Icon(widget.icon, size: 26, color: accent),
                   ),

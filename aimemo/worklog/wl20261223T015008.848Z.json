@@ -1,0 +1,18 @@
+{
+  "utc": "20261223T015008.848Z",
+  "time": "2026-12-23 09:50+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "Add wallet 圆按钮用钱包卡淡黄款色 + 360 宽 4 按钮一行（老板 2026-12-23）",
+      "detail": "老板三条反馈：① 底部 Add wallet 圆按钮加彩色背景（先参考 einz 附件菜单）② 360 宽也保持 4 个按钮一行 ③ 网格 slot 0 的静态 Add wallet 卡保留（方便随时点），Add wallet 圆按钮改用钱包卡片的淡黄款色。实现（asset_page.dart）：_SheetActionCard 加可选 circleDecoration 参数（默认同色 12% 淡底）；Add wallet 传 BrandTokens.walletCardGradient 圆形渐变（奶金 #FFF9E6→柔金 #F7DFA0）作圆底，图标色 _sheetActionAddWalletColor = BrandTokens.walletCardActiveBorderColor（深金 #C98200）保证对比。按钮基准宽 90→72：360 窗口弹层内宽 328，4×72+3×12=324 ≤ 328，一行 4 个不换行；圆形 56 在 72 里左右各留 8。网格静态 Add wallet 卡未动。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过；macOS 模拟器 pid 98335 已 LEVEL=1 热重载。未 commit（UI 改动先请老板验收）。"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "utc": "20261223T003411.416Z",
+  "time": "2026-12-23 08:34+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "钱包切换弹层标题：钱包名 + 编辑钮合成一个胶囊（老板 2026-12-23）",
+      "detail": "老板反馈：原先只有鼠标放到编辑按钮上才出圆形胶囊背景，希望钱包名称和编辑按钮一起组成一个胶囊。asset_page.dart 账户切换弹层标题行：把原先的『Flexible(Text) + SizedBox(4) + Clickable(circle:true, 28×28 edit icon)』改成一个 Clickable(behavior: opaque, borderRadius: circular(20)) 包住 Padding(fromLTRB(12,5,10,5)) + Row(Flexible(Text 名称), SizedBox(6), Icon(edit_outlined 16))。整块可点即触发改名，hover/按压时整个胶囊一起出背景；Flexible 仍保证长名省略、图标不被挤出。关闭钮仍由 SheetFrame 钉在左上角。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过；macOS 模拟器 pid 98335 已 LEVEL=1 热重载。未 commit（UI 改动先请老板验收）。"
+    }
+  ]
+}

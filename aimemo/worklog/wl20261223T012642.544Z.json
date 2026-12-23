@@ -1,0 +1,18 @@
+{
+  "utc": "20261223T012642.544Z",
+  "time": "2026-12-23 09:26+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "动作区首位加 Add wallet 圆按钮（老板 2026-12-23）",
+      "detail": "asset_page.dart 账户切换弹层 cards 首位新增 _SheetActionCard：icon Icons.add、label l10n.assetPageMenuAddWallet（Add wallet / 添加钱包）、accent _sheetActionAddWalletColor=Color(0xFF424242)（与网格静态添加卡的中性深灰同款，不另起第 4 种强调色），onTap 关弹层后 _openWizard()。按钮区从 3 个变 4 个；Wrap 自适应列数自动处理换行。注意：网格 slot 0 的静态「添加钱包」卡仍在，目前弹层里有两个添加钱包入口，待老板定夺是否撤掉网格那张。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过；macOS 模拟器 pid 98335 已 LEVEL=1 热重载。未 commit（UI 改动先请老板验收）。"
+    }
+  ]
+}

@@ -1102,48 +1102,56 @@ class _AssetPageState extends State<AssetPage>
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // 标题换成当前钱包名 + 编辑钮（老板 2026-12-21：把设置
-                    // 弹层的标题行搬过来，关闭钮仍由 SheetFrame 钉在左上角）
+                    // 标题＝当前钱包名 + 编辑钮**合成一个胶囊**（老板 2026-12-22：
+                    // 原先只有编辑钮 hover 出圆形背景，现把名称和图标一起包进一个
+                    // Clickable，整块可点、hover 时整个胶囊出背景。关闭钮仍由
+                    // SheetFrame 钉在左上角）
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
                       child: Center(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // 名字过长时按可用宽度省略（老板 2026-12-21）：Flexible
-                            // 把 Row 的剩余宽度给文字，编辑钮始终紧跟其后、不被挤出弹层。
-                            Flexible(
-                              child: Text(
-                                current?.name ?? '',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontSize: 16,
-                                ),
-                              ),
+                        child: Clickable(
+                          behavior: HitTestBehavior.opaque,
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () {
+                            final target = current;
+                            if (target == null) return;
+                            Navigator.pop(context);
+                            _renameAccount(target);
+                          },
+                          child: Container(
+                            // 默认态淡灰底（老板 2026-12-23）：全 app 淡灰按钮同档
+                            // black@5%，与 SheetCloseButton / CancelButton / 添加钱包卡一致；
+                            // Clickable 的 hover 5% 遮罩叠在上层，悬浮仍有反馈。
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.05),
+                              borderRadius: BorderRadius.circular(20),
                             ),
-                            const SizedBox(width: 4),
-                            Clickable(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () {
-                                final target = current;
-                                if (target == null) return;
-                                Navigator.pop(context);
-                                _renameAccount(target);
-                              },
-                              circle: true,
-                              child: const SizedBox(
-                                width: 28,
-                                height: 28,
-                                child: Icon(
+                            padding: const EdgeInsets.fromLTRB(12, 5, 10, 5),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                // 名字过长时按可用宽度省略（老板 2026-12-21）：Flexible
+                                // 把 Row 的剩余宽度给文字，编辑图标始终紧跟其后、不被挤出弹层。
+                                Flexible(
+                                  child: Text(
+                                    current?.name ?? '',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                const Icon(
                                   Icons.edit_outlined,
                                   size: 16,
                                   color: Colors.black87,
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
                       ),
                     ),
@@ -1189,29 +1197,38 @@ class _AssetPageState extends State<AssetPage>
                         },
                       ),
                     ),
-                    // 操作区与上方钱包卡片列表分区（老板 2026-12-21）：淡灰圆角
-                    // 底衬把「卡片列表」和「功能操作」视觉上分成两块（不加分隔线）。
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.03),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        // 底部功能按钮（老板 2026-12-21：参考 einz「+」附件菜单的动作
-                        // 卡片，把原来一条条的设置项改成图标+文字的按钮）。改名 /
-                        // 添加币种 / 复现助记词（或私钥）——添加钱包入口已在上方网格
-                        // 的静态添加卡，故此处删除，避免重复。
-                        // 按钮定宽不随弹层拉伸，列数交给 Wrap 按可用宽度自适应、间距 12；
-                        // 将来加按钮直接往这个列表里塞，放不下自动换行。
-                        child: LayoutBuilder(
+                    // 卡片列表与动作区之间的淡分隔线（老板 2026-12-23）：
+                    // 面板去掉后靠一条细线分区，height 24 自带上下各约 12 留白。
+                    Divider(
+                      height: 24,
+                      thickness: 1,
+                      color: Colors.black.withValues(alpha: 0.08),
+                    ),
+                    // 底部功能按钮（老板 2026-12-23：圆形淡底图标 + 下方文字，
+                    // 用「圆=动作 / 方=对象」的形状差异区别于上方金色钱包方卡；
+                    // 原先包在外面的淡灰圆角面板一并去掉，避免又多一个大方块）。
+                    // 改名 / 添加币种 / 复现助记词（或私钥）——添加钱包入口已在上方网格
+                    // 的静态添加卡，故此处删除，避免重复。
+                    // 按钮定宽不随弹层拉伸，列数交给 Wrap 按可用宽度自适应、间距 12；
+                    // 将来加按钮直接往这个列表里塞，放不下自动换行。
+                    LayoutBuilder(
                           builder: (context, constraints) {
                             final cardWidth =
                                 constraints.maxWidth < _sheetActionCardWidth
                                     ? constraints.maxWidth
                                     : _sheetActionCardWidth;
                             final cards = <Widget>[
+                              _SheetActionCard(
+                                width: cardWidth,
+                                icon: Icons.add,
+                                label: l10n.assetPageMenuAddWallet,
+                                // 与网格静态「添加钱包」卡同款中性深灰，不另起第 4 种强调色
+                                accent: _sheetActionAddWalletColor,
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  _openWizard();
+                                },
+                              ),
                               _SheetActionCard(
                                 width: cardWidth,
                                 icon: Icons.edit_outlined,
@@ -1274,8 +1291,6 @@ class _AssetPageState extends State<AssetPage>
                             );
                           },
                         ),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -3148,6 +3163,7 @@ class _WalletGridState extends State<_WalletGrid> {
 
 // 钱包弹层底部功能按钮的入口类型色（参考 einz「+」附件菜单：按类型分色、
 // 同类同色——这里的区别是「这里能做什么」，不是「这条消息被选中」）。
+const Color _sheetActionAddWalletColor = Color(0xFF424242); // 添加钱包：中性深灰（同网格静态添加卡）
 const Color _sheetActionRenameColor = Color(0xFF26A69A); // 改名：青
 const Color _sheetActionAddCoinColor = Color(0xFF8E24AA); // 添加币种：紫
 const Color _sheetActionBackupColor = Color(0xFF1E88E5); // 备份：蓝
@@ -3159,9 +3175,9 @@ const Color _sheetActionBackupColor = Color(0xFF1E88E5); // 备份：蓝
 const double _sheetActionCardWidth = 90;
 const double _sheetActionSpacing = 12;
 
-/// 切换弹层底部的功能按钮（老板 2026-12-21：参考 einz「+」附件菜单的动作卡片）：
-/// 图标按入口类型染色、整卡铺同色 10% 淡底，按下整卡缩到 0.94、松开弹回（110ms）。
-/// 文字维持默认深色，浅色底上最清楚。
+/// 切换弹层底部的功能按钮（老板 2026-12-23）：圆形淡底图标 + 圆外下方文字，
+/// 用「圆＝动作 / 方＝对象」的形状差异区别于上方金色钱包方卡。图标按入口类型染色、
+/// 圆铺同色 12% 淡底，按下整块缩到 0.94、松开弹回（110ms）；整块（圆+文字）可点。
 class _SheetActionCard extends StatefulWidget {
   const _SheetActionCard({
     required this.width,
@@ -3171,7 +3187,7 @@ class _SheetActionCard extends StatefulWidget {
     required this.onTap,
   });
 
-  /// 实际卡宽（由外层 LayoutBuilder 按可用宽给出）：基准 72，窗口更窄时夹到可用宽。
+  /// 实际按钮宽（由外层 LayoutBuilder 按可用宽给出）：基准 90，窗口更窄时夹到可用宽。
   final double width;
   final IconData icon;
   final String label;
@@ -3205,21 +3221,27 @@ class _SheetActionCardState extends State<_SheetActionCard> {
         child: Clickable(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
+          borderRadius: BorderRadius.circular(20),
+          child: SizedBox(
             width: widget.width,
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 14),
-            decoration: BoxDecoration(
-              color: accent.withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(16),
-            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(widget.icon, size: 26, color: accent),
+                // 圆形图标：与上方钱包方卡形成明确的形状差异（老板 2026-12-23）
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Center(
+                    child: Icon(widget.icon, size: 26, color: accent),
+                  ),
+                ),
                 const SizedBox(height: 8),
-                // 标签区定高（老板 2026-12-21）：两行文案也不顶高卡片，所有按钮等高。
-                // 12 号字两行约 30px，给 32px 容纳；单行则垂直居中在这一格里。
+                // 标签在圆外、定高 32：两行文案也不顶高按钮，所有按钮对齐。
+                // 12 号字两行约 30px；单行则垂直居中在这一格里。
                 SizedBox(
                   height: 32,
                   child: Center(

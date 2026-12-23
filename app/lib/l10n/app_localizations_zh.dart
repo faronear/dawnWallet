@@ -731,7 +731,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String transferFeeInsufficient(String coin) {
-    return '$coin 余额不足以支付手续费';
+    return '$coin 余额不够手续费';
   }
 
   @override

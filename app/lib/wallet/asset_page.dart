@@ -511,16 +511,17 @@ class _AssetPageState extends State<AssetPage>
 
   /// 卡片余额下方的 USD 估值文本（老板 2026-12-22）。
   /// - 测试网币 / 币余额还在 pending（"..."）→ null，不渲染估值行。
-  /// - 取到价且余额可解析 → 「≈ $1,234.56」。
-  /// - 取价失败 / 没价 / 余额暂不可解析 → 「≈ —」（占位破折号，位置不跳动）。
+  /// - 取到价且余额可解析 → 「$1,234.56」（约等号默认人人都知道，不显示，
+  ///   老板 2026-12-23）。
+  /// - 取价失败 / 没价 / 余额暂不可解析 → 「—」（占位破折号，位置不跳动）。
   String? _coinUsdText(WalletCoin coin) {
     if (coin.isTestnet) return null;
     final balance = _coinBalanceText(coin);
     if (balance == null || balance == balancePending) return null;
     final price = _prices[coin.key];
-    if (price == null) return '≈ —';
+    if (price == null) return '—';
     final amount = double.tryParse(balance);
-    if (amount == null) return '≈ —';
+    if (amount == null) return '—';
     final usd = amount * price.usd;
     // 小额（< $0.01 非零）用更多小数位，避免显示成 $0.00。
     final digits = usd > 0 && usd < 0.01 ? 6 : 2;
@@ -528,7 +529,7 @@ class _AssetPageState extends State<AssetPage>
       symbol: r'$',
       decimalDigits: digits,
     ).format(usd);
-    return '≈ $formatted';
+    return formatted;
   }
 
   /// 币种弹层刷新成功后的余额回传（老板 2026-12-11）：更新列表页对应币种
@@ -2300,7 +2301,7 @@ class _CoinCard extends StatelessWidget {
   final String? balance;
 
   /// 余额下方的 USD 估值文本（老板 2026-12-22）；null = 不渲染该行
-  /// （测试网币 / 余额未就绪），「≈ —」= 取价失败占位。
+  /// （测试网币 / 余额未就绪），「—」= 取价失败占位。
   final String? usdApprox;
 
   /// 收款地址（每链取一种最通用写法，见 DerivedAddressSet.displayAddress）；
@@ -2596,7 +2597,7 @@ class _CoinCard extends StatelessWidget {
                           style: TextStyle(fontSize: 12, color: secondaryText),
                         ),
                       // 余额下方的 USD 估值（老板 2026-12-22）：一行小字，
-                      // 「≈ —」= 取价失败占位。刷新期间不呼吸，稳定不跳。
+                      // 「—」= 取价失败占位。刷新期间不呼吸，稳定不跳。
                       if (usdApprox != null) ...[
                         const SizedBox(height: 2),
                         Text(

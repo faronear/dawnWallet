@@ -1,0 +1,20 @@
+{
+  "utc": "20261223T015835.785Z",
+  "time": "2026-12-23 09:58+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "资产列表美元估价去掉约等号",
+      "detail": [
+        "老板要求：资产列表里的美元估价不要显示约等号（≈），用户默认都知道这是估值。",
+        "app/lib/wallet/asset_page.dart 的 _coinUsdText：返回值由 `≈ $1,234.56` 改为 `$1,234.56`，取价失败占位由 `≈ —` 改为 `—`；同步更新 _coinUsdText 与卡片 usdApprox 渲染处的注释。",
+        "未动 coin_sheet.dart 里 gas/押金等其它约等号（老板只说资产列表美元估价）。",
+        "flutter analyze --no-pub 通过；asset_page_status_bar_test.dart + price_provider_test.dart 通过（18 项）。",
+        "微小 UI 改动，按仓库规范不 commit，先让老板验收。"
+      ]
+    }
+  ]
+}

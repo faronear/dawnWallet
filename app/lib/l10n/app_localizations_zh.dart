@@ -730,6 +730,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transferAmountInsufficient => '余额不足';
 
   @override
+  String get transferFeeInsufficient => '手续费不足';
+
+  @override
   String get coinSheetTonJettonFeeHint =>
       'TON 合约代币转账需要预扣押金；转给老地址实际耗费约 0.0013 TON、新地址约 0.0022 TON（含钱包部署），未用部分自动退回或留存以备后用';
 

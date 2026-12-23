@@ -339,6 +339,32 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
+  testWidgets('合约代币金额只与代币余额比（不把本币押金混进余额不足）',
+      (tester) async {
+    await _openTransferTab(
+      tester,
+      coin: _usdtJetton,
+      initialBalance: '1',
+    );
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(Scaffold).last),
+    )!;
+    const to = 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+
+    await _fillForm(tester, to: to, amount: '2');
+    expect(find.text(l10n.transferAmountInsufficient), findsOneWidget);
+    expect(_sendEnabled(tester), isFalse);
+
+    // 金额在代币余额内：金额框不再报余额不足；原生余额未查到时不误报手续费不足
+    await _fillForm(tester, to: to, amount: '0.5');
+    expect(find.text(l10n.transferAmountInsufficient), findsNothing);
+    expect(find.text(l10n.transferFeeInsufficient), findsNothing);
+    expect(_sendEnabled(tester), isTrue);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('jetton 按各自 decimals 校验金额精度（USDT 6 位）', (tester) async {
     await _openTransferTab(tester, coin: _usdtJetton);
 

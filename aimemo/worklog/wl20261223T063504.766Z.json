@@ -1,0 +1,19 @@
+{
+  "utc": "20261223T063504.766Z",
+  "time": "2026-12-23 14:35+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "拆分「余额不足」与「手续费不足」（合约代币）",
+      "detail": [
+        "老板 2026-12-23 要求：本币转账金额+手续费>余额才算余额不足；合约代币（USDT 等）金额>代币余额才是余额不足，本币余额<手续费则报「手续费不足」，红字显示在手续费卡片里、手续费计算公式上方（老板中途改主意：从「公式下/费率轴上」改为「公式上」）。",
+        "coin_sheet.dart：新增 _feeExceedsNativeBalance（只对 _isToken：EVM 比 _evmNativeBalanceWei < _evmFeeWeiForCurrentTier；TON jetton 比 _tonNativeBalanceNanoton < 押金+典型 gas），_canSend 加 !_feeExceedsNativeBalance；_amountExceedsBalance 去掉原生币手续费比较，本币仍金额+手续费>余额、代币只金额>代币余额。",
+        "_buildFeeAxis 加 insufficientNote 参数，在手续费卡片 Column 顶部（feeText 公式上方）渲染 12px colors.error 红字；_buildEvmFeeTierSelector 与 _buildTonFeeBox(jetton) 传入 l10n.transferFeeInsufficient。",
+        "l10n 新增 transferFeeInsufficient（zh「手续费不足」/en「Insufficient fee」），npm run l10n 生成三 dart；coin_sheet_send_enabled_test 新增合约代币金额只与代币余额比的回归例；testAll 全绿。"
+      ]
+    }
+  ]
+}

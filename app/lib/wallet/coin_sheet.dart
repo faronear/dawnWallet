@@ -680,7 +680,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       // TON 押金 0.01..0.5 TON）
       _customFeeValid &&
       // 余额（含手续费/押金）不足时禁用发送（老板 2026-12-16）
-      !_amountExceedsBalance;
+      !_amountExceedsBalance &&
+      // 合约代币还需原生币付手续费/押金，不足同样禁用（老板 2026-12-23）
+      !_feeExceedsNativeBalance;
 
   /// 金额能否解析成「> 0」的最小单位：解析器与真正发送时用的是同一套
   /// （BTC satoshi / TON nanoton / 代币按 decimals / EVM wei），解析失败或
@@ -1000,38 +1002,41 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     return null;
   }
 
-  /// 输入金额（含手续费/押金）是否超过当前可用余额：金额框右侧直接给红字
-  /// 提示，避免用户等发送时才收到「余额不足」（老板 2026-12-16）。
-  bool get _amountExceedsBalance {
-    // ERC-20 的 gas 从原生 EVM 币扣，单位与代币不同，不能加到代币金额上。
-    // 代币余额够但原生币不够付 gas（如 USDT 有量、ETH 为 0）同样报不足——
-    // 与下面的代币余额比较互相独立，代币查询失败也不影响这一路判断。
-    // 没查到原生余额时不拦，避免首轮查询中误报（老板 2026-12-19）。
-    if (_isEvm && _isToken) {
+  /// 合约代币所需手续费/押金是否超过本币（链原生币）余额（老板 2026-12-23）。
+  /// 与 [_amountExceedsBalance] 分开：代币金额只跟代币余额比，原生币不够付
+  /// 手续费时在手续费卡片里报「手续费不足」，不混进金额框的「余额不足」。
+  /// 没查到原生余额时不拦，避免首轮查询中误报。
+  bool get _feeExceedsNativeBalance {
+    if (!_isToken) return false;
+    if (_isEvm) {
       final native = _evmNativeBalanceWei;
-      if (native != null) {
-        final fee = _evmFeeWeiForCurrentTier;
-        if (fee != null && native < fee) return true;
-      }
+      final fee = _evmFeeWeiForCurrentTier;
+      return native != null && fee != null && native < fee;
     }
+    if (_isTon) {
+      final tonBalance = _tonNativeBalanceNanoton;
+      if (tonBalance == null) return false;
+      // 押金之外还得留一点 TON 付外层 gas（典型 ~0.0005 TON），否则
+      // 余额恰好等于押金时红字不显示、广播却因 gas 不足失败（主题 C）
+      return BigInt.from(tonBalance) <
+          tonJettonDepositToNanoton(_currentTonJettonDeposit) +
+              BigInt.from(_tonTypicalGasNanoton);
+    }
+    return false;
+  }
+
+  /// 输入金额是否超过当前可用余额：金额框右侧直接给红字「余额不足」，
+  /// 避免用户等发送时才收到「余额不足」（老板 2026-12-16）。
+  /// - 本币：金额 + 手续费/押金 > 本币余额；
+  /// - 合约代币：金额 > 合约币余额（手续费另由 [_feeExceedsNativeBalance] 判）。
+  bool get _amountExceedsBalance {
     final amountText = _amountController.text.trim();
     if (amountText.isEmpty || _balanceFailed) return false;
     try {
       final entered = _parseAmount(amountText, widget.coin.decimals);
       final available = _parseAmount(_balance, widget.coin.decimals);
       if (entered > available) return true;
-      // jetton：代币金额已比过，押金走 TON 原生余额（单位不同，不能加到
-      // 代币最小单位上）。没查到 TON 余额时不拦，避免误报。
-      if (_isTon && _isToken) {
-        final tonBalance = _tonNativeBalanceNanoton;
-        if (tonBalance == null) return false;
-        // 押金之外还得留一点 TON 付外层 gas（典型 ~0.0005 TON），否则
-        // 余额恰好等于押金时红字不显示、广播却因 gas 不足失败（主题 C）
-        return BigInt.from(tonBalance) <
-            tonJettonDepositToNanoton(_currentTonJettonDeposit) +
-                BigInt.from(_tonTypicalGasNanoton);
-      }
-      // BTC sat / EVM wei / 原生 TON nanoton 与金额同单位，直接相加
+      // 代币金额与手续费单位不同，不叠加；本币 sat / wei / nanoton 同单位
       final extra = _spendExtraBaseUnits;
       return extra != null && entered + extra > available;
     } catch (_) {
@@ -3318,6 +3323,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     double? maxRate,
     List<String>? tierLabels,
     String? infoNote,
+    // 合约代币本币余额不够付手续费时的红字（老板 2026-12-23）：
+    // 放在手续费计算公式上方、手续费卡片内。
+    String? insufficientNote,
   }) {
     final colors = Theme.of(context).colorScheme;
     final customRate = _feeTier == FeeTier.custom ? currentRate : 0.0;
@@ -3450,6 +3458,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (insufficientNote != null) ...[
+            Center(
+              child: Text(
+                insufficientNote,
+                style: TextStyle(fontSize: 12, color: colors.error),
+              ),
+            ),
+            const SizedBox(height: 4),
+          ],
           Center(
             child: Text(
               feeText,
@@ -3674,6 +3691,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         return q < _evmCustomFeeMinGwei ? _evmCustomFeeMinGwei : q;
       },
       feeText: feeText,
+      insufficientNote: _feeExceedsNativeBalance
+          ? l10n.transferFeeInsufficient
+          : null,
       onCustomRate: (rate) => setState(() {
         _feeTier = FeeTier.custom;
         _customFeeCtrl.text = _formatGwei(rate);
@@ -3747,6 +3767,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       },
       // 与原生 TON 的 ≈0.0005 同款：押金是预扣估值，带约等号（老板 2026-12-16）
       feeText: '≈ $depositText $symbol',
+      insufficientNote:
+          _feeExceedsNativeBalance ? l10n.transferFeeInsufficient : null,
       infoNote: l10n.coinSheetTonJettonFeeHint,
       onCustomRate: (rate) => setState(() {
         _feeTier = FeeTier.custom;

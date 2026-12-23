@@ -1454,6 +1454,12 @@ abstract class AppLocalizations {
   /// **'Insufficient\nfunds'**
   String get transferAmountInsufficient;
 
+  /// No description provided for @transferFeeInsufficient.
+  ///
+  /// In en, this message translates to:
+  /// **'Insufficient fee'**
+  String get transferFeeInsufficient;
+
   /// No description provided for @coinSheetTonJettonFeeHint.
   ///
   /// In en, this message translates to:

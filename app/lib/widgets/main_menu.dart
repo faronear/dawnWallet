@@ -28,7 +28,7 @@ import 'option_picker_sheet.dart';
 import 'set_lock_dialog.dart';
 import 'sheet_close_button.dart';
 import 'sheet_metrics.dart';
-import '../wallet/wallet_store.dart' show WalletStore;
+import '../walletconnect/wc_models.dart' show wcCurrentAccount;
 import '../walletconnect/wc_service.dart' show WcService;
 import '../walletconnect/wc_ui.dart' show showWcSessionsSheet;
 
@@ -202,11 +202,11 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
             if (value == 'addWallet') widget.onAddWallet?.call();
             if (value == 'backup') widget.onBackup?.call();
             if (value == 'walletConnect') {
-              WalletStore.loadAccounts().then((accounts) {
-                if (accounts.isEmpty || !context.mounted) return;
+              wcCurrentAccount().then((account) {
+                if (account == null || !context.mounted) return;
                 showWcSessionsSheet(
                   context,
-                  account: accounts.values.first,
+                  account: account,
                 );
               }).catchError((_) {});
             }

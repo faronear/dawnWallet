@@ -1,0 +1,19 @@
+{
+  "utc": "20261224T135530.742Z",
+  "time": "2026-12-24 21:55+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "WalletConnect 绑定当前钱包账户 + 会话卡片显示绑定地址（老板 2026-12-24）",
+      "detail": [
+        "现象：用一个钱包账户连 demo.reown.com 后切到另一个钱包再连接，dApp 仍显示绑定在旧地址上；会话管理弹层的连接卡片也看不出实际绑定地址。",
+        "根因：main.dart 的 _onWcProposal / _onWcRequest 与 main_menu.dart 的 walletConnect 入口一律取 accounts.values.first（账户列表第一个），忽略了资产页持久化的「上次使用的钱包」WalletCoinStore.loadLastAccountId()。",
+        "改法：wc_models.dart 新增 wcCurrentAccount()（按 lastAccountId 取当前账户，缺失/已删回退第一个），三处入口统一改用它；新增 wcSessionEvmAddresses() 从会话 CAIP-10 账户提取去重 EVM 地址，wc_ui.dart 会话卡片新增「连接账户」行显示该会话实际绑定的地址（与提案/请求弹层同款 _InfoRow 与短地址）。",
+        "wc_models_test.dart 补 3 例（CAIP-10 去重、切换钱包后返回当前钱包、无效 lastAccountId 回退）；flutter analyze 0 issues，npm run testAll 全部通过。macOS app 未在运行（无 pid 文件），跳过热重载。"
+      ]
+    }
+  ]
+}

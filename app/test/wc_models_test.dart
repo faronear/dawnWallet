@@ -1,7 +1,11 @@
 // WalletConnect M1 归一化模型与纯函数单测（老板 2026-12-24）。
+import 'package:drift/native.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:reown_walletkit/reown_walletkit.dart' show RequiredNamespace;
 
+import 'package:dawn_wallet/data/local_database.dart';
 import 'package:dawn_wallet/wallet/wallet_coin_store.dart';
 import 'package:dawn_wallet/wallet/wallet_store.dart';
 import 'package:dawn_wallet/walletconnect/wc_models.dart';
@@ -159,6 +163,66 @@ void main() {
         account: _account(),
       );
       expect(noSupportedChain, isEmpty);
+    });
+  });
+
+  group('wcSessionEvmAddresses', () {
+    test('按会话 CAIP-10 账户去重 EVM 地址，保留大小写与顺序', () {
+      expect(
+        wcSessionEvmAddresses([
+          'eip155:1:0xAbCd000000000000000000000000000000000001',
+          'eip155:137:0xAbCd000000000000000000000000000000000001',
+          'eip155:1:0x1234000000000000000000000000000000000002',
+          'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp:So111',
+        ]),
+        [
+          '0xAbCd000000000000000000000000000000000001',
+          '0x1234000000000000000000000000000000000002',
+        ],
+      );
+    });
+  });
+
+  group('wcCurrentAccount', () {
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      PackageInfo.setMockInitialValues(
+        appName: 'test',
+        packageName: 'faronear.dawn.test',
+        version: '0.0.0',
+        buildNumber: '1',
+        buildSignature: 'test',
+      );
+      FlutterSecureStorage.setMockInitialValues({});
+      WalletStore.clearInMemory();
+      LocalDatabase.shared = LocalDatabase.forTesting(NativeDatabase.memory());
+    });
+
+    tearDown(() async => LocalDatabase.shared.close());
+
+    test('切到另一个钱包后返回当前钱包，而非固定账户列表第一个', () async {
+      final second = WalletAccount(
+        id: 'acc-2',
+        name: 'B',
+        mnemonic:
+            'legal winner thank year wave sausage worth useful legal winner thank yellow',
+        nextIndex: 1,
+        order: 1,
+      );
+      await WalletStore.saveAccount(_account());
+      await WalletStore.saveAccount(second);
+
+      await WalletCoinStore.saveLastAccountId('acc-2');
+      expect((await wcCurrentAccount())?.id, 'acc-2');
+
+      await WalletCoinStore.saveLastAccountId('acc-1');
+      expect((await wcCurrentAccount())?.id, 'acc-1');
+    });
+
+    test('上次钱包 id 不存在时回退第一个账户', () async {
+      await WalletStore.saveAccount(_account());
+      await WalletCoinStore.saveLastAccountId('deleted-acc');
+      expect((await wcCurrentAccount())?.id, 'acc-1');
     });
   });
 

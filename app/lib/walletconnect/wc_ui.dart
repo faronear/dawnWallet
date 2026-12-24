@@ -381,6 +381,7 @@ class _WcSessionsSheetState extends State<_WcSessionsSheet> {
                                         color: colors.onSurfaceVariant,
                                       ),
                                     ),
+                                    ..._boundAddressRows(session, widget.l10n),
                                     Align(
                                       alignment: Alignment.centerRight,
                                       child: TextButton(
@@ -426,6 +427,20 @@ class _WcSessionsSheetState extends State<_WcSessionsSheet> {
       ),
     );
   }
+}
+
+/// 会话卡片里的绑定地址行：取会话自身授予的 CAIP-10 账户，
+/// 而不是当前选中的钱包账户——这样才能看出该 dApp 连接实际绑在哪个地址。
+List<Widget> _boundAddressRows(WcSessionInfo session, AppLocalizations l10n) {
+  final addresses = wcSessionEvmAddresses(session.accounts);
+  if (addresses.isEmpty) return const [];
+  return [
+    const SizedBox(height: 8),
+    _InfoRow(
+      label: l10n.wcAccount,
+      value: addresses.map(_shortAddress).join(', '),
+    ),
+  ];
 }
 
 String _nativeSymbol(String caip2) {

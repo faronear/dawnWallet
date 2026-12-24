@@ -23,6 +23,7 @@ import 'wallet/asset_page.dart';
 import 'wallet/coin_sheet_draft_store.dart';
 import 'wallet/wallet_store.dart';
 import 'wallet/wallet_wizard.dart';
+import 'walletconnect/wc_models.dart' show wcCurrentAccount;
 import 'walletconnect/wc_service.dart' show WcService;
 import 'walletconnect/wc_ui.dart' show showWcProposalSheet, showWcRequestSheet;
 
@@ -111,12 +112,12 @@ class _DawnAppState extends State<DawnApp> {
     _shownWcProposalId = proposal.id;
     final ctx = AppLockEnforcer.navigatorKey.currentContext;
     if (ctx == null) return;
-    WalletStore.loadAccounts().then((accounts) {
-      if (accounts.isEmpty || !ctx.mounted) return;
+    wcCurrentAccount().then((account) {
+      if (account == null || !ctx.mounted) return;
       showWcProposalSheet(
         ctx,
         proposal: proposal,
-        account: accounts.values.first,
+        account: account,
       );
     }).catchError((_) {});
   }
@@ -127,12 +128,12 @@ class _DawnAppState extends State<DawnApp> {
     _shownWcRequestId = request.id;
     final ctx = AppLockEnforcer.navigatorKey.currentContext;
     if (ctx == null) return;
-    WalletStore.loadAccounts().then((accounts) {
-      if (accounts.isEmpty || !ctx.mounted) return;
+    wcCurrentAccount().then((account) {
+      if (account == null || !ctx.mounted) return;
       showWcRequestSheet(
         ctx,
         request: request,
-        account: accounts.values.first,
+        account: account,
       );
     }).catchError((_) {});
   }

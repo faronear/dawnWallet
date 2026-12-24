@@ -7,7 +7,7 @@ library;
 import 'package:reown_walletkit/reown_walletkit.dart'
     show Namespace, RequiredNamespace;
 
-import '../wallet/wallet_coin_store.dart' show WalletCoin;
+import '../wallet/wallet_coin_store.dart' show WalletCoin, WalletCoinStore;
 import '../wallet/wallet_core.dart'
     show
         deriveEthereumAddressMemo,
@@ -15,7 +15,8 @@ import '../wallet/wallet_core.dart'
         deriveEthereumCredentials,
         ethWalletFromKeyHex,
         EthWallet;
-import '../wallet/wallet_store.dart' show WalletAccount, isPrivateKeyAccount;
+import '../wallet/wallet_store.dart'
+    show WalletAccount, WalletStore, isPrivateKeyAccount;
 
 /// Reown Dashboard 项目 ID（编译期注入，localConfig.*.json 的
 /// WALLETCONNECT_PROJECTID）。它是客户端公开标识，不是私钥，但仍不进 git。
@@ -113,6 +114,35 @@ String wcEvmAddress(WalletAccount account) => isPrivateKeyAccount(account)
 /// CAIP-10 账户（`eip155:1:0x...`）。
 String wcCaip10Account(WalletAccount account, WcSupportedChain chain) =>
     '${chain.caip2}:${wcEvmAddress(account)}';
+
+/// 当前资产页使用的钱包账户：以持久化的「上次使用的钱包」为准，
+/// 缺省或已删除时回退第一个账户。WalletConnect 的提案审批、会话请求审批
+/// 与扫码入口统一走这里，避免切换钱包后仍绑定到列表第一个账户（2026-12-24）。
+Future<WalletAccount?> wcCurrentAccount() async {
+  final accounts = await WalletStore.loadAccounts();
+  if (accounts.isEmpty) return null;
+  final lastId = await WalletCoinStore.loadLastAccountId();
+  if (lastId != null) {
+    final current = accounts[lastId];
+    if (current != null) return current;
+  }
+  return accounts.values.first;
+}
+
+/// 从会话的 CAIP-10 账户列表提取去重后的 EVM 地址（保留原大小写与原顺序）。
+/// 同一地址会随多条链重复出现，连接卡片只需展示唯一地址。
+List<String> wcSessionEvmAddresses(Iterable<String> caip10Accounts) {
+  final seen = <String>{};
+  final result = <String>[];
+  for (final entry in caip10Accounts) {
+    final parts = entry.split(':');
+    if (parts.length != 3 || !_isEvmNamespaceKey(parts[0])) continue;
+    final address = parts[2];
+    if (address.isEmpty || !seen.add(address.toLowerCase())) continue;
+    result.add(address);
+  }
+  return result;
+}
 
 /// 提案中 eip155 的请求合集（required ∪ optional）与「必须满足」的 required 部分。
 ///

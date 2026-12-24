@@ -189,6 +189,13 @@ Future<void> showWcProposalSheet(
                                     if (sheetContext.mounted) {
                                       Navigator.pop(sheetContext);
                                     }
+                                  } on WcUnsupportedProposalException {
+                                    if (sheetContext.mounted) {
+                                      _showError(
+                                        sheetContext,
+                                        l10n.wcUnsupportedWarn,
+                                      );
+                                    }
                                   } catch (_) {
                                     if (sheetContext.mounted) {
                                       _showError(sheetContext, l10n.wcPairFailed);

@@ -1,0 +1,19 @@
+{
+  "utc": "20261224T121906.658Z",
+  "time": "2026-12-24 20:19+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复 demo.reown.com 扫码连接批准后无会话",
+      "detail": [
+        "根因：AppKit 类 dApp（demo.reown.com）把 chains/methods/events 放在 optionalNamespaces，requiredNamespaces 为空；此前 _onProposal 与 approve 只读 requiredNamespaces['eip155']，弹层显示空且点批准时构造出空 namespaces 后静默 reject，导致「暂无已连接的 dApp」。",
+        "改法：wc_models.dart 新增 WcEvmProposalNamespaces 与 wcParseProposalNamespaces，合并 eip155 的 required ∪ optional（兼容 CAIP-25 链级 key）；buildWcApproveNamespaces 改为 required ∪ optional ∩ 白名单，并要求 required 全部受支持（CAIP-25 isConformingNamespaces），否则返回空。",
+        "wc_service.dart 的 _onProposal 与 approve 同步改为传 required/optional 两侧；无法授予时 reject 后抛 WcUnsupportedProposalException，wc_ui.dart 捕获后显示 wcUnsupportedWarn，不再静默失败。",
+        "test/wc_models_test.dart 补 required 为空、optional 交集、required 合规性与链级 key 用例；npm run testAll 全部通过。"
+      ]
+    }
+  ]
+}

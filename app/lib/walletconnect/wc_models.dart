@@ -95,26 +95,124 @@ String wcEvmAddress(WalletAccount account) =>
 String wcCaip10Account(WalletAccount account, WcSupportedChain chain) =>
     '${chain.caip2}:${wcEvmAddress(account)}';
 
-/// 批准连接时构造 `eip155` 命名空间：链、方法、事件全部取「dApp 要求 ∩ 本钱包支持」。
-/// 只支持 eip155；若 dApp 要求其它命名空间则由调用方直接拒绝。
+/// 提案中 eip155 的请求合集（required ∪ optional）与「必须满足」的 required 部分。
+///
+/// 现代 AppKit（如 demo.reown.com）常把 chains/methods/events 全部放在
+/// `optionalNamespaces`，`requiredNamespaces` 为空；只看 required 会把提案
+/// 显示成空，并在批准时构造出空命名空间而被静默拒绝。
+class WcEvmProposalNamespaces {
+  const WcEvmProposalNamespaces({
+    required this.chains,
+    required this.methods,
+    required this.events,
+    required this.requiredChains,
+    required this.requiredMethods,
+    required this.requiredEvents,
+    required this.hasNonEvmRequired,
+  });
+
+  final List<String> chains;
+  final List<String> methods;
+  final List<String> events;
+  final List<String> requiredChains;
+  final List<String> requiredMethods;
+  final List<String> requiredEvents;
+
+  /// requiredNamespaces 里有非 eip155 命名空间 → 本钱包无法连接。
+  final bool hasNonEvmRequired;
+}
+
+List<String> _uniqueStrings(Iterable<String> values) {
+  final seen = <String>{};
+  final result = <String>[];
+  for (final value in values) {
+    if (seen.add(value)) result.add(value);
+  }
+  return result;
+}
+
+bool _isEvmNamespaceKey(String key) =>
+    key == 'eip155' || key.startsWith('eip155:');
+
+/// 从提案的 required / optional 命名空间提取 eip155 请求合集。
+/// 兼容 CAIP-25 链级 key（如 `eip155:1`）与 `chains` 字段两种写法。
+WcEvmProposalNamespaces wcParseProposalNamespaces({
+  required Map<String, RequiredNamespace> requiredNamespaces,
+  Map<String, RequiredNamespace> optionalNamespaces = const {},
+}) {
+  final chains = <String>[];
+  final methods = <String>[];
+  final events = <String>[];
+  final requiredChains = <String>[];
+  final requiredMethods = <String>[];
+  final requiredEvents = <String>[];
+  var hasNonEvmRequired = false;
+
+  void collect(Map<String, RequiredNamespace> namespaces, bool required) {
+    namespaces.forEach((key, ns) {
+      if (!_isEvmNamespaceKey(key)) {
+        if (required) hasNonEvmRequired = true;
+        return;
+      }
+      final entryChains = <String>[
+        if (key != 'eip155') key,
+        ...?ns.chains,
+      ];
+      chains.addAll(entryChains);
+      methods.addAll(ns.methods);
+      events.addAll(ns.events);
+      if (required) {
+        requiredChains.addAll(entryChains);
+        requiredMethods.addAll(ns.methods);
+        requiredEvents.addAll(ns.events);
+      }
+    });
+  }
+
+  collect(requiredNamespaces, true);
+  collect(optionalNamespaces, false);
+
+  return WcEvmProposalNamespaces(
+    chains: _uniqueStrings(chains),
+    methods: _uniqueStrings(methods),
+    events: _uniqueStrings(events),
+    requiredChains: _uniqueStrings(requiredChains),
+    requiredMethods: _uniqueStrings(requiredMethods),
+    requiredEvents: _uniqueStrings(requiredEvents),
+    hasNonEvmRequired: hasNonEvmRequired,
+  );
+}
+
+/// 批准连接时构造 `eip155` 命名空间：链、方法、事件取「required ∪ optional
+/// ∩ 本钱包支持」，且必须完整满足 required（CAIP-25 一致性要求）。
+/// 只支持 eip155；若 required 含其它命名空间或不支持的链/方法/事件则返回空。
 Map<String, Namespace> buildWcApproveNamespaces({
   required Map<String, RequiredNamespace> requiredNamespaces,
+  Map<String, RequiredNamespace> optionalNamespaces = const {},
   required WalletAccount account,
 }) {
-  final required = requiredNamespaces['eip155'];
-  if (required == null) return const {};
-
-  final requestedChains = required.chains ?? const <String>[];
+  final parsed = wcParseProposalNamespaces(
+    requiredNamespaces: requiredNamespaces,
+    optionalNamespaces: optionalNamespaces,
+  );
   final supportedCaip2 = kWcSupportedChains.map((c) => c.caip2).toSet();
-  final chains = requestedChains
+
+  if (parsed.hasNonEvmRequired ||
+      parsed.requiredChains.any((c) => !supportedCaip2.contains(c)) ||
+      parsed.requiredMethods.any((m) => !kWcEvmMethods.contains(m)) ||
+      parsed.requiredEvents.any((e) => !kWcEvmEvents.contains(e))) {
+    return const {};
+  }
+
+  final chains = parsed.chains
       .where((c) => supportedCaip2.contains(c))
       .toList(growable: false);
   if (chains.isEmpty) return const {};
 
-  final methods = required.methods
+  final methods = parsed.methods
       .where(kWcEvmMethods.contains)
       .toList(growable: false);
-  final events = required.events
+  final events = parsed.events
       .where(kWcEvmEvents.contains)
       .toList(growable: false);
   final accounts = <String>[];
@@ -144,6 +242,10 @@ class WcProposalInfo {
     required this.chains,
     required this.methods,
     required this.events,
+    required this.requiredChains,
+    required this.requiredMethods,
+    required this.requiredEvents,
+    required this.hasNonEvmRequired,
     required this.verifyState,
     required this.verifyUrl,
   });
@@ -154,20 +256,36 @@ class WcProposalInfo {
   final String url;
   final List<String> icons;
 
-  /// 请求的 CAIP-2 链（原始值，UI 可用于提示不支持的链）。
+  /// 请求的 CAIP-2 链 / 方法 / 事件（required ∪ optional 的 eip155 部分，原始值）。
   final List<String> chains;
   final List<String> methods;
   final List<String> events;
+
+  /// 必须满足的部分；只有这些不满足时才拒绝连接。
+  final List<String> requiredChains;
+  final List<String> requiredMethods;
+  final List<String> requiredEvents;
+  final bool hasNonEvmRequired;
 
   /// Verify API 结果（VALID / INVALID / UNKNOWN），null = 未提供。
   final String? verifyState;
   final String? verifyUrl;
 
   bool get hasUnsupportedChain =>
-      chains.any((c) => !kWcSupportedChains.any((s) => s.caip2 == c));
+      hasNonEvmRequired ||
+      requiredChains.any((c) => !kWcSupportedChains.any((s) => s.caip2 == c));
 
   bool get hasUnsupportedMethod =>
-      methods.any((m) => !kWcEvmMethods.contains(m));
+      requiredMethods.any((m) => !kWcEvmMethods.contains(m)) ||
+      requiredEvents.any((e) => !kWcEvmEvents.contains(e));
+}
+
+/// 提案无法授予任何受支持命名空间时抛出，UI 据此提示而不是静默失败。
+class WcUnsupportedProposalException implements Exception {
+  const WcUnsupportedProposalException();
+
+  @override
+  String toString() => 'WalletConnect proposal has no supported eip155 namespace';
 }
 
 /// 活跃会话的展示模型。

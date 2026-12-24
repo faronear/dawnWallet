@@ -70,16 +70,23 @@ class WcService {
     if (event == null) return;
     final params = event.params;
     final meta = params.proposer.metadata;
-    final required = params.requiredNamespaces['eip155'];
+    final parsed = wcParseProposalNamespaces(
+      requiredNamespaces: params.requiredNamespaces,
+      optionalNamespaces: params.optionalNamespaces,
+    );
     pendingProposal.value = WcProposalInfo(
       id: event.id,
       name: meta.name,
       description: meta.description,
       url: meta.url,
       icons: meta.icons,
-      chains: required?.chains ?? const [],
-      methods: required?.methods ?? const [],
-      events: required?.events ?? const [],
+      chains: parsed.chains,
+      methods: parsed.methods,
+      events: parsed.events,
+      requiredChains: parsed.requiredChains,
+      requiredMethods: parsed.requiredMethods,
+      requiredEvents: parsed.requiredEvents,
+      hasNonEvmRequired: parsed.hasNonEvmRequired,
       verifyState: event.verifyContext?.validation.name,
       verifyUrl: event.verifyContext?.verifyUrl,
     );
@@ -113,22 +120,38 @@ class WcService {
     await kit.pair(uri: uri);
   }
 
-  /// 批准连接：只授予双方交集内的 eip155 链/方法/事件与当前账户地址。
+  /// 批准连接：授予 required ∪ optional ∩ 本钱包白名单的 eip155 链/方法/事件
+  /// 与当前账户地址；required 无法满足时拒绝并抛错，让 UI 给出明确反馈。
   Future<void> approve(WcProposalInfo proposal, WalletAccount account) async {
     final kit = await _ensureInit();
     final namespaces = buildWcApproveNamespaces(
       requiredNamespaces: {
         'eip155': RequiredNamespace(
-          chains: proposal.chains,
-          methods: proposal.methods,
-          events: proposal.events,
+          chains: proposal.requiredChains,
+          methods: proposal.requiredMethods,
+          events: proposal.requiredEvents,
+        ),
+      },
+      optionalNamespaces: {
+        'eip155': RequiredNamespace(
+          chains: proposal.chains
+              .where((c) => !proposal.requiredChains.contains(c))
+              .toList(),
+          methods: proposal.methods
+              .where((m) => !proposal.requiredMethods.contains(m))
+              .toList(),
+          events: proposal.events
+              .where((e) => !proposal.requiredEvents.contains(e))
+              .toList(),
         ),
       },
       account: account,
     );
-    if (namespaces.isEmpty || proposal.hasUnsupportedMethod) {
+    if (namespaces.isEmpty ||
+        proposal.hasUnsupportedMethod ||
+        proposal.hasUnsupportedChain) {
       await reject(proposal);
-      return;
+      throw const WcUnsupportedProposalException();
     }
     await kit.approveSession(id: proposal.id, namespaces: namespaces);
     pendingProposal.value = null;

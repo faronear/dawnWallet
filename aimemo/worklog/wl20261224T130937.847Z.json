@@ -1,0 +1,19 @@
+{
+  "utc": "20261224T130937.847Z",
+  "time": "2026-12-24 21:09+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "USD 估值改为按币累积旧价，缺价/失败/余额不可解析一律沿用旧值并染红，无历史则 $-.--",
+      "detail": [
+        "老板指出原实现的两个不一致：成功取价整批 clear 导致最新响应缺价时抹掉旧价；_pricesLoaded 是全局 bool 导致从未取到过价的币也显示「—」而非「$-.--」。定稿：无报价映射仍整行不渲染；映射内币种有历史估值就沿用并染红，没有历史价就显示「$-.--」；「—」占位取消。",
+        "asset_page.dart 抽出 UsdValuation（含 kUsdPricePending）：applyPrices 按币累积、标陈旧 key，markFailure 全量染红，textFor / failedFor 统一估值文本与染红判定，resetForAccount 切钱包清估值文本但保留全局币价；_AssetPageState 的 _prices/_pricesLoaded/_pricesFailed/_stalePriceKeys/_lastUsdTexts 收敛为 _usd。",
+        "新增 app/test/usd_valuation_test.dart 8 例覆盖无历史占位、正常估值、缺价/无报价、取价失败、余额不可解析、pending、恢复报价、切钱包重置。",
+        "flutter analyze 0 issues；相关测试全绿；LEVEL=1 npm run app-mac-reload 已热重载。"
+      ]
+    }
+  ]
+}

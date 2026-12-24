@@ -80,6 +80,66 @@ class _BalanceSnapshot {
   final Map<String, String> tokens;
 }
 
+/// USD 估值占位：尚无历史估值时显示（老板 2026-12-24 定稿）。
+const String kUsdPricePending = r'$-.--';
+
+/// 币种卡 USD 估值的状态与口径（老板 2026-12-24 定稿）：
+/// - 按币累积最近一次成功价；成功响应缺价 / 已无报价 / 取价失败都不抹旧价，只标陈旧。
+/// - 沿用历史估值时染红；该币从未成功估值过则显示 [kUsdPricePending]。
+class UsdValuation {
+  final Map<String, CoinPrice> _prices = {};
+  final Set<String> _staleKeys = {};
+  final Map<String, String> _lastTexts = {};
+  bool _failed = false;
+
+  /// 本轮取价成功：按币覆盖，未返回有效报价的已取价币种标陈旧（沿用旧价并染红）。
+  void applyPrices(Map<String, CoinPrice> prices) {
+    _prices.addAll(prices);
+    _staleKeys
+      ..clear()
+      ..addAll(_prices.keys.where((key) => !prices.containsKey(key)));
+    _failed = false;
+  }
+
+  /// 本轮取价失败：保留旧价，已有估值全部染红。
+  void markFailure() => _failed = true;
+
+  /// 切钱包：估值文本按账户重置；币价是全局行情，不动。
+  void resetForAccount() {
+    _lastTexts.clear();
+    _staleKeys.clear();
+  }
+
+  /// 估值行文本；[balance] 为 null 或 '...' 时返回 null（不渲染）。
+  /// 价与余额有效时刷新历史估值文本；否则沿用历史文本，从未成功过则占位。
+  String? textFor(String coinKey, String? balance) {
+    if (balance == null || balance == balancePending) return null;
+    final price = _prices[coinKey];
+    final amount = double.tryParse(balance);
+    if (price == null || amount == null) {
+      return _lastTexts[coinKey] ?? kUsdPricePending;
+    }
+    final usd = amount * price.usd;
+    // 小额（< $0.01 非零）用更多小数位，避免显示成 $0.00。
+    final digits = usd > 0 && usd < 0.01 ? 6 : 2;
+    final formatted = intl.NumberFormat.currency(
+      symbol: r'$',
+      decimalDigits: digits,
+    ).format(usd);
+    _lastTexts[coinKey] = formatted;
+    return formatted;
+  }
+
+  /// 是否沿用历史估值（缺价 / 取价失败 / 余额不可解析）→ 染红。
+  bool failedFor(String coinKey, String? balance) {
+    if (!_lastTexts.containsKey(coinKey)) return false;
+    final balanceUnparseable = balance != null &&
+        balance != balancePending &&
+        double.tryParse(balance) == null;
+    return _failed || _staleKeys.contains(coinKey) || balanceUnparseable;
+  }
+}
+
 class AssetPage extends StatefulWidget {
   const AssetPage({super.key, required this.initialAccountId});
 
@@ -160,6 +220,7 @@ class _AssetPageState extends State<AssetPage>
     // 失败标记按账户走：切走后旧账户的红不再属于新账户，否则新账户的卡
     // 会先红一下直到刷新成功（2026-12-13 评审 P2）
     _balanceFailedKeys.clear();
+    _usd.resetForAccount();
     final snap = newId == null ? null : _balanceCache[newId];
     if (snap == null) {
       _balancesForId = null;
@@ -195,19 +256,12 @@ class _AssetPageState extends State<AssetPage>
   List<WalletCoin> _coins = WalletCoinStore.builtinCoins;
   // 代币余额：key 用 coin.key（chain:合约），同地址跨链不串味
   final Map<String, String> _tokenBalances = {};
-  // 币价快照：coin.key → CoinPrice（老板 2026-12-22）。随余额刷新一并取，
-  // 失败保留旧值不造假；仅内存不持久化（陈旧价格有误导性）。
-  final Map<String, CoinPrice> _prices = {};
+  /// USD 估值状态（按币累积旧价与旧估值文本，仅内存不持久化），
+  /// 随余额刷新一并取价；口径见 [UsdValuation]。
+  final UsdValuation _usd = UsdValuation();
 
   /// 币价查询中：余额下方的 USD 估值行呼吸提示（老板 2026-12-23）。
   bool _pricesLoading = false;
-
-  /// 是否已成功取到过一次币价：首次成功前估值行显示 `$-.--` 占位
-  /// （老板 2026-12-24）；成功后的失败沿用旧价并染红，直到下次查询成功。
-  bool _pricesLoaded = false;
-
-  /// 最近一次取价是否失败（与余额/费率同规则：保留旧价、只染红）。
-  bool _pricesFailed = false;
   // 每账户派生缓存（老板 2026-12-11）：BIP39 种子 + BIP32/SLIP-0010 派生是
   // 重同步计算（几十至几百 ms），在 isolate 里跑（compute）不阻塞 UI；
   // _derivedCache 存算好的结果，_deriving 存进行中的 future 去重。
@@ -520,31 +574,22 @@ class _AssetPageState extends State<AssetPage>
   }
 
   /// 卡片余额下方的 USD 估值文本（老板 2026-12-22）。
-  /// - 测试网币 / 币余额还在 pending（"..."）→ null，不渲染估值行。
+  /// - 测试网币 / 无报价映射 / 余额 pending → null，不渲染估值行。
   /// - 取到价且余额可解析 → 「$1,234.56」（约等号默认人人都知道，不显示，
-  ///   老板 2026-12-23）。
-  /// - 首次取价成功前无价 → 「$-.--」（占位，老板 2026-12-24）；
-  /// - 首次成功后的取价失败沿用 _prices 旧价（估值行染红，见 usdFailed）；
-  /// - 映射内但供应商未返回价 / 余额暂不可解析 → 「—」（占位破折号）。
+  ///   老板 2026-12-23）；小额（< $0.01 非零）用 6 位小数避免显示成 $0.00。
+  /// - 本轮缺价 / 已无报价 / 取价失败 / 余额不可解析：沿用上次成功估值并染红
+  ///   （见 _coinUsdFailed）；从未成功过 → 「$-.--」（老板 2026-12-24 定稿）。
   String? _coinUsdText(WalletCoin coin) {
     // 无报价映射的币（测试网 / 陌生合约币）整行不渲染，不显示占位
     // （老板 2026-12-24）；映射判断走归一层，不绑具体供应商。
     if (coin.isTestnet || !defaultPriceProvider().supports(coin)) return null;
-    final balance = _coinBalanceText(coin);
-    if (balance == null || balance == balancePending) return null;
-    final price = _prices[coin.key];
-    if (price == null) return _pricesLoaded ? '—' : r'$-.--';
-    final amount = double.tryParse(balance);
-    if (amount == null) return '—';
-    final usd = amount * price.usd;
-    // 小额（< $0.01 非零）用更多小数位，避免显示成 $0.00。
-    final digits = usd > 0 && usd < 0.01 ? 6 : 2;
-    final formatted = intl.NumberFormat.currency(
-      symbol: r'$',
-      decimalDigits: digits,
-    ).format(usd);
-    return formatted;
+    return _usd.textFor(coin.key, _coinBalanceText(coin));
   }
+
+  /// 估值行是否沿用旧值（缺价 / 取价失败 / 余额不可解析）：沿用即染红，
+  /// 与余额/费率「失败只翻红」口径一致。
+  bool _coinUsdFailed(WalletCoin coin) =>
+      _usd.failedFor(coin.key, _coinBalanceText(coin));
 
   /// 币种弹层刷新成功后的余额回传（老板 2026-12-11）：更新列表页对应币种
   /// 状态并入 session 缓存（归属当前钱包时），弹层与列表金额保持一致。
@@ -701,26 +746,20 @@ class _AssetPageState extends State<AssetPage>
     await _refreshBalance();
   }
 
-  /// 取币价（老板 2026-12-22）：随余额刷新一并拉，成功整批替换快照，失败
-  /// 保留上一轮旧值（不静默造假）。[epoch] 守卫同余额刷新——切钱包后旧轮
-  /// 结果作废。取价失败不影响余额刷新，也不弹通知（估值只是附加信息）。
+  /// 取币价（老板 2026-12-22）：随余额刷新一并拉，成功按币覆盖快照，
+  /// 失败或响应缺价都保留上一次成功价（不静默造假）。[epoch] 守卫同余额刷新
+  /// ——切钱包后旧轮结果作废。取价失败不影响余额刷新，也不弹通知（估值只是附加信息）。
   Future<void> _refreshPrices(int epoch) async {
     bool valid() => mounted && _refreshEpoch == epoch;
     setState(() => _pricesLoading = true);
     try {
       final prices = await defaultPriceProvider().fetchPrices(_coins);
       if (!valid()) return;
-      setState(() {
-        _pricesLoaded = true;
-        _pricesFailed = false;
-        _prices
-          ..clear()
-          ..addAll(prices);
-      });
+      setState(() => _usd.applyPrices(prices));
     } on Object {
       // 与余额/费率同规则：保留上一轮旧价，只把估值行染红，
       // 不造假也不打断余额刷新（老板 2026-12-24）。
-      if (valid()) setState(() => _pricesFailed = true);
+      if (valid()) setState(() => _usd.markFailure());
     } finally {
       if (valid()) setState(() => _pricesLoading = false);
     }
@@ -1745,11 +1784,10 @@ class _AssetPageState extends State<AssetPage>
                                               ),
                                               // 询价中：估值行呼吸（2026-12-23）
                                               usdLoading: _pricesLoading,
-                                              // 取价失败且有旧价：估值染红（2026-12-24）
-                                              usdFailed: _pricesFailed &&
-                                                  _prices.containsKey(
-                                                    _visibleCoins[i].key,
-                                                  ),
+                                              // 沿用旧估值（缺价/失败/余额不可解析）：染红（2026-12-24）
+                                              usdFailed: _coinUsdFailed(
+                                                _visibleCoins[i],
+                                              ),
                                               // 余额获取失败染红（2026-12-13）
                                               failed: _balanceFailedKeys
                                                   .contains(
@@ -2333,8 +2371,8 @@ class _CoinCard extends StatelessWidget {
   final String? balance;
 
   /// 余额下方的 USD 估值文本（老板 2026-12-22）；null = 不渲染该行
-  /// （测试网币 / 无报价映射 / 余额未就绪），「$-.--」= 首次取价前占位，
-  /// 「—」= 映射内暂缺报价占位。
+  /// （测试网币 / 无报价映射 / 余额未就绪），「$-.--」= 尚无历史估值占位，
+  /// 其余为当前估值或沿用旧值（旧值由 usdFailed 染红）。
   final String? usdApprox;
 
   /// 币价查询中：USD 估值行呼吸变色（老板 2026-12-23）。
@@ -2637,7 +2675,8 @@ class _CoinCard extends StatelessWidget {
                           style: TextStyle(fontSize: 12, color: secondaryText),
                         ),
                       // 余额下方的 USD 估值（老板 2026-12-22）：一行小字，
-                      // 「$-.--」首次取价前 /「—」取价失败占位；询价中呼吸（老板 2026-12-23/24）。
+                      // 「$-.--」尚无历史估值占位，缺价/失败沿用旧值并染红；
+                      // 询价中呼吸（老板 2026-12-23/24）。
                       if (usdApprox != null) ...[
                         const SizedBox(height: 2),
                         if (usdLoading)

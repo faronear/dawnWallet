@@ -30,7 +30,7 @@ import 'sheet_close_button.dart';
 import 'sheet_metrics.dart';
 import '../wallet/wallet_store.dart' show WalletStore;
 import '../walletconnect/wc_service.dart' show WcService;
-import '../walletconnect/wc_ui.dart' show pushWcSessionsPage;
+import '../walletconnect/wc_ui.dart' show showWcSessionsSheet;
 
 /// 钱包占位锁包：锁包结构沿袭聊天时代（需 spaceKey/spaceId/entranceId），
 /// 但钱包数据都在 WalletStore（Keychain），锁包只管 PIN 与时长——
@@ -204,7 +204,7 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
             if (value == 'walletConnect') {
               WalletStore.loadAccounts().then((accounts) {
                 if (accounts.isEmpty || !context.mounted) return;
-                pushWcSessionsPage(
+                showWcSessionsSheet(
                   context,
                   account: accounts.values.first,
                 );

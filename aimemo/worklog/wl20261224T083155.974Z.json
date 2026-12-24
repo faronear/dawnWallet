@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T083155.974Z",
+  "time": "2026-12-24 16:31+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "WalletConnect 会话管理改为弹层（与钱包其它弹层统一）",
+      "detail": [
+        "老板 2026-12-24：把 WalletConnect 也做成弹层。",
+        "wc_ui.dart：会话管理由全屏 Navigator.push 页改为 showDawnBottomSheet + SheetFrame 弹层（showWcSessionsSheet），统一 22px 品牌深蓝居中标题、左上关闭钮、maxHeight 约束；连接提案审批弹层也改走 showDawnBottomSheet + SheetFrame 统一外观。会话列表用 Flexible + SingleChildScrollView，矮窗不溢出。",
+        "main_menu.dart 入口调用改为 showWcSessionsSheet；analyze 无问题，testAll 全绿。"
+      ]
+    }
+  ]
+}

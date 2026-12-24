@@ -84,7 +84,7 @@ String buildJettonTransferBody({
     // 奇数长度说明用户漏敲了一个 hex 字符：直接报错，别静默丢半字节
     // 拼出错位的 op 转发给合约（审查 P3，老板 2026-12-16）
     if (rawHexPayload.length.isOdd) {
-      throw FormatException('hex 载荷长度必须为偶数: $rawHexPayload');
+      throw FormatException('Hex payload length must be even: $rawHexPayload');
     }
     final bytes = <int>[];
     for (var i = 0; i < rawHexPayload.length; i += 2) {
@@ -141,13 +141,13 @@ class TonTransfer {
 /// 位截断（不四舍五入，钱包惯例）；空串/负数抛异常。
 BigInt parseTonAmountToNanoton(String input, {int decimals = 9}) {
   final text = input.trim();
-  if (text.isEmpty) throw const FormatException('金额为空');
+  if (text.isEmpty) throw const FormatException('Empty amount');
   final parts = text.split('.');
-  if (parts.length > 2) throw FormatException('金额格式错误: $text');
+  if (parts.length > 2) throw FormatException('Invalid amount: $text');
   final wholePart = parts[0];
   final fracPart = parts.length == 2 ? parts[1] : '';
   if (wholePart.isEmpty && fracPart.isEmpty) {
-    throw FormatException('金额格式错误: $text');
+    throw FormatException('Invalid amount: $text');
   }
   // 整数/小数两部分都必须是纯数字（老板 2026-12-12 审查 P2）：BigInt.parse
   // 会接受带符号串（如小数部分 "-2"），1.-2 会静默算出错误金额；先校验再
@@ -155,7 +155,7 @@ BigInt parseTonAmountToNanoton(String input, {int decimals = 9}) {
   // 负数会被此正则拦截（^\d*$ 不允许符号位），不再需要显式负数检查。
   if (!RegExp(r'^\d*$').hasMatch(wholePart) ||
       !RegExp(r'^\d*$').hasMatch(fracPart)) {
-    throw FormatException('金额格式错误: $text');
+    throw FormatException('Invalid amount: $text');
   }
   final whole = wholePart.isEmpty ? BigInt.zero : BigInt.parse(wholePart);
   // 小数超出位数直接截断（与 nanotonToTonString 的显示策略互逆）
@@ -167,7 +167,7 @@ BigInt parseTonAmountToNanoton(String input, {int decimals = 9}) {
   // 结果为 0 说明输入的有效数字全在小数截断位之外（如 0.0000000004），
   // 静默广播 0 值转账只会白付手续费（老板 2026-12-12 审查 P3），直接拒绝
   if (result == BigInt.zero) {
-    throw FormatException('金额过小: $text');
+    throw FormatException('Amount too small: $text');
   }
   return result;
 }

@@ -60,7 +60,7 @@ class CoinGeckoPriceProvider implements PriceProvider {
   @override
   Future<Map<String, CoinPrice>> fetchPrices(List<WalletCoin> coins) async {
     if (_apiKey.isEmpty) {
-      throw const PriceFetchException('CoinGecko API key 未配置（APIKEY_COINGECKO）');
+      throw const PriceFetchException('CoinGecko API key not configured (APIKEY_COINGECKO)');
     }
     // id → 本地 coinKey 列表（多条链可能映射到同一 id，结构上支持）。
     final idToKeys = <String, List<String>>{};
@@ -83,7 +83,7 @@ class CoinGeckoPriceProvider implements PriceProvider {
         'Accept': 'application/json',
       });
     } on Object catch (e) {
-      throw PriceFetchException('CoinGecko 网络请求失败: $e');
+      throw PriceFetchException('CoinGecko network request failed: $e');
     }
     if (response.statusCode != 200) {
       throw PriceFetchException(
@@ -108,10 +108,10 @@ Map<String, CoinPrice> parseCoinGeckoQuotes(
   try {
     decoded = jsonDecode(body);
   } on Object catch (e) {
-    throw PriceFetchException('CoinGecko 响应不是合法 JSON: $e');
+    throw PriceFetchException('CoinGecko response is not valid JSON: $e');
   }
   if (decoded is! Map<String, dynamic>) {
-    throw const PriceFetchException('CoinGecko 响应根节点不是对象');
+    throw const PriceFetchException('CoinGecko response root is not an object');
   }
   final root = decoded; // 闭包内保留 Map 提升（decoded 在 forEach 闭包中不被提升）
 

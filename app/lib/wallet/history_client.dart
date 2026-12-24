@@ -165,7 +165,7 @@ Future<EvmAddressTxsPage> fetchEvmAddressTxs(
   if (url == null) {
     throw const WalletError(
       WalletErrorCode.queryFailed,
-      'Alchemy API key 未配置，无法拉取历史',
+      'Alchemy API key not configured',
     );
   }
 

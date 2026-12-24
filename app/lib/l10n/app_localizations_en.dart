@@ -509,6 +509,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageScanCameraOff => 'Camera unavailable';
 
   @override
+  String get assetPageFaucetProgressStart => 'Requesting test coins…';
+
+  @override
+  String get assetPageFaucetProgressChallenge => 'Fetching challenge…';
+
+  @override
+  String get assetPageFaucetProgressPow => 'Solving proof of work…';
+
+  @override
+  String get assetPageFaucetProgressPowSlow =>
+      'Solving proof of work (may take tens of seconds)…';
+
+  @override
+  String get assetPageFaucetProgressClaim => 'Submitting claim…';
+
+  @override
+  String get assetPageFaucetProgressCopyAddress => 'Copying receiving address…';
+
+  @override
+  String get assetPageFaucetProgressOpenLink => 'Opening faucet page…';
+
+  @override
   String get assetPageProgressSeqno => 'Reading wallet seqno…';
 
   @override

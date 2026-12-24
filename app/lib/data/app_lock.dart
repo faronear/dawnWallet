@@ -237,7 +237,7 @@ class AppLockService {
     if (plain != null) return plain;
     if (await isSetup) {
       throw const AppLockException(
-          '已有锁屏码：合并 Vault 需要提供现有整包，拒绝只写当前空间以免丢失其他秘境');
+          'Vault already configured: merging requires the full existing vault package');
     }
     return VaultPayload.single(payload);
   }
@@ -342,7 +342,7 @@ class AppLockService {
   /// 返回 **active 空间** 的 payload（多空间下 Vault 里可能有多项）。
   Future<AppLockPayload> unlock(String pin) async {
     final payload = (await unlockVault(pin)).active;
-    if (payload == null) throw const AppLockException('Vault 里没有可用空间');
+    if (payload == null) throw const AppLockException('Vault has no active space');
     return payload;
   }
 
@@ -351,7 +351,7 @@ class AppLockService {
     await _ensureNotLocked();
     final raw = await _get(_kPackage);
     if (raw == null) {
-      throw const AppLockException('尚未设置锁屏码', code: AppLockErrorCode.noPin);
+      throw const AppLockException('No PIN set', code: AppLockErrorCode.noPin);
     }
     try {
       final plain = await decryptWithPassphrase(envelope: PassphraseEnvelope.fromJson(jsonDecode(raw)), passphrase: pin);
@@ -361,7 +361,7 @@ class AppLockService {
       return await _publishNormalized(vault) ?? vault;
     } on FormatException {
       await _registerFailure();
-      throw const AppLockException('锁屏码 错误', code: AppLockErrorCode.wrongPin);
+      throw const AppLockException('Incorrect PIN', code: AppLockErrorCode.wrongPin);
     }
   }
 
@@ -374,7 +374,7 @@ class AppLockService {
 
   Future<void> _ensureNotLocked() async {
     final remain = await remainingLockSeconds;
-    if (remain > 0) throw AppLockLockedException('尝试次数过多，请 $remain 秒后再试', remain);
+    if (remain > 0) throw AppLockLockedException('Too many attempts, retry after ${remain}s', remain);
   }
 
   Future<void> _registerFailure() async {
@@ -739,16 +739,16 @@ class VaultPayload {
   /// 解析：新版 Vault JSON（含 `spaces` 列表）或**旧版单个 payload** 的 JSON。
   /// 结构不对抛 [FormatException]（调用方据此判定"损坏/未配置"）。
   static VaultPayload fromJson(Object? raw) {
-    if (raw is! Map<String, dynamic>) throw const FormatException('Vault 格式错误');
+    if (raw is! Map<String, dynamic>) throw const FormatException('Invalid Vault format');
     final list = raw['spaces'];
     if (list is! List) {
       // 旧版：单个 AppLockPayload 的 JSON（有 space_key / space_id）
-      if (!raw.containsKey('space_id')) throw const FormatException('Vault 格式错误');
+      if (!raw.containsKey('space_id')) throw const FormatException('Invalid Vault format');
       return VaultPayload.single(AppLockPayload.fromJson(raw));
     }
     final spaces = <AppLockPayload>[];
     for (final e in list) {
-      if (e is! Map<String, dynamic>) throw const FormatException('Vault.space 格式错误');
+      if (e is! Map<String, dynamic>) throw const FormatException('Invalid Vault.space format');
       spaces.add(AppLockPayload.fromJson(e));
     }
     return VaultPayload(
@@ -761,12 +761,12 @@ class VaultPayload {
 }
 
 
-/// 锁屏异常的机器可读码：UI 层据此取本地化文案，不直接显示 [message] 中文串。
+/// 锁屏异常的机器可读码：UI 层据此取本地化文案，[message] 只作英文技术细节。
 enum AppLockErrorCode { wrongPin, noPin, other }
 
 class AppLockException implements Exception {
   const AppLockException(this.message, {this.code = AppLockErrorCode.other});
-  final String message; // 技术/日志信息（中文），不直接暴露给 UI
+  final String message; // 英文技术/日志信息，不直接作为面向用户的主文案
   final AppLockErrorCode code;
   @override
   String toString() => message;

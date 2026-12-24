@@ -187,7 +187,7 @@ class _LockPageState extends State<LockPage> {
     } on AppLockException catch (e) {
       if (!mounted) return;
       final l10n = AppLocalizations.of(context)!;
-      // 异常里带的是中文技术串，按下机器码取本地化文案再显示
+      // wrongPin / noPin 按机器码取本地化文案；other 的 e.message 是英文技术细节
       setState(() {
         _busy = false;
         _error = switch (e.code) {

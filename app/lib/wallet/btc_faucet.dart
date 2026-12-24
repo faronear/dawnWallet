@@ -20,6 +20,7 @@ import 'dart:isolate';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import 'faucet_feedback_store.dart' show FaucetStep, FaucetStepCallback;
 import 'wallet_error.dart';
 
 const String btcFaucetBase = 'https://faucet.satloot.com';
@@ -34,20 +35,25 @@ const int btcFaucetPayoutSat = 10000;
 Future<String> requestBtcTestnetFaucet(
   String address, {
   http.Client? client,
+  FaucetStepCallback? onStep,
+  String lang = 'zh',
 }) async {
   final httpClient = client ?? http.Client();
   try {
+    onStep?.call(FaucetStep.challenge);
     final challengeRes = await httpClient
         .get(Uri.parse('$btcFaucetBase/api/challenge'))
         .timeout(const Duration(seconds: 15));
-    final challenge = _decode(challengeRes, '获取挑战');
+    final challenge = _decode(challengeRes, FaucetStep.challenge);
     final token = challenge['token'] as String;
     final sig = challenge['sig'] as String;
     final bits = challenge['bits'] as int;
 
     // 17 位 PoW 约 1~3 秒纯循环，放 isolate，别占 UI 线程（与 TON 同策略）
+    onStep?.call(FaucetStep.pow);
     final nonce = await Isolate.run(() => _solveBtcFaucetPow(token, bits));
 
+    onStep?.call(FaucetStep.claim);
     final claimRes = await httpClient
         .post(
           Uri.parse('$btcFaucetBase/api/claim'),
@@ -58,15 +64,16 @@ Future<String> requestBtcTestnetFaucet(
             'token': token,
             'sig': sig,
             'nonce': '$nonce',
-            'lang': 'zh',
+            'lang': lang,
           },
         )
         .timeout(const Duration(seconds: 20));
-    final claim = _decode(claimRes, '提交申请');
+    final claim = _decode(claimRes, FaucetStep.claim);
     if (claim['ok'] != true) {
+      // 只给语言无关的阶段标识 + 服务端原因，文案由 UI 层取 l10n
       throw WalletError(
         WalletErrorCode.requestFailed,
-        '领水失败: ${claim['error'] ?? '未知原因'}',
+        '${FaucetStep.claim.name}: ${claim['error'] ?? 'unknown'}',
       );
     }
     return claim['txid'] as String? ?? '';
@@ -76,7 +83,9 @@ Future<String> requestBtcTestnetFaucet(
 }
 
 /// 解析 faucet 响应：非 2xx 或 `ok:false` 都带服务端原因进异常（429 限流等）。
-Map<String, dynamic> _decode(http.Response res, String step) {
+/// 只拼语言无关的阶段标识（[FaucetStep.name]）与技术细节，面向用户的文案
+/// 由 UI 层按 WalletErrorCode 取 l10n（见 wallet_error.dart 约定）。
+Map<String, dynamic> _decode(http.Response res, FaucetStep step) {
   Map<String, dynamic>? json;
   try {
     json = jsonDecode(res.body) as Map<String, dynamic>;
@@ -87,11 +96,14 @@ Map<String, dynamic> _decode(http.Response res, String step) {
   if (res.statusCode < 200 || res.statusCode >= 300) {
     throw WalletError(
       WalletErrorCode.requestFailed,
-      '$step: HTTP ${res.statusCode} $reason',
+      '${step.name}: HTTP ${res.statusCode} $reason',
     );
   }
   if (json == null) {
-    throw WalletError(WalletErrorCode.requestFailed, '$step: 响应不是 JSON');
+    throw WalletError(
+      WalletErrorCode.requestFailed,
+      '${step.name}: invalid JSON',
+    );
   }
   return json;
 }

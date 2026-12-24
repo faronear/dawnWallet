@@ -61,7 +61,7 @@ class CmcPriceProvider implements PriceProvider {
   @override
   Future<Map<String, CoinPrice>> fetchPrices(List<WalletCoin> coins) async {
     if (_apiKey.isEmpty) {
-      throw const PriceFetchException('CMC API key 未配置（APIKEY_CMC）');
+      throw const PriceFetchException('CMC API key not configured (APIKEY_CMC)');
     }
     // 去重：多条链可能映射到同一 UCID（如 ETH 主网与 USDT 不同，但 BTC 主网
     // 只有一个）。value 是该 UCID 对应的本地 coinKey 列表（同 id 多币少见，
@@ -86,7 +86,7 @@ class CmcPriceProvider implements PriceProvider {
     try {
       response = await _client.get(uri, headers: _authHeaders);
     } on Object catch (e) {
-      throw PriceFetchException('CMC 网络请求失败: $e');
+      throw PriceFetchException('CMC network request failed: $e');
     }
     if (response.statusCode != 200) {
       throw PriceFetchException(
@@ -117,10 +117,10 @@ Map<String, CoinPrice> parseCmcQuotes(
   try {
     decoded = jsonDecode(body);
   } on Object catch (e) {
-    throw PriceFetchException('CMC 响应不是合法 JSON: $e');
+    throw PriceFetchException('CMC response is not valid JSON: $e');
   }
   if (decoded is! Map<String, dynamic>) {
-    throw const PriceFetchException('CMC 响应根节点不是对象');
+    throw const PriceFetchException('CMC response root is not an object');
   }
 
   // status.error_code：v1/v2 是数字 0，v3 是字符串 "0"。
@@ -132,7 +132,7 @@ Map<String, CoinPrice> parseCmcQuotes(
         : int.tryParse(rawCode?.toString() ?? '') ?? 0;
     if (code != 0) {
       throw PriceFetchException(
-        'CMC 业务错误 $code: ${status['error_message'] ?? ''}',
+        'CMC business error $code: ${status['error_message'] ?? ''}',
       );
     }
   }
@@ -152,7 +152,7 @@ Map<String, CoinPrice> parseCmcQuotes(
       }
     }
   } else {
-    throw const PriceFetchException('CMC 响应缺少 data');
+    throw const PriceFetchException('CMC response missing data');
   }
 
   final result = <String, CoinPrice>{};

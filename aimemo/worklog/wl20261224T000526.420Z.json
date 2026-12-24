@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T000526.420Z",
+  "time": "2026-12-24 08:05+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "领水逐步反馈文案全部走 l10n（老板 2026-12-24）",
+      "detail": "老板要求与转账进度行一样国际化。arb 新增 7 个 assetPageFaucetProgress* key（Start / Challenge / Pow / PowSlow / Claim / CopyAddress / OpenLink，en+zh），npm run l10n 重新生成 app_localizations*.dart。底层 faucet 不再报硬编码中文：faucet_feedback_store.dart 定义 enum FaucetStep{challenge,pow,claim}，FaucetStepCallback 改为 void Function(FaucetStep)；ton_faucet.dart / btc_faucet.dart 报枚举；coin_sheet.dart 的 stepLabel() 按枚举查 l10n（TON PoW 用 PowSlow 单独提示），EVM 的复制地址/打开网页与起始行也走 l10n。btc_faucet_test.dart 断言枚举序列。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过（92 项 app 测试 + shared）。macOS app 未运行，无需热重载。未 commit（先请老板验收）。"
+    }
+  ]
+}

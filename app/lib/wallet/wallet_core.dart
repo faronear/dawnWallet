@@ -197,7 +197,7 @@ BtcWallet btcWalletFromKeyHex(String keyHex, {int index = 0}) =>
 /// hex → 32 字节私钥标量（调用前先验证形状与曲线范围，不把异常留给签名）。
 Uint8List _keyBytesFromHex(String keyHex) {
   if (!isValidPrivateKeyScalar(keyHex)) {
-    throw ArgumentError.value(keyHex, 'keyHex', '不是合法的 secp256k1 私钥');
+    throw ArgumentError.value(keyHex, 'keyHex', 'Invalid secp256k1 private key');
   }
   final hex = normalizePrivateKeyHex(keyHex);
   return Uint8List.fromList(

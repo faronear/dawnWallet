@@ -1,0 +1,18 @@
+{
+  "utc": "20261223T234926.143Z",
+  "time": "2026-12-24 07:49+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "领水反馈改为逐步累积进度行（老板 2026-12-24 拍板）",
+      "detail": "老板问领水是否像转账一样逐步反馈，回答没有（只有单条终态），老板让做。按转账同款口径实现：① faucet_feedback_store.dart：FaucetFeedback 加 List<ProgressLine> lines（复用 send_progress_store.dart 的 ProgressLine），新增 startRound（认领新轮、清累积）与 appendForRound（同轮追加新行在前、带 failed/warning、旧轮拒绝），顶层定义共用 typedef FaucetStepCallback。② ton_faucet.dart / btc_faucet.dart 加可选 onStep 回调，在取挑战/解 PoW/提交申请三阶段前后回调原始步骤名。③ coin_sheet.dart：_requestFaucet 用 startRound + step() 打戳写 appendForRound，TON/BTC 传 onStep、EVM 手动报复制地址/打开网页；_replayFeedback 回放 _faucetLines；收款 tab 底部用 _buildFaucetProgressText 逐行渲染（与 _buildProgressText 同款 12 号 height1.5、青/失败红/警示橙），旧轮只有单条 message 时回退。④ 测试：faucet_feedback_store_test 补累积/失败行染色/旧轮隔离，btc_faucet_test 断言 onStep 顺序，coin_sheet_feedback_switch_test 注释同步。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过（92 项 app 测试 + shared）。macOS app 未运行，无需热重载。未 commit（先请老板验收）。"
+    }
+  ]
+}

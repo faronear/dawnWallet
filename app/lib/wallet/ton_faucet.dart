@@ -25,6 +25,7 @@ import 'dart:math';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 
+import 'faucet_feedback_store.dart' show FaucetStep, FaucetStepCallback;
 import 'wallet_error.dart';
 
 /// 注意不带尾斜杠：`'$tonFaucetBase/challenge'` 拼出 `//challenge` 会被
@@ -41,6 +42,7 @@ const String _userAgent = 'acton/1.2.1';
 /// 顶层 final 上，注释写着「每次安装稳定」，实际每次冷启动都换——服务端
 /// 按 device 的 24h 限额等于摆设。
 typedef FaucetDeviceIdProvider = Future<String> Function();
+
 
 /// 随机生成一个 32 位 hex 设备标识。
 String generateFaucetDeviceUid() {
@@ -59,7 +61,9 @@ String _fallbackDeviceUid() =>
 Future<String> requestTonTestnetFaucet(
   String address, {
   FaucetDeviceIdProvider? deviceId,
+  FaucetStepCallback? onStep,
 }) async {
+  onStep?.call(FaucetStep.challenge);
   final uid = deviceId == null ? _fallbackDeviceUid() : await deviceId();
   final headers = {
     'Content-Type': 'application/json',
@@ -77,15 +81,17 @@ Future<String> requestTonTestnetFaucet(
           body: jsonEncode({'address': address, 'type': 1}),
         )
         .timeout(const Duration(seconds: 15));
-    final challengeJson = _decode(challengeRes, '获取挑战');
+    final challengeJson = _decode(challengeRes, FaucetStep.challenge);
     final version = challengeJson['version'] as int;
     final challenge = challengeJson['challenge'] as String;
     final difficulty = challengeJson['difficulty'] as int;
 
     // 2. 解 PoW（isolate：24 bits 约需几十秒纯循环，主线程跑会卡 UI）
+    onStep?.call(FaucetStep.pow);
     final nonce = await Isolate.run(() => _solvePow(challenge, difficulty));
 
     // 3. 提交 claim
+    onStep?.call(FaucetStep.claim);
     final claimRes = await client
         .post(
           Uri.parse('$tonFaucetBase/claim'),
@@ -99,7 +105,7 @@ Future<String> requestTonTestnetFaucet(
           }),
         )
         .timeout(const Duration(seconds: 15));
-    final claimJson = _decode(claimRes, '提交申请');
+    final claimJson = _decode(claimRes, FaucetStep.claim);
     return claimJson['message'] as String? ?? 'queued';
   } finally {
     client.close();
@@ -107,7 +113,9 @@ Future<String> requestTonTestnetFaucet(
 }
 
 /// 解析 faucet 响应；非 2xx 把服务端 error/message 带进异常（429 限流等）。
-Map<String, dynamic> _decode(http.Response res, String step) {
+/// 只拼语言无关的阶段标识（[FaucetStep.name]）与技术细节，面向用户的文案
+/// 由 UI 层按 WalletErrorCode 取 l10n（见 wallet_error.dart 约定）。
+Map<String, dynamic> _decode(http.Response res, FaucetStep step) {
   final body = res.body;
   if (res.statusCode < 200 || res.statusCode >= 300) {
     String detail = 'HTTP ${res.statusCode}';
@@ -115,7 +123,10 @@ Map<String, dynamic> _decode(http.Response res, String step) {
       final json = jsonDecode(body) as Map<String, dynamic>;
       detail = '${json['error'] ?? json['message'] ?? detail}';
     } catch (_) {}
-    throw WalletError(WalletErrorCode.requestFailed, '$step: $detail');
+    throw WalletError(
+      WalletErrorCode.requestFailed,
+      '${step.name}: $detail',
+    );
   }
   return jsonDecode(body) as Map<String, dynamic>;
 }

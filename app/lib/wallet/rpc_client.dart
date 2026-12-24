@@ -150,7 +150,7 @@ class EthRpcClient {
   })  : _urls = _dedupe([?rpcUrl, ...urls]),
         _http = httpClient ?? Client() {
     if (_urls.isEmpty) {
-      throw ArgumentError('至少需要一个 RPC 端点');
+      throw ArgumentError('At least one RPC endpoint is required');
     }
   }
 
@@ -241,7 +241,7 @@ class EthRpcClient {
             // 剔除是静默降级，debug 下留一条痕便于误杀排查；URL 里带着
             // API key（/v2/<key>），打日志前必须掩掉
             // ignore: avoid_print
-            print('EthRpcClient: alchemy 端点因认证失败被剔除: '
+            print('EthRpcClient: alchemy endpoint removed due to auth failure: '
                 '${_maskApiKey(url)}');
             return true;
           }());

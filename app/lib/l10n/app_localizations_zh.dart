@@ -487,7 +487,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageScanCameraOff => '摄像头不可用';
 
   @override
-  String get assetPageProgressSeqno => '正在读取钱包 seqno…';
+  String get assetPageFaucetProgressStart => '开始申请测试币';
+
+  @override
+  String get assetPageFaucetProgressChallenge => '正在获取挑战';
+
+  @override
+  String get assetPageFaucetProgressPow => '正在解算 PoW';
+
+  @override
+  String get assetPageFaucetProgressPowSlow => '正在解算 PoW（约需数十秒）';
+
+  @override
+  String get assetPageFaucetProgressClaim => '正在提交领水申请';
+
+  @override
+  String get assetPageFaucetProgressCopyAddress => '正在复制收款地址';
+
+  @override
+  String get assetPageFaucetProgressOpenLink => '正在打开水龙头网页';
+
+  @override
+  String get assetPageProgressSeqno => '正在读取钱包序列号…';
 
   @override
   String get assetPageProgressSigning => '正在签名交易…';

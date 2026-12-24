@@ -1,0 +1,18 @@
+{
+  "utc": "20261223T232321.399Z",
+  "time": "2026-12-24 07:23+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "收款 tab 底部恢复领水反馈（老板 2026-12-23）",
+      "detail": "老板要求：获取测试币的反馈消息像转账反馈一样，输出在收款标签页底部、地址下面；利用 2026-12-19 撤下标题下 UI 时保留的内部变量。coin_sheet.dart 收款 tab（_sheetTab==0）地址区与 jetton wallet 地址区之后新增：if (_faucetMessage != null) 间隔 12 + Text(_faucetMessage!)，样式与转账进度行 _buildProgressText 同款（12 号、height 1.5、成功青 #00C2D1 / 失败红），文案已带 HH:MM:SS 时间戳、跨关-开由 FaucetFeedbackStore 回放、按地址隔离。同步修 coin_sheet_feedback_switch_test.dart 头部注释（补 2026-12-23 收款 tab 底部显示）。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过。macOS 模拟器 pid 文件不在、app 未运行，无需热重载。未 commit（UI 改动先请老板验收）。"
+    }
+  ]
+}

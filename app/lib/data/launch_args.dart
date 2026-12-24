@@ -24,7 +24,7 @@ Future<List<String>> readLaunchArgs() async {
     } catch (e) {
       // 桥读不到就退回 dart 侧，不让启动失败。这里必须留日志：曾因静默吞异常，
       // 导致 --server 两种启动方式都无效且极难定位。
-      debugPrint('[launch] 启动参数桥读取失败，退回 Platform.executableArguments: $e');
+      debugPrint('[launch] Failed to read launch args bridge, falling back to Platform.executableArguments: $e');
     }
   }
   return Platform.executableArguments;

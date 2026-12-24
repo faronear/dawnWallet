@@ -48,7 +48,7 @@ class LocaleSettings {
 
   /// 保存语言偏好并通知重建。
   Future<void> save(String locale) async {
-    assert(kLocaleOptions.contains(locale), '非法语言偏好: $locale');
+    assert(kLocaleOptions.contains(locale), 'Invalid locale preference: $locale');
     await (db.into(db.appState))
         .insertOnConflictUpdate(AppStateCompanion.insert(key: _kKey, value: locale));
     localeNotifier.value = locale;
@@ -56,7 +56,7 @@ class LocaleSettings {
 
   /// 解析实际 Locale：偏好即结果（仅 zh/en，无 system 分支）。
   Locale resolve(String pref, Locale systemLocale) {
-    assert(kLocaleOptions.contains(pref), '非法语言偏好: $pref');
+    assert(kLocaleOptions.contains(pref), 'Invalid locale preference: $pref');
     return Locale(pref);
   }
 }

@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T001625.616Z",
+  "time": "2026-12-24 08:16+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "清理 _faucetMessage/_faucetMessageFailed + faucet 错误文案去中文（老板 2026-12-24）",
+      "detail": "① 清理：coin_sheet.dart 删掉已冗余的 _faucetMessage / _faucetMessageFailed 私有字段及 _buildFaucetProgressText 的单条回退分支，UI 只认 _faucetLines；FaucetFeedbackStore 的 message/failed 字段保留（store 测试依赖）。② 老板报英语模式下领水失败反馈中英文混杂『Request failed: 提交申请: successful claim limit exceeded』，并指出 btc_faucet 的『领水失败: ${claim['error'] ?? '未知原因'}』若面向用户也要 l10n。按 wallet_error.dart 既有原则（client 层只抛错误码+技术细节、不拼面向用户的自然语言；不值得 l10n 的以英文为默认）统一修：ton_faucet.dart / btc_faucet.dart 的 _decode 改收 FaucetStep 枚举、detail 拼 '${step.name}: ...'，btc 的 ok:false 改 'claim: <server error>'、'响应不是 JSON' 改 'invalid JSON'、'未知原因' 改 'unknown'；BTC 请求参数 lang 从写死 'zh' 改为跟随界面语言（coin_sheet 传 Localizations.localeOf(context).languageCode）。面向用户的主文案仍由 _errorText 按 WalletErrorCode 取 l10n。③ btc_faucet_test 补 429/ok:false 明细断言（语言无关、无中文）。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过（92 项 app 测试 + shared）。macOS app 未运行，无需热重载。未 commit（先请老板验收）。"
+    }
+  ]
+}

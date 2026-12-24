@@ -510,7 +510,7 @@ Future<String> sendBtcRawTx(
       final body = res.body.trim();
       if (res.statusCode == 200) {
         if (body.isEmpty || body.length < 64) {
-          throw Exception('广播返回异常: $body');
+          throw Exception('Unexpected broadcast response: $body');
         }
         return body;
       }

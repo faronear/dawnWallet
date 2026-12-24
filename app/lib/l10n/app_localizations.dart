@@ -992,6 +992,48 @@ abstract class AppLocalizations {
   /// **'Camera unavailable'**
   String get assetPageScanCameraOff;
 
+  /// No description provided for @assetPageFaucetProgressStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Requesting test coins…'**
+  String get assetPageFaucetProgressStart;
+
+  /// No description provided for @assetPageFaucetProgressChallenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching challenge…'**
+  String get assetPageFaucetProgressChallenge;
+
+  /// No description provided for @assetPageFaucetProgressPow.
+  ///
+  /// In en, this message translates to:
+  /// **'Solving proof of work…'**
+  String get assetPageFaucetProgressPow;
+
+  /// No description provided for @assetPageFaucetProgressPowSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Solving proof of work (may take tens of seconds)…'**
+  String get assetPageFaucetProgressPowSlow;
+
+  /// No description provided for @assetPageFaucetProgressClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting claim…'**
+  String get assetPageFaucetProgressClaim;
+
+  /// No description provided for @assetPageFaucetProgressCopyAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying receiving address…'**
+  String get assetPageFaucetProgressCopyAddress;
+
+  /// No description provided for @assetPageFaucetProgressOpenLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening faucet page…'**
+  String get assetPageFaucetProgressOpenLink;
+
   /// No description provided for @assetPageProgressSeqno.
   ///
   /// In en, this message translates to:

@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T002804.400Z",
+  "time": "2026-12-24 08:28+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "全 app 排查并统一错误/技术文案为英文（老板 2026-12-24）",
+      "detail": "老板要求排查全 app 除领水外是否还有中英混杂问题，确立原则『错误或反馈信息，不值得用 l10n 的以英文为默认』。全量扫描 app/lib 字符串字面量后确认两处真正会到达用户：① app_lock.dart 的 AppLockException.message 中文串（如『Vault 里没有可用空间』）被 lock_page.dart:196 的 AppLockErrorCode.other 直接拼进 lockPageUnlockFailed(e.message) → 改为英文技术细节（Vault has no active space / Vault already configured: ... / Incorrect PIN / No PIN set / Too many attempts... / Invalid Vault format 等），并更新 app_lock.dart 与 lock_page.dart 注释。② btc_client.dart:513 『广播返回异常: $body』会经 WalletError.detail → _errorText 进转账进度行与通知条 → 改 Unexpected broadcast response。其余被 catch 吞掉或转 l10n 的技术串也一并改英文：history_client.dart（Alchemy API key not configured）、ton_wallet_signer.dart（金额/hex FormatException）、wallet_core.dart（Invalid secp256k1 private key）、cmc/coingecko_price_provider.dart、rpc_client.dart、data/launch_args.dart、data/locale_settings.dart assert。保留：locale_settings.dart 的『中文』原生语言名、coin_sheet.dart 的 zh ? 中文 : English 内联双语标签、注释。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过（92 项 app 测试 + shared）；全量复扫确认 app/lib 无面向用户的中文硬编码残留。未 commit（先请老板验收）。"
+    }
+  ]
+}

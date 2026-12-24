@@ -1391,13 +1391,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// initState 从 FaucetFeedbackStore 回放（跨关-开留存，2026-12-14）。
   bool _faucetBusy = false;
 
-  /// 领水结果（老板 2026-12-13 建）：保留字段与 FaucetFeedbackStore 的读写，
-  /// 2026-12-19 起不再在标题下渲染（改为只在顶部通知条播报），但基础设施保留
-  /// 供后续复用；暂时无 UI 读取点，ignore 掉 analyzer 的 unused_field 提示。
-  // ignore: unused_field
-  String? _faucetMessage;
-  // ignore: unused_field
-  bool _faucetMessageFailed = false;
+  /// 领水逐步累积的进度行（收款 tab 底部逐行显示）：跨关-开由
+  /// FaucetFeedbackStore 回放，新行在前，每行带自己的失败/警示态。
+  List<ProgressLine> _faucetLines = const [];
 
   /// 一键领水（2026-12-13）：取 PoW challenge → isolate 解算 → 提交 claim，
   /// 入队后延时两轮刷新余额（faucet 转账通常数秒到账）。
@@ -1425,50 +1421,61 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _rootOverlay = Overlay.of(context, rootOverlay: true);
     // 反馈写进程级 store（与 SendProgressStore 同款）：弹层中途关掉，
     // 完成时人已不挂在树上（mounted=false）也照写，重开即回放。
-    // 本轮领水的代次标识：后续所有写回都带 round，putForRound 校验
+    // 本轮领水的代次标识：后续所有写回都带 round，appendForRound 校验
     // 不匹配就拒绝——防旧挂死轮覆盖新一轮状态（评审 2026-12-14）。
     final round = DateTime.now();
     // 整轮写回都钉在发起时的地址上：用户若在申请途中切到 V4/Legacy，
     // 结果也不能跑到那个地址的条目里（2026-12-14 评审）
     final targetKey = _feedbackKey;
-    // 首次写回是「轮次认领」，无条件落条目（同地址上一轮已完成时
-    // current.round 是旧轮的，走校验会被拒——第二轮永远写不进 store）；
-    // 之后同轮写回才走 putForRound 校验，旧挂死轮不得覆盖新轮。
-    var claimed = false;
-    void store({bool? busy, String? message, bool? failed}) {
-      final current = FaucetFeedbackStore.get(targetKey);
-      final record = FaucetFeedback(
-        busy: busy ?? current?.busy ?? false,
-        message: message ?? current?.message,
-        failed: failed ?? current?.failed ?? false,
-        at: DateTime.now(),
-        round: round,
+    // 新一轮认领：无条件覆盖旧条目并清空累积进度行，与转账 startRound 同款。
+    FaucetFeedbackStore.startRound(targetKey, round);
+
+    /// 追加一条进度行（老板 2026-12-23：像转账一样每步有反馈），
+    /// 打戳一次供 store 与 UI 共用。
+    void step(String label, {required bool busy, bool failed = false}) {
+      final stamped = _stamp(label, withDate: false);
+      FaucetFeedbackStore.appendForRound(
+        targetKey,
+        round,
+        stamped,
+        busy: busy,
+        failed: failed,
       );
-      if (claimed) {
-        FaucetFeedbackStore.putForRound(targetKey, round, record);
-      } else {
-        claimed = true;
-        FaucetFeedbackStore.put(targetKey, record);
+      if (mounted) {
+        setState(() {
+          _faucetBusy = busy;
+          _faucetLines = FaucetFeedbackStore.get(targetKey)?.lines ?? const [];
+        });
       }
     }
 
-    store(busy: true, message: null, failed: false);
-    setState(() {
-      _faucetBusy = true;
-      _faucetMessage = null; // 新一轮领水清掉上次的提示
-      _faucetMessageFailed = false;
-    });
+    /// 阶段枚举 → l10n 文案（与转账进度行同款，老板 2026-12-24）；
+    /// TON 的 PoW 约需数十秒，单独用一条更具体的提示。
+    String stepLabel(FaucetStep s) => switch (s) {
+      FaucetStep.challenge => l10n.assetPageFaucetProgressChallenge,
+      FaucetStep.pow => _isTon
+          ? l10n.assetPageFaucetProgressPowSlow
+          : l10n.assetPageFaucetProgressPow,
+      FaucetStep.claim => l10n.assetPageFaucetProgressClaim,
+    };
+
+    step(l10n.assetPageFaucetProgressStart, busy: true);
     try {
       final String successMessage;
       if (_isTon) {
         await requestTonTestnetFaucet(
           _tonSelectedAddress,
           deviceId: _faucetDeviceId,
+          onStep: (s) => step(stepLabel(s), busy: true),
         );
         successMessage = l10n.coinSheetFaucetQueued;
       } else if (_isBtc) {
         // BTC testnet3：Satloot 免 key PoW，应用内直接领（与 TON 同款体验）
-        await requestBtcTestnetFaucet(_btcAddress);
+        await requestBtcTestnetFaucet(
+          _btcAddress,
+          onStep: (s) => step(stepLabel(s), busy: true),
+          lang: Localizations.localeOf(context).languageCode,
+        );
         successMessage = l10n.coinSheetFaucetQueued;
       } else {
         // EVM 测试网没有合适的免登录 API（Alchemy 要主网余额、Google 要登录），
@@ -1480,18 +1487,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             'no faucet for ${widget.coin.chain}',
           );
         }
+        step(l10n.assetPageFaucetProgressCopyAddress, busy: true);
         await Clipboard.setData(ClipboardData(text: _address));
+        step(l10n.assetPageFaucetProgressOpenLink, busy: true);
         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
         successMessage = l10n.coinSheetFaucetCopied;
       }
-      final stamped = _stamp(successMessage, withDate: false);
-      store(busy: false, message: stamped, failed: false);
-      if (mounted) {
-        setState(() {
-          _faucetMessage = stamped;
-          _faucetMessageFailed = false;
-        });
-      }
+      step(successMessage, busy: false);
       // 关掉弹层也送达的顶部通知（EVM 那条文案本身就说了「已复制」）
       // 领水结果停留 10s（老板 2026-12-19）：比默认 4s 长，用户来不及看
       showTopNoticeOn(
@@ -1511,24 +1513,31 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         );
       }
     } catch (e) {
+      final error = _errorText(l10n, e);
       showTopNoticeOn(
         _rootOverlay!,
-        '[${widget.coin.symbol}] ${_errorText(l10n, e)}',
+        '[${widget.coin.symbol}] $error',
         duration: const Duration(seconds: 10),
         failed: true,
       );
-      store(
-        busy: false,
-        message: _stamp(_errorText(l10n, e), withDate: false),
-        failed: true,
-      );
-      if (!mounted) return;
-      setState(() {
-        _faucetMessage = _stamp(_errorText(l10n, e), withDate: false);
-        _faucetMessageFailed = true;
-      });
+      step(error, busy: false, failed: true);
     } finally {
-      store(busy: false);
+      // 终态已由 step 写入；兜底把 busy 清掉（挂死/异常路径也不留转圈）
+      final current = FaucetFeedbackStore.get(targetKey);
+      if (current != null && current.busy) {
+        FaucetFeedbackStore.putForRound(
+          targetKey,
+          round,
+          FaucetFeedback(
+            busy: false,
+            message: current.message,
+            failed: current.failed,
+            at: DateTime.now(),
+            round: round,
+            lines: current.lines,
+          ),
+        );
+      }
       if (mounted) setState(() => _faucetBusy = false);
     }
   }
@@ -1642,8 +1651,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         faucet.busy &&
         DateTime.now().difference(faucet.at) > const Duration(minutes: 3);
     _faucetBusy = faucet != null && faucet.busy && !staleBusy;
-    _faucetMessage = faucet?.message;
-    _faucetMessageFailed = faucet?.failed ?? false;
+    _faucetLines = faucet?.lines ?? const [];
   }
 
   @override
@@ -2266,6 +2274,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                         ),
                                       ),
                                     ),
+                                ],
+                                // 领水进度行（老板 2026-12-23）：像转账进度行一样
+                                // 逐行累积落在收款 tab 底部、地址下面，新行在前；
+                                // 成功青 / 失败红，跨关-开由 FaucetFeedbackStore 回放。
+                                if (_faucetLines.isNotEmpty) ...[
+                                  const SizedBox(height: 12),
+                                  _buildFaucetProgressText(),
                                 ],
                               ],
                             ),
@@ -4663,6 +4678,29 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             style: textStyle.copyWith(
               color: line.warning
                   ? const Color(0xFFB45309) // 警示（超时）橙，与通知条一致
+                  : line.failed
+                  ? Colors.red
+                  : normal,
+            ),
+          ),
+      ],
+    );
+  }
+
+  /// 领水进度行（老板 2026-12-23，与 [_buildProgressText] 同款配色/排版）：
+  /// 逐步累积显示，新行在前，每行按自己的失败/警示态染色。
+  Widget _buildFaucetProgressText() {
+    const normal = Color(0xFF00C2D1);
+    const textStyle = TextStyle(fontSize: 12, height: 1.5);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final line in _faucetLines)
+          Text(
+            line.text,
+            style: textStyle.copyWith(
+              color: line.warning
+                  ? const Color(0xFFB45309)
                   : line.failed
                   ? Colors.red
                   : normal,

@@ -81,7 +81,7 @@ class _BalanceSnapshot {
 }
 
 /// USD 估值占位：尚无历史估值时显示（老板 2026-12-24 定稿）。
-const String kUsdPricePending = r'$-.--';
+const String kUsdPricePending = r'$—';
 
 /// 币种卡 USD 估值的状态与口径（老板 2026-12-24 定稿）：
 /// - 按币累积最近一次成功价；成功响应缺价 / 已无报价 / 取价失败都不抹旧价，只标陈旧。
@@ -578,7 +578,7 @@ class _AssetPageState extends State<AssetPage>
   /// - 取到价且余额可解析 → 「$1,234.56」（约等号默认人人都知道，不显示，
   ///   老板 2026-12-23）；小额（< $0.01 非零）用 6 位小数避免显示成 $0.00。
   /// - 本轮缺价 / 已无报价 / 取价失败 / 余额不可解析：沿用上次成功估值并染红
-  ///   （见 _coinUsdFailed）；从未成功过 → 「$-.--」（老板 2026-12-24 定稿）。
+  ///   （见 _coinUsdFailed）；从未成功过 → 「$—」（老板 2026-12-24 定稿）。
   String? _coinUsdText(WalletCoin coin) {
     // 无报价映射的币（测试网 / 陌生合约币）整行不渲染，不显示占位
     // （老板 2026-12-24）；映射判断走归一层，不绑具体供应商。
@@ -2371,7 +2371,7 @@ class _CoinCard extends StatelessWidget {
   final String? balance;
 
   /// 余额下方的 USD 估值文本（老板 2026-12-22）；null = 不渲染该行
-  /// （测试网币 / 无报价映射 / 余额未就绪），「$-.--」= 尚无历史估值占位，
+  /// （测试网币 / 无报价映射 / 余额未就绪），「$—」= 尚无历史估值占位，
   /// 其余为当前估值或沿用旧值（旧值由 usdFailed 染红）。
   final String? usdApprox;
 
@@ -2675,7 +2675,7 @@ class _CoinCard extends StatelessWidget {
                           style: TextStyle(fontSize: 12, color: secondaryText),
                         ),
                       // 余额下方的 USD 估值（老板 2026-12-22）：一行小字，
-                      // 「$-.--」尚无历史估值占位，缺价/失败沿用旧值并染红；
+                      // 「$—」尚无历史估值占位，缺价/失败沿用旧值并染红；
                       // 询价中呼吸（老板 2026-12-23/24）。
                       if (usdApprox != null) ...[
                         const SizedBox(height: 2),

@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T131113.477Z",
+  "time": "2026-12-24 21:11+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "USD 估值无历史占位从 $-.-- 改为 $—",
+      "detail": [
+        "老板 2026-12-24：所有 $-.-- 替换成 $—。",
+        "asset_page.dart 的 kUsdPricePending 及注释、usd_valuation_test.dart 的注释与用例名同步替换；历史 worklog 按时间线记录原则不回改。",
+        "flutter analyze 0 issues，usd_valuation_test.dart 8 例全绿；LEVEL=1 npm run app-mac-reload 已热重载。"
+      ]
+    }
+  ]
+}

@@ -198,6 +198,9 @@ class _AssetPageState extends State<AssetPage>
   // 币价快照：coin.key → CoinPrice（老板 2026-12-22）。随余额刷新一并取，
   // 失败保留旧值不造假；仅内存不持久化（陈旧价格有误导性）。
   final Map<String, CoinPrice> _prices = {};
+
+  /// 币价查询中：余额下方的 USD 估值行呼吸提示（老板 2026-12-23）。
+  bool _pricesLoading = false;
   // 每账户派生缓存（老板 2026-12-11）：BIP39 种子 + BIP32/SLIP-0010 派生是
   // 重同步计算（几十至几百 ms），在 isolate 里跑（compute）不阻塞 UI；
   // _derivedCache 存算好的结果，_deriving 存进行中的 future 去重。
@@ -692,6 +695,7 @@ class _AssetPageState extends State<AssetPage>
   /// 结果作废。取价失败不影响余额刷新，也不弹通知（估值只是附加信息）。
   Future<void> _refreshPrices(int epoch) async {
     bool valid() => mounted && _refreshEpoch == epoch;
+    setState(() => _pricesLoading = true);
     try {
       final prices = await defaultPriceProvider().fetchPrices(_coins);
       if (!valid()) return;
@@ -700,6 +704,8 @@ class _AssetPageState extends State<AssetPage>
         ..addAll(prices));
     } on Object {
       // 取价失败保留旧价：估值行沿用上一轮，不造假也不打断余额。
+    } finally {
+      if (valid()) setState(() => _pricesLoading = false);
     }
   }
 
@@ -1720,6 +1726,8 @@ class _AssetPageState extends State<AssetPage>
                                               usdApprox: _coinUsdText(
                                                 _visibleCoins[i],
                                               ),
+                                              // 询价中：估值行呼吸（2026-12-23）
+                                              usdLoading: _pricesLoading,
                                               // 余额获取失败染红（2026-12-13）
                                               failed: _balanceFailedKeys
                                                   .contains(
@@ -2275,6 +2283,7 @@ class _CoinCard extends StatelessWidget {
     this.contractToken = false,
     this.addressTypeBadge,
     this.refreshing = false,
+    this.usdLoading = false,
     this.failed = false,
     this.iconAsset,
   });
@@ -2303,6 +2312,9 @@ class _CoinCard extends StatelessWidget {
   /// 余额下方的 USD 估值文本（老板 2026-12-22）；null = 不渲染该行
   /// （测试网币 / 余额未就绪），「—」= 取价失败占位。
   final String? usdApprox;
+
+  /// 币价查询中：USD 估值行呼吸变色（老板 2026-12-23）。
+  final bool usdLoading;
 
   /// 收款地址（每链取一种最通用写法，见 DerivedAddressSet.displayAddress）；
   /// null = 未上线的链或暂无账户——不渲染地址行。
@@ -2597,13 +2609,19 @@ class _CoinCard extends StatelessWidget {
                           style: TextStyle(fontSize: 12, color: secondaryText),
                         ),
                       // 余额下方的 USD 估值（老板 2026-12-22）：一行小字，
-                      // 「—」= 取价失败占位。刷新期间不呼吸，稳定不跳。
+                      // 「—」= 取价失败占位；询价中呼吸变色（老板 2026-12-23）。
                       if (usdApprox != null) ...[
                         const SizedBox(height: 2),
-                        Text(
-                          usdApprox!,
-                          style: TextStyle(fontSize: 11, color: secondaryText),
-                        ),
+                        if (usdLoading)
+                          _BreathingUsdText(
+                            text: usdApprox!,
+                            baseColor: secondaryText,
+                          )
+                        else
+                          Text(
+                            usdApprox!,
+                            style: TextStyle(fontSize: 11, color: secondaryText),
+                          ),
                       ],
                     ],
                   ),
@@ -2827,6 +2845,54 @@ class _BreathingBalanceTextState extends State<_BreathingBalanceText> {
       },
       onEnd: () {
         // 呼吸一轮结束递增 end 触发下一轮（仅 setState 不重启 tween.end=1 的动画）
+        if (mounted) setState(() => _breathCycle++);
+      },
+    );
+  }
+}
+
+/// USD 估值行的询价呼吸（老板 2026-12-23）：与 [_BreathingBalanceText]
+/// 同款 900ms cos 呼吸，基准色为卡片次要文字色，只改颜色不改布局。
+class _BreathingUsdText extends StatefulWidget {
+  const _BreathingUsdText({
+    required this.text,
+    required this.baseColor,
+  });
+
+  final String text;
+  final Color baseColor;
+
+  @override
+  State<_BreathingUsdText> createState() => _BreathingUsdTextState();
+}
+
+class _BreathingUsdTextState extends State<_BreathingUsdText> {
+  int _breathCycle = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(
+        begin: _breathCycle.isEven ? 0 : 1,
+        end: _breathCycle.isEven ? 1 : 2,
+      ),
+      key: ValueKey(_breathCycle),
+      duration: const Duration(milliseconds: 900),
+      builder: (context, t, _) {
+        final breath = 0.5 - 0.5 * math.cos(t * 2 * math.pi);
+        return Text(
+          widget.text,
+          style: TextStyle(
+            fontSize: 11,
+            color: Color.lerp(
+              widget.baseColor,
+              widget.baseColor.withValues(alpha: 0.35),
+              breath,
+            ),
+          ),
+        );
+      },
+      onEnd: () {
         if (mounted) setState(() => _breathCycle++);
       },
     );

@@ -1,0 +1,19 @@
+{
+  "utc": "20261224T063243.889Z",
+  "time": "2026-12-24 14:32+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "资产卡片 USD 估值行在询价时呼吸变色",
+      "detail": [
+        "老板 2026-12-24：资产卡余额下的美元价格也要在询价时有呼吸效果。",
+        "asset_page.dart：新增独立状态 _pricesLoading（_refreshPrices 开始置 true、finally 按 epoch 守卫置 false），只反映币价查询本身，不与余额刷新混为一谈；传给 _CoinCard 的 usdLoading。",
+        "新增 _BreathingUsdText：与 _BreathingBalanceText 同款 900ms cos 呼吸（基准色 secondaryText ↔ alpha 0.35），只改颜色不改文字/布局，零位移。",
+        "flutter analyze 无问题，npm run testAll 全绿。"
+      ]
+    }
+  ]
+}

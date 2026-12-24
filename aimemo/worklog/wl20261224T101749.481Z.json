@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T101749.481Z",
+  "time": "2026-12-24 18:17+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "CI 编译期注入补齐 WALLETCONNECT_PROJECTID 等 dart-define（修 TestFlight 无 WalletConnect 菜单）",
+      "detail": [
+        "老板反馈：最新 iOS 版没有 WalletConnect 菜单项。根因：主菜单按 WcService.instance.isAvailable（String.fromEnvironment('WALLETCONNECT_PROJECTID') 非空）显示入口；CI 的 5 个构建 job 此前只注入 APIKEY_ALCHEMY，未注入 WALLETCONNECT_PROJECTID（且 GitHub secrets 里还没有这个键），所以 CI 包里该常量为空、入口隐藏。",
+        "修复：buildMultiPlatform.yml 5 个构建 job 的 env 与 --dart-define 统一补上 APIKEY_COINGECKO、APIKEY_TONCENTER、APIKEY_TONCENTER_TESTNET、WALLETCONNECT_PROJECTID（与 localConfig.*.json 同名，来自 GitHub secrets）；顺带修复 CI 包里 CoinGecko/toncenter key 缺失导致 USD 估值一直取不到价的问题。",
+        "待老板在 GitHub secrets 新增 WALLETCONNECT_PROJECTID（值同 localConfig.*.json，agent 不读取/上传机密值）；其余三个 key 已在 secrets 中。"
+      ]
+    }
+  ]
+}

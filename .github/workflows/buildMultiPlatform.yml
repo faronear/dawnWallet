@@ -136,12 +136,21 @@ jobs:
           # 签名口令走环境变量（gradle 优先于 properties 文件）；见上一步
           EINZ_STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           EINZ_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          # 编译期注入的公开配置/API key（与 localConfig.*.json 同名，见 docs/CI.md）
           APIKEY_ALCHEMY: ${{ secrets.APIKEY_ALCHEMY }}
+          APIKEY_COINGECKO: ${{ secrets.APIKEY_COINGECKO }}
+          APIKEY_TONCENTER: ${{ secrets.APIKEY_TONCENTER }}
+          APIKEY_TONCENTER_TESTNET: ${{ secrets.APIKEY_TONCENTER_TESTNET }}
+          WALLETCONNECT_PROJECTID: ${{ secrets.WALLETCONNECT_PROJECTID }}
         run: |
           # 版本号 yymm.ddhh.mm / 构建号 yymmddhh，各平台统一（唯一出处 scripts/appVersion.js）
           eval "$(node ../scripts/appVersion.js)"
           flutter build apk --release --build-name "$APP_BUILD_NAME" --build-number "$APP_BUILD_NUMBER" \
-            --dart-define="APIKEY_ALCHEMY=${APIKEY_ALCHEMY}"
+            --dart-define="APIKEY_ALCHEMY=${APIKEY_ALCHEMY}" \
+            --dart-define="APIKEY_COINGECKO=${APIKEY_COINGECKO}" \
+            --dart-define="APIKEY_TONCENTER=${APIKEY_TONCENTER}" \
+            --dart-define="APIKEY_TONCENTER_TESTNET=${APIKEY_TONCENTER_TESTNET}" \
+            --dart-define="WALLETCONNECT_PROJECTID=${WALLETCONNECT_PROJECTID}"
       - name: Verify APK is signed with the release key
         working-directory: app
         run: |
@@ -210,11 +219,20 @@ jobs:
         # 构建号 26091810 塞不进去，不传则 flutter 取 0。
         shell: bash
         env:
+          # 编译期注入的公开配置/API key（与 localConfig.*.json 同名，见 docs/CI.md）
           APIKEY_ALCHEMY: ${{ secrets.APIKEY_ALCHEMY }}
+          APIKEY_COINGECKO: ${{ secrets.APIKEY_COINGECKO }}
+          APIKEY_TONCENTER: ${{ secrets.APIKEY_TONCENTER }}
+          APIKEY_TONCENTER_TESTNET: ${{ secrets.APIKEY_TONCENTER_TESTNET }}
+          WALLETCONNECT_PROJECTID: ${{ secrets.WALLETCONNECT_PROJECTID }}
         run: |
           eval "$(node ../scripts/appVersion.js)"
           flutter build windows --release --build-name "$APP_BUILD_NAME" \
-            --dart-define="APIKEY_ALCHEMY=${APIKEY_ALCHEMY}"
+            --dart-define="APIKEY_ALCHEMY=${APIKEY_ALCHEMY}" \
+            --dart-define="APIKEY_COINGECKO=${APIKEY_COINGECKO}" \
+            --dart-define="APIKEY_TONCENTER=${APIKEY_TONCENTER}" \
+            --dart-define="APIKEY_TONCENTER_TESTNET=${APIKEY_TONCENTER_TESTNET}" \
+            --dart-define="WALLETCONNECT_PROJECTID=${WALLETCONNECT_PROJECTID}"
       - name: Zip release folder + 旁车 version.txt
         # version.txt 与 macos 同款：版本号从产物自己读。Windows GUI 的版本在
         # dawnWallet.exe 的 PE 资源里（--build-name 写入 FILEVERSION；二进制名跟
@@ -284,7 +302,12 @@ jobs:
       - name: Build macOS App
         working-directory: app
         env:
+          # 编译期注入的公开配置/API key（与 localConfig.*.json 同名，见 docs/CI.md）
           APIKEY_ALCHEMY: ${{ secrets.APIKEY_ALCHEMY }}
+          APIKEY_COINGECKO: ${{ secrets.APIKEY_COINGECKO }}
+          APIKEY_TONCENTER: ${{ secrets.APIKEY_TONCENTER }}
+          APIKEY_TONCENTER_TESTNET: ${{ secrets.APIKEY_TONCENTER_TESTNET }}
+          WALLETCONNECT_PROJECTID: ${{ secrets.WALLETCONNECT_PROJECTID }}
         run: |
           # CI 无开发证书/profile：临时禁用签名再构建（工程文件为 Automatic+Team，
           # flutter build 传参会覆盖环境变量，故直接改 pbxproj；不改仓库内文件）
@@ -296,7 +319,11 @@ jobs:
                     macos/Runner.xcodeproj/project.pbxproj
           eval "$(node ../scripts/appVersion.js)"
           flutter build macos --release --build-name "$APP_BUILD_NAME" --build-number "$APP_BUILD_NUMBER" \
-            --dart-define="APIKEY_ALCHEMY=${APIKEY_ALCHEMY}"
+            --dart-define="APIKEY_ALCHEMY=${APIKEY_ALCHEMY}" \
+            --dart-define="APIKEY_COINGECKO=${APIKEY_COINGECKO}" \
+            --dart-define="APIKEY_TONCENTER=${APIKEY_TONCENTER}" \
+            --dart-define="APIKEY_TONCENTER_TESTNET=${APIKEY_TONCENTER_TESTNET}" \
+            --dart-define="WALLETCONNECT_PROJECTID=${WALLETCONNECT_PROJECTID}"
       - name: Sign (Developer ID + notarize + staple)
         if: steps.devid.outputs.configured == 'true'
         working-directory: app
@@ -465,11 +492,20 @@ jobs:
       - name: Build Linux GUI
         working-directory: app
         env:
+          # 编译期注入的公开配置/API key（与 localConfig.*.json 同名，见 docs/CI.md）
           APIKEY_ALCHEMY: ${{ secrets.APIKEY_ALCHEMY }}
+          APIKEY_COINGECKO: ${{ secrets.APIKEY_COINGECKO }}
+          APIKEY_TONCENTER: ${{ secrets.APIKEY_TONCENTER }}
+          APIKEY_TONCENTER_TESTNET: ${{ secrets.APIKEY_TONCENTER_TESTNET }}
+          WALLETCONNECT_PROJECTID: ${{ secrets.WALLETCONNECT_PROJECTID }}
         run: |
           eval "$(node ../scripts/appVersion.js)"
           flutter build linux --release --build-name "$APP_BUILD_NAME" --build-number "$APP_BUILD_NUMBER" \
-            --dart-define="APIKEY_ALCHEMY=${APIKEY_ALCHEMY}"
+            --dart-define="APIKEY_ALCHEMY=${APIKEY_ALCHEMY}" \
+            --dart-define="APIKEY_COINGECKO=${APIKEY_COINGECKO}" \
+            --dart-define="APIKEY_TONCENTER=${APIKEY_TONCENTER}" \
+            --dart-define="APIKEY_TONCENTER_TESTNET=${APIKEY_TONCENTER_TESTNET}" \
+            --dart-define="WALLETCONNECT_PROJECTID=${WALLETCONNECT_PROJECTID}"
           # 抹掉主执行体上的 x86-64-v3 ISA note：Ubuntu runner 的构建链会把它打进
            # `dawnWallet`，glibc 启动时检查到 CPU 不支持 AVX2 就拒绝运行（"CPU ISA level
           # is lower than required"，老机器如 Celeron N3150 中招）。2026-11-24 老板
@@ -681,7 +717,12 @@ jobs:
         if: steps.secrets.outputs.configured == 'true'
         working-directory: app
         env:
+          # 编译期注入的公开配置/API key（与 localConfig.*.json 同名，见 docs/CI.md）
           APIKEY_ALCHEMY: ${{ secrets.APIKEY_ALCHEMY }}
+          APIKEY_COINGECKO: ${{ secrets.APIKEY_COINGECKO }}
+          APIKEY_TONCENTER: ${{ secrets.APIKEY_TONCENTER }}
+          APIKEY_TONCENTER_TESTNET: ${{ secrets.APIKEY_TONCENTER_TESTNET }}
+          WALLETCONNECT_PROJECTID: ${{ secrets.WALLETCONNECT_PROJECTID }}
         run: |
           eval "$(node ../scripts/appVersion.js)"
           # 构建号用**到分钟**的 UTC 时间戳（10 位），而不是共享脚本的 APP_BUILD_NUMBER
@@ -694,7 +735,11 @@ jobs:
           flutter build ipa --release \
             --build-name "$APP_BUILD_NAME" --build-number "$IOS_BUILD_NUMBER" \
             --export-options-plist=ios/exportOptionsAppStore.plist \
-            --dart-define="APIKEY_ALCHEMY=${APIKEY_ALCHEMY}"
+            --dart-define="APIKEY_ALCHEMY=${APIKEY_ALCHEMY}" \
+            --dart-define="APIKEY_COINGECKO=${APIKEY_COINGECKO}" \
+            --dart-define="APIKEY_TONCENTER=${APIKEY_TONCENTER}" \
+            --dart-define="APIKEY_TONCENTER_TESTNET=${APIKEY_TONCENTER_TESTNET}" \
+            --dart-define="WALLETCONNECT_PROJECTID=${WALLETCONNECT_PROJECTID}"
           mkdir -p /tmp/dawn-out
           # 固定文件名：Release 资产列表里一眼能认出来（与 dawn-app-android.apk 同风格）
           cp build/ios/ipa/*.ipa /tmp/dawn-out/dawn-app-ios-appstore.ipa

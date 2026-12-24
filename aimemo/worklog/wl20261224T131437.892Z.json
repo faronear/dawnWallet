@@ -1,0 +1,19 @@
+{
+  "utc": "20261224T131437.892Z",
+  "time": "2026-12-24 21:14+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "取价失败时无历史价的 $— 占位也染红（对齐余额三点）",
+      "detail": [
+        "老板 2026-12-24：取价失败时无历史价的币的 $— 也要染红，与查询币种余额的三点逻辑一致（失败保留占位、只染红，直到下次成功）。",
+        "UsdValuation.failedFor 改为 _failed 优先返回 true，不再被 _lastTexts 是否为空拦住；缺价/余额不可解析的染红仍只在有历史估值时生效。",
+        "usd_valuation_test.dart 取价失败用例补无历史价 $— 染红与成功恢复断言。",
+        "flutter analyze 0 issues，8 例全绿；LEVEL=1 npm run app-mac-reload 已热重载。"
+      ]
+    }
+  ]
+}

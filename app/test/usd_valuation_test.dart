@@ -46,7 +46,7 @@ void main() {
       expect(valuation.failedFor('ethereum', '1'), isFalse);
     });
 
-    test(r'取价失败：沿用历史估值并染红，无历史价的币仍 $—', () {
+    test(r'取价失败：沿用历史估值并染红，无历史价的 $— 也染红', () {
       final valuation = UsdValuation();
       valuation.applyPrices({'bitcoin': _price('bitcoin', 617.28)});
       expect(valuation.textFor('bitcoin', '2'), r'$1,234.56');
@@ -55,6 +55,15 @@ void main() {
       expect(valuation.textFor('bitcoin', '2'), r'$1,234.56');
       expect(valuation.failedFor('bitcoin', '2'), isTrue);
       expect(valuation.textFor('ethereum', '1'), kUsdPricePending);
+      expect(valuation.failedFor('ethereum', '1'), isTrue);
+
+      // 下次取价成功后恢复常态
+      valuation.applyPrices({
+        'bitcoin': _price('bitcoin', 617.28),
+        'ethereum': _price('ethereum', 3000),
+      });
+      expect(valuation.failedFor('bitcoin', '2'), isFalse);
+      expect(valuation.textFor('ethereum', '1'), r'$3,000.00');
       expect(valuation.failedFor('ethereum', '1'), isFalse);
     });
 

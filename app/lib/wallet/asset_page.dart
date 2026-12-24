@@ -86,6 +86,7 @@ const String kUsdPricePending = r'$—';
 /// 币种卡 USD 估值的状态与口径（老板 2026-12-24 定稿）：
 /// - 按币累积最近一次成功价；成功响应缺价 / 已无报价 / 取价失败都不抹旧价，只标陈旧。
 /// - 沿用历史估值时染红；该币从未成功估值过则显示 [kUsdPricePending]。
+/// - 取价失败时占位 [kUsdPricePending] 同样染红（同余额查询失败的三点逻辑）。
 class UsdValuation {
   final Map<String, CoinPrice> _prices = {};
   final Set<String> _staleKeys = {};
@@ -101,7 +102,8 @@ class UsdValuation {
     _failed = false;
   }
 
-  /// 本轮取价失败：保留旧价，已有估值全部染红。
+  /// 本轮取价失败：保留旧价，估值行全部染红（含无历史价的 $— 占位，
+  /// 与余额查询失败的三点同口径）。
   void markFailure() => _failed = true;
 
   /// 切钱包：估值文本按账户重置；币价是全局行情，不动。
@@ -130,13 +132,15 @@ class UsdValuation {
     return formatted;
   }
 
-  /// 是否沿用历史估值（缺价 / 取价失败 / 余额不可解析）→ 染红。
+  /// 估值行是否染红：取价失败时连 $— 占位一起染红（同余额三点）；
+  /// 否则仅在沿用旧估值（缺价 / 余额不可解析）时染红。
   bool failedFor(String coinKey, String? balance) {
+    if (_failed) return true;
     if (!_lastTexts.containsKey(coinKey)) return false;
     final balanceUnparseable = balance != null &&
         balance != balancePending &&
         double.tryParse(balance) == null;
-    return _failed || _staleKeys.contains(coinKey) || balanceUnparseable;
+    return _staleKeys.contains(coinKey) || balanceUnparseable;
   }
 }
 

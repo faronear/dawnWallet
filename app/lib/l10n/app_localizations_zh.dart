@@ -756,4 +756,52 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coinSheetJettonWalletLabel => 'Jetton 钱包地址（查询余额用，非收款地址）';
+
+  @override
+  String get wcTitle => 'WalletConnect';
+
+  @override
+  String get wcScanConnect => '扫码连接';
+
+  @override
+  String get wcNoSessions => '暂无已连接的 dApp';
+
+  @override
+  String get wcDisconnect => '断开连接';
+
+  @override
+  String get wcDisconnectHint => '断开连接不会撤销已授予的链上代币授权';
+
+  @override
+  String get wcConnectRequest => '连接请求';
+
+  @override
+  String get wcRequestedChains => '请求链';
+
+  @override
+  String get wcRequestedMethods => '请求权限';
+
+  @override
+  String get wcApprove => '批准';
+
+  @override
+  String get wcReject => '拒绝';
+
+  @override
+  String get wcVerifyValid => '域名已验证';
+
+  @override
+  String get wcVerifyInvalid => '域名验证失败，谨防钓鱼';
+
+  @override
+  String get wcVerifyUnknown => '域名未验证';
+
+  @override
+  String get wcUnsupportedWarn => '该请求含本钱包不支持的链或方法，批准后将自动拒绝';
+
+  @override
+  String get wcPairFailed => '配对失败';
+
+  @override
+  String get wcAccount => '连接账户';
 }

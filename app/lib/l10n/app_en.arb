@@ -262,7 +262,6 @@
   "assetPageReceiveAddressLabel": "To target address",
   "assetPagePasteAction": "Paste",
   "assetPageScanAction": "Scan",
-  
   "assetPageSendFromLabel": "From my address",
   "assetPageCopyAction": "Copy",
   "assetPageAmountLabel": "Amount",
@@ -357,5 +356,21 @@
     }
   },
   "coinSheetBalanceProbing": "Waiting update",
-  "coinSheetJettonWalletLabel": "Jetton wallet (for balance lookup, not receiving)"
+  "coinSheetJettonWalletLabel": "Jetton wallet (for balance lookup, not receiving)",
+  "wcTitle": "WalletConnect",
+  "wcScanConnect": "Scan to connect",
+  "wcNoSessions": "No connected dApps",
+  "wcDisconnect": "Disconnect",
+  "wcDisconnectHint": "Disconnecting does not revoke on-chain token approvals",
+  "wcConnectRequest": "Connection request",
+  "wcRequestedChains": "Requested chains",
+  "wcRequestedMethods": "Requested methods",
+  "wcApprove": "Approve",
+  "wcReject": "Reject",
+  "wcVerifyValid": "Domain verified",
+  "wcVerifyInvalid": "Domain verification failed — beware of phishing",
+  "wcVerifyUnknown": "Domain unverified",
+  "wcUnsupportedWarn": "This request includes unsupported chains or methods and will be rejected",
+  "wcPairFailed": "Pairing failed",
+  "wcAccount": "Account"
 }

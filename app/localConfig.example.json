@@ -8,5 +8,6 @@
   "_about_cmc": "CoinMarketCap Basic API key（币价行情，2026-12-22）：coinmarketcap.com 免费注册 → Developer Portal 建 key，Basic 层 15000 credits/月、50 次/分、含商用许可（单产品≤10万用户），数据 15~60s 更新。填在 APIKEY_CMC；上架前建议把 key 挪到自建服务器转发——客户端二进制里的 key 任何人都能提取。",
   "APIKEY_CMC": "",
   "_about_coingecko": "CoinGecko Demo（免费）API key（币价行情，2026-12-22 当前默认源）：www.coingecko.com 免费注册 → Developer Portal 建 key（CG- 开头），Demo 层约 30 次/分、10000 次/月，走 api.coingecko.com + x-cg-demo-api-key 头。填在 APIKEY_COINGECKO（github secrets 同名）；上架前建议把 key 挪到自建服务器转发。",
-  "APIKEY_COINGECKO": ""
+  "APIKEY_COINGECKO": "",
+  "WALLETCONNECT_PROJECTID": ""
 }

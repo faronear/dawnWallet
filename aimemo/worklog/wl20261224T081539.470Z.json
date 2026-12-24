@@ -1,0 +1,20 @@
+{
+  "utc": "20261224T081539.470Z",
+  "time": "2026-12-24 16:15+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "WalletConnect M1：EVM-only 配对、连接提案审批、会话列表与断连",
+      "detail": [
+        "老板 2026-12-24 确认 WALLETCONNECT_PROJECTID 已写入 localConfig.*.json，按方案从 M1 落地。",
+        "依赖：reown_walletkit 1.5.2 + app_links 7.2.2；与现有依赖冲突通过 dependency_overrides 共存（freezed_annotation ^3.1.0、package_info_plus ^10.2.1、flutter_secure_storage ^11.1.1）——reown_core 声明 ^9/^10 与 <10，只用稳定 API，analyze + testAll 全绿。web3dart 保持 ^3.0.3（bip32_plus 锁 pointycastle ^4 无法降到 2.x）。",
+        "新增 lib/walletconnect/：wc_models.dart（4 条 EVM 链、方法白名单、parseWcUri、buildWcApproveNamespaces 交集、归一化提案/会话模型）、wc_service.dart（单例 ReownWalletKit 初始化、事件订阅、pair/approve/reject/disconnect、会话列表）、wc_ui.dart（连接提案审批弹层含 Verify 状态与不支持链/方法警示、会话管理页扫码+断连）。",
+        "main.dart 根部初始化 WcService、经 app_links 接 wc: 深链、监听 pendingProposal 弹审批页；main_menu.dart 加 WalletConnect 入口；AndroidManifest 加 wc: intent-filter，iOS Info.plist 加 CFBundleURLTypes（wc / dawnwallet）；l10n 新增 16 个 wc* 键。",
+        "新增 wc_models_test.dart 5 例；testAll 全绿。M2/M3（签名与发交易）待后续；WALLETCONNECT_PROJECTID 为编译期常量，需重启 app（带 dart-define-from-file）才生效。"
+      ]
+    }
+  ]
+}

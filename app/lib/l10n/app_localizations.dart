@@ -1507,6 +1507,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Jetton wallet (for balance lookup, not receiving)'**
   String get coinSheetJettonWalletLabel;
+
+  /// No description provided for @wcTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'WalletConnect'**
+  String get wcTitle;
+
+  /// No description provided for @wcScanConnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to connect'**
+  String get wcScanConnect;
+
+  /// No description provided for @wcNoSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'No connected dApps'**
+  String get wcNoSessions;
+
+  /// No description provided for @wcDisconnect.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnect'**
+  String get wcDisconnect;
+
+  /// No description provided for @wcDisconnectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Disconnecting does not revoke on-chain token approvals'**
+  String get wcDisconnectHint;
+
+  /// No description provided for @wcConnectRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection request'**
+  String get wcConnectRequest;
+
+  /// No description provided for @wcRequestedChains.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested chains'**
+  String get wcRequestedChains;
+
+  /// No description provided for @wcRequestedMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested methods'**
+  String get wcRequestedMethods;
+
+  /// No description provided for @wcApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get wcApprove;
+
+  /// No description provided for @wcReject.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get wcReject;
+
+  /// No description provided for @wcVerifyValid.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain verified'**
+  String get wcVerifyValid;
+
+  /// No description provided for @wcVerifyInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain verification failed — beware of phishing'**
+  String get wcVerifyInvalid;
+
+  /// No description provided for @wcVerifyUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Domain unverified'**
+  String get wcVerifyUnknown;
+
+  /// No description provided for @wcUnsupportedWarn.
+  ///
+  /// In en, this message translates to:
+  /// **'This request includes unsupported chains or methods and will be rejected'**
+  String get wcUnsupportedWarn;
+
+  /// No description provided for @wcPairFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing failed'**
+  String get wcPairFailed;
+
+  /// No description provided for @wcAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get wcAccount;
 }
 
 class _AppLocalizationsDelegate

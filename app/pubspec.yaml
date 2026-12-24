@@ -66,6 +66,8 @@ dependencies:
   ton_dart: ^3.0.0  # TON 链支持（2026-12-06 老板要求接入 TON 及测试网）
   blockchain_utils: ^8.0.1  # SLIP-0010 Ed25519 HD 派生（TON 标准路径 m/44'/607'）；ton_dart 的传递依赖，提为直接依赖
   bitcoin_base: ^8.0.0  # BTC 交易构建/签名（P2WPKH/P2PKH，UTXO 选币+找零，老板 2026-12-13 转账上线）；复用 blockchain_utils 引擎
+  reown_walletkit: 1.5.2
+  app_links: ^7.2.2
 
 dev_dependencies:
   flutter_test:
@@ -159,3 +161,12 @@ dependency_overrides:
   # ShellExecute/EnumProcessModules），实测与 win32 6 兼容；wakelock_plus 1.8/
   # package_info_plus 10 要 win32 ^6，此处统一抬到 6.x（2026-11-26）
   win32: ^6.0.1
+  # reown_walletkit（WalletConnect）要求 freezed_annotation ^3.1.0；
+  # dawn_shared 的 sodium 2.3.1 声明 ^2.4.1，此处覆盖以共存（需验证 sodium 编译）
+  freezed_annotation: ^3.1.0
+  # reown_core ^1.3.8 声明 package_info_plus <10，实际只用稳定的 fromPlatform API，
+  # 覆盖到 10.x 与 App 自身约束一致
+  package_info_plus: ^10.2.1
+  # reown_core 声明 flutter_secure_storage ^9/^10，App 自身 11.x（win32 6 兼容）；
+  # 覆盖到 11.x，reown_core 只用 read/write/delete 稳定 API
+  flutter_secure_storage: ^11.1.1

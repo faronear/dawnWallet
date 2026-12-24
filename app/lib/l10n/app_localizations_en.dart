@@ -797,4 +797,55 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get coinSheetJettonWalletLabel =>
       'Jetton wallet (for balance lookup, not receiving)';
+
+  @override
+  String get wcTitle => 'WalletConnect';
+
+  @override
+  String get wcScanConnect => 'Scan to connect';
+
+  @override
+  String get wcNoSessions => 'No connected dApps';
+
+  @override
+  String get wcDisconnect => 'Disconnect';
+
+  @override
+  String get wcDisconnectHint =>
+      'Disconnecting does not revoke on-chain token approvals';
+
+  @override
+  String get wcConnectRequest => 'Connection request';
+
+  @override
+  String get wcRequestedChains => 'Requested chains';
+
+  @override
+  String get wcRequestedMethods => 'Requested methods';
+
+  @override
+  String get wcApprove => 'Approve';
+
+  @override
+  String get wcReject => 'Reject';
+
+  @override
+  String get wcVerifyValid => 'Domain verified';
+
+  @override
+  String get wcVerifyInvalid =>
+      'Domain verification failed — beware of phishing';
+
+  @override
+  String get wcVerifyUnknown => 'Domain unverified';
+
+  @override
+  String get wcUnsupportedWarn =>
+      'This request includes unsupported chains or methods and will be rejected';
+
+  @override
+  String get wcPairFailed => 'Pairing failed';
+
+  @override
+  String get wcAccount => 'Account';
 }

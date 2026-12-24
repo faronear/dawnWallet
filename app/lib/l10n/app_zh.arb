@@ -262,7 +262,6 @@
   "assetPageReceiveAddressLabel": "转给目标地址",
   "assetPagePasteAction": "粘贴",
   "assetPageScanAction": "扫码",
-  
   "assetPageSendFromLabel": "从我的地址",
   "assetPageCopyAction": "复制",
   "assetPageAmountLabel": "金额",
@@ -357,5 +356,21 @@
     }
   },
   "coinSheetBalanceProbing": "等待更新",
-  "coinSheetJettonWalletLabel": "Jetton 钱包地址（查询余额用，非收款地址）"
+  "coinSheetJettonWalletLabel": "Jetton 钱包地址（查询余额用，非收款地址）",
+  "wcTitle": "WalletConnect",
+  "wcScanConnect": "扫码连接",
+  "wcNoSessions": "暂无已连接的 dApp",
+  "wcDisconnect": "断开连接",
+  "wcDisconnectHint": "断开连接不会撤销已授予的链上代币授权",
+  "wcConnectRequest": "连接请求",
+  "wcRequestedChains": "请求链",
+  "wcRequestedMethods": "请求权限",
+  "wcApprove": "批准",
+  "wcReject": "拒绝",
+  "wcVerifyValid": "域名已验证",
+  "wcVerifyInvalid": "域名验证失败，谨防钓鱼",
+  "wcVerifyUnknown": "域名未验证",
+  "wcUnsupportedWarn": "该请求含本钱包不支持的链或方法，批准后将自动拒绝",
+  "wcPairFailed": "配对失败",
+  "wcAccount": "连接账户"
 }

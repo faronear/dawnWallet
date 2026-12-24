@@ -28,6 +28,9 @@ import 'option_picker_sheet.dart';
 import 'set_lock_dialog.dart';
 import 'sheet_close_button.dart';
 import 'sheet_metrics.dart';
+import '../wallet/wallet_store.dart' show WalletStore;
+import '../walletconnect/wc_service.dart' show WcService;
+import '../walletconnect/wc_ui.dart' show pushWcSessionsPage;
 
 /// 钱包占位锁包：锁包结构沿袭聊天时代（需 spaceKey/spaceId/entranceId），
 /// 但钱包数据都在 WalletStore（Keychain），锁包只管 PIN 与时长——
@@ -198,6 +201,15 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
             if (value == 'rename') widget.onRename?.call();
             if (value == 'addWallet') widget.onAddWallet?.call();
             if (value == 'backup') widget.onBackup?.call();
+            if (value == 'walletConnect') {
+              WalletStore.loadAccounts().then((accounts) {
+                if (accounts.isEmpty || !context.mounted) return;
+                pushWcSessionsPage(
+                  context,
+                  account: accounts.values.first,
+                );
+              }).catchError((_) {});
+            }
           });
         },
         itemBuilder: (context) {
@@ -320,6 +332,24 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                     const Spacer(),
                     Icon(
                       Icons.backup_outlined,
+                      size: 18,
+                      color: menuLabelStyle(context).color,
+                    ),
+                  ],
+                ),
+              ),
+            // WalletConnect 会话管理（老板 2026-12-24 M1，EVM-only）
+            if (WcService.instance.isAvailable)
+              PopupMenuItem(
+                mouseCursor: SystemMouseCursors.click,
+                height: kMenuRowHeight,
+                value: 'walletConnect',
+                child: Row(
+                  children: [
+                    Text(l10n.wcTitle, style: menuLabelStyle(context)),
+                    const Spacer(),
+                    Icon(
+                      Icons.link_rounded,
                       size: 18,
                       color: menuLabelStyle(context).color,
                     ),

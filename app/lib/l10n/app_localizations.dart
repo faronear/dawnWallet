@@ -1603,6 +1603,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Account'**
   String get wcAccount;
+
+  /// No description provided for @wcSignMessageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature request'**
+  String get wcSignMessageTitle;
+
+  /// No description provided for @wcSignTransactionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction request'**
+  String get wcSignTransactionTitle;
+
+  /// No description provided for @wcMessageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get wcMessageLabel;
+
+  /// No description provided for @wcToLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get wcToLabel;
+
+  /// No description provided for @wcValueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get wcValueLabel;
+
+  /// No description provided for @wcDataLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Data'**
+  String get wcDataLabel;
+
+  /// No description provided for @wcGasLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Gas limit'**
+  String get wcGasLabel;
+
+  /// No description provided for @wcChainLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Chain'**
+  String get wcChainLabel;
+
+  /// No description provided for @wcContractCreation.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract creation'**
+  String get wcContractCreation;
+
+  /// No description provided for @wcRiskUnlimitedApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited token approval — the dApp can spend all of this token'**
+  String get wcRiskUnlimitedApproval;
+
+  /// No description provided for @wcRiskSetApprovalForAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Approves all NFTs in this collection'**
+  String get wcRiskSetApprovalForAll;
+
+  /// No description provided for @wcRiskContractCall.
+  ///
+  /// In en, this message translates to:
+  /// **'Contract call — verify the dApp domain before approving'**
+  String get wcRiskContractCall;
+
+  /// No description provided for @wcRiskContractCreation.
+  ///
+  /// In en, this message translates to:
+  /// **'Creates a new contract'**
+  String get wcRiskContractCreation;
+
+  /// No description provided for @wcRiskValueTransfer.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfers native tokens'**
+  String get wcRiskValueTransfer;
+
+  /// No description provided for @wcPinConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter PIN to confirm'**
+  String get wcPinConfirm;
+
+  /// No description provided for @wcPinWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect PIN'**
+  String get wcPinWrong;
+
+  /// No description provided for @wcSignSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Signature sent'**
+  String get wcSignSuccess;
+
+  /// No description provided for @wcTxSuccess.
+  ///
+  /// In en, this message translates to:
+  /// **'Transaction broadcast'**
+  String get wcTxSuccess;
+
+  /// No description provided for @wcRequestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed'**
+  String get wcRequestFailed;
+
+  /// No description provided for @wcAccountMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested account does not match'**
+  String get wcAccountMismatch;
+
+  /// No description provided for @wcPendingRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Review pending request'**
+  String get wcPendingRequest;
 }
 
 class _AppLocalizationsDelegate

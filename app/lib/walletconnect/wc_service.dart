@@ -10,6 +10,9 @@ import 'package:reown_walletkit/reown_walletkit.dart';
 
 import '../wallet/wallet_store.dart' show WalletAccount;
 import 'wc_models.dart';
+import 'wc_request_models.dart'
+    show WcRequestInfo, parseWcRequest, wcParseQuantity;
+import 'wc_signer.dart' show wcSendTransaction, wcSignPersonalMessage;
 
 class WcService {
   WcService._();
@@ -24,6 +27,10 @@ class WcService {
 
   /// 活跃会话列表（连接/断连/过期时刷新）。
   final ValueNotifier<List<WcSessionInfo>> sessions = ValueNotifier(const []);
+
+  /// 待用户审批的 dApp 签名/交易请求（队列头部，一次只弹一个）。
+  final ValueNotifier<WcRequestInfo?> pendingRequest = ValueNotifier(null);
+  final List<WcRequestInfo> _requestQueue = [];
 
   bool get isAvailable => kWcProjectId.isNotEmpty;
 
@@ -64,6 +71,7 @@ class WcService {
     kit.onSessionExpire.subscribe(_onSessionExpire);
     kit.onProposalExpire.subscribe(_onProposalExpire);
     kit.onSessionProposalError.subscribe(_onProposalError);
+    kit.onSessionRequest.subscribe(_onSessionRequest);
   }
 
   void _onProposal(SessionProposalEvent? event) {
@@ -93,8 +101,107 @@ class WcService {
   }
 
   void _onSessionConnect(SessionConnect? _) => _refreshSessions();
-  void _onSessionDelete(SessionDelete? _) => _refreshSessions();
-  void _onSessionExpire(SessionExpire? _) => _refreshSessions();
+  void _onSessionDelete(SessionDelete? event) {
+    if (event != null) _dropRequestsForTopic(event.topic);
+    _refreshSessions();
+  }
+
+  void _onSessionExpire(SessionExpire? event) {
+    if (event != null) _dropRequestsForTopic(event.topic);
+    _refreshSessions();
+  }
+
+  void _onSessionRequest(SessionRequestEvent? event) {
+    if (event == null) return;
+    final peer = _kit?.getActiveSessions()[event.topic]?.peer.metadata;
+    final chainIdNum = int.tryParse(
+      event.chainId.startsWith('eip155:')
+          ? event.chainId.substring('eip155:'.length)
+          : '',
+    );
+    // 只读链号查询无需打扰用户，直接按会话链答复。
+    if (event.method == 'eth_chainId') {
+      if (chainIdNum != null) {
+        _respond(
+          id: event.id,
+          topic: event.topic,
+          result: '0x${chainIdNum.toRadixString(16)}',
+        );
+      } else {
+        _respondError(
+          id: event.id,
+          topic: event.topic,
+          error: JsonRpcError.invalidParams('Unsupported chain'),
+        );
+      }
+      return;
+    }
+
+    final request = parseWcRequest(
+      id: event.id,
+      topic: event.topic,
+      chainId: event.chainId,
+      method: event.method,
+      params: event.params,
+      dappName: peer?.name ?? 'dApp',
+      dappUrl: peer?.url ?? '',
+    );
+    if (request == null) {
+      _respondError(
+        id: event.id,
+        topic: event.topic,
+        error: JsonRpcError(
+          code: 4200,
+          message: 'Unsupported method or chain: ${event.method}',
+        ),
+      );
+      return;
+    }
+    _requestQueue.add(request);
+    _advanceRequest();
+  }
+
+  void _advanceRequest() {
+    pendingRequest.value = _requestQueue.isEmpty ? null : _requestQueue.first;
+  }
+
+  void _dropRequestsForTopic(String topic) {
+    final stale = _requestQueue.where((r) => r.topic == topic).toList();
+    for (final request in stale) {
+      _requestQueue.remove(request);
+      _respondError(
+        id: request.id,
+        topic: request.topic,
+        error: JsonRpcError.serverError('Session closed'),
+      );
+    }
+    _advanceRequest();
+  }
+
+  Future<void> _respond({
+    required int id,
+    required String topic,
+    dynamic result,
+    JsonRpcError? error,
+  }) async {
+    final kit = _kit;
+    if (kit == null) return;
+    try {
+      await kit.respondSessionRequest(
+        topic: topic,
+        response: JsonRpcResponse<dynamic>(id: id, result: result, error: error),
+      );
+    } catch (_) {
+      // 会话已断/超时：dApp 侧会自行超时，不阻塞本地流程
+    }
+  }
+
+  Future<void> _respondError({
+    required int id,
+    required String topic,
+    required JsonRpcError error,
+  }) =>
+      _respond(id: id, topic: topic, error: error);
 
   void _onProposalExpire(SessionProposalEvent? event) {
     if (event != null && pendingProposal.value?.id == event.id) {
@@ -178,6 +285,76 @@ class WcService {
     _refreshSessions();
   }
 
+  /// 用户批准签名/交易请求：本地签名（或签名并广播）后答复 dApp，返回签名或 tx hash。
+  /// 账户与 dApp 指定的 from 不一致、链/交易链号不匹配时拒绝并抛错。
+  Future<String> approveRequest(
+    WcRequestInfo request,
+    WalletAccount account,
+  ) async {
+    if (_requestQueue.isEmpty || _requestQueue.first.id != request.id) {
+      throw StateError('WalletConnect request is no longer pending');
+    }
+    final chain = request.supportedChain;
+    if (chain == null) {
+      throw const WcUnsupportedProposalException();
+    }
+    final expectedFrom = wcEvmAddress(account).toLowerCase();
+    if (request.tx?.from != null &&
+        request.tx!.from!.toLowerCase() != expectedFrom) {
+      await rejectRequest(
+        request,
+        code: 4100,
+        message: 'Unauthorized: requested account does not match',
+      );
+      throw StateError('WC account mismatch');
+    }
+    if (request.tx?.chainIdHex != null) {
+      final requestedChainId = wcParseQuantity(request.tx!.chainIdHex)?.toInt();
+      if (requestedChainId != int.tryParse(chain.chainId)) {
+        await rejectRequest(
+          request,
+          code: 4100,
+          message: 'Unauthorized: transaction chainId does not match session',
+        );
+        throw StateError('WC chain mismatch');
+      }
+    }
+
+    try {
+      final result = request.isPersonalSign
+          ? await wcSignPersonalMessage(account, request.messageHex!)
+          : await wcSendTransaction(account, chain, request.tx!);
+      await _respond(id: request.id, topic: request.topic, result: result);
+      _requestQueue.removeWhere((r) => r.id == request.id);
+      _advanceRequest();
+      return result;
+    } catch (error) {
+      await _respondError(
+        id: request.id,
+        topic: request.topic,
+        error: JsonRpcError.serverError('$error'),
+      );
+      _requestQueue.removeWhere((r) => r.id == request.id);
+      _advanceRequest();
+      rethrow;
+    }
+  }
+
+  /// 用户拒绝签名/交易请求（EIP-1193 4001）。
+  Future<void> rejectRequest(
+    WcRequestInfo request, {
+    int code = 4001,
+    String message = 'User rejected the request',
+  }) async {
+    _requestQueue.removeWhere((r) => r.id == request.id);
+    _advanceRequest();
+    await _respondError(
+      id: request.id,
+      topic: request.topic,
+      error: JsonRpcError(code: code, message: message),
+    );
+  }
+
   void _refreshSessions() {
     final kit = _kit;
     if (kit == null) return;
@@ -206,9 +383,12 @@ class WcService {
       kit.onSessionExpire.unsubscribe(_onSessionExpire);
       kit.onProposalExpire.unsubscribe(_onProposalExpire);
       kit.onSessionProposalError.unsubscribe(_onProposalError);
+      kit.onSessionRequest.unsubscribe(_onSessionRequest);
     }
     _kit = null;
     pendingProposal.value = null;
     sessions.value = const [];
+    _requestQueue.clear();
+    pendingRequest.value = null;
   }
 }

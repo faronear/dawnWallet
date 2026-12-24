@@ -1,0 +1,21 @@
+{
+  "utc": "20261224T122938.030Z",
+  "time": "2026-12-24 20:29+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "WalletConnect M2/M3：personal_sign 与 eth_sendTransaction 审批与执行",
+      "detail": [
+        "白名单收敛为 personal_sign / eth_sendTransaction / eth_chainId，未实现的方法不再向 dApp 声明；eth_chainId 自动答复，其余不支持方法回 4200。",
+        "wc_request_models.dart：归一化 WcRequestInfo / WcTxInfo，兼容 personal_sign 两种参数顺序与明文 UTF-8，解析交易 QUANTITY/data，识别无限授权、setApprovalForAll、合约创建/调用、原生币转出风险。",
+        "wc_signer.dart + rpc_client.sendWcTransaction：EIP-191 签名（v=27/28，不带 chainId）与按链签名广播，支持 EIP-1559 与 legacy 字段、兼容 BIP39/私钥账户；wcEvmAddress 也修正为兼容私钥账户。",
+        "wc_service.dart：订阅 onSessionRequest，请求队列 + pendingRequest，审批后答复 JsonRpcResponse，拒绝回 4001，账户/链号不匹配回 4100，广播失败回 -32000。",
+        "wc_ui.dart + main.dart：请求审批弹层展示域名校验/链/账户/消息或交易详情与红字风险提示；已设启动锁时须再输 PIN（unlockVault 校验）；会话弹层加「查看待处理请求」避免误关弹层后卡住；新增 wc* l10n 文案并 npm run l10n。",
+        "新增 wc_request_models_test.dart / wc_signer_test.dart，npm run testAll 全部通过。"
+      ]
+    }
+  ]
+}

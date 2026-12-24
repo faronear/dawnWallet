@@ -23,9 +23,8 @@ import 'wallet/asset_page.dart';
 import 'wallet/coin_sheet_draft_store.dart';
 import 'wallet/wallet_store.dart';
 import 'wallet/wallet_wizard.dart';
-import 'walletconnect/wc_models.dart' show WcProposalInfo;
 import 'walletconnect/wc_service.dart' show WcService;
-import 'walletconnect/wc_ui.dart' show showWcProposalSheet;
+import 'walletconnect/wc_ui.dart' show showWcProposalSheet, showWcRequestSheet;
 
 /// DAWN Wallet 入口（2026-12-03 重写：einz 聊天栈裁剪后只剩本地钱包逻辑）。
 ///
@@ -60,7 +59,8 @@ class _DawnAppState extends State<DawnApp> {
   Locale? _locale;
   AppLinks? _appLinks;
   StreamSubscription<Uri?>? _wcLinkSub;
-  WcProposalInfo? _shownWcProposal;
+  int? _shownWcProposalId;
+  int? _shownWcRequestId;
 
   @override
   void initState() {
@@ -78,6 +78,7 @@ class _DawnAppState extends State<DawnApp> {
     localeNotifier.removeListener(_onLocaleChanged);
     _wcLinkSub?.cancel();
     WcService.instance.pendingProposal.removeListener(_onWcProposal);
+    WcService.instance.pendingRequest.removeListener(_onWcRequest);
     super.dispose();
   }
 
@@ -92,6 +93,7 @@ class _DawnAppState extends State<DawnApp> {
     }
     if (!mounted) return;
     WcService.instance.pendingProposal.addListener(_onWcProposal);
+    WcService.instance.pendingRequest.addListener(_onWcRequest);
     _appLinks = AppLinks();
     _wcLinkSub = _appLinks!.uriLinkStream.listen(_onWcUri);
     final initial = await _appLinks!.getInitialLink();
@@ -105,8 +107,8 @@ class _DawnAppState extends State<DawnApp> {
 
   void _onWcProposal() {
     final proposal = WcService.instance.pendingProposal.value;
-    if (proposal == null || proposal.id == _shownWcProposal?.id) return;
-    _shownWcProposal = proposal;
+    if (proposal == null || proposal.id == _shownWcProposalId) return;
+    _shownWcProposalId = proposal.id;
     final ctx = AppLockEnforcer.navigatorKey.currentContext;
     if (ctx == null) return;
     WalletStore.loadAccounts().then((accounts) {
@@ -114,6 +116,22 @@ class _DawnAppState extends State<DawnApp> {
       showWcProposalSheet(
         ctx,
         proposal: proposal,
+        account: accounts.values.first,
+      );
+    }).catchError((_) {});
+  }
+
+  void _onWcRequest() {
+    final request = WcService.instance.pendingRequest.value;
+    if (request == null || request.id == _shownWcRequestId) return;
+    _shownWcRequestId = request.id;
+    final ctx = AppLockEnforcer.navigatorKey.currentContext;
+    if (ctx == null) return;
+    WalletStore.loadAccounts().then((accounts) {
+      if (accounts.isEmpty || !ctx.mounted) return;
+      showWcRequestSheet(
+        ctx,
+        request: request,
         account: accounts.values.first,
       );
     }).catchError((_) {});

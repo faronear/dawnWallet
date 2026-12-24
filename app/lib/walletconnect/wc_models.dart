@@ -8,8 +8,14 @@ import 'package:reown_walletkit/reown_walletkit.dart'
     show Namespace, RequiredNamespace;
 
 import '../wallet/wallet_coin_store.dart' show WalletCoin;
-import '../wallet/wallet_core.dart' show deriveEthereumAddressMemo;
-import '../wallet/wallet_store.dart' show WalletAccount;
+import '../wallet/wallet_core.dart'
+    show
+        deriveEthereumAddressMemo,
+        deriveEthereumAddressFromKeyHex,
+        deriveEthereumCredentials,
+        ethWalletFromKeyHex,
+        EthWallet;
+import '../wallet/wallet_store.dart' show WalletAccount, isPrivateKeyAccount;
 
 /// Reown Dashboard 项目 ID（编译期注入，localConfig.*.json 的
 /// WALLETCONNECT_PROJECTID）。它是客户端公开标识，不是私钥，但仍不进 git。
@@ -57,10 +63,10 @@ const List<WcSupportedChain> kWcSupportedChains = [
   ),
 ];
 
-/// M1 声明的方法/事件；M2/M3 在此扩展，未实现的方法一律不在白名单里。
+/// 声明的方法/事件；未实现的方法一律不在白名单里（不向 dApp 虚假声明能力）。
+/// `personal_sign` / `eth_sendTransaction` 需用户审批，`eth_chainId` 只读自动答复。
 const List<String> kWcEvmMethods = [
   'personal_sign',
-  'eth_signTypedData_v4',
   'eth_sendTransaction',
   'eth_chainId',
 ];
@@ -72,6 +78,18 @@ WcSupportedChain? wcChainForCoin(WalletCoin coin) {
   }
   return null;
 }
+
+WcSupportedChain? wcChainForCaip2(String caip2) {
+  for (final chain in kWcSupportedChains) {
+    if (chain.caip2 == caip2) return chain;
+  }
+  return null;
+}
+
+/// 当前账户的 EVM 签名凭据（兼容 BIP39 与私钥导入账户）。
+EthWallet wcEvmWallet(WalletAccount account) => isPrivateKeyAccount(account)
+    ? ethWalletFromKeyHex(account.mnemonic)
+    : deriveEthereumCredentials(account.mnemonic);
 
 /// 解析 `wc:` 配对 URI（v2 形如 `wc:<topic>@2?relay-protocol=irn&symKey=<hex>`）；
 /// 非法 scheme / 缺 topic 或密钥一律返回 null。
@@ -87,9 +105,10 @@ Uri? parseWcUri(String raw) {
   return uri;
 }
 
-/// 当前账户的 EVM 地址（与币种弹层同源：BIP39 index 0）。
-String wcEvmAddress(WalletAccount account) =>
-    deriveEthereumAddressMemo(account.mnemonic, index: 0);
+/// 当前账户的 EVM 地址（与币种弹层同源：BIP39 index 0 / 私钥导入）。
+String wcEvmAddress(WalletAccount account) => isPrivateKeyAccount(account)
+    ? deriveEthereumAddressFromKeyHex(account.mnemonic)
+    : deriveEthereumAddressMemo(account.mnemonic, index: 0);
 
 /// CAIP-10 账户（`eip155:1:0x...`）。
 String wcCaip10Account(WalletAccount account, WcSupportedChain chain) =>

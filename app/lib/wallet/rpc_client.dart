@@ -6,6 +6,8 @@
 /// RPC 端点来源：MVP 用免费匿名公共端点（顺序即优先级）；测试/自建传 [rpcUrl] 覆盖。
 library;
 
+import 'dart:typed_data';
+
 import 'package:http/http.dart' show Client;
 import 'package:wallet/wallet.dart' show EthereumAddress, EtherAmount;
 import 'package:web3dart/json_rpc.dart' as eth_json;
@@ -400,6 +402,55 @@ class EthRpcClient {
       // 节点已作答的拒绝（revert/不足额等）不是网络故障
       nodeError: WalletErrorCode.broadcastFailed,
     );
+  }
+
+  /// 按 dApp 提供的交易字段签名并广播（WalletConnect `eth_sendTransaction`）。
+  /// 未给的 gas / gasPrice / nonce 由 web3dart 向节点补齐；EIP-1559 字段优先于
+  /// legacy gasPrice（两者同给时清掉 gasPrice，避免构造出混合交易）。
+  Future<String> sendWcTransaction({
+    required EthWallet wallet,
+    EthereumAddress? to,
+    BigInt? valueWei,
+    Uint8List? data,
+    BigInt? gasLimit,
+    BigInt? gasPriceWei,
+    BigInt? maxFeePerGasWei,
+    BigInt? maxPriorityFeePerGasWei,
+    BigInt? nonce,
+  }) async {
+    final isEip1559 = maxFeePerGasWei != null || maxPriorityFeePerGasWei != null;
+    final tx = eth.Transaction(
+      from: wallet.address,
+      to: to,
+      value: valueWei != null ? EtherAmount.inWei(valueWei) : null,
+      data: data,
+      maxGas: gasLimit != null ? _bigIntToInt(gasLimit) : null,
+      gasPrice: !isEip1559 && gasPriceWei != null
+          ? EtherAmount.inWei(gasPriceWei)
+          : null,
+      maxFeePerGas: maxFeePerGasWei != null
+          ? EtherAmount.inWei(maxFeePerGasWei)
+          : null,
+      maxPriorityFeePerGas: maxPriorityFeePerGasWei != null
+          ? EtherAmount.inWei(maxPriorityFeePerGasWei)
+          : null,
+      nonce: nonce != null ? _bigIntToInt(nonce) : null,
+    );
+    return _run(
+      (client) => client.sendTransaction(
+        wallet.privateKey,
+        tx,
+        chainId: chainId,
+      ),
+      nodeError: WalletErrorCode.broadcastFailed,
+    );
+  }
+
+  int _bigIntToInt(BigInt value) {
+    if (value > BigInt.from(0x7fffffffffffffff)) {
+      throw ArgumentError.value(value, 'value', '超出 int 范围');
+    }
+    return value.toInt();
   }
 
   /// 交易回执；null = 该交易还没进块（**轮询由调用方控制节奏**，本方法

@@ -848,4 +848,69 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wcAccount => 'Account';
+
+  @override
+  String get wcSignMessageTitle => 'Signature request';
+
+  @override
+  String get wcSignTransactionTitle => 'Transaction request';
+
+  @override
+  String get wcMessageLabel => 'Message';
+
+  @override
+  String get wcToLabel => 'To';
+
+  @override
+  String get wcValueLabel => 'Amount';
+
+  @override
+  String get wcDataLabel => 'Data';
+
+  @override
+  String get wcGasLabel => 'Gas limit';
+
+  @override
+  String get wcChainLabel => 'Chain';
+
+  @override
+  String get wcContractCreation => 'Contract creation';
+
+  @override
+  String get wcRiskUnlimitedApproval =>
+      'Unlimited token approval — the dApp can spend all of this token';
+
+  @override
+  String get wcRiskSetApprovalForAll => 'Approves all NFTs in this collection';
+
+  @override
+  String get wcRiskContractCall =>
+      'Contract call — verify the dApp domain before approving';
+
+  @override
+  String get wcRiskContractCreation => 'Creates a new contract';
+
+  @override
+  String get wcRiskValueTransfer => 'Transfers native tokens';
+
+  @override
+  String get wcPinConfirm => 'Enter PIN to confirm';
+
+  @override
+  String get wcPinWrong => 'Incorrect PIN';
+
+  @override
+  String get wcSignSuccess => 'Signature sent';
+
+  @override
+  String get wcTxSuccess => 'Transaction broadcast';
+
+  @override
+  String get wcRequestFailed => 'Request failed';
+
+  @override
+  String get wcAccountMismatch => 'Requested account does not match';
+
+  @override
+  String get wcPendingRequest => 'Review pending request';
 }

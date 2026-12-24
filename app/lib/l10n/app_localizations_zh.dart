@@ -804,4 +804,67 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wcAccount => '连接账户';
+
+  @override
+  String get wcSignMessageTitle => '签名请求';
+
+  @override
+  String get wcSignTransactionTitle => '交易请求';
+
+  @override
+  String get wcMessageLabel => '签名内容';
+
+  @override
+  String get wcToLabel => '目标地址';
+
+  @override
+  String get wcValueLabel => '转账金额';
+
+  @override
+  String get wcDataLabel => '调用数据';
+
+  @override
+  String get wcGasLabel => 'Gas 上限';
+
+  @override
+  String get wcChainLabel => '链';
+
+  @override
+  String get wcContractCreation => '创建合约';
+
+  @override
+  String get wcRiskUnlimitedApproval => '无限额代币授权：dApp 可转走该代币全部余额';
+
+  @override
+  String get wcRiskSetApprovalForAll => '授权该集合内全部 NFT';
+
+  @override
+  String get wcRiskContractCall => '合约调用，请确认域名可信后再批准';
+
+  @override
+  String get wcRiskContractCreation => '将部署新合约';
+
+  @override
+  String get wcRiskValueTransfer => '将转出本链原生币';
+
+  @override
+  String get wcPinConfirm => '输入锁屏码确认';
+
+  @override
+  String get wcPinWrong => '锁屏码错误';
+
+  @override
+  String get wcSignSuccess => '签名已返回';
+
+  @override
+  String get wcTxSuccess => '交易已广播';
+
+  @override
+  String get wcRequestFailed => '请求失败';
+
+  @override
+  String get wcAccountMismatch => '请求账户与当前账户不一致';
+
+  @override
+  String get wcPendingRequest => '查看待处理请求';
 }

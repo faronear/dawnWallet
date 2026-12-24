@@ -191,6 +191,42 @@ void main() {
     });
   });
 
+  group('resolveJettonMoveDisplay（对方地址与失败态，老板 2026-12-24）', () {
+    final dest = TonAddress('EQDCpe-F1fuGQmpTyLd4ANDp_o9r5nHQMnN9rrlOcudsb_oK');
+
+    test('成功发款：in_msg 带 transfer，out_msgs 带 internal_transfer → 有对方、非失败', () {
+      final income = JettonMove(BigInt.from(100), 'out', dest.toString());
+      final outgoing = JettonMove(BigInt.from(100), 'in', '');
+      final display = resolveJettonMoveDisplay(
+        income,
+        outgoing,
+        'EQ recipient jetton wallet',
+      );
+      expect(display.peer, 'EQ recipient jetton wallet');
+      expect(display.failed, isFalse);
+    });
+
+    test('失败发款（709）：in_msg 带 transfer、out_msgs 空 → 取 transfer 收款人且标失败', () {
+      final income = JettonMove(BigInt.from(100), 'out', dest.toString());
+      final display = resolveJettonMoveDisplay(income, null, '');
+      expect(display.peer, dest.toString());
+      expect(display.peer, isNotEmpty); // 不再误标 Self-spend
+      expect(display.failed, isTrue); // 气泡打「失败/Failed」徽标
+    });
+
+    test('收款：out_msgs 的 notification 不覆盖 in_msg 的 sender，且非失败', () {
+      final income = JettonMove(BigInt.from(100), 'in', dest.toString());
+      final outgoing = JettonMove(BigInt.from(100), 'in', '');
+      final display = resolveJettonMoveDisplay(
+        income,
+        outgoing,
+        'EQ owner',
+      );
+      expect(display.peer, dest.toString());
+      expect(display.failed, isFalse);
+    });
+  });
+
   group('nativeFeeSymbolForChain（手续费币种=链原生币，老板 2026-12-18）', () {
     test('各链手续费币种映射（复用 builtinCoins）', () {
       expect(nativeFeeSymbolForChain('bitcoin'), 'BTC');

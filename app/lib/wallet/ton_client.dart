@@ -285,6 +285,15 @@ Future<String> fetchTonLastTxHash(
     return (failed: false, verified: false);
   }
   final trace = traces.first as Map<String, dynamic>;
+  // v3 的 trace 可能只包含已被 indexer 收录的上游交易（下游 jetton wallet
+  // 执行 / bounce 还没落进索引）。这时只看外层钱包 exit 0 就报「已确认」，
+  // 而 709 等失败恰好在下游，tonviewer 等 trace 完整后才显示 Failed。
+  // 所以未完整的 trace 一律不算核实成功，交给调用方延时补查（老板 2026-12-24）。
+  final traceInfo = trace['trace_info'] as Map<String, dynamic>?;
+  final traceState = traceInfo?['trace_state'] as String?;
+  final incomplete = trace['is_incomplete'] == true ||
+      (traceState != null && traceState != 'complete') ||
+      (traceInfo?['pending_messages'] as num? ?? 0) > 0;
   final transactions = trace['transactions'] as Map<String, dynamic>?;
   if (transactions == null || transactions.isEmpty) {
     return (failed: false, verified: false);
@@ -305,6 +314,9 @@ Future<String> fetchTonLastTxHash(
     if (compute.isEmpty) continue;
     verified = true;
     if (description['aborted'] == true) failed = true;
+    if (compute['success'] == false || compute['skipped'] == true) {
+      failed = true;
+    }
     final exitCode = compute['exit_code'] ?? compute['exitCode'];
     if (exitCode is num && exitCode != 0) failed = true;
     if (exitCode is String && exitCode.isNotEmpty && exitCode != '0') {
@@ -317,7 +329,11 @@ Future<String> fetchTonLastTxHash(
         (description['action'] ?? description['action_phase'])
             as Map<String, dynamic>? ??
         const <String, dynamic>{};
-    if (action['success'] == false || action['no_funds'] == true) failed = true;
+    if (action['success'] == false ||
+        action['no_funds'] == true ||
+        action['valid'] == false) {
+      failed = true;
+    }
     // 实测（老板 2026-12-20 testnet GRAM 2.67）：金额被按 18 位小数编码成
     // 2.67e9 GRAM，余额不够——但 action.success=true、no_funds=false、
     // result_code=0，只有 skipped_actions=1 / msgs_created=0 表明转账根本
@@ -344,7 +360,9 @@ Future<String> fetchTonLastTxHash(
     final inMsg = tx['in_msg'] as Map<String, dynamic>? ?? {};
     if (inMsg['bounced'] == true) failed = true;
   }
-  return (failed: failed, verified: verified);
+  // 已经发现失败时即便 trace 不完整也足以判失败；未发现失败但 trace 不完整
+  // 不能冒充成功，返回未核实让调用方补查。
+  return (failed: failed, verified: verified && !incomplete);
 }
 
 /// 用本次交易哈希查 toncenter v3 traces，判定整条消息链的执行结果。

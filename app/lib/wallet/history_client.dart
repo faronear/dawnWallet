@@ -490,6 +490,30 @@ JettonMove? parseJettonMove(String? bodyB64) {
   }
 }
 
+/// 从 jetton wallet 交易的 in_msg / out_msgs 解析结果确定气泡的对方地址与失败态。
+///
+/// [income] 是 in_msg 的解析结果（transfer op 也算 'out'，即发款）；
+/// [outgoing] 是 out_msgs 中第一条 jetton 消息，[outPeer] 是它的 destination。
+/// 发款时 in_msg 就带 transfer body（收款人地址在 move.peer），只有成功转发
+/// 才会产生 out_msgs 里的 internal_transfer——此前直接取 `isSent ? outPeer : move.peer`
+/// 把 outPeer 为空的普通发款/失败发款都标成「自付自收 / Self-spend」（老板 2026-12-24）。
+({String peer, bool failed}) resolveJettonMoveDisplay(
+  JettonMove? income,
+  JettonMove? outgoing,
+  String outPeer,
+) {
+  final move = income ?? outgoing;
+  if (move == null) return (peer: '', failed: false);
+  final isSent = move.direction == 'out';
+  return (
+    // 收款一律用 in_msg 的 sender，不被 out_msgs 的 notification 覆盖。
+    peer: isSent && outPeer.isNotEmpty ? outPeer : move.peer,
+    // 标准 jetton wallet 的 transfer 成功必发 internal_transfer；
+    // in_msg 带 transfer 而 out_msgs 无任何 jetton 消息 = 合约中止（709 等）。
+    failed: isSent && outgoing == null,
+  );
+}
+
 /// 解析 TON 交易备注（可单测纯函数，老板 2026-12-18）：
 /// 返回备注文本，无备注 / 解析失败返回 null（UI 不显示）。
 /// 支持三类 body：
@@ -817,28 +841,28 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
         final inBody = (inMsg['msg_data'] as Map<String, dynamic>?)?['body'] as String?;
         final income = parseJettonMove(inBody);
 
+        // 扫 out_msgs 找 jetton 消息：成功发款会有 internal_transfer，
+        // 收款会有 transfer_notification；失败发款 out_msgs 为空（709 等）。
         JettonMove? outgoing;
         String outPeer = '';
         Map<String, dynamic>? outMsg;
-        if (income == null) {
-          // 发款：扫 out_msgs 找 internal_transfer / transfer body
-          for (final om in (tx['out_msgs'] as List?) ?? const []) {
-            final omMap = om as Map<String, dynamic>;
-            final obody =
-                (omMap['msg_data'] as Map<String, dynamic>?)?['body'] as String?;
-            final move = parseJettonMove(obody);
-            if (move != null) {
-              outgoing = move;
-              outPeer = (omMap['destination'] as String?) ?? move.peer;
-              outMsg = omMap;
-              break;
-            }
+        for (final om in (tx['out_msgs'] as List?) ?? const []) {
+          final omMap = om as Map<String, dynamic>;
+          final obody =
+              (omMap['msg_data'] as Map<String, dynamic>?)?['body'] as String?;
+          final move = parseJettonMove(obody);
+          if (move != null) {
+            outgoing = move;
+            outPeer = (omMap['destination'] as String?) ?? move.peer;
+            outMsg = omMap;
+            break;
           }
         }
 
         final move = income ?? outgoing;
         if (move == null) continue; // 解不出 jetton 信息的交易跳过
         final isSent = move.direction == 'out';
+        final display = resolveJettonMoveDisplay(income, outgoing, outPeer);
         final sendHash = isSent ? (inMsg['hash'] as String?) : null;
         // 备注（老板 2026-12-18）：jetton 的 transfer / notification body 落在
         // wallet 地址的 in_msg 上（含 forward_payload 备注），发款也一样——
@@ -854,11 +878,12 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
             confirmed: true, // getTransactions 只返回已上链交易
             blockTime: utime,
             isSent: isSent,
-            peerAddress: isSent ? outPeer : move.peer,
+            peerAddress: display.peer,
             amountText: formatTokenAmount(move.amountRaw, decimals),
             symbol: symbol,
             feeText: feeText,
             note: note,
+            failed: display.failed,
           ),
         );
       }
@@ -891,6 +916,7 @@ Future<AddressTxsPage> fetchTonJettonAddressTxs(
             feeText: old.feeText,
             feeTextExternal: ext,
             note: old.note,
+            failed: old.failed,
           );
         }
       }

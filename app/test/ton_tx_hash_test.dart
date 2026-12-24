@@ -176,5 +176,81 @@ void main() {
       expect(outcome.verified, isFalse);
       expect(outcome.failed, isFalse);
     });
+
+    test('trace 未完整（下游 jetton wallet 尚未索引）→ 未核实，不报成功', () {
+      final outcome = parseTonTraceOutcome({
+        'traces': [
+          {
+            'is_incomplete': true,
+            'trace_info': {
+              'trace_state': 'incomplete',
+              'pending_messages': 1,
+            },
+            'transactions': {
+              'tx1': {
+                'description': {
+                  'aborted': false,
+                  'compute_ph': {'exit_code': 0, 'success': true},
+                  'action': {'success': true, 'msgs_created': 1},
+                },
+                'in_msg': {'bounced': false},
+              },
+            },
+          },
+        ],
+      });
+      expect(outcome.verified, isFalse);
+      expect(outcome.failed, isFalse);
+    });
+
+    test('trace 完整（trace_state=complete）→ 核实成功', () {
+      final outcome = parseTonTraceOutcome({
+        'traces': [
+          {
+            'is_incomplete': false,
+            'trace_info': {
+              'trace_state': 'complete',
+              'pending_messages': 0,
+            },
+            'transactions': {
+              'tx1': {
+                'description': {
+                  'aborted': false,
+                  'compute_ph': {'exit_code': 0, 'success': true},
+                  'action': {'success': true, 'msgs_created': 1},
+                },
+                'in_msg': {'bounced': false},
+              },
+            },
+          },
+        ],
+      });
+      expect(outcome.verified, isTrue);
+      expect(outcome.failed, isFalse);
+    });
+
+    test('compute.success=false / skipped=true / action.valid=false → 失败', () {
+      for (final description in [
+        {
+          'aborted': false,
+          'compute_ph': {'exit_code': 0, 'success': false},
+        },
+        {
+          'aborted': false,
+          'compute_ph': {'exit_code': 0, 'skipped': true},
+        },
+        {
+          'aborted': false,
+          'compute_ph': {'exit_code': 0, 'success': true},
+          'action': {'success': true, 'valid': false},
+        },
+      ]) {
+        final outcome = parseTonTraceOutcome(traceOf({
+          'description': description,
+          'in_msg': {'bounced': false},
+        }));
+        expect(outcome.failed, isTrue, reason: '$description');
+      }
+    });
   });
 }

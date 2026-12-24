@@ -1,0 +1,23 @@
+{
+  "utc": "20261224T104216.295Z",
+  "time": "2026-12-24 18:42+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修 TON 合约币转账：Transfer 误报成功 + Activity 误标 Self-spend（老板 2026-12-24）",
+      "detail": [
+        "现象：jetton 转账在 Transfer 消息流最后报成功，Activity 气泡标「自付自收 / Self-spend」，tonviewer 显示 Failed。",
+        "链上取证（testnet jetton wallet 0:1685f01f… 与 owner EQDCpe-F1…）：失败转账的 wallet 交易 in_msg.msg_data.body 是 transfer(0f8a7ea5) BOC（含收款人地址），out_msgs=[]（aborted/exit 709）；成功转账才有 out_msgs 里的 internal_transfer(2c76b973)。",
+        "Self-spend 根因：history_client.dart fetchTonJettonAddressTxs 只在 income==null 时扫 out_msgs 填 outPeer，随后却用 `isSent ? outPeer : move.peer`；发款的 in_msg 本身就是 transfer（direction='out'），于是 isSent=true 但 outPeer='' → peerAddress='' → 气泡 noPeer 误标 Self-spend。抽出纯函数 resolveJettonMoveDisplay：成功用 outPeer、失败退回 move.peer；且 in_msg 带 transfer 而 out_msgs 无 jetton 消息时标 failed=true（气泡显示红「失败/Failed」徽标），回填 feeTextExternal 时保留 failed。",
+        "误报成功根因：toncenter v3 traces 可能尚未收录下游 jetton wallet 交易（trace_info.trace_state != 'complete' / is_incomplete=true / pending_messages>0），parseTonTraceOutcome 只看外层钱包 exit 0 就返回 verified=true；_trackTonConfirmation 原本只在成功态隔 3s 补查一次，仍不完整就报「链上已确认」。修复：parseTonTraceOutcome 对未完整 trace 不算核实成功（已发现失败仍判失败），并补 compute.success=false / skipped=true / action.valid=false；_trackTonConfirmation 对合约币轮询补查至 trace 完整或明确失败（最多 5 次 × 3s），仍不完整降级「未核实」。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "ton_tx_hash_test.dart +3 例（未完整 trace / 完整 trace / compute.action 失败字段）、history_client_test.dart +3 例（成功发款、709 失败发款、收款不被 notification 覆盖）；flutter analyze 无问题，npm run testAll 全绿（352 app + 92 shared）；已 LEVEL=1 热重载 macOS app。"
+    }
+  ]
+}

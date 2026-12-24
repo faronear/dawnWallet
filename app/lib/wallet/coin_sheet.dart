@@ -3118,31 +3118,24 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           // 的 aborted / exit_code / bounced（老板 2026-12-16）。
           ({bool failed, bool verified})? outcome;
           if (txHash.isNotEmpty) {
-            outcome = await fetchTonTraceOutcome(txHash, testnet: testnet);
-            // jetton 的下游交易（jetton wallet 内部转 / bounce）可能晚几秒
-            // 落链：首查只看外层 tx exit 0 就报确认，会重演 709 误报。
-            // 成功态隔几秒补查一次，以第二次为准（审查 P3，老板 2026-12-16）。
-            if (outcome != null &&
-                outcome.verified &&
-                !outcome.failed &&
-                _isToken) {
-              await Future<void>.delayed(const Duration(seconds: 3));
-              try {
-                final second = await fetchTonTraceOutcome(
-                  txHash,
-                  testnet: testnet,
-                );
-                if (second != null) {
-                  outcome = second;
-                } else {
-                  // 补查没拿到结果：不拿首查的成功冒充「已确认」，降级为
-                  // 未核实（主题 B，老板 2026-12-16）
-                  outcome = (failed: false, verified: false);
-                }
-              } catch (_) {
-                // 同上：补查异常时也不回退到首查的乐观结果
-                outcome = (failed: false, verified: false);
+            // jetton 的下游交易（jetton wallet 执行 / 709 / bounce）可能晚
+            // 几秒才被 v3 indexer 收录：trace 未完整时只有外层钱包成功，
+            // 直接报「已确认」会与 tonviewer 的 Failed 相反。合约币轮询补查
+            // 到 trace 完整或明确失败（最多 5 次 × 3s）；仍拿不到完整结果
+            // 一律降级「未核实」，绝不报成功（老板 2026-12-24）。
+            final attempts = _isToken ? 5 : 1;
+            for (var attempt = 0; attempt < attempts; attempt++) {
+              if (attempt > 0) {
+                await Future<void>.delayed(const Duration(seconds: 3));
               }
+              final next = await fetchTonTraceOutcome(txHash, testnet: testnet);
+              if (next == null) {
+                // 补查没拿到结果：不拿先前的乐观结果冒充「已确认」
+                outcome = (failed: false, verified: false);
+                break;
+              }
+              outcome = next;
+              if (outcome.failed || outcome.verified) break;
             }
           }
           final executionFailed = outcome?.failed ?? false;

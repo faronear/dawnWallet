@@ -203,8 +203,11 @@ class _AssetPageState extends State<AssetPage>
   bool _pricesLoading = false;
 
   /// 是否已成功取到过一次币价：首次成功前估值行显示 `$-.--` 占位
-  /// （老板 2026-12-24），之后无价/取价失败仍显示 `—`。
+  /// （老板 2026-12-24）；成功后的失败沿用旧价并染红，直到下次查询成功。
   bool _pricesLoaded = false;
+
+  /// 最近一次取价是否失败（与余额/费率同规则：保留旧价、只染红）。
+  bool _pricesFailed = false;
   // 每账户派生缓存（老板 2026-12-11）：BIP39 种子 + BIP32/SLIP-0010 派生是
   // 重同步计算（几十至几百 ms），在 isolate 里跑（compute）不阻塞 UI；
   // _derivedCache 存算好的结果，_deriving 存进行中的 future 去重。
@@ -521,7 +524,8 @@ class _AssetPageState extends State<AssetPage>
   /// - 取到价且余额可解析 → 「$1,234.56」（约等号默认人人都知道，不显示，
   ///   老板 2026-12-23）。
   /// - 首次取价成功前无价 → 「$-.--」（占位，老板 2026-12-24）；
-  /// - 取价失败 / 没价 / 余额暂不可解析 → 「—」（占位破折号，位置不跳动）。
+  /// - 首次成功后的取价失败沿用 _prices 旧价（估值行染红，见 usdFailed）；
+  /// - 没价（无映射）/ 余额暂不可解析 → 「—」（占位破折号，位置不跳动）。
   String? _coinUsdText(WalletCoin coin) {
     if (coin.isTestnet) return null;
     final balance = _coinBalanceText(coin);
@@ -706,12 +710,15 @@ class _AssetPageState extends State<AssetPage>
       if (!valid()) return;
       setState(() {
         _pricesLoaded = true;
+        _pricesFailed = false;
         _prices
           ..clear()
           ..addAll(prices);
       });
     } on Object {
-      // 取价失败保留旧价：估值行沿用上一轮，不造假也不打断余额。
+      // 与余额/费率同规则：保留上一轮旧价，只把估值行染红，
+      // 不造假也不打断余额刷新（老板 2026-12-24）。
+      if (valid()) setState(() => _pricesFailed = true);
     } finally {
       if (valid()) setState(() => _pricesLoading = false);
     }
@@ -1736,6 +1743,11 @@ class _AssetPageState extends State<AssetPage>
                                               ),
                                               // 询价中：估值行呼吸（2026-12-23）
                                               usdLoading: _pricesLoading,
+                                              // 取价失败且有旧价：估值染红（2026-12-24）
+                                              usdFailed: _pricesFailed &&
+                                                  _prices.containsKey(
+                                                    _visibleCoins[i].key,
+                                                  ),
                                               // 余额获取失败染红（2026-12-13）
                                               failed: _balanceFailedKeys
                                                   .contains(
@@ -2292,6 +2304,7 @@ class _CoinCard extends StatelessWidget {
     this.addressTypeBadge,
     this.refreshing = false,
     this.usdLoading = false,
+    this.usdFailed = false,
     this.failed = false,
     this.iconAsset,
   });
@@ -2323,6 +2336,9 @@ class _CoinCard extends StatelessWidget {
 
   /// 币价查询中：USD 估值行呼吸变色（老板 2026-12-23）。
   final bool usdLoading;
+
+  /// 取价失败且保有旧价：USD 估值行染红（与余额/费率同规则，老板 2026-12-24）。
+  final bool usdFailed;
 
   /// 收款地址（每链取一种最通用写法，见 DerivedAddressSet.displayAddress）；
   /// null = 未上线的链或暂无账户——不渲染地址行。
@@ -2356,6 +2372,7 @@ class _CoinCard extends StatelessWidget {
     final inkScrim = BrandTokens.inkScrimColor;
     final primaryText = colors.onSurface;
     final secondaryText = colors.onSurfaceVariant;
+    final usdText = usdFailed ? Colors.red : secondaryText;
     // 余额获取失败时把数字/占位符染红（2026-12-13 老板拍板），直到下次
     // 获取成功才恢复品牌蓝——颜色即失败状态。
     final balanceColor = failed ? Colors.red : const Color(0xFF2271F7);
@@ -2623,12 +2640,12 @@ class _CoinCard extends StatelessWidget {
                         if (usdLoading)
                           _BreathingUsdText(
                             text: usdApprox!,
-                            baseColor: secondaryText,
+                            baseColor: usdText,
                           )
                         else
                           Text(
                             usdApprox!,
-                            style: TextStyle(fontSize: 11, color: secondaryText),
+                            style: TextStyle(fontSize: 11, color: usdText),
                           ),
                       ],
                     ],

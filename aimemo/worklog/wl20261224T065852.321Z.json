@@ -1,0 +1,19 @@
+{
+  "utc": "20261224T065852.321Z",
+  "time": "2026-12-24 14:58+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "USD 估值取价失败改沿用旧价并染红（与余额/费率同规则）",
+      "detail": [
+        "老板 2026-12-24 纠正：首次成功后的取价失败不该回退成「—」，要与余额、费率一样保留原来的价格、只染红，直到下次查询成功。",
+        "asset_page.dart：新增 _pricesFailed（_refreshPrices 成功置 false、catch 且 epoch 有效置 true），旧价快照 _prices 本就不清空故自然沿用；传给 _CoinCard 的 usdFailed = _pricesFailed && _prices.containsKey(coin.key)（只对曾取到价的币染红，无映射币仍是灰「—」）。",
+        "_CoinCard 用 usdText = usdFailed ? Colors.red : secondaryText，静态与询价呼吸两种状态共用；首次成功前仍显示「$-.--」。",
+        "testAll 全绿。"
+      ]
+    }
+  ]
+}

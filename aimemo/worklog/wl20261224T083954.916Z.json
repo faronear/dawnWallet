@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T083954.916Z",
+  "time": "2026-12-24 16:39+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修 GitHub CI Android APK 构建：补 JitPack 仓库",
+      "detail": [
+        "CI（run 51545529563 / 51545038527）android job 的 Build APK 失败：Could not find com.github.reown-com.yttrium:yttrium-wcpay:0.10.60，由 project :walletconnect_pay 引入（reown_walletkit 1.5.2 的原生依赖），托管在 JitPack；app/android/build.gradle.kts 的 allprojects.repositories 只有 google() 与 mavenCentral()。",
+        "修复：在 allprojects.repositories 加 maven { url = uri(\"https://jitpack.io\") }；已验证 JitPack 上该 POM 返回 HTTP 200。",
+        "本机沙箱 DNS 污染无法直接跑 Gradle 解析，交由 CI 验证。"
+      ]
+    }
+  ]
+}

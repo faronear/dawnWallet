@@ -2,6 +2,9 @@ allprojects {
     repositories {
         google()
         mavenCentral()
+        // WalletConnect（reown_walletkit → walletconnect_pay）的原生依赖
+        // com.github.reown-com.yttrium:yttrium-wcpay 托管在 JitPack
+        maven { url = uri("https://jitpack.io") }
     }
 }
 

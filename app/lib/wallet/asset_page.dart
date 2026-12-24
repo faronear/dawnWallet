@@ -201,6 +201,10 @@ class _AssetPageState extends State<AssetPage>
 
   /// 币价查询中：余额下方的 USD 估值行呼吸提示（老板 2026-12-23）。
   bool _pricesLoading = false;
+
+  /// 是否已成功取到过一次币价：首次成功前估值行显示 `$-.--` 占位
+  /// （老板 2026-12-24），之后无价/取价失败仍显示 `—`。
+  bool _pricesLoaded = false;
   // 每账户派生缓存（老板 2026-12-11）：BIP39 种子 + BIP32/SLIP-0010 派生是
   // 重同步计算（几十至几百 ms），在 isolate 里跑（compute）不阻塞 UI；
   // _derivedCache 存算好的结果，_deriving 存进行中的 future 去重。
@@ -516,13 +520,14 @@ class _AssetPageState extends State<AssetPage>
   /// - 测试网币 / 币余额还在 pending（"..."）→ null，不渲染估值行。
   /// - 取到价且余额可解析 → 「$1,234.56」（约等号默认人人都知道，不显示，
   ///   老板 2026-12-23）。
+  /// - 首次取价成功前无价 → 「$-.--」（占位，老板 2026-12-24）；
   /// - 取价失败 / 没价 / 余额暂不可解析 → 「—」（占位破折号，位置不跳动）。
   String? _coinUsdText(WalletCoin coin) {
     if (coin.isTestnet) return null;
     final balance = _coinBalanceText(coin);
     if (balance == null || balance == balancePending) return null;
     final price = _prices[coin.key];
-    if (price == null) return '—';
+    if (price == null) return _pricesLoaded ? '—' : r'$-.--';
     final amount = double.tryParse(balance);
     if (amount == null) return '—';
     final usd = amount * price.usd;
@@ -699,9 +704,12 @@ class _AssetPageState extends State<AssetPage>
     try {
       final prices = await defaultPriceProvider().fetchPrices(_coins);
       if (!valid()) return;
-      setState(() => _prices
-        ..clear()
-        ..addAll(prices));
+      setState(() {
+        _pricesLoaded = true;
+        _prices
+          ..clear()
+          ..addAll(prices);
+      });
     } on Object {
       // 取价失败保留旧价：估值行沿用上一轮，不造假也不打断余额。
     } finally {
@@ -2310,7 +2318,7 @@ class _CoinCard extends StatelessWidget {
   final String? balance;
 
   /// 余额下方的 USD 估值文本（老板 2026-12-22）；null = 不渲染该行
-  /// （测试网币 / 余额未就绪），「—」= 取价失败占位。
+  /// （测试网币 / 余额未就绪），「$-.--」= 首次取价前占位，「—」= 取价失败占位。
   final String? usdApprox;
 
   /// 币价查询中：USD 估值行呼吸变色（老板 2026-12-23）。
@@ -2609,7 +2617,7 @@ class _CoinCard extends StatelessWidget {
                           style: TextStyle(fontSize: 12, color: secondaryText),
                         ),
                       // 余额下方的 USD 估值（老板 2026-12-22）：一行小字，
-                      // 「—」= 取价失败占位；询价中呼吸变色（老板 2026-12-23）。
+                      // 「$-.--」首次取价前 /「—」取价失败占位；询价中呼吸（老板 2026-12-23/24）。
                       if (usdApprox != null) ...[
                         const SizedBox(height: 2),
                         if (usdLoading)

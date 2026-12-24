@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T063718.805Z",
+  "time": "2026-12-24 14:37+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "首次成功取价前的 USD 估值占位改 `$-.--`",
+      "detail": [
+        "老板 2026-12-24：第一次读取成功之前显示的估值占位改成 `$-.--`。",
+        "asset_page.dart：新增 _pricesLoaded（_refreshPrices 成功时置 true）；_coinUsdText 在 price==null 时按 _pricesLoaded 区分：首次成功前返回 `$-.--`，之后无价/取价失败仍返回 `—`。询价中 `_pricesLoading` 仍驱动 `_BreathingUsdText` 呼吸，初始占位也会呼吸。",
+        "同步注释；testAll 全绿。"
+      ]
+    }
+  ]
+}

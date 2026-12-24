@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T010319.048Z",
+  "time": "2026-12-24 09:03+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "取消 coinSheetFaucetProgressStart（老板 2026-12-24）",
+      "detail": "老板把 coinSheetFaucetTitle 改成动态口吻『申领测试币』/『Requesting Test coins』（coinSheetFaucetButton 相应改为『测试币』/『Test coins』），认为起始含义由这个动态标题表达即可，取消单独的 ProgressStart 进度行。实现：删掉 coin_sheet.dart _requestFaucet 开头的 step(l10n.coinSheetFaucetProgressStart, busy: true)，两份 arb 删该 key 并 npm run l10n 重新生成；startRound 保留（认领新轮/清旧行/置 busy），首条进度行由 onStep 第一个回调（TON/BTC=获取挑战，EVM=复制收款地址）无缝写入。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过；macOS 模拟器 pid 17773 已 LEVEL=1 热重载。未 commit（UI 改动先请老板验收）。"
+    }
+  ]
+}

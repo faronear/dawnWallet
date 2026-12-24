@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T005057.162Z",
+  "time": "2026-12-24 08:50+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "领水按钮文案统一 + 删废弃 assetPageTransferSummary（老板 2026-12-24）",
+      "detail": "老板指出中文界面 ETH testnet（EVM 外链分支）的领水按钮显示『开始申领测试币』，而合并前是『申领测试币』、与 TON testnet 不一致。根因：合并时保留了老板工作区未提交的 coinSheetFaucetOpen 中文『开始申领测试币』到 coinSheetFaucetButtonExternal。既然两分支按钮文案应一致，合并 ButtonExternal 进 coinSheetFaucetButton（zh『申领测试币』、en 改『Test coins』，避免与进度行 ProgressStart 的『Requesting test coins…』撞文案），coin_sheet.dart 按钮去掉三元、直接用 l10n.coinSheetFaucetButton。另删掉 12-19 拆分后已无业务引用的 assetPageTransferSummary / assetPageTransferSummaryNote 及 @ 块（两份 arb），npm run l10n 重新生成。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过；macOS 模拟器 pid 17773 已 LEVEL=1 热重载。未 commit（UI 改动先请老板验收）。"
+    }
+  ]
+}

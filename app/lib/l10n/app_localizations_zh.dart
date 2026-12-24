@@ -262,13 +262,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageTestnetBadge => '测试';
 
   @override
-  String get coinSheetFaucetRequest => '申请测试币';
+  String get coinSheetFaucetTitle => '申领测试币';
+
+  @override
+  String get coinSheetFaucetButton => '申领测试币';
+
+  @override
+  String get coinSheetFaucetProgressChallenge => '正在获取挑战';
+
+  @override
+  String get coinSheetFaucetProgressPow => '正在解算 PoW';
+
+  @override
+  String get coinSheetFaucetProgressPowSlow => '正在解算 PoW（约需数十秒）';
+
+  @override
+  String get coinSheetFaucetProgressClaim => '正在提交领水申请';
+
+  @override
+  String get coinSheetFaucetProgressCopyAddress => '正在复制收款地址';
+
+  @override
+  String get coinSheetFaucetProgressOpenLink => '正在打开水龙头网页';
 
   @override
   String get coinSheetFaucetQueued => '已提交申请，到账以余额刷新为准';
-
-  @override
-  String get coinSheetFaucetOpen => '申请测试币';
 
   @override
   String get coinSheetFaucetCopied => '收款地址已复制，请粘贴到水龙头页面';
@@ -487,27 +505,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageScanCameraOff => '摄像头不可用';
 
   @override
-  String get assetPageFaucetProgressStart => '开始申请测试币';
-
-  @override
-  String get assetPageFaucetProgressChallenge => '正在获取挑战';
-
-  @override
-  String get assetPageFaucetProgressPow => '正在解算 PoW';
-
-  @override
-  String get assetPageFaucetProgressPowSlow => '正在解算 PoW（约需数十秒）';
-
-  @override
-  String get assetPageFaucetProgressClaim => '正在提交领水申请';
-
-  @override
-  String get assetPageFaucetProgressCopyAddress => '正在复制收款地址';
-
-  @override
-  String get assetPageFaucetProgressOpenLink => '正在打开水龙头网页';
-
-  @override
   String get assetPageProgressSeqno => '正在读取钱包序列号…';
 
   @override
@@ -565,16 +562,6 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String assetPageBroadcast(String hash) {
     return '已广播：$hash';
-  }
-
-  @override
-  String assetPageTransferSummary(String from, String to, String amount) {
-    return '自 $from 转出 $amount 至 $to';
-  }
-
-  @override
-  String assetPageTransferSummaryNote(String note) {
-    return '备注：$note';
   }
 
   @override

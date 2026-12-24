@@ -170,9 +170,15 @@
   "assetPageNoAccounts": "No wallet",
   "assetPageMoreChainsSoon": "Coming soon",
   "assetPageTestnetBadge": "Test",
-  "coinSheetFaucetRequest": "Test coins",
+  "coinSheetFaucetTitle": "Request test coins",
+  "coinSheetFaucetButton": "Test coins",
+  "coinSheetFaucetProgressChallenge": "Fetching challenge…",
+  "coinSheetFaucetProgressPow": "Solving proof of work…",
+  "coinSheetFaucetProgressPowSlow": "Solving proof of work (may take tens of seconds)…",
+  "coinSheetFaucetProgressClaim": "Submitting claim…",
+  "coinSheetFaucetProgressCopyAddress": "Copying receiving address…",
+  "coinSheetFaucetProgressOpenLink": "Opening faucet page…",
   "coinSheetFaucetQueued": "Request submitted, check balance to confirm arrival",
-  "coinSheetFaucetOpen": "Test coins",
   "coinSheetFaucetCopied": "Address copied — paste it into the faucet page",
   "assetPageContractBadge": "Contract",
   "assetPageHiddenCoinHint": "This asset type is hidden.",
@@ -243,13 +249,6 @@
   "assetPageSendTabTitle": "Transfer",
   "assetPageScanTitle": "Scan address QR code",
   "assetPageScanCameraOff": "Camera unavailable",
-  "assetPageFaucetProgressStart": "Requesting test coins…",
-  "assetPageFaucetProgressChallenge": "Fetching challenge…",
-  "assetPageFaucetProgressPow": "Solving proof of work…",
-  "assetPageFaucetProgressPowSlow": "Solving proof of work (may take tens of seconds)…",
-  "assetPageFaucetProgressClaim": "Submitting claim…",
-  "assetPageFaucetProgressCopyAddress": "Copying receiving address…",
-  "assetPageFaucetProgressOpenLink": "Opening faucet page…",
   "assetPageProgressSeqno": "Reading wallet seqno…",
   "assetPageProgressSigning": "Signing transaction…",
   "assetPageProgressBroadcasting": "Broadcasting…",
@@ -273,28 +272,6 @@
   "@assetPageBroadcast": {
     "placeholders": {
       "hash": {
-        "type": "String"
-      }
-    }
-  },
-  "assetPageTransferSummary": "From {from} to {to}  {amount}",
-  "@assetPageTransferSummary": {
-    "placeholders": {
-      "from": {
-        "type": "String"
-      },
-      "to": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "assetPageTransferSummaryNote": "note: {note}",
-  "@assetPageTransferSummaryNote": {
-    "placeholders": {
-      "note": {
         "type": "String"
       }
     }

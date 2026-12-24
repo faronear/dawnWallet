@@ -1452,14 +1452,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     /// 阶段枚举 → l10n 文案（与转账进度行同款，老板 2026-12-24）；
     /// TON 的 PoW 约需数十秒，单独用一条更具体的提示。
     String stepLabel(FaucetStep s) => switch (s) {
-      FaucetStep.challenge => l10n.assetPageFaucetProgressChallenge,
+      FaucetStep.challenge => l10n.coinSheetFaucetProgressChallenge,
       FaucetStep.pow => _isTon
-          ? l10n.assetPageFaucetProgressPowSlow
-          : l10n.assetPageFaucetProgressPow,
-      FaucetStep.claim => l10n.assetPageFaucetProgressClaim,
+          ? l10n.coinSheetFaucetProgressPowSlow
+          : l10n.coinSheetFaucetProgressPow,
+      FaucetStep.claim => l10n.coinSheetFaucetProgressClaim,
     };
 
-    step(l10n.assetPageFaucetProgressStart, busy: true);
+    // 首条进度行由 onStep 的第一个回调写入（老板 2026-12-24：起始含义由
+    // InputDecorator 标题 coinSheetFaucetTitle 表达，不再单列一条 Start 行）。
     try {
       final String successMessage;
       if (_isTon) {
@@ -1487,9 +1488,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             'no faucet for ${widget.coin.chain}',
           );
         }
-        step(l10n.assetPageFaucetProgressCopyAddress, busy: true);
+        step(l10n.coinSheetFaucetProgressCopyAddress, busy: true);
         await Clipboard.setData(ClipboardData(text: _address));
-        step(l10n.assetPageFaucetProgressOpenLink, busy: true);
+        step(l10n.coinSheetFaucetProgressOpenLink, busy: true);
         await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
         successMessage = l10n.coinSheetFaucetCopied;
       }
@@ -2279,7 +2280,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                 // 逐行累积落在收款 tab 底部、地址下面，新行在前；
                                 // 成功青 / 失败红，跨关-开由 FaucetFeedbackStore 回放。
                                 if (_faucetLines.isNotEmpty) ...[
-                                  const SizedBox(height: 12),
+                                  const SizedBox(height: 24),
                                   _buildFaucetProgressText(),
                                 ],
                               ],
@@ -2367,9 +2368,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               ),
               const SizedBox(width: 6),
               Text(
-                _isEvmFaucetLink
-                    ? l10n.coinSheetFaucetOpen
-                    : l10n.coinSheetFaucetRequest,
+                l10n.coinSheetFaucetButton,
                 style: TextStyle(fontSize: 13, color: textColor),
               ),
             ],
@@ -4689,24 +4688,37 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 领水进度行（老板 2026-12-23，与 [_buildProgressText] 同款配色/排版）：
   /// 逐步累积显示，新行在前，每行按自己的失败/警示态染色。
+  /// 2026-12-24 套 InputDecorator 边框，标题用 coinSheetFaucetTitle
+  /// （label always + 圆角 14；底透明，不铺白底以免像输入框，老板 2026-12-24）。
   Widget _buildFaucetProgressText() {
     const normal = Color(0xFF00C2D1);
     const textStyle = TextStyle(fontSize: 12, height: 1.5);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final line in _faucetLines)
-          Text(
-            line.text,
-            style: textStyle.copyWith(
-              color: line.warning
-                  ? const Color(0xFFB45309)
-                  : line.failed
-                  ? Colors.red
-                  : normal,
+    return InputDecorator(
+      decoration: InputDecoration(
+        label: Text(
+          AppLocalizations.of(context)!.coinSheetFaucetTitle,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final line in _faucetLines)
+            Text(
+              line.text,
+              style: textStyle.copyWith(
+                color: line.warning
+                    ? const Color(0xFFB45309)
+                    : line.failed
+                    ? Colors.red
+                    : normal,
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 

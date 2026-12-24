@@ -271,14 +271,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageTestnetBadge => 'Test';
 
   @override
-  String get coinSheetFaucetRequest => 'Test coins';
+  String get coinSheetFaucetTitle => 'Request test coins';
+
+  @override
+  String get coinSheetFaucetButton => 'Test coins';
+
+  @override
+  String get coinSheetFaucetProgressChallenge => 'Fetching challenge…';
+
+  @override
+  String get coinSheetFaucetProgressPow => 'Solving proof of work…';
+
+  @override
+  String get coinSheetFaucetProgressPowSlow =>
+      'Solving proof of work (may take tens of seconds)…';
+
+  @override
+  String get coinSheetFaucetProgressClaim => 'Submitting claim…';
+
+  @override
+  String get coinSheetFaucetProgressCopyAddress => 'Copying receiving address…';
+
+  @override
+  String get coinSheetFaucetProgressOpenLink => 'Opening faucet page…';
 
   @override
   String get coinSheetFaucetQueued =>
       'Request submitted, check balance to confirm arrival';
-
-  @override
-  String get coinSheetFaucetOpen => 'Test coins';
 
   @override
   String get coinSheetFaucetCopied =>
@@ -509,28 +528,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageScanCameraOff => 'Camera unavailable';
 
   @override
-  String get assetPageFaucetProgressStart => 'Requesting test coins…';
-
-  @override
-  String get assetPageFaucetProgressChallenge => 'Fetching challenge…';
-
-  @override
-  String get assetPageFaucetProgressPow => 'Solving proof of work…';
-
-  @override
-  String get assetPageFaucetProgressPowSlow =>
-      'Solving proof of work (may take tens of seconds)…';
-
-  @override
-  String get assetPageFaucetProgressClaim => 'Submitting claim…';
-
-  @override
-  String get assetPageFaucetProgressCopyAddress => 'Copying receiving address…';
-
-  @override
-  String get assetPageFaucetProgressOpenLink => 'Opening faucet page…';
-
-  @override
   String get assetPageProgressSeqno => 'Reading wallet seqno…';
 
   @override
@@ -592,16 +589,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String assetPageBroadcast(String hash) {
     return 'Broadcast: $hash';
-  }
-
-  @override
-  String assetPageTransferSummary(String from, String to, String amount) {
-    return 'From $from to $to  $amount';
-  }
-
-  @override
-  String assetPageTransferSummaryNote(String note) {
-    return 'note: $note';
   }
 
   @override

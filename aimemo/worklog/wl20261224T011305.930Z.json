@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T011305.930Z",
+  "time": "2026-12-24 09:13+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "领水反馈 InputDecorator 去白底（老板 2026-12-24）",
+      "detail": "老板反馈白色填充太强调、像输入框。coin_sheet.dart _buildFaucetProgressText() 去掉 filled: true / fillColor: Colors.white，内部透明，只保留动态标题 coinSheetFaucetTitle + 圆角 14 描边。amend 进同一任务的 629216e。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过；macOS 模拟器 pid 17773 已 LEVEL=1 热重载。"
+    }
+  ]
+}

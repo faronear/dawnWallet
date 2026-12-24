@@ -170,9 +170,15 @@
   "assetPageNoAccounts": "没有钱包",
   "assetPageMoreChainsSoon": "即将支持",
   "assetPageTestnetBadge": "测试",
-  "coinSheetFaucetRequest": "申请测试币",
+  "coinSheetFaucetTitle": "申领测试币",
+  "coinSheetFaucetButton": "申领测试币",
+  "coinSheetFaucetProgressChallenge": "正在获取挑战",
+  "coinSheetFaucetProgressPow": "正在解算 PoW",
+  "coinSheetFaucetProgressPowSlow": "正在解算 PoW（约需数十秒）",
+  "coinSheetFaucetProgressClaim": "正在提交领水申请",
+  "coinSheetFaucetProgressCopyAddress": "正在复制收款地址",
+  "coinSheetFaucetProgressOpenLink": "正在打开水龙头网页",
   "coinSheetFaucetQueued": "已提交申请，到账以余额刷新为准",
-  "coinSheetFaucetOpen": "申请测试币",
   "coinSheetFaucetCopied": "收款地址已复制，请粘贴到水龙头页面",
   "assetPageContractBadge": "合约",
   "assetPageHiddenCoinHint": "该币种已隐藏",
@@ -243,13 +249,6 @@
   "assetPageSendTabTitle": "转账",
   "assetPageScanTitle": "扫描地址二维码",
   "assetPageScanCameraOff": "摄像头不可用",
-  "assetPageFaucetProgressStart": "开始申请测试币",
-  "assetPageFaucetProgressChallenge": "正在获取挑战",
-  "assetPageFaucetProgressPow": "正在解算 PoW",
-  "assetPageFaucetProgressPowSlow": "正在解算 PoW（约需数十秒）",
-  "assetPageFaucetProgressClaim": "正在提交领水申请",
-  "assetPageFaucetProgressCopyAddress": "正在复制收款地址",
-  "assetPageFaucetProgressOpenLink": "正在打开水龙头网页",
   "assetPageProgressSeqno": "正在读取钱包序列号…",
   "assetPageProgressSigning": "正在签名交易…",
   "assetPageProgressBroadcasting": "正在广播…",
@@ -273,28 +272,6 @@
   "@assetPageBroadcast": {
     "placeholders": {
       "hash": {
-        "type": "String"
-      }
-    }
-  },
-  "assetPageTransferSummary": "自 {from} 转出 {amount} 至 {to}",
-  "@assetPageTransferSummary": {
-    "placeholders": {
-      "from": {
-        "type": "String"
-      },
-      "to": {
-        "type": "String"
-      },
-      "amount": {
-        "type": "String"
-      }
-    }
-  },
-  "assetPageTransferSummaryNote": "备注：{note}",
-  "@assetPageTransferSummaryNote": {
-    "placeholders": {
-      "note": {
         "type": "String"
       }
     }

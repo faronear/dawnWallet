@@ -554,23 +554,59 @@ abstract class AppLocalizations {
   /// **'Test'**
   String get assetPageTestnetBadge;
 
-  /// No description provided for @coinSheetFaucetRequest.
+  /// No description provided for @coinSheetFaucetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Request test coins'**
+  String get coinSheetFaucetTitle;
+
+  /// No description provided for @coinSheetFaucetButton.
   ///
   /// In en, this message translates to:
   /// **'Test coins'**
-  String get coinSheetFaucetRequest;
+  String get coinSheetFaucetButton;
+
+  /// No description provided for @coinSheetFaucetProgressChallenge.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetching challenge…'**
+  String get coinSheetFaucetProgressChallenge;
+
+  /// No description provided for @coinSheetFaucetProgressPow.
+  ///
+  /// In en, this message translates to:
+  /// **'Solving proof of work…'**
+  String get coinSheetFaucetProgressPow;
+
+  /// No description provided for @coinSheetFaucetProgressPowSlow.
+  ///
+  /// In en, this message translates to:
+  /// **'Solving proof of work (may take tens of seconds)…'**
+  String get coinSheetFaucetProgressPowSlow;
+
+  /// No description provided for @coinSheetFaucetProgressClaim.
+  ///
+  /// In en, this message translates to:
+  /// **'Submitting claim…'**
+  String get coinSheetFaucetProgressClaim;
+
+  /// No description provided for @coinSheetFaucetProgressCopyAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Copying receiving address…'**
+  String get coinSheetFaucetProgressCopyAddress;
+
+  /// No description provided for @coinSheetFaucetProgressOpenLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening faucet page…'**
+  String get coinSheetFaucetProgressOpenLink;
 
   /// No description provided for @coinSheetFaucetQueued.
   ///
   /// In en, this message translates to:
   /// **'Request submitted, check balance to confirm arrival'**
   String get coinSheetFaucetQueued;
-
-  /// No description provided for @coinSheetFaucetOpen.
-  ///
-  /// In en, this message translates to:
-  /// **'Test coins'**
-  String get coinSheetFaucetOpen;
 
   /// No description provided for @coinSheetFaucetCopied.
   ///
@@ -992,48 +1028,6 @@ abstract class AppLocalizations {
   /// **'Camera unavailable'**
   String get assetPageScanCameraOff;
 
-  /// No description provided for @assetPageFaucetProgressStart.
-  ///
-  /// In en, this message translates to:
-  /// **'Requesting test coins…'**
-  String get assetPageFaucetProgressStart;
-
-  /// No description provided for @assetPageFaucetProgressChallenge.
-  ///
-  /// In en, this message translates to:
-  /// **'Fetching challenge…'**
-  String get assetPageFaucetProgressChallenge;
-
-  /// No description provided for @assetPageFaucetProgressPow.
-  ///
-  /// In en, this message translates to:
-  /// **'Solving proof of work…'**
-  String get assetPageFaucetProgressPow;
-
-  /// No description provided for @assetPageFaucetProgressPowSlow.
-  ///
-  /// In en, this message translates to:
-  /// **'Solving proof of work (may take tens of seconds)…'**
-  String get assetPageFaucetProgressPowSlow;
-
-  /// No description provided for @assetPageFaucetProgressClaim.
-  ///
-  /// In en, this message translates to:
-  /// **'Submitting claim…'**
-  String get assetPageFaucetProgressClaim;
-
-  /// No description provided for @assetPageFaucetProgressCopyAddress.
-  ///
-  /// In en, this message translates to:
-  /// **'Copying receiving address…'**
-  String get assetPageFaucetProgressCopyAddress;
-
-  /// No description provided for @assetPageFaucetProgressOpenLink.
-  ///
-  /// In en, this message translates to:
-  /// **'Opening faucet page…'**
-  String get assetPageFaucetProgressOpenLink;
-
   /// No description provided for @assetPageProgressSeqno.
   ///
   /// In en, this message translates to:
@@ -1147,18 +1141,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Broadcast: {hash}'**
   String assetPageBroadcast(String hash);
-
-  /// No description provided for @assetPageTransferSummary.
-  ///
-  /// In en, this message translates to:
-  /// **'From {from} to {to}  {amount}'**
-  String assetPageTransferSummary(String from, String to, String amount);
-
-  /// No description provided for @assetPageTransferSummaryNote.
-  ///
-  /// In en, this message translates to:
-  /// **'note: {note}'**
-  String assetPageTransferSummaryNote(String note);
 
   /// No description provided for @assetPageTransferFailed.
   ///

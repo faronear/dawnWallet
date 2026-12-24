@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T003656.065Z",
+  "time": "2026-12-24 08:36+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "领水反馈套 InputDecorator，标题用 coinSheetFaucetRequest（老板 2026-12-24）",
+      "detail": "coin_sheet.dart _buildFaucetProgressText() 从裸 Column 改为 InputDecorator(child: Column)：label 用 AppLocalizations.of(context)!.coinSheetFaucetRequest（Test coins / 测试币），floatingLabelBehavior: always、OutlineInputBorder 圆角 14、filled 白底、contentPadding fromLTRB(12,20,12,12)——与同文件手续费框（3525 / 3794）同款样式。进度行渐变色（青/失败红/警示橙）与累积顺序不变。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过；macOS 模拟器 pid 17773 已 LEVEL=1 热重载。未 commit（UI 改动先请老板验收）。"
+    }
+  ]
+}

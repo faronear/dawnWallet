@@ -1,0 +1,18 @@
+{
+  "utc": "20261224T004248.697Z",
+  "time": "2026-12-24 08:42+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "领水 l10n 合并成单一 coinSheetFaucet* 组（老板 2026-12-24）",
+      "detail": "老板指出 coinSheetFaucet* 与 assetPageFaucetProgress* 两组key 无功能关联、命名不一致（旧组按 coin_sheet.dart 起前缀，昨天新增进度行时照抄转账 assetPageProgress* 起了 assetPageFaucetProgress*，但所有文案都在 coin_sheet.dart 用）。合并为 coinSheetFaucet* 一组按角色区分：Title(Test coins/测试币，InputDecorator 标题)、Button / ButtonExternal(领水按钮，原 Request/Open)、ProgressStart/Challenge/Pow/PowSlow/Claim/CopyAddress/OpenLink(逐步进度行)、Queued/Copied(终态)。删掉旧 Request/Open 与 assetPageFaucetProgress* 共 9 个 key，npm run l10n 重新生成 dart，coin_sheet.dart 全部引用同步更新。InputDecorator 标题随之从进行中的『Requesting test coins…』改为真正的标题『Test coins』/『测试币』。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 无问题；npm run testAll 全部通过；macOS 模拟器 pid 17773 已 LEVEL=1 热重载。未 commit（UI 改动先请老板验收）。"
+    }
+  ]
+}

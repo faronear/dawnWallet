@@ -1,0 +1,19 @@
+{
+  "utc": "20261224T070333.450Z",
+  "time": "2026-12-24 15:03+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "无报价映射的币不显示 USD 估值行（也不显示 —）",
+      "detail": [
+        "老板 2026-12-24：无映射的币不显示美元价格，也不显示「—」。",
+        "price_provider.dart 的 PriceProvider 接口新增 bool supports(WalletCoin)，CoinGeckoPriceProvider / CmcPriceProvider 分别用 coinGeckoIdFor / cmcIdFor 实现；业务代码仍只认归一层，不绑具体供应商。",
+        "asset_page.dart 的 _coinUsdText 开头加 !defaultPriceProvider().supports(coin) → null（整行不渲染）；映射内但供应商未返回价/余额不可解析才显示「—」，首次成功前显示「$-.--」，成功后失败沿用旧价染红。",
+        "price_provider_test.dart 新增 supports 用例；testAll 全绿。"
+      ]
+    }
+  ]
+}

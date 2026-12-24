@@ -59,6 +59,9 @@ class CmcPriceProvider implements PriceProvider {
   String get sourceName => 'CoinMarketCap';
 
   @override
+  bool supports(WalletCoin coin) => cmcIdFor(coin) != null;
+
+  @override
   Future<Map<String, CoinPrice>> fetchPrices(List<WalletCoin> coins) async {
     if (_apiKey.isEmpty) {
       throw const PriceFetchException('CMC API key not configured (APIKEY_CMC)');

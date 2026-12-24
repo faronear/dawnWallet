@@ -273,5 +273,22 @@ void main() {
         )),
       );
     });
+
+    test('supports：无映射/测试网币种返回 false（UI 不渲染估值行）', () {
+      final gecko = CoinGeckoPriceProvider(apiKey: 'CG-test-key');
+      final cmc = CmcPriceProvider(apiKey: 'test-key');
+      for (final provider in <PriceProvider>[gecko, cmc]) {
+        expect(provider.supports(_coin('bitcoin', symbol: 'BTC')), isTrue);
+        expect(provider.supports(_coin('ethereum', symbol: 'ETH')), isTrue);
+        expect(provider.supports(_coin('ton', symbol: 'GRAM')), isTrue);
+        expect(
+          provider.supports(
+            _coin('ethereum', contract: '0xdeadbeef', symbol: 'UNKNOWN'),
+          ),
+          isFalse,
+        );
+        expect(provider.supports(_coin('sepolia', symbol: 'ETH')), isFalse);
+      }
+    });
   });
 }

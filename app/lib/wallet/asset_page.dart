@@ -525,9 +525,11 @@ class _AssetPageState extends State<AssetPage>
   ///   老板 2026-12-23）。
   /// - 首次取价成功前无价 → 「$-.--」（占位，老板 2026-12-24）；
   /// - 首次成功后的取价失败沿用 _prices 旧价（估值行染红，见 usdFailed）；
-  /// - 没价（无映射）/ 余额暂不可解析 → 「—」（占位破折号，位置不跳动）。
+  /// - 映射内但供应商未返回价 / 余额暂不可解析 → 「—」（占位破折号）。
   String? _coinUsdText(WalletCoin coin) {
-    if (coin.isTestnet) return null;
+    // 无报价映射的币（测试网 / 陌生合约币）整行不渲染，不显示占位
+    // （老板 2026-12-24）；映射判断走归一层，不绑具体供应商。
+    if (coin.isTestnet || !defaultPriceProvider().supports(coin)) return null;
     final balance = _coinBalanceText(coin);
     if (balance == null || balance == balancePending) return null;
     final price = _prices[coin.key];
@@ -2331,7 +2333,8 @@ class _CoinCard extends StatelessWidget {
   final String? balance;
 
   /// 余额下方的 USD 估值文本（老板 2026-12-22）；null = 不渲染该行
-  /// （测试网币 / 余额未就绪），「$-.--」= 首次取价前占位，「—」= 取价失败占位。
+  /// （测试网币 / 无报价映射 / 余额未就绪），「$-.--」= 首次取价前占位，
+  /// 「—」= 映射内暂缺报价占位。
   final String? usdApprox;
 
   /// 币价查询中：USD 估值行呼吸变色（老板 2026-12-23）。

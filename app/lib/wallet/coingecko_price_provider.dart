@@ -58,6 +58,9 @@ class CoinGeckoPriceProvider implements PriceProvider {
   String get sourceName => 'CoinGecko';
 
   @override
+  bool supports(WalletCoin coin) => coinGeckoIdFor(coin) != null;
+
+  @override
   Future<Map<String, CoinPrice>> fetchPrices(List<WalletCoin> coins) async {
     if (_apiKey.isEmpty) {
       throw const PriceFetchException('CoinGecko API key not configured (APIKEY_COINGECKO)');

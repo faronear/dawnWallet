@@ -51,6 +51,10 @@ abstract class PriceProvider {
   /// 来源名（用于 UI 标注）。
   String get sourceName;
 
+  /// 该币是否有本供应商的报价映射；无映射的币 UI 不渲染 USD 估值行
+  /// （老板 2026-12-24：不显示价格也不显示占位破折号）。
+  bool supports(WalletCoin coin);
+
   /// 批量取价，返回 `coinKey → CoinPrice`。
   ///
   /// - 未映射 / 供应商未返回的币不在结果里，调用方据此保留旧值。

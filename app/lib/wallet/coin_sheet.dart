@@ -3376,45 +3376,28 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             // jetton 的下游交易（jetton wallet 执行 / 709 / bounce）可能晚
             // 几秒才被 v3 indexer 收录：trace 未完整时只有外层钱包成功，
             // 直接报「已确认」会与 tonviewer 的 Failed 相反。合约币轮询补查
-            // 到 trace 完整或明确失败（最多 5 次 × 3s）；首查 verified 也
-            // 再延迟 3s 复查一次、以复查结果为准，复查拿不到一律降级
+            // 到 trace 完整或明确失败（最多 5 次 × 3s）；首查 verified 也不
+            // 当定论，须连续两次 verified 才确认，复查拿不到完整结果一律降级
             // 「未核实」，绝不报成功（老板 2026-12-24/25）。
             final attempts = _isToken ? 5 : 1;
+            var verifiedStreak = 0;
             for (var attempt = 0; attempt < attempts; attempt++) {
               if (attempt > 0) {
                 await Future<void>.delayed(const Duration(seconds: 3));
               }
-              // 网络抖动/解析异常降级「未核实」，不中断整轮确认追踪
-              // （回归修复：旧版 recheck 的 try/catch 口径，老板 2026-12-25 评审）
-              ({bool failed, bool verified})? next;
-              try {
-                next = await fetchTonTraceOutcome(txHash, testnet: testnet);
-              } catch (_) {}
+              // 网络抖动/解析异常返回 null：不拿先前的乐观结果冒充「已确认」
+              final next = await fetchTonTraceOutcome(txHash, testnet: testnet);
               if (next == null) {
-                // 补查没拿到结果：不拿先前的乐观结果冒充「已确认」
                 outcome = (failed: false, verified: false);
                 break;
               }
               outcome = next;
               if (outcome.failed) break;
               if (outcome.verified) {
-                // 首查 verified 不直接定论（jetton 下游可能晚几秒落链）：
-                // 合约币再复查一次，以复查结果为准（评审 2026-12-25）
-                if (!_isToken) break;
-                await Future<void>.delayed(const Duration(seconds: 3));
-                ({bool failed, bool verified})? recheck;
-                try {
-                  recheck = await fetchTonTraceOutcome(
-                    txHash,
-                    testnet: testnet,
-                  );
-                } catch (_) {}
-                if (recheck == null) {
-                  outcome = (failed: false, verified: false);
-                } else {
-                  outcome = recheck;
-                }
-                break;
+                verifiedStreak++;
+                if (!_isToken || verifiedStreak >= 2) break;
+              } else {
+                verifiedStreak = 0;
               }
             }
           }

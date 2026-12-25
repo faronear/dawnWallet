@@ -1,0 +1,21 @@
+{
+  "utc": "20261225T140649.779Z",
+  "time": "2026-12-25 22:06+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "CodeBuddy",
+  "notes": [
+    {
+      "brief": "补审 f5df483 后的两项进一步改善",
+      "detail": [
+        "coin_sheet.dart：jetton 确认校验复用现有 5 次 ×3s 轮询，改为连续两次 verified 才确认（verifiedStreak），不再单次固定复查后直接 break；复查拿不到完整 trace 仍降级「未核实」",
+        "wc_service.dart：_ensureInit 改为 single-flight Future（_initFuture），并发调用共享同一次初始化，失败后清理以便重试；替代 100×100ms 轮询上限，消除慢网络下任意 10s 超时误判"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 0 issues；flutter test 407 用例全过；dart format 差异均为既有存量，未改动无关区域"
+    }
+  ]
+}

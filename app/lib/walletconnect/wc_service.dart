@@ -20,7 +20,7 @@ class WcService {
   static final WcService instance = WcService._();
 
   ReownWalletKit? _kit;
-  bool _initializing = false;
+  Future<ReownWalletKit>? _initFuture;
 
   /// 当前待用户审批的连接提案（一次只弹一个）。
   final ValueNotifier<WcProposalInfo?> pendingProposal = ValueNotifier(null);
@@ -37,37 +37,35 @@ class WcService {
   Future<ReownWalletKit> _ensureInit() async {
     final existing = _kit;
     if (existing != null) return existing;
-    if (_initializing) {
-      // 并发调用等待首初始化完成；设上限防死等——首初始化失败时 _kit
-      // 永远不会就位，无上限的轮询会永久挂起（补审 2026-12-25）
-      for (var waited = 0; _kit == null && waited < 100; waited++) {
-        await Future<void>.delayed(const Duration(milliseconds: 100));
-      }
-      final kit = _kit;
-      if (kit == null) {
-        throw StateError('WalletConnect init failed');
-      }
-      return kit;
-    }
+    // 并发调用共享同一个初始化 Future：既不会首初始化失败时永久轮询，
+    // 也不会因慢网络触发任意超时（补审 2026-12-25）
+    final inFlight = _initFuture;
+    if (inFlight != null) return inFlight;
     if (kWcProjectId.isEmpty) {
       throw StateError('WALLETCONNECT_PROJECTID 未配置');
     }
-    _initializing = true;
+    final future = _createKit();
+    _initFuture = future;
     try {
-      final kit = await ReownWalletKit.createInstance(
-        projectId: kWcProjectId,
-        metadata: const PairingMetadata(
-          name: 'DAWN Wallet',
-          description: 'Self-custody multi-chain wallet',
-        ),
-      );
-      _kit = kit;
-      _subscribeEvents(kit);
-      _refreshSessions();
-      return kit;
+      return await future;
     } finally {
-      _initializing = false;
+      // 失败时清掉缓存，允许后续调用重试；成功时 _kit 已就位
+      if (identical(_initFuture, future)) _initFuture = null;
     }
+  }
+
+  Future<ReownWalletKit> _createKit() async {
+    final kit = await ReownWalletKit.createInstance(
+      projectId: kWcProjectId,
+      metadata: const PairingMetadata(
+        name: 'DAWN Wallet',
+        description: 'Self-custody multi-chain wallet',
+      ),
+    );
+    _kit = kit;
+    _subscribeEvents(kit);
+    _refreshSessions();
+    return kit;
   }
 
   void _subscribeEvents(ReownWalletKit kit) {

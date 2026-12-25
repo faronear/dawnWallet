@@ -23,6 +23,8 @@ void main() {
     WidgetTester tester,
     String balance, {
     bool priceFailed = false,
+    UsdValuation? customValuation,
+    bool initialBalanceFailed = false,
   }) async {
     FlutterSecureStorage.setMockInitialValues({});
     PackageInfo.setMockInitialValues(
@@ -58,16 +60,17 @@ void main() {
     );
     await WalletStore.saveAccount(account);
 
-    final valuation = UsdValuation()
-      ..applyPrices({
-        'ethereum': CoinPrice(
-          coinKey: 'ethereum',
-          symbol: 'ETH',
-          usd: 3000,
-          updatedAt: DateTime.utc(2026, 12, 25),
-          source: 'CoinGecko',
-        ),
-      });
+    final valuation = customValuation ??
+        (UsdValuation()
+          ..applyPrices({
+            'ethereum': CoinPrice(
+              coinKey: 'ethereum',
+              symbol: 'ETH',
+              usd: 3000,
+              updatedAt: DateTime.utc(2026, 12, 25),
+              source: 'CoinGecko',
+            ),
+          }));
     if (priceFailed) valuation.markFailure();
     final coins = WalletCoinStore.builtinCoins;
 
@@ -83,6 +86,7 @@ void main() {
               account: account,
               coins: coins,
               initialBalanceFor: (_) => balance,
+              initialFailedFor: (_) => initialBalanceFailed,
               valuation: valuation,
             ),
             child: const Text('open'),
@@ -118,5 +122,73 @@ void main() {
       expect(color!.r, greaterThan(color.g * 3), reason: '$text 失败基色应为红');
       expect(color.r, greaterThan(color.b * 3), reason: '$text 失败基色应为红');
     }
+  });
+
+  testWidgets(r'尚无历史估值且无报价时资产价不显示，只显示 $— 单价',
+      (tester) async {
+    await pumpSheet(tester, '2', customValuation: UsdValuation());
+    expect(find.text(kUsdPricePending), findsOneWidget);
+    expect(find.text(r'$6,000.00'), findsNothing);
+  });
+
+  testWidgets('初次计算成功后，缺价时沿用历史资产价并染红', (tester) async {
+    final valuation = UsdValuation()
+      ..applyPrices({
+        'ethereum': CoinPrice(
+          coinKey: 'ethereum',
+          symbol: 'ETH',
+          usd: 3000,
+          updatedAt: DateTime.utc(2026, 12, 25),
+          source: 'CoinGecko',
+        ),
+      });
+    expect(valuation.textFor('ethereum', '2'), r'$6,000.00');
+    valuation.applyPrices({});
+    await pumpSheet(tester, '2', customValuation: valuation);
+    expect(find.text(r'$6,000.00'), findsOneWidget);
+    final color = tester.widget<Text>(find.text(r'$6,000.00')).style?.color;
+    expect(color?.r, greaterThan(0.8));
+    expect(color!.r, greaterThan(color.g * 3));
+  });
+
+  testWidgets('余额失败时资产价染红（即使价格新鲜）', (tester) async {
+    await pumpSheet(tester, '2', initialBalanceFailed: true);
+    final color = tester.widget<Text>(find.text(r'$6,000.00')).style?.color;
+    expect(color?.r, greaterThan(0.8), reason: '余额为旧/失败时资产价应染红');
+    expect(color!.r, greaterThan(color.g * 3));
+    expect(color.r, greaterThan(color.b * 3));
+  });
+
+  testWidgets('币价询价中通知弹层刷新：单价与资产价都呼吸变色', (tester) async {
+    final valuation = UsdValuation()
+      ..applyPrices({
+        'ethereum': CoinPrice(
+          coinKey: 'ethereum',
+          symbol: 'ETH',
+          usd: 3000,
+          updatedAt: DateTime.utc(2026, 12, 25),
+          source: 'CoinGecko',
+        ),
+      });
+    await pumpSheet(tester, '2', customValuation: valuation);
+    // 等弹层自身余额查询结束，避免它的 _loading 干扰判断
+    await tester.pump(const Duration(seconds: 2));
+    final staticUnitColor =
+        tester.widget<Text>(find.text(r'$3,000.00')).style?.color;
+    final staticAssetColor =
+        tester.widget<Text>(find.text(r'$6,000.00')).style?.color;
+    valuation.setLoading(true);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    expect(
+      tester.widget<Text>(find.text(r'$3,000.00')).style?.color,
+      isNot(staticUnitColor),
+    );
+    expect(
+      tester.widget<Text>(find.text(r'$6,000.00')).style?.color,
+      isNot(staticAssetColor),
+    );
+    valuation.setLoading(false);
+    await tester.pump();
   });
 }

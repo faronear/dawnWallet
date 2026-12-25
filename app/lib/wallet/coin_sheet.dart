@@ -1802,9 +1802,15 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _faucetLines = faucet?.lines ?? const [];
   }
 
+  /// 资产页币价状态变化（询价中/取价完成/失败）时同步刷新胶囊美元行。
+  void _onValuationChanged() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    widget.valuation?.addListener(_onValuationChanged);
     // 恢复顺序（2026-12-14 重构）：先恢复地址类型**选择器**（币种级草稿），
     // 得知当前地址后再取地址级草稿（表单内容）与余额槽——键都依赖地址。
     _sheetTab = _draft.tab ?? _sheetTab;
@@ -1916,6 +1922,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   @override
   void dispose() {
+    widget.valuation?.removeListener(_onValuationChanged);
     // 落草稿：页面被销毁（翻走/关弹层）后，下次进来能接着填。表单内容
     // 写当前地址的槽，选择器/tab/费率档写币种级草稿（2026-12-14 拆两层）。
     _saveFormDraft();
@@ -2733,7 +2740,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           children: [
             // 余额上方的美元价（老板 2026-12-25）：左单价、右资产价；
             // 与资产卡同一份 UsdValuation 快照，无额外请求。
-            // 余额还是 '...' 时资产价按资产卡口径不渲染，单价仍显示。
+            // 资产价不能计算且初次计算成功前不渲染；现价或余额任一在呼吸
+            // 查询就一起呼吸，任一为旧/失败即染红。
             () {
               final valuation = widget.valuation;
               if (valuation == null ||
@@ -2744,16 +2752,22 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               final unitPrice = valuation.unitPriceTextFor(widget.coin.key);
               final unitFailed = valuation.unitPriceFailedFor(widget.coin.key);
               final assetPrice = valuation.textFor(widget.coin.key, _balance);
-              final assetFailed = valuation.failedFor(widget.coin.key, _balance);
+              final assetFailed = valuation.failedFor(
+                widget.coin.key,
+                _balance,
+                balanceFailed: _balanceFailed,
+              );
+              final priceLoading = valuation.loading;
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
                   Expanded(
                     flex: 2,
+                    // 单价是一级数据：只跟自己的币价查询呼吸（与资产卡统一）
                     child: BreathingUsdText(
                       text: unitPrice,
-                      animate: _loading,
+                      animate: priceLoading,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       baseColor: unitFailed ? Colors.red : colors.onSurface,
@@ -2762,9 +2776,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                   if (assetPrice != null)
                     Expanded(
                       flex: 1,
+                      // 资产价是二级派生量：现价或余额任一询价就呼吸
                       child: BreathingUsdText(
                         text: assetPrice,
-                        animate: _loading,
+                        animate: priceLoading || _loading,
                         textAlign: TextAlign.right,
                         baseColor: assetFailed
                             ? Colors.red

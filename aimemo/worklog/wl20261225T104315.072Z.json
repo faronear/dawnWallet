@@ -1,0 +1,33 @@
+{
+  "utc": "20261225T104315.072Z",
+  "time": "2026-12-25 18:43+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "资产估值改为二级派生量：初次计算成功前不显示，成功后按两路输入呼吸/染红",
+      "detail": [
+        "老板 2026-12-25 定稿：单价是一级 API 数据（沿用旧资产价口径，无历史价显示 $—，只跟币价查询呼吸）；资产价 = 余额 × 单价，是二级派生量。",
+        "UsdValuation.textFor：余额 ... / null、或不能计算且初次计算成功前都返回 null（资产价不再显示 $— 占位）；初次成功后不能计算则沿用历史估值。failedFor 新增 balanceFailed 参数，现价或余额任一为旧/失败即染红。",
+        "UsdValuation 改为 ChangeNotifier 并新增 loading：资产页 _refreshPrices 同步 setLoading，弹层 _CoinSheetBodyState 监听 valuation 变化即时刷新美元行。",
+        "呼吸统一：资产卡单价只跟 _pricesLoading、资产价跟 _pricesLoading || refreshing；弹层单价只跟 valuation.loading、资产价跟 valuation.loading || _loading。"
+      ]
+    },
+    {
+      "brief": "口径文档落盘",
+      "detail": [
+        "新增 aimemo/20261225_usdValuation.md，记录一级/二级关系与共享范围：每个资产页一份 _usd，按 WalletCoin.key 索引，同一币种所有地址格式抽屉（BTC Legacy/SegWit/Taproot、TON V4/V5）共用单价与历史估值；余额按地址槽独立，资产价用当前抽屉余额 × 共享币价重算，余额 ... 时不渲染以免露出旧抽屉历史估值。",
+        "usd_valuation.dart 库注释同步摘要并指向该文档。"
+      ]
+    },
+    {
+      "brief": "测试与验证",
+      "detail": [
+        "更新 usd_valuation_test.dart 与 coin_sheet_usd_price_test.dart：覆盖无历史不显示资产价、初次成功后沿用并染红、余额失败染红、币价询价通知弹层并呼吸、单价与资产价都呼吸等。",
+        "flutter analyze 0 issues；全量 407 例测试通过；LEVEL=1 npm run app-mac-reload 已热重载；commit 不 push。"
+      ]
+    }
+  ]
+}

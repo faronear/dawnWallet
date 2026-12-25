@@ -515,12 +515,12 @@ class _AssetPageState extends State<AssetPage>
     return _balance; // 原生 ETH
   }
 
-  /// 卡片余额下方的 USD 估值文本（老板 2026-12-22）。
+  /// 卡片第三行右侧的 USD 资产估值（老板 2026-12-22）。
   /// - 测试网币 / 无报价映射 / 余额 pending → null，不渲染估值行。
   /// - 取到价且余额可解析 → 「$1,234.56」（约等号默认人人都知道，不显示，
   ///   老板 2026-12-23）；小额（< $0.01 非零）用 6 位小数避免显示成 $0.00。
-  /// - 本轮缺价 / 已无报价 / 取价失败 / 余额不可解析：沿用上次成功估值并染红
-  ///   （见 _coinUsdFailed）；从未成功过 → 「$—」（老板 2026-12-24 定稿）。
+  /// - 不能计算出来（缺价 / 余额不可解析）且**初次计算成功前** → null，不显示
+  ///   任何占位；初次成功后沿用上次成功估值并染红（老板 2026-12-25）。
   String? _coinUsdText(WalletCoin coin) {
     // 无报价映射的币（测试网 / 陌生合约币）整行不渲染，不显示占位
     // （老板 2026-12-24）；映射判断走归一层，不绑具体供应商。
@@ -528,10 +528,13 @@ class _AssetPageState extends State<AssetPage>
     return _usd.textFor(coin.key, _coinBalanceText(coin));
   }
 
-  /// 估值行是否沿用旧值（缺价 / 取价失败 / 余额不可解析）：沿用即染红，
+  /// 资产估值是否染红：现价或余额任一为旧/失败即红（与卡片余额失败标记同源），
   /// 与余额/费率「失败只翻红」口径一致。
-  bool _coinUsdFailed(WalletCoin coin) =>
-      _usd.failedFor(coin.key, _coinBalanceText(coin));
+  bool _coinUsdFailed(WalletCoin coin) => _usd.failedFor(
+        coin.key,
+        _coinBalanceText(coin),
+        balanceFailed: _balanceFailedKeys.contains(coin.key),
+      );
 
   /// 第三行左侧的市场单价（同一份币价快照，无额外请求）。
   String? _coinUnitPriceText(WalletCoin coin) {
@@ -665,6 +668,7 @@ class _AssetPageState extends State<AssetPage>
     _jettonMainnet.dispose();
     _jettonTestnet.dispose();
     _autoRefresh?.cancel();
+    _usd.dispose();
     super.dispose();
   }
 
@@ -702,17 +706,35 @@ class _AssetPageState extends State<AssetPage>
   /// ——切钱包后旧轮结果作废。取价失败不影响余额刷新，也不弹通知（估值只是附加信息）。
   Future<void> _refreshPrices(int epoch) async {
     bool valid() => mounted && _refreshEpoch == epoch;
-    setState(() => _pricesLoading = true);
+    setState(() {
+      _pricesLoading = true;
+      _usd.setLoading(true);
+    });
     try {
       final prices = await defaultPriceProvider().fetchPrices(_coins);
       if (!valid()) return;
-      setState(() => _usd.applyPrices(prices));
+      setState(() {
+        _usd.applyPrices(prices);
+        _pricesLoading = false;
+        _usd.setLoading(false);
+      });
     } on Object {
       // 与余额/费率同规则：保留上一轮旧价，只把估值行染红，
       // 不造假也不打断余额刷新（老板 2026-12-24）。
-      if (valid()) setState(() => _usd.markFailure());
+      if (valid()) {
+        setState(() {
+          _usd.markFailure();
+          _pricesLoading = false;
+          _usd.setLoading(false);
+        });
+      }
     } finally {
-      if (valid()) setState(() => _pricesLoading = false);
+      if (valid() && _pricesLoading) {
+        setState(() {
+          _pricesLoading = false;
+          _usd.setLoading(false);
+        });
+      }
     }
   }
 
@@ -2358,11 +2380,12 @@ class _CoinCard extends StatelessWidget {
   final bool usdUnitPriceFailed;
 
   /// 第三行右侧的 USD 资产估值文本（老板 2026-12-22）；null = 不渲染
-  /// （测试网币 / 无报价映射 / 余额未就绪），「$—」= 尚无历史估值占位，
+  /// （测试网币 / 无报价映射 / 余额未就绪 / 不能计算且尚无历史估值），
   /// 其余为当前估值或沿用旧值（旧值由 usdFailed 染红）。
   final String? usdApprox;
 
-  /// 币价查询中：USD 估值行呼吸变色（老板 2026-12-23）。
+  /// 币价查询中：USD 单价与资产估值呼吸变色（老板 2026-12-23）；
+  /// 资产估值在余额呼吸查询（[refreshing]）时也一起呼吸（老板 2026-12-25）。
   final bool usdLoading;
 
   /// 取价失败且保有旧价：USD 估值行染红（与余额/费率同规则，老板 2026-12-24）。
@@ -2719,7 +2742,8 @@ class _CoinCard extends StatelessWidget {
                     if (usdApprox != null)
                       Expanded(
                         flex: 1,
-                        child: usdLoading
+                        // 现价或余额任一在呼吸查询，资产估值就一起呼吸
+                        child: usdLoading || refreshing
                             ? BreathingUsdText(
                                 text: usdApprox!,
                                 baseColor: usdText,

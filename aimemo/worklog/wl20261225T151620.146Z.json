@@ -1,0 +1,14 @@
+{
+  "utc": "20261225T151620.146Z",
+  "time": "2026-12-25 23:16+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修正 asset_page.dart 中 UsdValuation 过时注释",
+      "detail": "69d037e 移除 _lastTexts 后，asset_page.dart:201 仍写「按币累积旧价与旧估值文本」，同步改为「按币累积最近成功价」。工作区中另有未提交的 scripts/updateMacosApp.js（断点续传与 zip 校验），非本次改动，未一并提交。"
+    }
+  ]
+}

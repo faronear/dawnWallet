@@ -198,7 +198,7 @@ class _AssetPageState extends State<AssetPage>
   List<WalletCoin> _coins = WalletCoinStore.builtinCoins;
   // 代币余额：key 用 coin.key（chain:合约），同地址跨链不串味
   final Map<String, String> _tokenBalances = {};
-  /// USD 估值状态（按币累积旧价与旧估值文本，仅内存不持久化），
+  /// USD 估值状态（按币累积最近成功价，仅内存不持久化），
   /// 随余额刷新一并取价；口径见 [UsdValuation]。
   final UsdValuation _usd = UsdValuation();
 

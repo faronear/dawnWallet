@@ -1478,6 +1478,18 @@ abstract class AppLocalizations {
   /// **'Insufficient\nfunds'**
   String get transferAmountInsufficient;
 
+  /// No description provided for @transferAddressRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a recipient address'**
+  String get transferAddressRequired;
+
+  /// No description provided for @transferAmountRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an amount'**
+  String get transferAmountRequired;
+
   /// No description provided for @transferFeeInsufficient.
   ///
   /// In en, this message translates to:

@@ -712,6 +712,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 发送前确认框弹着：挡住双击在弹框出现前重入，避免两次确认/两轮发送。
   bool _sendConfirming = false;
 
+  /// 点底部「转账」标签时条件不足：在各不足条目上红字报错（老板
+  /// 2026-12-25：发送钮保持灰禁，转账标签仍可点并给出即时反馈）。
+  /// 用户一改表单就清掉，避免旧报错跟着新输入。
+  bool _showTransferValidationErrors = false;
+
   /// 必填项（收款地址/金额）都非空、且金额能解析出正数才允许发送
   /// （2026-12-14 老板拍板：只判空挡不住 "."、"1..3"、"0" 这类半成品，
   /// 点下去只能等发送时再报错）。
@@ -725,6 +730,32 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       !_amountExceedsBalance &&
       // 合约代币还需原生币付手续费/押金，不足同样禁用（老板 2026-12-23）
       !_feeExceedsNativeBalance;
+
+  /// 点转账标签时条件不足的条目红字报错（仅 [_showTransferValidationErrors]
+  /// 为真时显示；余额不足/手续费不足已由各自条目常显的红字表达）。
+  String? _transferAddressError(AppLocalizations l10n) =>
+      _showTransferValidationErrors && _toController.text.trim().isEmpty
+          ? l10n.transferAddressRequired
+          : null;
+
+  /// 金额为空时点转账标签：框内红字 hint（label 升为 title）。
+  String? _amountEmptyError(AppLocalizations l10n) =>
+      _showTransferValidationErrors && _amountController.text.trim().isEmpty
+          ? l10n.transferAmountRequired
+          : null;
+
+  /// 金额栏行内红字（与「余额不足」同位置、在 symbol 左侧）：余额不足常显；
+  /// 非法输入（如 "."、"1..3"、"0"、超精度）在点了转账标签后才报，
+  /// 不自动清空用户输入（老板 2026-12-25）。
+  String? _amountInlineError(AppLocalizations l10n) {
+    if (_amountExceedsBalance) return l10n.transferAmountInsufficient;
+    if (_showTransferValidationErrors &&
+        _amountController.text.trim().isNotEmpty &&
+        !_parsesPositiveAmount()) {
+      return l10n.walletErrorBadAmount;
+    }
+    return null;
+  }
 
   /// 金额能否解析成「> 0」的最小单位：解析器与真正发送时用的是同一套
   /// （BTC satoshi / TON nanoton / 代币按 decimals / EVM wei），解析失败或
@@ -752,10 +783,34 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 必填项变化时刷新发送钮可用态。
   void _onRequiredChanged() {
+    _showTransferValidationErrors = false;
     if (mounted) setState(() {});
     // 收款地址/金额就绪后做一次 gas 预估（仅 EVM 原生转账）：费轴手续费
     // 用真实估算值，异常收款方（~20 万 gas）当场看对（老板 2026-12-19）
     if (_isEvm) unawaited(_estimateEvmGasForFee());
+  }
+
+  /// 点转账标签条件不足时把条目描边标红（老板 2026-12-25）：余额不足这类
+  /// 条目已有行内红字，不需要 errorText，只靠描边报错。InputDecoration 在
+  /// errorText 为空时不会启用 errorBorder，故 border/enabledBorder/
+  /// focusedBorder 也要一起覆盖。
+  InputDecoration _markFieldError(
+    InputDecoration decoration,
+    bool error,
+    ColorScheme colors,
+  ) {
+    if (!error) return decoration;
+    final outline = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: colors.error, width: 1.6),
+    );
+    return decoration.copyWith(
+      border: outline,
+      enabledBorder: outline,
+      focusedBorder: outline,
+      errorBorder: outline,
+      focusedErrorBorder: outline,
+    );
   }
 
   /// 必填项 label：红色星号在最前（中文表单惯例，2026-12-14 老板确认）；
@@ -2894,10 +2949,30 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _refreshBalance();
   }
 
+  /// 底部「转账」标签点击（老板 2026-12-25）：已在转账 tab 时与「发送」
+  /// 同功能——条件齐备直接发（忙碌时重入保护），条件不足则在各不足条目
+  /// 上红字报错；不在这个 tab 时按原样只切换过去。
+  void _onTransferDockTap() {
+    if (_sheetTab != 1) {
+      _selectSheetTab(1);
+      return;
+    }
+    if (_sendBusy || _sendConfirming) return;
+    if (_canSend) {
+      _showTransferValidationErrors = false;
+      unawaited(_sendTransfer());
+    } else {
+      setState(() => _showTransferValidationErrors = true);
+    }
+  }
+
   /// 底部主导航切换（原 SegmentedButton 回调逻辑）。
   void _selectSheetTab(int index) {
     if (index == _sheetTab) return;
-    setState(() => _sheetTab = index);
+    setState(() {
+      _sheetTab = index;
+      if (index != 1) _showTransferValidationErrors = false;
+    });
     // 内容与胶囊共用一个滚动区：切 tab 回顶，不沿用上一 tab 的位置
     // （老板 2026-12-19）
     if (_sheetScrollCtrl.hasClients) _sheetScrollCtrl.jumpTo(0);
@@ -2959,7 +3034,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 label: l10n.assetPageTransfer,
                 selected: _sheetTab == 1,
                 hidden: hidden,
-                onTap: () => _selectSheetTab(1),
+                // 广播中把小飞机换成 loading（老板 2026-12-25），与发送钮同拍
+                loading: _sendBusy,
+                onTap: _onTransferDockTap,
               ),
             ),
             Expanded(
@@ -3464,6 +3541,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 合约代币本币余额不够付手续费时的红字（老板 2026-12-23）：
     // 放在手续费计算公式上方、手续费卡片内。
     String? insufficientNote,
+    // 点转账标签但条件不足（如手续费不足）时整框描边标红（老板 2026-12-25）
+    bool error = false,
   }) {
     final colors = Theme.of(context).colorScheme;
     final customRate = _feeTier == FeeTier.custom ? currentRate : 0.0;
@@ -3582,16 +3661,20 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
     // 数值、滚轴、档位标注全部收进「手续费」边框内
     return InputDecorator(
-      decoration: InputDecoration(
-        label: Text(
-          l10n.coinSheetFeeLabel,
-          style: const TextStyle(fontWeight: FontWeight.w600),
+      decoration: _markFieldError(
+        InputDecoration(
+          label: Text(
+            l10n.coinSheetFeeLabel,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          floatingLabelBehavior: FloatingLabelBehavior.always,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+          filled: true,
+          fillColor: Colors.white,
+          contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 6),
         ),
-        floatingLabelBehavior: FloatingLabelBehavior.always,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 6),
+        error,
+        colors,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -3783,6 +3866,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         return q < btcMinFeeRate ? btcMinFeeRate : q;
       },
       feeText: feeText,
+      error: _showTransferValidationErrors &&
+          (_feeExceedsNativeBalance || !_customFeeValid),
       onCustomRate: (rate) => setState(() {
         _feeTier = FeeTier.custom;
         _customFeeCtrl.text = _formatBtcFeeRate(rate);
@@ -3834,6 +3919,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               nativeFeeSymbolForChain(widget.coin.chain),
             )
           : null,
+      error: _showTransferValidationErrors &&
+          (_feeExceedsNativeBalance || !_customFeeValid),
       onCustomRate: (rate) => setState(() {
         _feeTier = FeeTier.custom;
         _customFeeCtrl.text = _formatGwei(rate);
@@ -3910,6 +3997,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       insufficientNote: _feeExceedsNativeBalance
           ? l10n.transferFeeInsufficient(symbol)
           : null,
+      error: _showTransferValidationErrors &&
+          (_feeExceedsNativeBalance || !_customFeeValid),
       infoNote: l10n.coinSheetTonJettonFeeHint,
       onCustomRate: (rate) => setState(() {
         _feeTier = FeeTier.custom;
@@ -4421,6 +4510,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 弹层内。广播进度实时显示在 tab 内（签名→广播→已广播），不再一弹了之。
   Widget _buildSendTab() {
     final l10n = AppLocalizations.of(context)!;
+    final colors = Theme.of(context).colorScheme;
+    final addressError = _transferAddressError(l10n);
+    final amountEmptyError = _amountEmptyError(l10n);
+    final amountInlineError = _amountInlineError(l10n);
     // BTC 转账已上线（老板 2026-12-13）：与 EVM/TON 共用同一表单，走
     // _sendTransfer 的 BTC 分支
     // 不再自带滚动视图（老板 2026-12-19）：弹层标题/余额胶囊与三个 tab
@@ -4447,44 +4540,57 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           TextField(
             controller: _toController,
             // 右侧扫码钮（老板 2026-12-13）：弹扫码层识别地址二维码回填
-            decoration: InputDecoration(
-              // 必填项（2026-12-14 老板拍板）：标签带红色星号
-              label: _requiredLabel(l10n.assetPageReceiveAddressLabel),
-              // 显式白底（老板 2026-12-14）：隐藏币弹层的暖灰蒙版上
-              // 输入框也能看清是白底可输入
-              filled: true,
-              fillColor: Colors.white,
-              contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
-              // 粘贴 + 扫码双钮（老板 2026-12-15）：粘贴从剪贴板读地址
-              // 直接入框，省去切到系统输入法的长按菜单
-              //
-              // 右 padding 10（老板 2026-12-18）：让 Paste/Scan 与下一行金额
-              // 的币种可见右缘真正对齐。_LabeledIconAction 自带 horizontal:6，
-              // 故 10+6=16，与币种行的 right:16 齐平；原先 28.35 是为和已删除
-              // 的「我的地址」拷贝钮对齐，地址行移走后该基准失效。
-              suffixIcon: Padding(
-                padding: const EdgeInsets.only(right: 10),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _LabeledIconAction(
-                      icon: Icons.content_paste,
-                      label: l10n.assetPagePasteAction,
-                      onPressed: _pasteFromClipboard,
-                    ),
-                    _LabeledIconAction(
-                      icon: Icons.qr_code_scanner,
-                      label: l10n.assetPageScanAction,
-                      onPressed: _scanAddress,
-                    ),
-                  ],
+            decoration: _markFieldError(
+              InputDecoration(
+                // 必填项（2026-12-14 老板拍板）：标签带红色星号
+                label: _requiredLabel(l10n.assetPageReceiveAddressLabel),
+                // 空地址点转账标签：红字提示放在框内，同时把 label 固定
+                // 悬浮到上方当 title；不再用框下 errorText（老板 2026-12-25）
+                floatingLabelBehavior: addressError != null
+                    ? FloatingLabelBehavior.always
+                    : FloatingLabelBehavior.auto,
+                hintText: addressError,
+                hintStyle: addressError != null
+                    ? TextStyle(color: colors.error)
+                    : null,
+                // 显式白底（老板 2026-12-14）：隐藏币弹层的暖灰蒙版上
+                // 输入框也能看清是白底可输入
+                filled: true,
+                fillColor: Colors.white,
+                contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
+                // 粘贴 + 扫码双钮（老板 2026-12-15）：粘贴从剪贴板读地址
+                // 直接入框，省去切到系统输入法的长按菜单
+                //
+                // 右 padding 10（老板 2026-12-18）：让 Paste/Scan 与下一行金额
+                // 的币种可见右缘真正对齐。_LabeledIconAction 自带 horizontal:6，
+                // 故 10+6=16，与币种行的 right:16 齐平；原先 28.35 是为和已删除
+                // 的「我的地址」拷贝钮对齐，地址行移走后该基准失效。
+                suffixIcon: Padding(
+                  padding: const EdgeInsets.only(right: 10),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _LabeledIconAction(
+                        icon: Icons.content_paste,
+                        label: l10n.assetPagePasteAction,
+                        onPressed: _pasteFromClipboard,
+                      ),
+                      _LabeledIconAction(
+                        icon: Icons.qr_code_scanner,
+                        label: l10n.assetPageScanAction,
+                        onPressed: _scanAddress,
+                      ),
+                    ],
+                  ),
                 ),
+                // 只放开高度（图标下还有小字标注，默认 48 不够）；**不要**设
+                // minWidth: 96——Row 会撑到 96 宽、两个钮却只占 64，多出的 32px
+                // 全落在最右侧，扫码图标离边框就比「我的地址」的拷贝图标远一截
+                // （2026-12-15 老板实测）。不设 minWidth 时宽度按内容收缩到 64。
+                suffixIconConstraints: const BoxConstraints(minHeight: 48),
               ),
-              // 只放开高度（图标下还有小字标注，默认 48 不够）；**不要**设
-              // minWidth: 96——Row 会撑到 96 宽、两个钮却只占 64，多出的 32px
-              // 全落在最右侧，扫码图标离边框就比「我的地址」的拷贝图标远一截
-              // （2026-12-15 老板实测）。不设 minWidth 时宽度按内容收缩到 64。
-              suffixIconConstraints: const BoxConstraints(minHeight: 48),
+              addressError != null,
+              colors,
             ),
           ),
           const SizedBox(height: 12),
@@ -4499,44 +4605,59 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             inputFormatters: [
               FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
             ],
-            decoration: InputDecoration(
-              // 必填项（2026-12-14 老板拍板）：标签带红色星号
-              label: _requiredLabel(l10n.assetPageAmountLabel),
-              filled: true,
-              fillColor: Colors.white,
-              // 右侧 symbol（老板 2026-12-16）：与地址输入框右侧图标同套
-              // right:16 padding + minHeight:48，保证对齐。余额不足红字
-              // 跟在 symbol 左侧（原方案）。
-              suffixIcon: Padding(
-                padding: const EdgeInsets.only(right: 16),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_amountExceedsBalance) ...[
-                      Text(
-                        l10n.transferAmountInsufficient,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                          fontSize: 12,
+            decoration: _markFieldError(
+              InputDecoration(
+                // 必填项（2026-12-14 老板拍板）：标签带红色星号
+                label: _requiredLabel(l10n.assetPageAmountLabel),
+                // 金额为空与地址同款：框内红字 hint + label 升为 title；
+                // 余额不足/非法输入的行内红字放在 symbol 左侧，不冒底部红字
+                floatingLabelBehavior: amountEmptyError != null
+                    ? FloatingLabelBehavior.always
+                    : FloatingLabelBehavior.auto,
+                hintText: amountEmptyError,
+                hintStyle: amountEmptyError != null
+                    ? TextStyle(color: colors.error)
+                    : null,
+                filled: true,
+                fillColor: Colors.white,
+                // 右侧 symbol（老板 2026-12-16）：与地址输入框右侧图标同套
+                // right:16 padding + minHeight:48，保证对齐。余额不足/金额无效
+                // 红字跟在 symbol 左侧（老板 2026-12-25）。
+                suffixIcon: Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (amountInlineError != null) ...[
+                        Text(
+                          amountInlineError,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: colors.error,
+                            fontSize: 12,
+                          ),
                         ),
+                        const SizedBox(width: 6),
+                      ],
+                      Text(
+                        widget.coin.symbol,
+                        style:
+                            monospaceStyle(
+                              Theme.of(context).textTheme.bodyMedium,
+                            ).copyWith(
+                              color: Theme.of(context).colorScheme.onSurface,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
                       ),
-                      const SizedBox(width: 6),
                     ],
-                    Text(
-                      widget.coin.symbol,
-                      style:
-                          monospaceStyle(Theme.of(context).textTheme.bodyMedium)
-                              .copyWith(
-                                color: Theme.of(context).colorScheme.onSurface,
-                                fontSize: 16,
-                                fontWeight: FontWeight.w700,
-                              ),
-                    ),
-                  ],
+                  ),
                 ),
+                suffixIconConstraints: const BoxConstraints(minHeight: 48),
               ),
-              suffixIconConstraints: const BoxConstraints(minHeight: 48),
+              _showTransferValidationErrors &&
+                  (amountEmptyError != null || amountInlineError != null),
+              colors,
             ),
           ),
           if (_isBtc) ...[
@@ -5757,6 +5878,7 @@ class _BottomDockTab extends StatelessWidget {
     required this.selected,
     required this.onTap,
     this.hidden = false,
+    this.loading = false,
   });
 
   final IconData icon;
@@ -5764,6 +5886,7 @@ class _BottomDockTab extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
   final bool hidden;
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -5808,11 +5931,23 @@ class _BottomDockTab extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
-                    icon,
-                    size: 19,
-                    color: selected ? Colors.white : colors.onSurfaceVariant,
-                  ),
+                  // loading 时原地换成小转圈，尺寸与图标一致不撑动 dock
+                  loading
+                      ? SizedBox(
+                          width: 19,
+                          height: 19,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.2,
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              selected ? Colors.white : colors.onSurfaceVariant,
+                            ),
+                          ),
+                        )
+                      : Icon(
+                          icon,
+                          size: 19,
+                          color: selected ? Colors.white : colors.onSurfaceVariant,
+                        ),
                   const SizedBox(height: 2),
                   Text(
                     label,

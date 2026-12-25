@@ -422,4 +422,50 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('点转账标签：余额不足时金额框描边标红，不冒底部红字',
+      (tester) async {
+    await _openTransferTab(tester, coin: _ton, initialBalance: '0.001');
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(Scaffold).last),
+    )!;
+    await _fillForm(
+      tester,
+      to: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      amount: '0.01',
+    );
+    expect(find.text(l10n.transferAmountInsufficient), findsOneWidget);
+
+    // 已在转账 tab，再点底部转账标签触发校验标红
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pump();
+
+    final amountField = tester.widget<TextField>(
+      find.byWidgetPredicate(
+        (widget) =>
+            widget is TextField && widget.controller?.text == '0.01',
+      ),
+    );
+    expect(amountField.decoration?.errorText, isNull);
+    final amountDecorator = tester.widget<InputDecorator>(
+      find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField && widget.controller?.text == '0.01',
+        ),
+        matching: find.byType(InputDecorator),
+      ),
+    );
+    final color =
+        (amountDecorator.decoration.enabledBorder! as OutlineInputBorder)
+            .borderSide
+            .color;
+    expect(color.r, greaterThan(0.6));
+    expect(color.r, greaterThan(color.g * 3));
+    expect(color.r, greaterThan(color.b * 3));
+    expect(find.text(l10n.transferAmountInsufficient), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }

@@ -338,6 +338,8 @@
   "coinSheetTonFeeFixedHint": "TON network fee is fixed and cannot be adjusted.",
   "coinSheetFeeFallbackNote": "Market data unavailable, for reference only",
   "transferAmountInsufficient": "Insufficient\nfunds",
+  "transferAddressRequired": "Enter a recipient address",
+  "transferAmountRequired": "Enter an amount",
   "transferFeeInsufficient": "Insufficient {coin} for fees",
   "@transferFeeInsufficient": {
     "placeholders": {

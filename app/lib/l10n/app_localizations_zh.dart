@@ -738,6 +738,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transferAmountInsufficient => '余额不足';
 
   @override
+  String get transferAddressRequired => '请填写收款地址';
+
+  @override
+  String get transferAmountRequired => '请填写金额';
+
+  @override
   String transferFeeInsufficient(String coin) {
     return '$coin 余额不够手续费';
   }

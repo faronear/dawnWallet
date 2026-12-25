@@ -1,0 +1,25 @@
+{
+  "utc": "20261225T071922.431Z",
+  "time": "2026-12-25 15:19+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "底部「转账」标签兼作发送钮：忙碌换 loading 图标，条件不足时各条目报错",
+      "detail": [
+        "老板 2026-12-25 实验方案：已在转账 tab 时点底部「转账」标签等同点「发送」——条件齐备调用 _sendTransfer；不在该 tab 时仍只切换标签。_BottomDockTab 新增 loading，广播中（_sendBusy，与发送钮同拍）小飞机原地换成同尺寸转圈。",
+        "发送钮保持灰禁；点转账标签触发 _showTransferValidationErrors，一改表单或切走 tab 即清。覆盖 _canSend 全部 5 个失败条件：地址空→框内红字 hint「请填写收款地址」+ label 升为 title + 红框；金额空→同款「请填写金额」；金额非法（'.'/'1..3'/'0'/超精度）→与「余额不足」同位置在 symbol 左侧显示红字「金额无效」+ 红框，不清空输入（清空会把具体错误变成泛泛的「请填写金额」并立即清掉报错态）；余额不足→金额框描边标红，不冒底部红字；合约币本币手续费不足/自定义费率非法→手续费 InputDecorator 描边标红。",
+        "新增 _markFieldError() 统一覆盖 border/enabledBorder/focusedBorder/errorBorder/focusedErrorBorder（errorText 为空时 Flutter 不会启用 errorBorder）；新增 l10n transferAddressRequired / transferAmountRequired 并执行 npm run l10n。"
+      ]
+    },
+    {
+      "brief": "测试与验证",
+      "detail": [
+        "新增 coin_sheet_transfer_dock_test.dart（切 tab 不报错→再点红字报错、地址/金额框内 hint 与 label 悬浮、金额非法行内红字且输入保留），coin_sheet_send_enabled_test.dart 补「余额不足点转账标签金额框描边红、无底部红字」用例；测试 setUp 清静态 store 避免用例间串状态。",
+        "flutter analyze 0 issues；4 个相关测试文件全绿；LEVEL=1 npm run app-mac-reload 已热重载；老板验收后 commit，不 push。"
+      ]
+    }
+  ]
+}

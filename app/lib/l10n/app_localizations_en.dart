@@ -778,6 +778,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferAmountInsufficient => 'Insufficient\nfunds';
 
   @override
+  String get transferAddressRequired => 'Enter a recipient address';
+
+  @override
+  String get transferAmountRequired => 'Enter an amount';
+
+  @override
   String transferFeeInsufficient(String coin) {
     return 'Insufficient $coin for fees';
   }

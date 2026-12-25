@@ -338,6 +338,8 @@
   "coinSheetTonFeeFixedHint": "TON 手续费是固定的，无需手动调整",
   "coinSheetFeeFallbackNote": "暂无法获取实时行情，费率仅供参考",
   "transferAmountInsufficient": "余额不足",
+  "transferAddressRequired": "请填写收款地址",
+  "transferAmountRequired": "请填写金额",
   "transferFeeInsufficient": "{coin} 余额不够手续费",
   "@transferFeeInsufficient": {
     "placeholders": {

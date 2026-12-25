@@ -36,6 +36,8 @@ import '../widgets/set_lock_dialog.dart';
 import '../widgets/sheet_close_button.dart';
 import '../widgets/sheet_metrics.dart';
 import '../widgets/top_notice.dart';
+import '../walletconnect/wc_service.dart' show WcService;
+import '../walletconnect/wc_ui.dart' show showWcSessionsSheet;
 import 'add_coin_dialog.dart';
 import 'coin_sheet.dart';
 import 'coin_sheet_draft_store.dart';
@@ -1143,8 +1145,8 @@ class _AssetPageState extends State<AssetPage>
   }
 
   /// 账户切换 + 钱包设置弹层（老板 2026-12-21 把设置弹层并进来）：
-  /// 标题＝当前钱包名 + 编辑钮，中间是账户卡片网格，底部是原设置弹层的
-  /// 四个操作（改名 / 添加钱包 / 添加币种 / 备份），原来的大「＋ 添加账户」
+  /// 标题＝当前钱包名 + 编辑钮，中间是账户卡片网格，底部是圆按钮区
+  ///（添加钱包 / 改名 / 添加币种 / 备份 / WalletConnect），原来的大「＋ 添加账户」
   /// 按钮被底部的「添加钱包」条目取代，已删除。
   ///
   /// 弹层是独立 route，页面 setState 不会重建它——改名后用 **StatefulBuilder
@@ -1272,8 +1274,8 @@ class _AssetPageState extends State<AssetPage>
                     // 底部功能按钮（老板 2026-12-23：圆形淡底图标 + 下方文字，
                     // 用「圆=动作 / 方=对象」的形状差异区别于上方金色钱包方卡；
                     // 原先包在外面的淡灰圆角面板一并去掉，避免又多一个大方块）。
-                    // 改名 / 添加币种 / 复现助记词（或私钥）——添加钱包入口已在上方网格
-                    // 的静态添加卡，故此处删除，避免重复。
+                    // 改名 / 添加币种 / 复现助记词（或私钥）/ WalletConnect——添加钱包
+                    // 入口已在上方网格的静态添加卡，故此处删除，避免重复。
                     // 按钮定宽不随弹层拉伸，列数交给 Wrap 按可用宽度自适应、间距 12；
                     // 将来加按钮直接往这个列表里塞，放不下自动换行。
                     LayoutBuilder(
@@ -1335,6 +1337,19 @@ class _AssetPageState extends State<AssetPage>
                                   backupFromSheet(context, target);
                                 },
                               ),
+                              // WalletConnect 会话管理（老板 2026-12-25 从主菜单
+                              // 移入此处，与其余功能同款圆按钮；放不下自动换行）
+                              if (WcService.instance.isAvailable)
+                                _SheetActionCard(
+                                  width: cardWidth,
+                                  icon: Icons.link_rounded,
+                                  label: l10n.wcTitle,
+                                  accent: BrandTokens.activeColor,
+                                  onTap: () {
+                                    Navigator.pop(context);
+                                    showWcSessionsSheet(context);
+                                  },
+                                ),
                             ];
                             // 列数取「可用宽能放下的」与「按钮总数」的较小值：限宽到
                             // 实际按钮占的整行宽度，整块 Center 居中；每行从同一左缘

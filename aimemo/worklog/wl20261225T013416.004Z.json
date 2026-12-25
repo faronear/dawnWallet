@@ -1,0 +1,19 @@
+{
+  "utc": "20261225T013416.004Z",
+  "time": "2026-12-25 09:34+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "WalletConnect 入口从主菜单移入钱包卡片列表弹层底部圆按钮（老板 2026-12-25）",
+      "detail": [
+        "先在 331eef1 提交上一轮卡片美化改动，再做本次调整。",
+        "asset_page.dart 的 _showAccountSwitcher 底部 _SheetActionCard 列表新增第 5 个圆按钮：Icons.link_rounded + l10n.wcTitle + BrandTokens.activeColor，仅 WcService.instance.isAvailable 时显示；点按先 pop 弹层再 showWcSessionsSheet。沿用原有 Wrap 自适应换行（宽窗口一行 5 个，360 最小窗口 4+1 换行）。",
+        "main_menu.dart 删除 WalletConnect 菜单项及相关 import，避免两处重复入口。",
+        "flutter analyze 0 issues，npm run testAll 全绿，LEVEL=1 npm run app-mac-reload 已热重载；小 UI 改动未提交，先请老板验收。"
+      ]
+    }
+  ]
+}

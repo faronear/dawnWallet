@@ -1,0 +1,17 @@
+{
+  "utc": "20261225T013607.865Z",
+  "time": "2026-12-25 09:36+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "恢复主菜单 WalletConnect 菜单项（老板 2026-12-25 纠正）",
+      "detail": [
+        "老板明确：主菜单是所有功能的集合，其他入口只是子集，因此主菜单里的 WalletConnect 必须保留，不能因为钱包卡片列表弹层新增圆按钮就删除。",
+        "已还原 main_menu.dart 的 walletConnect 菜单项与两个 import（回到 331eef1 状态），asset_page.dart 底部圆按钮继续保留，两处入口并存。"
+      ]
+    }
+  ]
+}

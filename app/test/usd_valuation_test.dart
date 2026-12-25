@@ -70,7 +70,7 @@ void main() {
       expect(valuation.failedFor('ethereum', '1'), isFalse);
     });
 
-    test('余额不可解析：历史缓存按 coinKey+balance 键控，不沿用别的余额的估值', () {
+    test('余额不可解析：不渲染估值也不染红', () {
       final valuation = UsdValuation();
       valuation.applyPrices({
         'bitcoin': _price('bitcoin', 617.28),
@@ -78,13 +78,36 @@ void main() {
       });
       expect(valuation.textFor('bitcoin', '2'), r'$1,234.56');
 
-      // 2026-12-25 修订：历史缓存按 coinKey+balance 键控后，余额变得
-      // 不可解析 = 与历史余额不同一，宁可空白也不显示对不上的数字
+      // 2026-12-25 修订：不缓存历史估值文本，余额不可解析就留空
       // （与跨账户不沿用旧钱包估值同一口径）
       expect(valuation.textFor('bitcoin', 'bad'), isNull);
       expect(valuation.failedFor('bitcoin', 'bad'), isFalse);
       expect(valuation.textFor('ethereum', 'bad'), isNull);
       expect(valuation.failedFor('ethereum', 'bad'), isFalse);
+    });
+
+    test('同一币不同抽屉余额在缺价/取价失败时各按自身余额重算，不串用', () {
+      final valuation = UsdValuation();
+      valuation.applyPrices({'bitcoin': _price('bitcoin', 617.28)});
+      expect(valuation.textFor('bitcoin', '2'), r'$1,234.56');
+      expect(valuation.textFor('bitcoin', '5'), r'$3,086.40');
+
+      // 本轮响应缺价：沿用旧单价并按当前余额重算，全部染红
+      valuation.applyPrices({});
+      expect(valuation.textFor('bitcoin', '2'), r'$1,234.56');
+      expect(valuation.textFor('bitcoin', '5'), r'$3,086.40');
+      expect(valuation.textFor('bitcoin', '3'), r'$1,851.84');
+      expect(valuation.failedFor('bitcoin', '3'), isTrue);
+
+      // 取价失败同理，不串用其他抽屉的数字
+      valuation.markFailure();
+      expect(valuation.textFor('bitcoin', '2'), r'$1,234.56');
+      expect(valuation.textFor('bitcoin', '5'), r'$3,086.40');
+      expect(valuation.failedFor('bitcoin', '5'), isTrue);
+
+      valuation.applyPrices({'bitcoin': _price('bitcoin', 700)});
+      expect(valuation.textFor('bitcoin', '3'), r'$2,100.00');
+      expect(valuation.failedFor('bitcoin', '3'), isFalse);
     });
 
     test('余额失败（旧余额）：资产价也染红', () {

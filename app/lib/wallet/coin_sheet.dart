@@ -2755,8 +2755,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           children: [
             // 余额上方的美元价（老板 2026-12-25）：左单价、右资产价；
             // 与资产卡同一份 UsdValuation 快照，无额外请求。
-            // 资产价不能计算且初次计算成功前不渲染；现价或余额任一在呼吸
-            // 查询就一起呼吸，任一为旧/失败即染红。
+            // 资产价不能计算且初次计算成功前不渲染；成功后按当前余额 × 最近
+            // 成功单价重算，不缓存历史文本以免不同抽屉串数。现价或余额任一在
+            // 呼吸查询就一起呼吸，任一为旧/失败即染红。
             () {
               final valuation = widget.valuation;
               if (valuation == null ||

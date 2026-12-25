@@ -1,0 +1,20 @@
+{
+  "utc": "20261225T144826.379Z",
+  "time": "2026-12-25 22:48+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "审查 d408372 并收尾：移除冗余 _lastTexts 缓存、同步口径文档、补回归用例",
+      "detail": [
+        "审查结论：d408372 将 _lastTexts 键改 coinKey+balance 方向合理但无实际显示效果——_lastTexts 仅在 price != null && amount != null 时写入，而 _prices 只增不删、double.tryParse 结果确定，故 textFor 中读取 _lastTexts 的分支不可达。真正的「沿用历史估值」是 applyPrices 保留旧单价后用当前余额重算，天然不串抽屉",
+        "按老板同意收尾：直接删除死缓存 _lastTexts（含 failedFor 中因此不可达的余额不可解析分支），textFor 在价或余额不可用时返回 null；无缓存增长问题",
+        "同步 aimemo/20261225_usdValuation.md 与 asset_page.dart / coin_sheet.dart 注释，说明按当前余额×最近成功单价重算与 d408372 复盘；未改写已提交历史，commit 信息中「18 用例」与实际 19 的差异留作记录",
+        "app/test/usd_valuation_test.dart 补「同一币不同抽屉余额在缺价/取价失败时各按自身余额重算、不串用」回归用例；原「余额不可解析」用例同步新口径",
+        "flutter analyze 零问题；npm run testAll 全绿；LEVEL=1 热重载已送"
+      ]
+    }
+  ]
+}

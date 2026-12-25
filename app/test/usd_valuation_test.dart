@@ -2,8 +2,8 @@
 // 按币累积最近一次成功价；缺价 / 无报价 / 取价失败 / 余额不可解析时，
 // 有历史估值就沿用并染红，没有历史估值就显示「$—」。
 import 'package:flutter_test/flutter_test.dart';
-import 'package:dawn_wallet/wallet/asset_page.dart';
 import 'package:dawn_wallet/wallet/price_provider.dart';
+import 'package:dawn_wallet/wallet/usd_valuation.dart';
 
 CoinPrice _price(String key, double usd) => CoinPrice(
       coinKey: key,

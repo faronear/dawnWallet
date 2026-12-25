@@ -1,0 +1,33 @@
+{
+  "utc": "20261225T042252.074Z",
+  "time": "2026-12-25 12:22+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "抽取共享 UsdValuation 与 BreathingUsdText，币种详情弹层余额胶囊加入美元单价/资产价",
+      "detail": [
+        "UsdValuation 从 asset_page.dart 抽到 app/lib/wallet/usd_valuation.dart，供资产页与 coin_sheet.dart 共用同一份快照，无额外 API 请求；showCoinSheet 新增 valuation 参数并透传到 _CoinSheetBody。隐藏币、测试网、无价格映射的币不渲染美元行。",
+        "余额胶囊上方一行：左单价、右资产价，基线平齐；余额仍为 '...' 时按资产卡口径不渲染资产价，单价仍显示。取价失败时单价与资产价按呼吸基色染红；查询中呼吸动画统一用 app/lib/widgets/breathing_usd_text.dart 的 BreathingUsdText（900ms cosine，base ↔ 35% alpha，布局零位移）。",
+        "按老板反馈删除「现价」标签，撤销 assetPageUnitPriceLabel 的 zh/en arb 与生成文件改动（回归到无标签）。"
+      ]
+    },
+    {
+      "brief": "收紧美元行与余额间距：最终采用方案 1（压大字行高）",
+      "detail": [
+        "实测美元行矩形 y=145..162、余额行 y=164..213，显式间距恰好 2px；老板感觉的额外空白来自 44px displayLarge 行高 49px 自带的约 5px 行距与字体 ascent leading。",
+        "先试方案 2（胶囊下 padding 6→0 + 余额/备注/地址整块 Transform.translate(0,-6)，总高不变），老板问「胶囊总高不变？」后改为方案 1：撤销负向平移与 padding 改动、美元行去掉 bottom:2 Padding，余额 Text.rich 的 displayLarge.copyWith 加 height:1.0（44px 行高），胶囊总高随之变矮约 5px。",
+        "为避免 dart format 对存量未格式化代码产生大范围噪声，coin_sheet.dart 基于 HEAD 精准重建，最终 diff 仅 63+/1-。"
+      ]
+    },
+    {
+      "brief": "验证与提交",
+      "detail": [
+        "新增 app/test/coin_sheet_usd_price_test.dart（余额就绪/ pending/失败染红 3 例）；更新 usd_valuation_test.dart、asset_card_price_row_test.dart。",
+        "flutter analyze 0 issues；coin_sheet_usd_price_test/asset_card_price_row_test/usd_valuation_test/coin_sheet_order_test 全绿；LEVEL=1 npm run app-mac-reload 已热重载；老板验收后 commit，不 push。"
+      ]
+    }
+  ]
+}

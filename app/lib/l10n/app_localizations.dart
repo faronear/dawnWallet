@@ -1735,12 +1735,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review pending request'**
   String get wcPendingRequest;
-
-  /// No description provided for @assetPageUnitPriceLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'Price'**
-  String get assetPageUnitPriceLabel;
 }
 
 class _AppLocalizationsDelegate

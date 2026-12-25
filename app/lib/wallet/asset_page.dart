@@ -14,7 +14,6 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' as intl;
 
 import '../app_lock_enforcer.dart';
 import '../brand_logo.dart';
@@ -24,6 +23,7 @@ import '../data/local_database.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/brand_tokens.dart';
 import '../theme/type_tokens.dart';
+import '../widgets/breathing_usd_text.dart' show BreathingUsdText;
 import '../widgets/brand_gradient_background.dart';
 import '../widgets/clickable.dart';
 import '../widgets/cancel_button.dart';
@@ -43,8 +43,8 @@ import 'coin_sheet.dart';
 import 'coin_sheet_draft_store.dart';
 import 'btc_client.dart';
 import 'jetton_client.dart';
-import 'price_provider.dart' show CoinPrice;
 import 'price_service.dart' show defaultPriceProvider;
+import 'usd_valuation.dart' show UsdValuation;
 import 'rpc_client.dart';
 import 'send_progress_store.dart';
 import 'ton_client.dart';
@@ -80,85 +80,6 @@ class _BalanceSnapshot {
   final String ton;
   final String tonTestnet;
   final Map<String, String> tokens;
-}
-
-/// USD 估值占位：尚无历史估值时显示（老板 2026-12-24 定稿）。
-const String kUsdPricePending = r'$—';
-
-/// 币种卡 USD 估值的状态与口径（老板 2026-12-24 定稿）：
-/// - 按币累积最近一次成功价；成功响应缺价 / 已无报价 / 取价失败都不抹旧价，只标陈旧。
-/// - 沿用历史估值时染红；该币从未成功估值过则显示 [kUsdPricePending]。
-/// - 取价失败时占位 [kUsdPricePending] 同样染红（同余额查询失败的三点逻辑）。
-class UsdValuation {
-  final Map<String, CoinPrice> _prices = {};
-  final Set<String> _staleKeys = {};
-  final Map<String, String> _lastTexts = {};
-  bool _failed = false;
-
-  /// 本轮取价成功：按币覆盖，未返回有效报价的已取价币种标陈旧（沿用旧价并染红）。
-  void applyPrices(Map<String, CoinPrice> prices) {
-    _prices.addAll(prices);
-    _staleKeys
-      ..clear()
-      ..addAll(_prices.keys.where((key) => !prices.containsKey(key)));
-    _failed = false;
-  }
-
-  /// 本轮取价失败：保留旧价，估值行全部染红（含无历史价的 $— 占位，
-  /// 与余额查询失败的三点同口径）。
-  void markFailure() => _failed = true;
-
-  /// 切钱包：估值文本按账户重置；币价是全局行情，不动。
-  void resetForAccount() {
-    _lastTexts.clear();
-    _staleKeys.clear();
-  }
-
-  /// 市场单价文本（第三行左侧显示），不依赖余额；无历史价时 [kUsdPricePending]。
-  String unitPriceTextFor(String coinKey) {
-    final price = _prices[coinKey];
-    if (price == null) return kUsdPricePending;
-    final digits = price.usd >= 1 ? 2 : price.usd >= 0.01 ? 4 : 6;
-    return intl.NumberFormat.currency(
-      symbol: r'$',
-      decimalDigits: digits,
-    ).format(price.usd);
-  }
-
-  /// 市场单价行是否染红：取价失败（含 $— 占位）或缺价沿用旧价。
-  bool unitPriceFailedFor(String coinKey) =>
-      _failed || _staleKeys.contains(coinKey);
-
-  /// 估值行文本；[balance] 为 null 或 '...' 时返回 null（不渲染）。
-  /// 价与余额有效时刷新历史估值文本；否则沿用历史文本，从未成功过则占位。
-  String? textFor(String coinKey, String? balance) {
-    if (balance == null || balance == balancePending) return null;
-    final price = _prices[coinKey];
-    final amount = double.tryParse(balance);
-    if (price == null || amount == null) {
-      return _lastTexts[coinKey] ?? kUsdPricePending;
-    }
-    final usd = amount * price.usd;
-    // 小额（< $0.01 非零）用更多小数位，避免显示成 $0.00。
-    final digits = usd > 0 && usd < 0.01 ? 6 : 2;
-    final formatted = intl.NumberFormat.currency(
-      symbol: r'$',
-      decimalDigits: digits,
-    ).format(usd);
-    _lastTexts[coinKey] = formatted;
-    return formatted;
-  }
-
-  /// 估值行是否染红：取价失败时连 $— 占位一起染红（同余额三点）；
-  /// 否则仅在沿用旧估值（缺价 / 余额不可解析）时染红。
-  bool failedFor(String coinKey, String? balance) {
-    if (_failed) return true;
-    if (!_lastTexts.containsKey(coinKey)) return false;
-    final balanceUnparseable = balance != null &&
-        balance != balancePending &&
-        double.tryParse(balance) == null;
-    return _staleKeys.contains(coinKey) || balanceUnparseable;
-  }
 }
 
 class AssetPage extends StatefulWidget {
@@ -1904,6 +1825,8 @@ class _AssetPageState extends State<AssetPage>
                                                   initialFailedFor: (coin) =>
                                                       _balanceFailedKeys
                                                           .contains(coin.key),
+                                                  // 与资产卡共用同一份币价快照（无额外请求）
+                                                  valuation: _usd,
                                                   // 弹层刷新结果回传：数字与失败色一起同步
                                                   // （老板 2026-12-11 / 2026-12-13）
                                                   onBalanceResult:
@@ -2018,6 +1941,8 @@ class _AssetPageState extends State<AssetPage>
                                                   _balanceFailedKeys.contains(
                                                     coin.key,
                                                   ),
+                                              // 与资产卡共用同一份币价快照（无额外请求）
+                                              valuation: _usd,
                                               // 弹层刷新结果回传：数字与失败色一起同步
                                               onBalanceResult:
                                                   (
@@ -2483,7 +2408,6 @@ class _CoinCard extends StatelessWidget {
     // 图标 40px + 间距 12px：第三行单价按此缩进，与第一/二行文字左缘对齐。
     const coinIconSize = 40.0;
     const coinIconGap = 12.0;
-    final unitPriceLabel = AppLocalizations.of(context)!.assetPageUnitPriceLabel;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       // 底色（老板 2026-12-14：测试网灰底取消、主网卡显式白底——此前
@@ -2767,34 +2691,11 @@ class _CoinCard extends StatelessWidget {
                         textBaseline: TextBaseline.alphabetic,
                         children: [
                           if (usdUnitPrice != null) ...[
-                            // 图标 40 + 间距 12 的占位：徽标与名称/地址左缘对齐。
+                            // 图标 40 + 间距 12 的占位：单价与名称/地址左缘对齐。
                             SizedBox(width: coinIconSize + coinIconGap),
-                            // 「现价」小胶囊标签（与链名/测试/合约徽标同款风格）
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colors.onSurfaceVariant.withValues(
-                                  alpha: 0.10,
-                                ),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Text(
-                                unitPriceLabel,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w700,
-                                  color: secondaryText,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 5),
                             Flexible(
                               child: usdLoading
-                                  ? _BreathingUsdText(
+                                  ? BreathingUsdText(
                                       text: usdUnitPrice!,
                                       baseColor: unitPriceText,
                                       fontSize: 12,
@@ -2819,7 +2720,7 @@ class _CoinCard extends StatelessWidget {
                       Expanded(
                         flex: 1,
                         child: usdLoading
-                            ? _BreathingUsdText(
+                            ? BreathingUsdText(
                                 text: usdApprox!,
                                 baseColor: usdText,
                                 textAlign: TextAlign.right,
@@ -3056,62 +2957,6 @@ class _BreathingBalanceTextState extends State<_BreathingBalanceText> {
       },
       onEnd: () {
         // 呼吸一轮结束递增 end 触发下一轮（仅 setState 不重启 tween.end=1 的动画）
-        if (mounted) setState(() => _breathCycle++);
-      },
-    );
-  }
-}
-
-/// USD 估值行的询价呼吸（老板 2026-12-23）：与 [_BreathingBalanceText]
-/// 同款 900ms cos 呼吸，基准色为卡片次要文字色，只改颜色不改布局。
-class _BreathingUsdText extends StatefulWidget {
-  const _BreathingUsdText({
-    required this.text,
-    required this.baseColor,
-    this.textAlign,
-    this.fontSize = 11,
-    this.fontWeight,
-  });
-
-  final String text;
-  final Color baseColor;
-  final TextAlign? textAlign;
-  final double fontSize;
-  final FontWeight? fontWeight;
-
-  @override
-  State<_BreathingUsdText> createState() => _BreathingUsdTextState();
-}
-
-class _BreathingUsdTextState extends State<_BreathingUsdText> {
-  int _breathCycle = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    return TweenAnimationBuilder<double>(
-      tween: Tween(
-        begin: _breathCycle.isEven ? 0 : 1,
-        end: _breathCycle.isEven ? 1 : 2,
-      ),
-      key: ValueKey(_breathCycle),
-      duration: const Duration(milliseconds: 900),
-      builder: (context, t, _) {
-        final breath = 0.5 - 0.5 * math.cos(t * 2 * math.pi);
-        return Text(
-          widget.text,
-          textAlign: widget.textAlign,
-          style: TextStyle(
-            fontSize: widget.fontSize,
-            fontWeight: widget.fontWeight,
-            color: Color.lerp(
-              widget.baseColor,
-              widget.baseColor.withValues(alpha: 0.35),
-              breath,
-            ),
-          ),
-        );
-      },
-      onEnd: () {
         if (mounted) setState(() => _breathCycle++);
       },
     );

@@ -394,6 +394,5 @@
   "wcTxSuccess": "交易已广播",
   "wcRequestFailed": "请求失败",
   "wcAccountMismatch": "请求账户与当前账户不一致",
-  "wcPendingRequest": "查看待处理请求",
-  "assetPageUnitPriceLabel": "现价"
+  "wcPendingRequest": "查看待处理请求"
 }

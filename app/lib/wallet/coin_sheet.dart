@@ -20,6 +20,7 @@ import '../data/secure_store.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/type_tokens.dart';
 import '../widgets/address_scan_dialog.dart';
+import '../widgets/breathing_usd_text.dart' show BreathingUsdText;
 import '../widgets/busy_button.dart';
 import '../widgets/clickable.dart';
 import '../widgets/middle_ellipsis_text.dart';
@@ -37,12 +38,14 @@ import 'faucet_feedback_store.dart';
 import 'fee_tier.dart';
 import 'history_client.dart';
 import 'jetton_client.dart';
+import 'price_service.dart' show defaultPriceProvider;
 import 'private_key.dart';
 import 'ton_client.dart';
 import 'ton_faucet.dart';
 import 'ton_native.dart';
 import 'wallet_error.dart';
 import 'ton_wallet_signer.dart';
+import 'usd_valuation.dart' show UsdValuation, kBalancePending;
 import 'wallet_core.dart';
 import 'rpc_client.dart';
 import 'send_progress_store.dart';
@@ -51,7 +54,7 @@ import 'wallet_store.dart';
 
 /// 余额/历史「尚未获取或正在刷新」的呼吸三点占位（与 asset_page.dart 的
 /// balancePending 同款；老板 2026-12-17：统一用常量，别在多处硬编码 '...'）。
-const String balancePending = '...';
+const String balancePending = kBalancePending;
 
 /// 抽屉选择器与资产卡「地址类型」小标签共用的命名，统一取 l10n。
 /// 之前资产卡把 1 硬编码成 'Legacy'、抽屉已改成 P2PKH，同一地址两处叫法不一致。
@@ -141,6 +144,10 @@ Future<void> showCoinSheet(
   String? Function(WalletCoin coin)? initialBalanceFor,
   bool Function(WalletCoin coin)? initialFailedFor,
 
+  /// 资产页共用的 USD 估值快照（老板 2026-12-25）：弹层余额胶囊按同一份
+  /// 币价实时算单价与资产价，无额外请求；null = 不显示美元价行。
+  UsdValuation? valuation,
+
   /// 弹层内一次刷新的结果（按枚回调，老板 2026-12-11 起为「金额回传」，
   /// 2026-12-13 扩成「金额 + 失败态」）：列表页据此同步数字与颜色。
   void Function(WalletCoin coin, String value, {required bool failed})?
@@ -170,6 +177,7 @@ Future<void> showCoinSheet(
       topInset: topInset,
       initialBalanceFor: initialBalanceFor,
       initialFailedFor: initialFailedFor,
+      valuation: valuation,
       onVisibilityChanged: onVisibilityChanged,
       onBalanceResult: onBalanceResult,
       onDrawerChanged: onDrawerChanged,
@@ -192,6 +200,7 @@ class _CoinSheetPager extends StatefulWidget {
     required this.topInset,
     this.initialBalanceFor,
     this.initialFailedFor,
+    this.valuation,
     this.onVisibilityChanged,
     this.onBalanceResult,
     this.onDrawerChanged,
@@ -206,6 +215,7 @@ class _CoinSheetPager extends StatefulWidget {
   final double topInset;
   final String? Function(WalletCoin coin)? initialBalanceFor;
   final bool Function(WalletCoin coin)? initialFailedFor;
+  final UsdValuation? valuation;
   final void Function(WalletCoin coin, bool visible)? onVisibilityChanged;
   final void Function(WalletCoin coin, String value, {required bool failed})?
   onBalanceResult;
@@ -359,6 +369,7 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
                   active: index == _index,
                   initialBalance: widget.initialBalanceFor?.call(coin),
                   initialFailed: widget.initialFailedFor?.call(coin) ?? false,
+                  valuation: widget.valuation,
                   onVisibilityChanged: (visible) {
                     widget.onVisibilityChanged?.call(coin, visible);
                     // 老板 2026-12-15：眼睛切换不再关弹层，留在原地等用户
@@ -388,6 +399,7 @@ class _CoinSheetBody extends StatefulWidget {
     this.active = true,
     this.initialBalance,
     this.initialFailed = false,
+    this.valuation,
     this.onVisibilityChanged,
     this.onBalanceResult,
     this.onDrawerChanged,
@@ -410,6 +422,9 @@ class _CoinSheetBody extends StatefulWidget {
 
   /// 列表页该币当前是否处于「获取失败」态（2026-12-13）：弹层初值同样染红。
   final bool initialFailed;
+
+  /// 资产页共用的 USD 估值快照；弹层余额胶囊据此显示单价与资产价。
+  final UsdValuation? valuation;
 
   /// 显示开关切换回调（隐藏币恢复显示时当场展开完整 UI）。
   final ValueChanged<bool>? onVisibilityChanged;
@@ -2595,6 +2610,49 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            // 余额上方的美元价（老板 2026-12-25）：左单价、右资产价；
+            // 与资产卡同一份 UsdValuation 快照，无额外请求。
+            // 余额还是 '...' 时资产价按资产卡口径不渲染，单价仍显示。
+            () {
+              final valuation = widget.valuation;
+              if (valuation == null ||
+                  widget.coin.isTestnet ||
+                  !defaultPriceProvider().supports(widget.coin)) {
+                return const SizedBox.shrink();
+              }
+              final unitPrice = valuation.unitPriceTextFor(widget.coin.key);
+              final unitFailed = valuation.unitPriceFailedFor(widget.coin.key);
+              final assetPrice = valuation.textFor(widget.coin.key, _balance);
+              final assetFailed = valuation.failedFor(widget.coin.key, _balance);
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(
+                    flex: 2,
+                    child: BreathingUsdText(
+                      text: unitPrice,
+                      animate: _loading,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      baseColor: unitFailed ? Colors.red : colors.onSurface,
+                    ),
+                  ),
+                  if (assetPrice != null)
+                    Expanded(
+                      flex: 1,
+                      child: BreathingUsdText(
+                        text: assetPrice,
+                        animate: _loading,
+                        textAlign: TextAlign.right,
+                        baseColor: assetFailed
+                            ? Colors.red
+                            : colors.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              );
+            }(),
             // 余额：仅大字数字（老板 2026-12-12），整体可点击强制刷新。
             Center(
               child: MouseRegion(
@@ -2670,6 +2728,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                                   color: color,
                                   fontWeight: FontWeight.w600,
                                   fontSize: 44,
+                                  // 行高压到 1.0（老板 2026-12-25 方案 1）：
+                                  // 去掉 displayLarge 44px 字形自带的约 5px
+                                  // 行距，让美元行与余额真正贴近，胶囊也变矮。
+                                  height: 1.0,
                                 ),
                           );
                         },

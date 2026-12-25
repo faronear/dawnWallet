@@ -1,0 +1,4 @@
+{ "utc": "20261225T232740.717Z", "time": "2026-12-26 07:27+08:00", "host": "MacBook-Pro", "os": "macOS", "user": "lukas", "agent": "atomcode",
+  "notes": [
+    { "brief": "修掉取价在途守卫的跨代吞请求问题", "detail": "asset_page.dart _refreshPrices 的 if (_usd.loading) return 改为 epoch-aware：新增 _pricesEpochInFlight 记录在途轮代数，同代重入才拦截，新代（切钱包后）请求照常发出；finally 只在 _pricesEpochInFlight == epoch 时复位呼吸，避免旧轮 finally 关掉新轮的 loading。来源：code_review P3（2026-12-26），flutter analyze 通过。" }
+  ] }

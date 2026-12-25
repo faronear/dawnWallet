@@ -124,6 +124,10 @@ class _AssetPageState extends State<AssetPage>
   /// 正在跑的那一轮的代数（null = 无查询在跑）。
   int? _runningEpoch;
 
+  /// 在途取价轮的代数（null = 无在途取价）。同代重入被拦，新代替换旧代
+  /// （2026-12-26 评审 P3）。
+  int? _pricesEpochInFlight;
+
   /// 当前屏幕上显示的余额属于哪个账户（老板 2026-12-11：切钱包时据此判断
   /// 是否清残留）。不能靠「_load 前后 _currentId 变没变」判断——弹层切换
   /// 是先改 _currentId 再调 _load，前后相同，判断永远为假（旧余额串显的
@@ -706,9 +710,13 @@ class _AssetPageState extends State<AssetPage>
   /// 失败或响应缺价都保留上一次成功价（不静默造假）。[epoch] 守卫同余额刷新
   /// ——切钱包后旧轮结果作废。取价失败不影响余额刷新，也不弹通知（估值只是附加信息）。
   Future<void> _refreshPrices(int epoch) async {
-    // 在途守卫：弹层余额刷新与资产页 61s 轮可能重叠，已有在途取价就不重复
-    // 发请求，也避免先回来的那轮把呼吸提前关掉（老板 2026-12-25）。
-    if (_usd.loading) return;
+    // 在途守卫（epoch-aware）：弹层余额刷新与资产页 61s 轮可能重叠，同代的
+    // 在途取价期间不重复发请求，也避免先回来的那轮把呼吸提前关掉
+    // （老板 2026-12-25）；但只拦同代——切钱包后的新代请求必须照常发出，
+    // 否则旧代在途轮（valid() 会丢弃结果）会吞掉新钱包的首次取价
+    // （2026-12-26 评审 P3）。
+    if (_usd.loading && _pricesEpochInFlight == epoch) return;
+    _pricesEpochInFlight = epoch;
     bool valid() => mounted && _refreshEpoch == epoch;
     setState(() {
       _pricesLoading = true;
@@ -733,12 +741,16 @@ class _AssetPageState extends State<AssetPage>
         });
       }
     } finally {
-      // 切钱包提升代数后也要复位 loading，否则呼吸会卡住不消失。
-      if (mounted && _pricesLoading) {
-        setState(() {
-          _pricesLoading = false;
-          _usd.setLoading(false);
-        });
+      // 只有本轮仍是那轮在途取价时才复位呼吸——切钱包后新代可能已在跑，
+      // 旧轮的 finally 不能替它关掉（2026-12-26 评审 P3）。
+      if (_pricesEpochInFlight == epoch) {
+        _pricesEpochInFlight = null;
+        if (mounted && _pricesLoading) {
+          setState(() {
+            _pricesLoading = false;
+            _usd.setLoading(false);
+          });
+        }
       }
     }
   }

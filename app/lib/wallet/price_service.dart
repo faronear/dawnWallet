@@ -7,4 +7,7 @@ import 'price_provider.dart' show PriceProvider;
 
 /// 当前供应商。将来换源（交易所直连 / CMC …）只改这一行返回值。
 /// 2026-12-22：先用老板已配 key 的 CoinGecko Demo 层。
-PriceProvider defaultPriceProvider() => CoinGeckoPriceProvider();
+/// 2026-12-25：懒加载单例——本函数在 UI 热路径（每币每次 rebuild）被调用，
+/// 每次新建会泄漏 http.Client，故缓存一份复用。
+PriceProvider defaultPriceProvider() => _provider;
+final PriceProvider _provider = CoinGeckoPriceProvider();

@@ -1313,8 +1313,13 @@ class _AssetPageState extends State<AssetPage>
                                   label: l10n.wcTitle,
                                   accent: BrandTokens.activeColor,
                                   onTap: () {
+                                    // pop 后 builder 的 context 即将失活，
+                                    // 用根导航的 context 开新弹层（同上备份卡片口径）
+                                    final rootCtx = Navigator.of(context,
+                                            rootNavigator: true)
+                                        .context;
                                     Navigator.pop(context);
-                                    showWcSessionsSheet(context);
+                                    showWcSessionsSheet(rootCtx);
                                   },
                                 ),
                             ];

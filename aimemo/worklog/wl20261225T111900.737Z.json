@@ -1,0 +1,32 @@
+{
+  "utc": "20261225T111900.737Z",
+  "time": "2026-12-25 19:19+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "代码评审发现 4 个 P2 全部修复",
+      "detail": [
+        "#1 price_service.dart: defaultPriceProvider() 改懒加载单例，修 UI 热路径每次重建泄漏 http.Client"
+      ]
+    },
+    {
+      "brief": "#2 coin_sheet.dart TON 余额缓存键毒化",
+      "detail": "jetton 与原生 TON 两路的缓存键/取数改为 await 前捕获 queryTonAddress 局部变量，且 _tonSelectedAddress 在查询期间被切换时跳过共享缓存写入，防止在途旧结果导致押金/手续费校验用错地址余额"
+    },
+    {
+      "brief": "#3 asset_page.dart WC sessions 弹层打不开",
+      "detail": "WalletConnect 卡片 pop 后复用已失活的 builder context，改为同步捕获根导航 context 再 showWcSessionsSheet（同备份卡片口径）"
+    },
+    {
+      "brief": "#4 main.dart WC 请求被静默吞掉",
+      "detail": "resolveRequestAccount 失败由 catchError((_) {}) 改为重置 _shownWcRequestId 允许重试并 showTopNoticeOn 报错（walletErrorRequest 文案）；overlay 与文案均在 await 前同步捕获"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 4 文件无问题；coin_sheet_usd_price / usd_valuation / coin_sheet_transfer_dock 三组测试 22 用例全过；LEVEL=2 热重启已送 debug 会话"
+    }
+  ]
+}

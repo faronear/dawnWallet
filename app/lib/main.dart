@@ -19,6 +19,7 @@ import 'lock_page.dart';
 import 'widgets/dialog_keyboard.dart';
 import 'widgets/dismiss_keyboard.dart';
 import 'widgets/cancel_button.dart';
+import 'widgets/top_notice.dart';
 import 'wallet/asset_page.dart';
 import 'wallet/coin_sheet_draft_store.dart';
 import 'wallet/wallet_store.dart';
@@ -128,6 +129,10 @@ class _DawnAppState extends State<DawnApp> {
     _shownWcRequestId = request.id;
     final ctx = AppLockEnforcer.navigatorKey.currentContext;
     if (ctx == null) return;
+    // 通知条与文案在 await 前同步捕获（async 间隙后 context 不可靠）
+    final overlay = Overlay.of(ctx, rootOverlay: true);
+    final errorMessage =
+        AppLocalizations.of(ctx)?.walletErrorRequest ?? 'Request failed';
     WcService.instance.resolveRequestAccount(request).then((account) {
       if (account == null || !ctx.mounted) return;
       showWcRequestSheet(
@@ -135,7 +140,12 @@ class _DawnAppState extends State<DawnApp> {
         request: request,
         account: account,
       );
-    }).catchError((_) {});
+    }).catchError((_) {
+      // 解析账户失败不能静默吞掉：id 已记为「已展示」，弹层不会再出，
+      // dApp 会一直干等——重置 id 允许重试，并给用户错误提示。
+      _shownWcRequestId = null;
+      showTopNoticeOn(overlay, errorMessage, failed: true);
+    });
   }
 
   void _onLocaleChanged() {

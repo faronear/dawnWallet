@@ -2075,40 +2075,51 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           // 否则原生余额为 0 却因这一路静默失败而漏掉「手续费不足」。
           // 先存局部变量，等下面 seq/槽位守卫通过后再写回字段——否则
           // V5↔V4 切换时在途的旧查询会拿别人账户的余额覆盖当前值。
+          // 地址同样在 await 前捕获：查询 key/写回都要用发起时的地址，
+          // 避免在途时切账户导致 A 的余额缓存进 B 的键（老板 2026-12-25 评审）。
+          final queryTonAddress = _tonSelectedAddress;
           try {
             freshTonNativeBalance = await fetchTonBalanceNanoton(
-              _tonSelectedAddress,
+              queryTonAddress,
               testnet: testnet,
             );
           } catch (_) {
             try {
               freshTonNativeBalance = await fetchTonBalanceNanoton(
-                _tonSelectedAddress,
+                queryTonAddress,
                 testnet: testnet,
               );
             } catch (_) {}
           }
           final tonNativeKey = CoinSheetRuntimeStore.tonNativeBalanceKey(
             widget.account.id,
-            _tonSelectedAddress,
+            queryTonAddress,
           );
-          if (freshTonNativeBalance != null) {
-            CoinSheetRuntimeStore.tonNativeBalanceNanoton[tonNativeKey] =
-                freshTonNativeBalance;
-          } else {
-            freshTonNativeBalance =
-                CoinSheetRuntimeStore.tonNativeBalanceNanoton[tonNativeKey];
+          // 地址在查询期间被切换则不写缓存（同下面槽位守卫的口径），
+          // 防止在途旧结果毒化新地址的共享缓存。
+          if (_tonSelectedAddress == queryTonAddress) {
+            if (freshTonNativeBalance != null) {
+              CoinSheetRuntimeStore.tonNativeBalanceNanoton[tonNativeKey] =
+                  freshTonNativeBalance;
+            } else {
+              freshTonNativeBalance =
+                  CoinSheetRuntimeStore.tonNativeBalanceNanoton[tonNativeKey];
+            }
           }
         } else {
           // 原生 TON：toncenter v2（主网/测试网端点按 chain 选）
+          // 地址在 await 前捕获，缓存 key 用发起查询时的地址
+          final queryTonAddress = _tonSelectedAddress;
           final nanoton = await fetchTonBalanceNanoton(
-            _tonSelectedAddress,
+            queryTonAddress,
             testnet: testnet,
             onSource: (source) => freshBalanceSource = source,
           );
-          CoinSheetRuntimeStore.tonNativeBalanceNanoton[
-              CoinSheetRuntimeStore.tonNativeBalanceKey(
-                  widget.account.id, _tonSelectedAddress)] = nanoton;
+          if (_tonSelectedAddress == queryTonAddress) {
+            CoinSheetRuntimeStore.tonNativeBalanceNanoton[
+                CoinSheetRuntimeStore.tonNativeBalanceKey(
+                    widget.account.id, queryTonAddress)] = nanoton;
+          }
           display = nanotonToTonString(nanoton);
         }
       } else if (_isToken) {

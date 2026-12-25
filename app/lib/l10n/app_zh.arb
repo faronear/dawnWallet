@@ -193,7 +193,6 @@
   "wizardConfirmHint": "输入上一页创建的助记词",
   "wizardImportTitle": "导入已有钱包",
   "wizardNameTitle": "命名你的钱包",
-  "wizardNameHint": "这个名字只存在本机，随时可改。",
   "wizardCreateCardTitle": "创建全新钱包",
   "wizardCreateCardSubtitle": "生成专属助记词",
   "wizardImportCardTitle": "导入已有钱包",

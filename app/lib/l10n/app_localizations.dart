@@ -692,12 +692,6 @@ abstract class AppLocalizations {
   /// **'Name your wallet'**
   String get wizardNameTitle;
 
-  /// No description provided for @wizardNameHint.
-  ///
-  /// In en, this message translates to:
-  /// **''**
-  String get wizardNameHint;
-
   /// No description provided for @wizardCreateCardTitle.
   ///
   /// In en, this message translates to:

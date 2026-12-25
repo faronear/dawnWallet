@@ -99,6 +99,8 @@ class _DawnAppState extends State<DawnApp> {
     _appLinks = AppLinks();
     _wcLinkSub = _appLinks!.uriLinkStream.listen(_onWcUri);
     final initial = await _appLinks!.getInitialLink();
+    // async gap 后复查：销毁竞态下不再对已拆除的根状态发起配对（评审 #9）
+    if (!mounted) return;
     _onWcUri(initial);
   }
 
@@ -110,23 +112,31 @@ class _DawnAppState extends State<DawnApp> {
   void _onWcProposal() {
     final proposal = WcService.instance.pendingProposal.value;
     if (proposal == null || proposal.id == _shownWcProposalId) return;
-    _shownWcProposalId = proposal.id;
     final ctx = AppLockEnforcer.navigatorKey.currentContext;
     if (ctx == null) return;
     wcCurrentAccount().then((account) {
-      if (account == null || !ctx.mounted) return;
+      if (!ctx.mounted) return;
+      if (account == null) {
+        // 无可用账户：主动拒绝，不让 dApp 干等到超时、本地 pending 也不再滞留
+        // （评审 #6，老板 2026-12-25 拍板全修）
+        WcService.instance.reject(proposal);
+        return;
+      }
+      // 确认要真正弹出前才记「已展示」：解析失败还能重试
+      _shownWcProposalId = proposal.id;
       showWcProposalSheet(
         ctx,
         proposal: proposal,
         account: account,
       );
-    }).catchError((_) {});
+    }).catchError((_) {
+      WcService.instance.reject(proposal);
+    });
   }
 
   void _onWcRequest() {
     final request = WcService.instance.pendingRequest.value;
     if (request == null || request.id == _shownWcRequestId) return;
-    _shownWcRequestId = request.id;
     final ctx = AppLockEnforcer.navigatorKey.currentContext;
     if (ctx == null) return;
     // 通知条与文案在 await 前同步捕获（async 间隙后 context 不可靠）
@@ -134,15 +144,25 @@ class _DawnAppState extends State<DawnApp> {
     final errorMessage =
         AppLocalizations.of(ctx)?.walletErrorRequest ?? 'Request failed';
     WcService.instance.resolveRequestAccount(request).then((account) {
-      if (account == null || !ctx.mounted) return;
+      if (!ctx.mounted) return;
+      if (account == null) {
+        // 无可用账户：主动拒绝（EIP-1193 4001 同款），dApp 立即拿到明确结果
+        WcService.instance.rejectRequest(
+          request,
+          message: 'No matching wallet account',
+        );
+        return;
+      }
+      // 确认要真正弹出前才记「已展示」：解析失败还能重试
+      _shownWcRequestId = request.id;
       showWcRequestSheet(
         ctx,
         request: request,
         account: account,
       );
     }).catchError((_) {
-      // 解析账户失败不能静默吞掉：id 已记为「已展示」，弹层不会再出，
-      // dApp 会一直干等——重置 id 允许重试，并给用户错误提示。
+      // 解析账户失败不能静默吞掉：弹层不出、dApp 会一直干等——
+      // 重置 id 允许重试，并给用户错误提示。
       _shownWcRequestId = null;
       showTopNoticeOn(overlay, errorMessage, failed: true);
     });

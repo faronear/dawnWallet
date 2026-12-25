@@ -1,0 +1,29 @@
+{
+  "utc": "20261225T112434.859Z",
+  "time": "2026-12-25 19:24+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "评审 P3 全修（#5/#6/#7/#9/#10/#11）",
+      "detail": [
+        "#5 删除 wizardNameHint 键（zh/en arb + 调用点，flutter gen-l10n 重生成）；_stepHeader 的 hint/bottomGap 改为命名参数，全部 6 个调用点同步更新",
+        "#6 main.dart：WC 提案/请求无可用账户时主动 reject（reject / rejectRequest 4001），不再静默滞留 pending；id 改为确认弹出前才记录",
+        "#7 coin_sheet.dart：TON trace 重试循环内 fetchTonTraceOutcome 加 try/catch，异常降级「未核实」并 break，恢复旧版 recheck 口径",
+        "#9 main.dart：_initWalletConnect 的 getInitialLink 之后复查 mounted 再 _onWcUri",
+        "#10 add_coin_dialog.dart：EVM metadata 取数改用补过 0x 的 contractAddress，与存储同形",
+        "#11 asset_page.dart：钱包网格列数全平台统一按宽度自适应（rawColumns clamp ≥1），不再手机端强制 3 列；删除无引用的 _minColumns"
+      ]
+    },
+    {
+      "brief": "#8 自定义 scheme 结论：无需修改",
+      "detail": "Info.plist 注册的 dawnwallet 是本项目自有 scheme（与 bundle id faronear.dawn.wallet.dev 同族命名，非仿冒第三方钱包），wc: 是 WalletConnect 标准回调。评审低置信疑虑不成立，保持原样"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 5 文件无问题；coin_sheet_usd_price / usd_valuation / coin_sheet_transfer_dock / ton_tx_hash 共 37 用例全过；LEVEL=2 热重启已送 debug 会话"
+    }
+  ]
+}

@@ -349,9 +349,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardNameTitle => 'Name your wallet';
 
   @override
-  String get wizardNameHint => '';
-
-  @override
   String get wizardCreateCardTitle => 'Create';
 
   @override

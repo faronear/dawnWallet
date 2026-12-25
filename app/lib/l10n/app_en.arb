@@ -193,7 +193,6 @@
   "wizardConfirmHint": "Enter the mnemonic created on the previous page",
   "wizardImportTitle": "Import existing wallet",
   "wizardNameTitle": "Name your wallet",
-  "wizardNameHint": "",
   "wizardCreateCardTitle": "Create",
   "wizardCreateCardSubtitle": "your new wallet",
   "wizardImportCardTitle": "Import",

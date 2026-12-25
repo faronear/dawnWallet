@@ -165,9 +165,11 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
         rpc = rpcClientForChain(_chain);
         // 从合约读取 name/symbol/decimals 自动补全（读取失败 = 地址无效/非 ERC-20）；
         // name 非必需（老合约可能没实现），缺失兜底用 symbol
-        symbol = await rpc.getTokenSymbol(addr);
-        name = await rpc.getTokenName(addr) ?? symbol;
-        decimals = await rpc.getTokenDecimals(addr);
+        // 统一用补过 0x 的 contractAddress：存储与取数同形，
+        // 严格编码器下无前缀地址也能正常检测
+        symbol = await rpc.getTokenSymbol(contractAddress);
+        name = await rpc.getTokenName(contractAddress) ?? symbol;
+        decimals = await rpc.getTokenDecimals(contractAddress);
       }
       // 异常 decimals 会让 amount 的 BigInt.pow 爆炸或余额显示失真——
       // EVM 合约和 jetton 元数据都可能是恶意/损坏的，统一卡在 0..30

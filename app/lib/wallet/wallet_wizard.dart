@@ -620,7 +620,7 @@ class _WalletWizardState extends State<WalletWizard> {
   /// 步骤页标题 + 说明（einz _stepHeader 同款：居中大标题 + 灰色说明）。
   /// hint 传 null 则不渲染小标题（导入页 2026-12-19：腾空间给输入框）。
   /// bottomGap：标题/说明到下方内容的间距，导入页要收紧（老板 2026-12-19）。
-  Widget _stepHeader(String title, String? hint, {double bottomGap = 20}) {
+  Widget _stepHeader(String title, {String? hint, double bottomGap = 20}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -650,7 +650,7 @@ class _WalletWizardState extends State<WalletWizard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepHeader(l10n.wizardWelcomeTitle, l10n.wizardWelcomeHint),
+        _stepHeader(l10n.wizardWelcomeTitle, hint: l10n.wizardWelcomeHint),
         const SizedBox(height: 12),
         // 左右两张卡片：创建（品牌电蓝 + 加号）/ 导入（薰衣草 + 下载）。
         // 不能用 crossAxisAlignment.stretch——入口页在无界高度容器里
@@ -708,7 +708,7 @@ class _WalletWizardState extends State<WalletWizard> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _stepHeader(l10n.wizardBackupTitle, l10n.wizardBackupHint),
+        _stepHeader(l10n.wizardBackupTitle, hint: l10n.wizardBackupHint),
         const SizedBox(height: 8),
         // 网格用 loose Flexible：窗口高时按内容自然高度、勾选行紧跟其下；
         // 窗口矮时被压缩、内部滚动，勾选行仍留在屏内（老板 2026-12-09）。
@@ -818,7 +818,7 @@ class _WalletWizardState extends State<WalletWizard> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         // 不显示小标题 wizardConfirmHint（老板 2026-12-20）：腾空间给输入框
-        _stepHeader(l10n.wizardConfirmTitle, null),
+        _stepHeader(l10n.wizardConfirmTitle),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.only(top: 8),
@@ -889,7 +889,7 @@ class _WalletWizardState extends State<WalletWizard> {
         // 其中 8 放滚动视图内：全局 OutlineInputBorder 的浮动标签有一半画在
         // 输入框顶边之上，这块 padding 让它在滚动视口内完整显示；不能改用
         // Clip.none——那会让滚动内容溢出视口、盖住标题和主菜单。
-        _stepHeader(l10n.wizardImportTitle, null, bottomGap: 8),
+        _stepHeader(l10n.wizardImportTitle, bottomGap: 8),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.only(top: 8),
@@ -989,7 +989,7 @@ class _WalletWizardState extends State<WalletWizard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _stepHeader(l10n.wizardNameTitle, l10n.wizardNameHint),
+          _stepHeader(l10n.wizardNameTitle),
           TextField(
             controller: _nameController,
             autofocus: true,

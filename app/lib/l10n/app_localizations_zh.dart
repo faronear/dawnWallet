@@ -335,9 +335,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardNameTitle => '命名你的钱包';
 
   @override
-  String get wizardNameHint => '这个名字只存在本机，随时可改。';
-
-  @override
   String get wizardCreateCardTitle => '创建全新钱包';
 
   @override

@@ -3050,7 +3050,6 @@ class _WalletGridState extends State<_WalletGrid> {
   /// 手机固定 3 卡一行（老板 2026-12-21：3 卡够了，2 卡太占地方）。
   /// 桌面按弹层宽度自适应，最少 1 列、不设上限——将来若连弹层宽度上限也
   /// 取消，列数照样跟着宽度走。
-  static const int _minColumns = 3;
 
   /// 工作副本：拖拽期间不动，松手提交顺序后写回本地库。
   late List<WalletAccount> _list;
@@ -3115,15 +3114,12 @@ class _WalletGridState extends State<_WalletGrid> {
           // ReorderableListView 同款体验）
           // 列数自适应：卡片目标宽 _cardWidth，放得下就多塞一张；大屏弹层
           // 变宽时不会把卡片拉成巨无霸（老板 2026-12-21）
-          // 手机固定 3 卡一行；桌面按弹层宽度自适应，最少 1 列、不设上限
-          final platform = Theme.of(context).platform;
-          final isMobile = platform == TargetPlatform.iOS ||
-              platform == TargetPlatform.android;
+          // 列数统一按宽度自适应（含手机，老板 2026-12-25 拍板）：卡片目标宽
+          // _cardWidth，放得下就多塞一张；最少 1 列、不设上限——避免极窄
+          // 宽度下强制 3 列出现负值 cellW 导致布局溢出
           final rawColumns =
               (constraints.maxWidth + _gap) ~/ (_cardWidth + _gap);
-          final columns = isMobile
-              ? _minColumns
-              : (rawColumns < 1 ? 1 : rawColumns);
+          final columns = rawColumns < 1 ? 1 : rawColumns;
           final cellW =
               (constraints.maxWidth - (columns - 1) * _gap) / columns;
           final cellH = cellW;

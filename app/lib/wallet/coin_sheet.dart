@@ -3379,7 +3379,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
               if (attempt > 0) {
                 await Future<void>.delayed(const Duration(seconds: 3));
               }
-              final next = await fetchTonTraceOutcome(txHash, testnet: testnet);
+              // 网络抖动/解析异常降级「未核实」，不中断整轮确认追踪
+              // （回归修复：旧版 recheck 的 try/catch 口径，老板 2026-12-25 评审）
+              ({bool failed, bool verified})? next;
+              try {
+                next = await fetchTonTraceOutcome(txHash, testnet: testnet);
+              } catch (_) {}
               if (next == null) {
                 // 补查没拿到结果：不拿先前的乐观结果冒充「已确认」
                 outcome = (failed: false, verified: false);

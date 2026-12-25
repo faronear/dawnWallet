@@ -114,6 +114,21 @@ class UsdValuation {
     _staleKeys.clear();
   }
 
+  /// 市场单价文本（第三行左侧显示），不依赖余额；无历史价时 [kUsdPricePending]。
+  String unitPriceTextFor(String coinKey) {
+    final price = _prices[coinKey];
+    if (price == null) return kUsdPricePending;
+    final digits = price.usd >= 1 ? 2 : price.usd >= 0.01 ? 4 : 6;
+    return intl.NumberFormat.currency(
+      symbol: r'$',
+      decimalDigits: digits,
+    ).format(price.usd);
+  }
+
+  /// 市场单价行是否染红：取价失败（含 $— 占位）或缺价沿用旧价。
+  bool unitPriceFailedFor(String coinKey) =>
+      _failed || _staleKeys.contains(coinKey);
+
   /// 估值行文本；[balance] 为 null 或 '...' 时返回 null（不渲染）。
   /// 价与余额有效时刷新历史估值文本；否则沿用历史文本，从未成功过则占位。
   String? textFor(String coinKey, String? balance) {
@@ -596,6 +611,15 @@ class _AssetPageState extends State<AssetPage>
   /// 与余额/费率「失败只翻红」口径一致。
   bool _coinUsdFailed(WalletCoin coin) =>
       _usd.failedFor(coin.key, _coinBalanceText(coin));
+
+  /// 第三行左侧的市场单价（同一份币价快照，无额外请求）。
+  String? _coinUnitPriceText(WalletCoin coin) {
+    if (coin.isTestnet || !defaultPriceProvider().supports(coin)) return null;
+    return _usd.unitPriceTextFor(coin.key);
+  }
+
+  bool _coinUnitPriceFailed(WalletCoin coin) =>
+      _usd.unitPriceFailedFor(coin.key);
 
   /// 币种弹层刷新成功后的余额回传（老板 2026-12-11）：更新列表页对应币种
   /// 状态并入 session 缓存（归属当前钱包时），弹层与列表金额保持一致。
@@ -1795,7 +1819,16 @@ class _AssetPageState extends State<AssetPage>
                                               balance: _coinBalanceText(
                                                 _visibleCoins[i],
                                               ),
-                                              // 余额下方 USD 估值（2026-12-22）
+                                              // 第三行左侧市场单价（同一份币价快照）
+                                              usdUnitPrice:
+                                                  _coinUnitPriceText(
+                                                _visibleCoins[i],
+                                              ),
+                                              usdUnitPriceFailed:
+                                                  _coinUnitPriceFailed(
+                                                _visibleCoins[i],
+                                              ),
+                                              // 第三行右侧 USD 资产估值（2026-12-22）
                                               usdApprox: _coinUsdText(
                                                 _visibleCoins[i],
                                               ),
@@ -2355,6 +2388,8 @@ class _CoinCard extends StatelessWidget {
     required this.name,
     required this.onTap,
     this.balance,
+    this.usdUnitPrice,
+    this.usdUnitPriceFailed = false,
     this.usdApprox,
     this.address,
     this.addressPending = false,
@@ -2390,7 +2425,14 @@ class _CoinCard extends StatelessWidget {
   /// 余额展示文本；null = 未上线币种（右端显示"即将支持"）。
   final String? balance;
 
-  /// 余额下方的 USD 估值文本（老板 2026-12-22）；null = 不渲染该行
+  /// 第三行左侧的市场单价（同一份币价快照，无额外请求）；null = 不渲染
+  /// （测试网币 / 无报价映射），「$—」= 尚无历史价占位。
+  final String? usdUnitPrice;
+
+  /// 市场单价是否染红（取价失败或缺价沿用旧价）。
+  final bool usdUnitPriceFailed;
+
+  /// 第三行右侧的 USD 资产估值文本（老板 2026-12-22）；null = 不渲染
   /// （测试网币 / 无报价映射 / 余额未就绪），「$—」= 尚无历史估值占位，
   /// 其余为当前估值或沿用旧值（旧值由 usdFailed 染红）。
   final String? usdApprox;
@@ -2434,9 +2476,14 @@ class _CoinCard extends StatelessWidget {
     final primaryText = colors.onSurface;
     final secondaryText = colors.onSurfaceVariant;
     final usdText = usdFailed ? Colors.red : secondaryText;
+    final unitPriceText = usdUnitPriceFailed ? Colors.red : primaryText;
     // 余额获取失败时把数字/占位符染红（2026-12-13 老板拍板），直到下次
     // 获取成功才恢复品牌蓝——颜色即失败状态。
     final balanceColor = failed ? Colors.red : const Color(0xFF2271F7);
+    // 图标 40px + 间距 12px：第三行单价按此缩进，与第一/二行文字左缘对齐。
+    const coinIconSize = 40.0;
+    const coinIconGap = 12.0;
+    final unitPriceLabel = AppLocalizations.of(context)!.assetPageUnitPriceLabel;
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       // 底色（老板 2026-12-14：测试网灰底取消、主网卡显式白底——此前
@@ -2477,18 +2524,18 @@ class _CoinCard extends StatelessWidget {
                   // 无图标——回退币种名首字母头像（老板 2026-12-06）
                   if (iconAsset != null)
                     ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
+                      borderRadius: BorderRadius.circular(coinIconSize / 2),
                       child: Image.asset(
                         iconAsset!,
-                        width: 40,
-                        height: 40,
+                        width: coinIconSize,
+                        height: coinIconSize,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => _coinLetterAvatar(colors),
                       ),
                     )
                   else
                     _coinLetterAvatar(colors),
-                  const SizedBox(width: 12),
+                  SizedBox(width: coinIconGap),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -2656,6 +2703,9 @@ class _CoinCard extends StatelessWidget {
                   // 2026-12-13 拍板：获取失败**保留数字/占位符，只把颜色
                   // 染红**，直到下次获取成功才恢复品牌蓝——颜色即失败状态，
                   // 不清数字也不加额外红字行。
+                  // 余额：与左侧名称/地址（第一、二行）上下居中对齐；
+                  // 未上线币种显示"即将支持"，尚未首次获取（...）时三点呼吸；
+                  // 获取失败保留数字/占位符只染红（老板 2026-12-13 拍板）。
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     mainAxisSize: MainAxisSize.min,
@@ -2694,26 +2744,100 @@ class _CoinCard extends StatelessWidget {
                           AppLocalizations.of(context)!.assetPageMoreChainsSoon,
                           style: TextStyle(fontSize: 12, color: secondaryText),
                         ),
-                      // 余额下方的 USD 估值（老板 2026-12-22）：一行小字，
-                      // 「$—」尚无历史估值占位，缺价/失败沿用旧值并染红；
-                      // 询价中呼吸（老板 2026-12-23/24）。
-                      if (usdApprox != null) ...[
-                        const SizedBox(height: 2),
-                        if (usdLoading)
-                          _BreathingUsdText(
-                            text: usdApprox!,
-                            baseColor: usdText,
-                          )
-                        else
-                          Text(
-                            usdApprox!,
-                            style: TextStyle(fontSize: 11, color: usdText),
-                          ),
-                      ],
                     ],
                   ),
                 ],
               ),
+              // 第三行：左=市场单价（与第一/二行文字左缘对齐），右=我的资产估值；
+              // 同一份币价快照，无额外请求。卡片高度自然扩展，不挤压余额。
+              if (usdUnitPrice != null || usdApprox != null) ...[
+                // 与币名-地址行间距一致（4px）
+                const SizedBox(height: 4),
+                Row(
+                  // 基线对齐：徽标文字、单价、右侧资产价底线平齐（字号不同也不错位）。
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    // 左组 Expanded + 右组 Expanded（右对齐）：Spacer + Flexible(loose)
+                    // 会让估值紧贴在单价后面而不贴卡右缘，此处必须双 Expanded 撑满。
+                    Expanded(
+                      flex: 2,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          if (usdUnitPrice != null) ...[
+                            // 图标 40 + 间距 12 的占位：徽标与名称/地址左缘对齐。
+                            SizedBox(width: coinIconSize + coinIconGap),
+                            // 「现价」小胶囊标签（与链名/测试/合约徽标同款风格）
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.onSurfaceVariant.withValues(
+                                  alpha: 0.10,
+                                ),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                unitPriceLabel,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: secondaryText,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: usdLoading
+                                  ? _BreathingUsdText(
+                                      text: usdUnitPrice!,
+                                      baseColor: unitPriceText,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    )
+                                  : Text(
+                                      usdUnitPrice!,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: unitPriceText,
+                                      ),
+                                    ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    if (usdApprox != null)
+                      Expanded(
+                        flex: 1,
+                        child: usdLoading
+                            ? _BreathingUsdText(
+                                text: usdApprox!,
+                                baseColor: usdText,
+                                textAlign: TextAlign.right,
+                              )
+                            : Text(
+                                usdApprox!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: usdText,
+                                ),
+                              ),
+                      ),
+                  ],
+                ),
+              ],
             ],
           ),
         ),
@@ -2944,10 +3068,16 @@ class _BreathingUsdText extends StatefulWidget {
   const _BreathingUsdText({
     required this.text,
     required this.baseColor,
+    this.textAlign,
+    this.fontSize = 11,
+    this.fontWeight,
   });
 
   final String text;
   final Color baseColor;
+  final TextAlign? textAlign;
+  final double fontSize;
+  final FontWeight? fontWeight;
 
   @override
   State<_BreathingUsdText> createState() => _BreathingUsdTextState();
@@ -2969,8 +3099,10 @@ class _BreathingUsdTextState extends State<_BreathingUsdText> {
         final breath = 0.5 - 0.5 * math.cos(t * 2 * math.pi);
         return Text(
           widget.text,
+          textAlign: widget.textAlign,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: widget.fontSize,
+            fontWeight: widget.fontWeight,
             color: Color.lerp(
               widget.baseColor,
               widget.baseColor.withValues(alpha: 0.35),

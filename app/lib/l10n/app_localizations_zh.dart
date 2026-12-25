@@ -870,4 +870,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wcPendingRequest => '查看待处理请求';
+
+  @override
+  String get assetPageUnitPriceLabel => '现价';
 }

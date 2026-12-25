@@ -102,6 +102,28 @@ void main() {
       expect(valuation.failedFor('bitcoin', '2'), isFalse);
     });
 
+    test(r'市场单价按量级格式化，无历史价显示 $—，失败时染红', () {
+      final valuation = UsdValuation();
+      expect(valuation.unitPriceTextFor('bitcoin'), kUsdPricePending);
+      expect(valuation.unitPriceFailedFor('bitcoin'), isFalse);
+
+      valuation.applyPrices({
+        'bitcoin': _price('bitcoin', 61728.5),
+        'ton': _price('ton', 0.712644),
+        'small': _price('small', 0.0001234),
+      });
+      expect(valuation.unitPriceTextFor('bitcoin'), r'$61,728.50');
+      expect(valuation.unitPriceTextFor('ton'), r'$0.7126');
+      expect(valuation.unitPriceTextFor('small'), r'$0.000123');
+      expect(valuation.unitPriceFailedFor('bitcoin'), isFalse);
+
+      valuation.markFailure();
+      expect(valuation.unitPriceTextFor('bitcoin'), r'$61,728.50');
+      expect(valuation.unitPriceFailedFor('bitcoin'), isTrue);
+      expect(valuation.unitPriceTextFor('ethereum'), kUsdPricePending);
+      expect(valuation.unitPriceFailedFor('ethereum'), isTrue);
+    });
+
     test('切钱包重置估值文本：不沿用旧钱包金额，币价保留', () {
       final valuation = UsdValuation();
       valuation.applyPrices({'bitcoin': _price('bitcoin', 617.28)});

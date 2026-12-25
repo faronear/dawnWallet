@@ -1,0 +1,19 @@
+{
+  "utc": "20261225T034723.743Z",
+  "time": "2026-12-25 11:47+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "资产卡第三行加「现价」胶囊+市场单价，与资产估值左右对齐、基线平齐",
+      "detail": [
+        "老板 2026-12-24/25：复用同一份 CoinPrice 快照（无额外请求）在资产卡显示市场单价；最终版式：余额与第一/二行文字上下居中，第三行左=灰色「现价」胶囊标签+12px w600 单价（与第一/二行文字左缘对齐），右=11px 资产估值（与余额右缘对齐），三者基线平齐。",
+        "UsdValuation 新增 unitPriceTextFor / unitPriceFailedFor（按量级 2/4/6 位小数，失败/缺价染红口径同估值行）；l10n 新增 assetPageUnitPriceLabel（zh 现价 / en Price）。",
+        "关键布局教训：Row 中 Spacer()+Flexible(loose) 不会把右侧估值推到卡片右缘（Spacer 实际宽度为 0，估值紧贴单价），实测右缘差约 156px；改为左组 Expanded(flex:2) + 右组 Expanded(flex:1, textAlign:right) 后与余额右缘严格对齐。新增 asset_card_price_row_test.dart 回归断言右缘/左缘，usd_valuation_test.dart 补单价格式化用例。",
+        "flutter analyze 0 issues；相关测试全绿；LEVEL=1 npm run app-mac-reload 已热重载；老板验收后 commit。"
+      ]
+    }
+  ]
+}

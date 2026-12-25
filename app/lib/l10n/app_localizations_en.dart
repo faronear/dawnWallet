@@ -917,4 +917,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wcPendingRequest => 'Review pending request';
+
+  @override
+  String get assetPageUnitPriceLabel => 'Price';
 }

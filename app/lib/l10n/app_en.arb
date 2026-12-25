@@ -394,5 +394,6 @@
   "wcTxSuccess": "Transaction broadcast",
   "wcRequestFailed": "Request failed",
   "wcAccountMismatch": "Requested account does not match",
-  "wcPendingRequest": "Review pending request"
+  "wcPendingRequest": "Review pending request",
+  "assetPageUnitPriceLabel": "Price"
 }

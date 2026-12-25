@@ -1,0 +1,25 @@
+{
+  "utc": "20261225T102558.662Z",
+  "time": "2026-12-25 18:25+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "转账标签改回始终可点，撤销实验方案 2 的禁用态",
+      "detail": [
+        "老板 2026-12-25 决定：Transfer 标签按钮一直可用，不要在条件不足时禁用。",
+        "_BottomDockTab 移除 disabled 参数及整套置灰分支；转账标签只保留 loading: _sendBusy（广播中小飞机换转圈），发送钮仍按 _canSend 灰禁。",
+        "_onTransferDockTap：已在转账 tab 时与「发送」同源，_canSend 直接发；条件不足则 _showTransferValidationErrors = true，并取消 500ms 防抖、立即置 _showAddressInvalid / _showAmountInvalid，使空地址/空金额、非法地址/金额、余额或手续费不足等条目当场标红。不在转账 tab 时仍只切 tab。"
+      ]
+    },
+    {
+      "brief": "测试与验证",
+      "detail": [
+        "coin_sheet_transfer_dock_test.dart 改回验证始终可点 + 点击后各条目报错，新增「非法地址/金额点标签跳过防抖立即报错」用例；coin_sheet_send_enabled_test.dart 余额不足用例改为断言标签可点且点击后金额框红框。",
+        "flutter analyze 0 issues；5 个相关测试文件全绿（27 例）；LEVEL=1 npm run app-mac-reload 已热重载；commit 不 push。"
+      ]
+    }
+  ]
+}

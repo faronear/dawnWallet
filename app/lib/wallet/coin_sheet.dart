@@ -3015,16 +3015,36 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _refreshBalance();
   }
 
-  /// 底部「转账」标签点击（老板 2026-12-25 实验方案 2）：已在转账 tab 时
-  /// 与「发送」同功能，条件不成立时标签按钮本身置灰禁用（[:_canSend] 与
-  /// 发送钮同源）；不在这个 tab 时按原样只切换过去。
+  /// 底部「转账」标签点击（老板 2026-12-25）：始终可点。已在转账 tab 时
+  /// 与「发送」同功能——条件齐备直接发；条件不足则在各不足条目上立即红字/
+  /// 红框报错（空地址/空金额、非法地址/金额、余额或手续费不足）。不在这个
+  /// tab 时按原样只切换过去。
   void _onTransferDockTap() {
     if (_sheetTab != 1) {
       _selectSheetTab(1);
       return;
     }
-    if (_sendBusy || _sendConfirming || !_canSend) return;
-    unawaited(_sendTransfer());
+    if (_sendBusy || _sendConfirming) return;
+    if (_canSend) {
+      _showTransferValidationErrors = false;
+      unawaited(_sendTransfer());
+    } else {
+      _addressInvalidDebounce?.cancel();
+      _amountInvalidDebounce?.cancel();
+      final address = _toController.text.trim();
+      final amount = _amountController.text.trim();
+      setState(() {
+        _showTransferValidationErrors = true;
+        // 点标签时跳过 500ms 防抖，非法输入立即亮红
+        if (address.isNotEmpty &&
+            !isValidRecipientAddress(address, widget.coin)) {
+          _showAddressInvalid = true;
+        }
+        if (amount.isNotEmpty && !_parsesPositiveAmount()) {
+          _showAmountInvalid = true;
+        }
+      });
+    }
   }
 
   /// 底部主导航切换（原 SegmentedButton 回调逻辑）。
@@ -3097,8 +3117,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 hidden: hidden,
                 // 广播中把小飞机换成 loading（老板 2026-12-25），与发送钮同拍
                 loading: _sendBusy,
-                // 实验方案 2：在转账 tab 内条件不齐时，标签与发送钮一样置灰禁用
-                disabled: _sheetTab == 1 && (!_canSend || _sendBusy),
                 onTap: _onTransferDockTap,
               ),
             ),
@@ -5954,7 +5972,6 @@ class _BottomDockTab extends StatelessWidget {
     required this.onTap,
     this.hidden = false,
     this.loading = false,
-    this.disabled = false,
   });
 
   final IconData icon;
@@ -5963,44 +5980,31 @@ class _BottomDockTab extends StatelessWidget {
   final VoidCallback onTap;
   final bool hidden;
   final bool loading;
-  final bool disabled;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final solidActive = selected && !hidden && !disabled;
-    // 禁用态对齐 FilledButton 的置灰口径：底 onSurface 12%、字/图标 38%
-    final disabledBg = colors.onSurface.withValues(alpha: 0.12);
-    final disabledFg = colors.onSurface.withValues(alpha: 0.38);
-    final bg = disabled
-        ? disabledBg
-        : selected
-            ? (hidden
-                  ? Colors.white.withValues(alpha: 0.22)
-                  : const Color(0xFF2271F7))
-            : Colors.transparent;
-    final fg = disabled
-        ? disabledFg
-        : selected
-            ? Colors.white
-            : colors.onSurfaceVariant;
+    final solidActive = selected && !hidden;
+    final bg = selected
+        ? (hidden
+              ? Colors.white.withValues(alpha: 0.22)
+              : const Color(0xFF2271F7))
+        : Colors.transparent;
+    final fg = selected ? Colors.white : colors.onSurfaceVariant;
     return Semantics(
       button: true,
-      enabled: !disabled,
       selected: selected,
       label: label,
-      onTap: disabled ? null : onTap,
+      onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: disabled ? null : onTap,
+            onTap: onTap,
             excludeFromSemantics: true,
             borderRadius: BorderRadius.circular(16),
-            mouseCursor: disabled
-                ? SystemMouseCursors.basic
-                : SystemMouseCursors.click,
+            mouseCursor: SystemMouseCursors.click,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOut,

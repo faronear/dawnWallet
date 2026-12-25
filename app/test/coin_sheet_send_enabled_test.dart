@@ -423,7 +423,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('余额不足时转账标签与发送钮一起禁用，行内仍报余额不足',
+  testWidgets('余额不足时发送钮禁用、转账标签仍可点且点击后金额框标红',
       (tester) async {
     await _openTransferTab(tester, coin: _ton, initialBalance: '0.001');
     final l10n = AppLocalizations.of(
@@ -445,7 +445,27 @@ void main() {
             )
             .onTap !=
         null;
-    expect(dockEnabled, isFalse);
+    expect(dockEnabled, isTrue);
+
+    await tester.tap(find.byIcon(Icons.send));
+    await tester.pump();
+    final amountDecorator = tester.widget<InputDecorator>(
+      find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) =>
+              widget is TextField && widget.controller?.text == '0.01',
+        ),
+        matching: find.byType(InputDecorator),
+      ),
+    );
+    final color =
+        (amountDecorator.decoration.enabledBorder! as OutlineInputBorder)
+            .borderSide
+            .color;
+    expect(color.r, greaterThan(0.6));
+    expect(color.r, greaterThan(color.g * 3));
+    expect(color.r, greaterThan(color.b * 3));
+    expect(find.text(l10n.transferAmountInsufficient), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

@@ -1,0 +1,25 @@
+{
+  "utc": "20261225T114341.913Z",
+  "time": "2026-12-25 19:43+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "复核 AtomCode 评审修复（8e48acd / 0c12516）后补三项加固",
+      "detail": [
+        "结论：10 项修复均合理准确，flutter analyze 0 issues、全量 407 例测试通过。",
+        "1) jetton_client.dart:55 normalizeMasterAddress 改静态方法（纯地址解析不用 _http），add_coin_dialog.dart:128 与 jetton_client_test.dart 同步改为静态调用，去掉为归一化地址而新建且未 dispose 的 http.Client 泄漏。",
+        "2) main.dart:122/133/150 的主动 reject / rejectRequest 补 catchError 防未捕获异步异常；proposal 异常分支重置 _shownWcProposalId 允许重试；showTopNoticeOn 前加 overlay.mounted 守卫。",
+        "3) asset_page.dart 网格列数注释清理：_cardWidth 说明同步全平台自适应口径，删除悬空的旧「手机固定 3 列」注释与重复列数注释，去掉「每行 3 张方卡」的过时表述。"
+      ]
+    },
+    {
+      "brief": "验证与提交",
+      "detail": [
+        "flutter analyze 0 issues；全量 407 例测试通过；LEVEL=1 npm run app-mac-reload 已热重载；commit 不 push。"
+      ]
+    }
+  ]
+}

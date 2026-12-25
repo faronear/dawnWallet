@@ -52,7 +52,9 @@ class TonJettonClient {
 
   /// 校验 jetton master 地址：接受 raw（`0:<64hex>`）与四种 friendly
   /// （UQ/EQ/0Q/kQ），统一返回 raw；不合法抛异常。
-  String normalizeMasterAddress(String input) {
+  /// 纯地址归一化，不依赖实例/网络；做成静态以免只为解析地址就新建
+  /// 一个带 http.Client 的实例（2026-12-25 评审）。
+  static String normalizeMasterAddress(String input) {
     final trimmed = input.trim();
     if (trimmed.isEmpty) throw const FormatException('empty jetton address');
     return TonAddress(trimmed).toRawAddress();

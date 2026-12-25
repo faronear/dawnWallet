@@ -18,17 +18,18 @@ void main() {
   const ownerFriendly = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
 
   test('EQ / UQ / 0:raw 都归一到同一 raw 账户哈希', () {
-    final client = TonJettonClient(testnet: false);
-    expect(client.normalizeMasterAddress(usdtFriendly), usdtRaw);
-    expect(client.normalizeMasterAddress(usdtRaw), usdtRaw);
-    expect(client.normalizeMasterAddress(nonBounceable), nonBounceableRaw);
+    expect(TonJettonClient.normalizeMasterAddress(usdtFriendly), usdtRaw);
+    expect(TonJettonClient.normalizeMasterAddress(usdtRaw), usdtRaw);
+    expect(
+      TonJettonClient.normalizeMasterAddress(nonBounceable),
+      nonBounceableRaw,
+    );
   });
 
   test('空串/非 TON 地址（EVM 0x 合约）拒绝', () {
-    final client = TonJettonClient(testnet: false);
-    expect(() => client.normalizeMasterAddress(''), throwsA(anything));
+    expect(() => TonJettonClient.normalizeMasterAddress(''), throwsA(anything));
     expect(
-      () => client.normalizeMasterAddress(
+      () => TonJettonClient.normalizeMasterAddress(
           '0xdAC17F958D2ee523a2206206994597C13D831ec7'),
       throwsA(anything),
     );

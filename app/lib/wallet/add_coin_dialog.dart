@@ -125,8 +125,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
     String contractAddress = addr;
     if (_isTon) {
       try {
-        contractAddress = TonJettonClient(testnet: isTestnetChain(_chain))
-            .normalizeMasterAddress(addr);
+        contractAddress = TonJettonClient.normalizeMasterAddress(addr);
       } catch (_) {
         setState(() {
           _busy = false;

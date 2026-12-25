@@ -119,7 +119,7 @@ class _DawnAppState extends State<DawnApp> {
       if (account == null) {
         // 无可用账户：主动拒绝，不让 dApp 干等到超时、本地 pending 也不再滞留
         // （评审 #6，老板 2026-12-25 拍板全修）
-        WcService.instance.reject(proposal);
+        WcService.instance.reject(proposal).catchError((_) {});
         return;
       }
       // 确认要真正弹出前才记「已展示」：解析失败还能重试
@@ -130,7 +130,8 @@ class _DawnAppState extends State<DawnApp> {
         account: account,
       );
     }).catchError((_) {
-      WcService.instance.reject(proposal);
+      _shownWcProposalId = null;
+      WcService.instance.reject(proposal).catchError((_) {});
     });
   }
 
@@ -147,10 +148,12 @@ class _DawnAppState extends State<DawnApp> {
       if (!ctx.mounted) return;
       if (account == null) {
         // 无可用账户：主动拒绝（EIP-1193 4001 同款），dApp 立即拿到明确结果
-        WcService.instance.rejectRequest(
-          request,
-          message: 'No matching wallet account',
-        );
+        WcService.instance
+            .rejectRequest(
+              request,
+              message: 'No matching wallet account',
+            )
+            .catchError((_) {});
         return;
       }
       // 确认要真正弹出前才记「已展示」：解析失败还能重试
@@ -164,7 +167,9 @@ class _DawnAppState extends State<DawnApp> {
       // 解析账户失败不能静默吞掉：弹层不出、dApp 会一直干等——
       // 重置 id 允许重试，并给用户错误提示。
       _shownWcRequestId = null;
-      showTopNoticeOn(overlay, errorMessage, failed: true);
+      if (overlay.mounted) {
+        showTopNoticeOn(overlay, errorMessage, failed: true);
+      }
     });
   }
 

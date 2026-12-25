@@ -3038,18 +3038,16 @@ class _WalletGrid extends StatefulWidget {
 }
 
 class _WalletGridState extends State<_WalletGrid> {
-  /// 卡片目标宽度：可用宽度放得下就多塞一张，避免大屏弹层被拉得过大。
-  /// 取 104 是为了在最小窗口 360px 上（弹层左右各 16 内边距 → 可用 328）
-  /// 仍能放下 3 列：(328+8)/(104+8)=3（老板 2026-12-21）。
+  /// 卡片目标宽度：全平台按宽度自适应，放得下就多塞一张，避免大屏弹层
+  /// 被拉得过大。取 104 使最小窗口 360px（弹层左右各 16 内边距 → 可用 328）
+  /// 仍放下 3 列：(328+8)/(104+8)=3（老板 2026-12-21；2026-12-25 取消手机
+  /// 端强制 3 列，避免极窄窗口出现负 cellW）。
   static const double _cardWidth = 104;
   static const double _gap = 8;
   /// 卡片区上下磨砂渐隐区的高度（老板 2026-12-21）。卡片区上下各留一段等高的
   /// 空白，滚动到顶/底时首末行卡片完整、不顶进磨砂区——否则磨砂盖在卡片上，
   /// 让人误以为上下还有内容可拉（与币种列表 padding 同款做法）。
   static const double _fadePx = 12;
-  /// 手机固定 3 卡一行（老板 2026-12-21：3 卡够了，2 卡太占地方）。
-  /// 桌面按弹层宽度自适应，最少 1 列、不设上限——将来若连弹层宽度上限也
-  /// 取消，列数照样跟着宽度走。
 
   /// 工作副本：拖拽期间不动，松手提交顺序后写回本地库。
   late List<WalletAccount> _list;
@@ -3109,11 +3107,9 @@ class _WalletGridState extends State<_WalletGrid> {
       cursor: _dragActive ? SystemMouseCursors.grabbing : MouseCursor.defer,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // 每行 3 张方卡：槽位坐标手算（列 x、行 y），卡片挂 AnimatedPositioned
-          // ——重排时其他卡**自动滑进空位**（老板 2026-12-08，系统
-          // ReorderableListView 同款体验）
-          // 列数自适应：卡片目标宽 _cardWidth，放得下就多塞一张；大屏弹层
-          // 变宽时不会把卡片拉成巨无霸（老板 2026-12-21）
+          // 槽位坐标手算（列 x、行 y），卡片挂 AnimatedPositioned——重排时
+          // 其他卡**自动滑进空位**（老板 2026-12-08，系统 ReorderableListView
+          // 同款体验）
           // 列数统一按宽度自适应（含手机，老板 2026-12-25 拍板）：卡片目标宽
           // _cardWidth，放得下就多塞一张；最少 1 列、不设上限——避免极窄
           // 宽度下强制 3 列出现负值 cellW 导致布局溢出

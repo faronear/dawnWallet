@@ -915,14 +915,17 @@ class _AssetPageState extends State<AssetPage>
   }
 
   /// 资产卡上的「地址类型」小标签文本（老板 2026-12-18）：标示当前余额所属
-  /// 地址来自哪个抽屉（TON V5/V4、BTC SegWit/Legacy/P2SH/Taproot），跟随用户
-  /// 在该币弹层里的选择。非 TON/BTC 链无抽屉概念，返回 null 不显示标签。
-  String? _coinAddressTypeBadge(WalletCoin coin) {
+  /// 地址来自哪个抽屉，命名与抽屉共用 [btcAddressTypeLabel] /
+  /// [tonContractVersionLabel]。非 TON/BTC 链无抽屉概念，返回 null 不显示标签。
+  String? _coinAddressTypeBadge(WalletCoin coin, AppLocalizations l10n) {
     final account = _current;
     if (account == null) return null;
     final chain = coin.chain;
     if (chain == 'ton' || chain == 'ton-testnet') {
-      return WalletStore.tonVersionFor(account, coin.key) == 1 ? 'V4' : 'V5';
+      return tonContractVersionLabel(
+        l10n,
+        WalletStore.tonVersionFor(account, coin.key),
+      );
     }
     if (chain == 'bitcoin' || chain == 'bitcoin-testnet') {
       final type =
@@ -930,12 +933,7 @@ class _AssetPageState extends State<AssetPage>
                 buildProgressKey(account.id, coin.key),
               )?.btcAddressType ??
           0;
-      return switch (type) {
-        1 => 'Legacy',
-        2 => 'P2SH',
-        3 => 'Taproot',
-        _ => 'SegWit',
-      };
+      return btcAddressTypeLabel(l10n, type);
     }
     return null;
   }
@@ -1819,6 +1817,9 @@ class _AssetPageState extends State<AssetPage>
                                               addressTypeBadge:
                                                   _coinAddressTypeBadge(
                                                     _visibleCoins[i],
+                                                    AppLocalizations.of(
+                                                      context,
+                                                    )!,
                                                   ),
                                               iconAsset:
                                                   _visibleCoins[i].iconAsset,

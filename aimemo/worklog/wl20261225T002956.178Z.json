@@ -1,0 +1,18 @@
+{
+  "utc": "20261225T002956.178Z",
+  "time": "2026-12-25 08:29+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "BTC/资产卡地址类型命名统一到 l10n 共享函数",
+      "detail": "资产卡 _coinAddressTypeBadge 之前硬编码 'Legacy'/'P2SH'/'Taproot'/'SegWit' 与 'V4'/'V5'，抽屉已把 1 档改名为 P2PKH，导致同一地址两处叫法不一致。coin_sheet.dart 顶层新增 btcAddressTypeLabel(l10n, type) 与 tonContractVersionLabel(l10n, version)，抽屉 _buildDrawerSelector 与 asset_page.dart 资产卡标签共用；P2PKH 抽屉与卡片现在一致。"
+    },
+    {
+      "brief": "验证与范围",
+      "detail": "flutter analyze 0 issues；flutter test 378/378 通过。仅提交 asset_page.dart、coin_sheet.dart 与本 worklog；工作区 l10n/*、wc_ui.dart、wc_sessions_sheet_layout_test.dart 是别人的改动，未动未提交。热重载因 /tmp/dawnWallet_flutter_macos.pid 不存在未送达。"
+    }
+  ]
+}

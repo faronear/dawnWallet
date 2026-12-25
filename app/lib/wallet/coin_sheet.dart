@@ -53,6 +53,19 @@ import 'wallet_store.dart';
 /// balancePending 同款；老板 2026-12-17：统一用常量，别在多处硬编码 '...'）。
 const String balancePending = '...';
 
+/// 抽屉选择器与资产卡「地址类型」小标签共用的命名，统一取 l10n。
+/// 之前资产卡把 1 硬编码成 'Legacy'、抽屉已改成 P2PKH，同一地址两处叫法不一致。
+String btcAddressTypeLabel(AppLocalizations l10n, int type) => switch (type) {
+  0 => l10n.assetPageBtcSegwitLabel,
+  1 => l10n.assetPageBtcLegacyLabel,
+  2 => l10n.assetPageBtcP2shLabel,
+  _ => l10n.assetPageBtcTaprootLabel,
+};
+
+/// TON 抽屉与资产卡共用的合约版本命名。
+String tonContractVersionLabel(AppLocalizations l10n, int version) =>
+    version == 1 ? l10n.assetPageTonV4Label : l10n.assetPageTonV5Label;
+
 /// TON jetton 押金是否超过本币（GRAM）余额（纯函数便于单测，老板 2026-12-23）。
 /// 押金之外还得留一点 TON 付外层 gas（典型 ~0.0005 TON），否则余额恰好等于
 /// 押金时红字不显示、广播却因 gas 不足失败（主题 C）。
@@ -2715,17 +2728,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final values = _isTon ? const [0, 1] : const [0, 1, 2, 3];
     final selected = _isTon ? _tonContractVersion : _btcAddressType;
     final hidden = widget.hidden;
-    String labelFor(int v) {
-      if (_isTon) {
-        return v == 0 ? l10n.assetPageTonV5Label : l10n.assetPageTonV4Label;
-      }
-      return switch (v) {
-        0 => l10n.assetPageBtcSegwitLabel,
-        1 => l10n.assetPageBtcLegacyLabel,
-        2 => l10n.assetPageBtcP2shLabel,
-        _ => l10n.assetPageBtcTaprootLabel,
-      };
-    }
+    String labelFor(int v) => _isTon
+        ? tonContractVersionLabel(l10n, v)
+        : btcAddressTypeLabel(l10n, v);
 
     return Center(
       child: ConstrainedBox(

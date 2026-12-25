@@ -80,12 +80,15 @@ class UsdValuation extends ChangeNotifier {
   /// 资产估值文本；[balance] 为 null 或 '...' 时返回 null（不渲染）。
   /// 价与余额有效时刷新历史估值文本；否则沿用历史文本，从未成功计算过则
   /// 返回 null（不显示 $— 占位，老板 2026-12-25）。
+  /// 历史缓存按 coinKey+balance 键控（老板 2026-12-25）：估值是
+  /// （余额 × 单价）的纯函数，余额一变旧文本即失效——同一币的不同抽屉
+  /// 余额不同，降级时宁可空白也不显示别的抽屉/旧余额的估值。
   String? textFor(String coinKey, String? balance) {
     if (balance == null || balance == kBalancePending) return null;
     final price = _prices[coinKey];
     final amount = double.tryParse(balance);
     if (price == null || amount == null) {
-      return _lastTexts[coinKey];
+      return _lastTexts['$coinKey:$balance'];
     }
     final usd = amount * price.usd;
     // 小额（< $0.01 非零）用更多小数位，避免显示成 $0.00。
@@ -94,7 +97,7 @@ class UsdValuation extends ChangeNotifier {
       symbol: r'$',
       decimalDigits: digits,
     ).format(usd);
-    _lastTexts[coinKey] = formatted;
+    _lastTexts['$coinKey:$balance'] = formatted;
     return formatted;
   }
 
@@ -109,7 +112,11 @@ class UsdValuation extends ChangeNotifier {
     if (balance == null || balance == kBalancePending) return false;
     final balanceUnparseable = double.tryParse(balance) == null;
     // 初次计算成功前、余额不可解析时资产价不渲染，也就无所谓染红
-    if (balanceUnparseable && !_lastTexts.containsKey(coinKey)) return false;
+    // （历史缓存同 textFor 的 coinKey+balance 键控口径）
+    if (balanceUnparseable &&
+        !_lastTexts.containsKey('$coinKey:$balance')) {
+      return false;
+    }
     if (_failed || _staleKeys.contains(coinKey) || balanceFailed) return true;
     return balanceUnparseable;
   }

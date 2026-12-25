@@ -70,7 +70,7 @@ void main() {
       expect(valuation.failedFor('ethereum', '1'), isFalse);
     });
 
-    test('余额不可解析：有历史估值则沿用并染红，否则不显示资产价', () {
+    test('余额不可解析：历史缓存按 coinKey+balance 键控，不沿用别的余额的估值', () {
       final valuation = UsdValuation();
       valuation.applyPrices({
         'bitcoin': _price('bitcoin', 617.28),
@@ -78,8 +78,11 @@ void main() {
       });
       expect(valuation.textFor('bitcoin', '2'), r'$1,234.56');
 
-      expect(valuation.textFor('bitcoin', 'bad'), r'$1,234.56');
-      expect(valuation.failedFor('bitcoin', 'bad'), isTrue);
+      // 2026-12-25 修订：历史缓存按 coinKey+balance 键控后，余额变得
+      // 不可解析 = 与历史余额不同一，宁可空白也不显示对不上的数字
+      // （与跨账户不沿用旧钱包估值同一口径）
+      expect(valuation.textFor('bitcoin', 'bad'), isNull);
+      expect(valuation.failedFor('bitcoin', 'bad'), isFalse);
       expect(valuation.textFor('ethereum', 'bad'), isNull);
       expect(valuation.failedFor('ethereum', 'bad'), isFalse);
     });

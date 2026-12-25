@@ -1,0 +1,20 @@
+{
+  "utc": "20261225T141528.333Z",
+  "time": "2026-12-25 22:15+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "UsdValuation 历史缓存键改 coinKey+balance",
+      "detail": [
+        "问题：_lastTexts 原按 coinKey 键控，同一币的不同抽屉（如 BTC SegWit/Legacy 余额不同）在降级路径（取价失败/缺价/余额不可解析）会沿用其他抽屉算出的估值，与抽屉内实际余额对不上",
+        "方案（老板 2026-12-25 拍板）：key 改为 coinKey+balance——估值是（余额×单价）的纯函数，余额一变旧文本即失效；降级时该余额没算过就返回 null 不渲染，宁空白不错数（与「余额为 ... 不渲染」既有口径一致）",
+        "否决 coinKey:抽屉名：抽屉名不变而余额会变，会沿用旧余额算出的错误估值；且资产卡侧无抽屉概念，不必把 UI 概念灌进估值模型",
+        "单价/陈旧/染红仍按币共享不动；failedFor 的 containsKey 同步改复合键",
+        "测试口径同步：usd_valuation_test「余额不可解析」用例改为断言不沿用（与跨账户不沿用旧钱包估值同一口径），18 用例全过；analyze 零问题；LEVEL=1 热重载已送"
+      ]
+    }
+  ]
+}

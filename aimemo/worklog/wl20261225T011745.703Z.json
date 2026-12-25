@@ -1,0 +1,19 @@
+{
+  "utc": "20261225T011745.703Z",
+  "time": "2026-12-25 09:17+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "WalletConnect 会话卡片美化（老板 2026-12-25）",
+      "detail": [
+        "老板指出默认白底描边卡片不够好看，重做为与资产页钱包卡同色系的暖金奶金渐层 + 细金描边 + 柔和深蓝投影（_wcCardDecoration，圆角 16）。",
+        "连接卡片 _WcSessionCard：40px 奶金渐变图标圆底（深金 link 图标）+ 品牌深蓝标题/域名 + 右上角在线绿点；分隔线下用白色小胶囊展示各条链，再显示绑定地址行；断连按钮改为浅红描边圆角胶囊（link_off 图标）。",
+        "空态卡片 _WcEmptySessionCard 用同一套卡框，居中柔金圆底 link_off 图标 + wcNoSessions 文案。",
+        "wc_sessions_sheet_layout_test.dart 改按 wcSessionCard / wcEmptySessionCard key 断言；flutter analyze 0 issues，npm run testAll 全绿，LEVEL=1 npm run app-mac-reload 已热重载。UI 改动未提交，先请老板验收。"
+      ]
+    }
+  ]
+}

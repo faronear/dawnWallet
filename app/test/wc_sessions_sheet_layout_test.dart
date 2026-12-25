@@ -50,6 +50,7 @@ void main() {
 
     await _openSheet(tester);
 
+    expect(find.byKey(const ValueKey('wcSessionCard')), findsNWidgets(8));
     final scanButton = find.byType(FilledButton);
     expect(scanButton, findsOneWidget);
     final sheet = find.ancestor(
@@ -80,7 +81,10 @@ void main() {
     final emptyText = find.text(AppLocalizations.of(ctx)!.wcNoSessions);
     expect(emptyText, findsOneWidget);
     expect(
-      find.ancestor(of: emptyText, matching: find.byType(Card)),
+      find.ancestor(
+        of: emptyText,
+        matching: find.byKey(const ValueKey('wcEmptySessionCard')),
+      ),
       findsOneWidget,
       reason: '空态应与已连接会话一样带卡片边框',
     );

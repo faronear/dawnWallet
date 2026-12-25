@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import '../data/app_lock.dart' show AppLockException, AppLockService;
 import '../data/local_database.dart' show LocalDatabase;
 import '../l10n/app_localizations.dart';
+import '../theme/brand_tokens.dart' show BrandTokens;
 import '../wallet/wallet_store.dart' show WalletAccount;
 import '../widgets/address_scan_dialog.dart';
 import '../widgets/sheet_close_button.dart';
@@ -283,7 +284,6 @@ class _WcSessionsSheetState extends State<_WcSessionsSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     return SheetFrame(
       child: SafeArea(
         child: Padding(
@@ -302,85 +302,12 @@ class _WcSessionsSheetState extends State<_WcSessionsSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (sessions.isEmpty)
-                          Card(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: SizedBox(
-                                width: double.infinity,
-                                child: Text(
-                                  widget.l10n.wcNoSessions,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: colors.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          )
+                          _WcEmptySessionCard(l10n: widget.l10n)
                         else
                           for (final session in sessions)
-                            Card(
-                              margin: const EdgeInsets.only(bottom: 12),
-                              child: Padding(
-                                padding: const EdgeInsets.all(14),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      session.name,
-                                      style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w700,
-                                      ),
-                                    ),
-                                    if (session.url.isNotEmpty) ...[
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        session.url,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: colors.onSurfaceVariant,
-                                        ),
-                                      ),
-                                    ],
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      session.chains.map(_chainLabel).join(', '),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: colors.onSurfaceVariant,
-                                      ),
-                                    ),
-                                    ..._boundAddressRows(session, widget.l10n),
-                                    Align(
-                                      alignment: Alignment.centerRight,
-                                      child: TextButton(
-                                        onPressed: () async {
-                                          try {
-                                            await WcService.instance
-                                                .disconnect(session.topic);
-                                          } catch (_) {
-                                            if (context.mounted) {
-                                              _showError(
-                                                context,
-                                                widget.l10n.wcPairFailed,
-                                              );
-                                            }
-                                          }
-                                        },
-                                        child: Text(
-                                          widget.l10n.wcDisconnect,
-                                          style: TextStyle(
-                                            color: colors.error,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
+                            _WcSessionCard(
+                              session: session,
+                              l10n: widget.l10n,
                             ),
                       ],
                     ),
@@ -428,6 +355,229 @@ class _WcSessionsSheetState extends State<_WcSessionsSheet> {
       ),
     );
   }
+}
+
+/// WalletConnect 卡片统一外观（老板 2026-12-25）：与资产页钱包卡同款暖金
+/// 奶金渐层 + 细金描边 + 柔和深蓝投影，避免默认白底 Card 的扁平感。
+BoxDecoration _wcCardDecoration() => BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFFFFFCF2), Color(0xFFF9EBC8)],
+      ),
+      borderRadius: BorderRadius.circular(16),
+      border: const Border.fromBorderSide(BorderSide(color: Color(0xFFEBD39B))),
+      boxShadow: [
+        BoxShadow(
+          color: const Color(0xFF1E2A44).withValues(alpha: 0.10),
+          blurRadius: 10,
+          offset: const Offset(0, 3),
+        ),
+      ],
+    );
+
+/// 空态卡片：与连接卡片同框，配柔金图标圆底。
+class _WcEmptySessionCard extends StatelessWidget {
+  const _WcEmptySessionCard({required this.l10n});
+
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('wcEmptySessionCard'),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: _wcCardDecoration(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        child: Column(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: const BoxDecoration(
+                gradient: BrandTokens.walletCardGradient,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.link_off_rounded,
+                size: 21,
+                color: BrandTokens.walletCardActiveBorderColor,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              l10n.wcNoSessions,
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 已连接 dApp 卡片：暖金卡面 + 品牌金色图标圆底 + 在线绿点 + 链胶囊 +
+/// 绑定地址 + 描边式断连按钮。
+class _WcSessionCard extends StatelessWidget {
+  const _WcSessionCard({required this.session, required this.l10n});
+
+  final WcSessionInfo session;
+  final AppLocalizations l10n;
+
+  Future<void> _disconnect(BuildContext context) async {
+    try {
+      await WcService.instance.disconnect(session.topic);
+    } catch (_) {
+      if (context.mounted) _showError(context, l10n.wcPairFailed);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      key: const ValueKey('wcSessionCard'),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: _wcCardDecoration(),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    gradient: BrandTokens.walletCardGradient,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFEBD39B)),
+                  ),
+                  child: const Icon(
+                    Icons.link_rounded,
+                    size: 20,
+                    color: BrandTokens.walletCardActiveBorderColor,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        session.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E2A44),
+                        ),
+                      ),
+                      if (session.url.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          session.url,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                Container(
+                  width: 18,
+                  height: 18,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF34A853).withValues(alpha: 0.14),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Center(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Color(0xFF34A853),
+                        shape: BoxShape.circle,
+                      ),
+                      child: SizedBox(width: 8, height: 8),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Container(height: 1, color: const Color(0xFFECDDBB)),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final chain in session.chains)
+                  _WcChainChip(label: _chainLabel(chain)),
+              ],
+            ),
+            ..._boundAddressRows(session, l10n),
+            const SizedBox(height: 6),
+            Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: () => _disconnect(context),
+                icon: const Icon(Icons.link_off_rounded, size: 15),
+                label: Text(l10n.wcDisconnect),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: colors.error,
+                  side: BorderSide(
+                    color: colors.error.withValues(alpha: 0.35),
+                  ),
+                  backgroundColor: colors.error.withValues(alpha: 0.05),
+                  minimumSize: const Size(0, 32),
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  textStyle: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WcChainChip extends StatelessWidget {
+  const _WcChainChip({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.85),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: const Color(0xFFEFE0BE)),
+        ),
+        child: Text(
+          label,
+          style: const TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF7A6338),
+          ),
+        ),
+      );
 }
 
 /// 会话卡片里的绑定地址行：取会话自身授予的 CAIP-10 账户，

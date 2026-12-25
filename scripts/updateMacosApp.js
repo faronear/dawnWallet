@@ -57,18 +57,44 @@ function run(cmd, args) {
   return execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'inherit'] }).toString();
 }
 
-/** 下载（curl 带重试）到指定路径；失败抛错（stdio inherit 已把错误打出来）。 */
+/** 校验 zip 完整性：unzip -t 走一遍中央目录，能抓住被截断/损坏的包。 */
+function zipOk(zipPath) {
+  try {
+    execFileSync('/usr/bin/unzip', ['-t', '-qq', zipPath], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 下载（curl 带重试 + 断点续传）到指定路径；失败抛错（stdio inherit 已把错误打出来）。 */
 function download(url, dest) {
   console.log(`==> 下载 ${url}`);
-  execFileSync('/usr/bin/curl', [
-    '-fSL',             // 失败即错 + 跟随重定向
-    '--retry', '3',     // 网络抖动重试（老板网络访问 GitHub 不稳，2026-09-28 实测）
-    '--retry-delay', '2',
-    '--connect-timeout', '20',
-    '--max-time', '600',
-    '-o', dest,
-    url,
-  ], { stdio: 'inherit' });
+  try {
+    execFileSync('/usr/bin/curl', [
+      '-fSL',             // 失败即错 + 跟随重定向
+      '--retry', '3',     // 网络抖动重试（老板网络访问 GitHub 不稳，2026-09-28 实测）
+      '--retry-delay', '2',
+      '--connect-timeout', '20',
+      '--max-time', '600',
+      '-o', dest,
+      url,
+    ], { stdio: 'inherit' });
+  } catch {
+    // 首轮失败不清场：续传接着下（fake-ip 代理下连接常被掐断在半路，2026-12-25 实测）
+    console.log('==> 下载中断，断点续传重试');
+    execFileSync('/usr/bin/curl', [
+      '-fSL', '-C', '-',  // 续传：从已下字节接着拉
+      '--retry', '5', '--retry-delay', '3', '--retry-all-errors',
+      '--connect-timeout', '20', '--max-time', '900',
+      '-o', dest,
+      url,
+    ], { stdio: 'inherit' });
+  }
+  if (!zipOk(dest)) {
+    fs.rmSync(dest, { force: true });
+    throw new Error('下载的 zip 校验不通过（截断或损坏）');
+  }
   return fs.statSync(dest).size;
 }
 

@@ -1,0 +1,21 @@
+{
+  "utc": "20261225T004741.652Z",
+  "time": "2026-12-25 08:47+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "所有额度 approve 的链上授权提示 + WC 请求按会话绑定地址自动选账户（老板 2026-12-25 拍板）",
+      "detail": [
+        "授权标记：wc_request_models.dart 的 WcRiskFlag 新增 tokenApproval，所有 ERC-20 approve（不限额度）都带上它；无限额再叠加 unlimitedApproval；WcTxInfo.isOnChainApproval 汇总 tokenApproval / setApprovalForAll。新增 wcRiskTokenApproval 中英文案并 npm run l10n。",
+        "提示语迁移：wc_ui.dart 从会话弹层底部移除常驻 wcDisconnectHint，改为仅在交易批准弹窗里 tx.isOnChainApproval 时显示；与现有红色风险条目并列。",
+        "按会话选账户：wc_models.dart 新增 wcAccountForAddress（按 EVM 地址反查本地钱包，大小写不敏感）；WcService 新增 sessionAddresses / resolveRequestAccount，按 request.topic 找会话绑定地址选本地账户，会话失效时回退当前钱包；main.dart 的 _onWcRequest 与 wc_ui.dart 的待处理请求入口统一改用它，showWcSessionsSheet 不再需要 account 参数。",
+        "安全兜底：WcService.approveRequest 增加「账户必须属于该会话绑定地址」校验（4100），补上 personal_sign 无 tx.from 时可能用错钱包签名的漏洞。",
+        "测试：wc_request_models_test.dart、wc_models_test.dart、wc_sessions_sheet_layout_test.dart、新增 wc_request_sheet_hint_test.dart；flutter analyze 0 issues，npm run testAll 全绿，LEVEL=1 npm run app-mac-reload 已热重载。",
+        "工作区同时有老板并行修改的 AGENTS.md 与 l10n 文案，本次未 git commit，避免混入他人未验收改动。"
+      ]
+    }
+  ]
+}

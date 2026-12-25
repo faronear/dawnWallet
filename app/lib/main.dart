@@ -128,7 +128,7 @@ class _DawnAppState extends State<DawnApp> {
     _shownWcRequestId = request.id;
     final ctx = AppLockEnforcer.navigatorKey.currentContext;
     if (ctx == null) return;
-    wcCurrentAccount().then((account) {
+    WcService.instance.resolveRequestAccount(request).then((account) {
       if (account == null || !ctx.mounted) return;
       showWcRequestSheet(
         ctx,

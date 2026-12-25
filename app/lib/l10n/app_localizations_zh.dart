@@ -770,7 +770,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wcDisconnect => '断开连接';
 
   @override
-  String get wcDisconnectHint => '断开连接不会撤销已授予的链上代币授权';
+  String get wcDisconnectHint => '断开钱包连接不会撤销已授予的链上代币授权';
 
   @override
   String get wcConnectRequest => '连接请求';
@@ -803,7 +803,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wcPairFailed => '配对失败';
 
   @override
-  String get wcAccount => '连接账户';
+  String get wcAccount => '已连接账户';
 
   @override
   String get wcSignMessageTitle => '签名请求';
@@ -831,6 +831,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wcContractCreation => '创建合约';
+
+  @override
+  String get wcRiskTokenApproval => '代币授权：允许 dApp 动用你批准的代币额度';
 
   @override
   String get wcRiskUnlimitedApproval => '无限额代币授权：dApp 可转走该代币全部余额';

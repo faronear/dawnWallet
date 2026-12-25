@@ -100,7 +100,34 @@ void main() {
       expect(req.tx?.valueWei, BigInt.zero);
       expect(req.tx?.gasLimit, BigInt.from(21000));
       expect(req.tx?.methodLabel, 'ERC-20 approve');
+      expect(req.tx?.riskFlags, contains(WcRiskFlag.tokenApproval));
       expect(req.tx?.riskFlags, contains(WcRiskFlag.unlimitedApproval));
+      expect(req.tx?.isOnChainApproval, isTrue);
+    });
+
+    test('有限额 ERC-20 approve 同样带 tokenApproval 授权标记', () {
+      final finiteData =
+          '095ea7b3${_spender.substring(2).padLeft(64, '0')}${'0' * 63}1';
+      final req = parseWcRequest(
+        id: 11,
+        topic: 't',
+        chainId: 'eip155:1',
+        method: 'eth_sendTransaction',
+        params: [
+          {
+            'from': _address,
+            'to': _spender,
+            'data': '0x$finiteData',
+          },
+        ],
+        dappName: 'Demo',
+        dappUrl: 'https://demo.reown.com',
+      );
+      expect(req!.tx?.riskFlags, contains(WcRiskFlag.tokenApproval));
+      expect(req.tx!.riskFlags,
+          isNot(contains(WcRiskFlag.unlimitedApproval)));
+      expect(req.tx!.riskFlags, isNot(contains(WcRiskFlag.contractCall)));
+      expect(req.tx!.isOnChainApproval, isTrue);
     });
 
     test('setApprovalForAll 与合约创建识别', () {
@@ -118,6 +145,7 @@ void main() {
         dappUrl: 'https://demo.reown.com',
       );
       expect(req!.tx?.riskFlags, contains(WcRiskFlag.setApprovalForAll));
+      expect(req.tx!.isOnChainApproval, isTrue);
 
       final create = parseWcRequest(
         id: 10,

@@ -9,6 +9,8 @@ import 'package:dawn_wallet/data/local_database.dart';
 import 'package:dawn_wallet/wallet/wallet_coin_store.dart';
 import 'package:dawn_wallet/wallet/wallet_store.dart';
 import 'package:dawn_wallet/walletconnect/wc_models.dart';
+import 'package:dawn_wallet/walletconnect/wc_request_models.dart';
+import 'package:dawn_wallet/walletconnect/wc_service.dart';
 
 const _mnemonic =
     'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
@@ -223,6 +225,54 @@ void main() {
       await WalletStore.saveAccount(_account());
       await WalletCoinStore.saveLastAccountId('deleted-acc');
       expect((await wcCurrentAccount())?.id, 'acc-1');
+    });
+
+    test('请求按所属会话绑定地址自动选账户，不受当前所选钱包影响', () async {
+      final second = WalletAccount(
+        id: 'acc-2',
+        name: 'B',
+        mnemonic:
+            'legal winner thank year wave sausage worth useful legal winner thank yellow',
+        nextIndex: 1,
+        order: 1,
+      );
+      await WalletStore.saveAccount(_account());
+      await WalletStore.saveAccount(second);
+      await WalletCoinStore.saveLastAccountId('acc-1');
+
+      WcService.instance.sessions.value = [
+        WcSessionInfo(
+          topic: 'topic-dapp2',
+          name: 'Dapp2',
+          url: '',
+          icons: const [],
+          chains: const ['eip155:1'],
+          accounts: ['eip155:1:${wcEvmAddress(second)}'],
+          expiry: 0,
+        ),
+      ];
+      addTearDown(() => WcService.instance.sessions.value = const []);
+
+      WcRequestInfo request(String topic) => WcRequestInfo(
+            id: 1,
+            topic: topic,
+            chainId: 'eip155:1',
+            method: 'personal_sign',
+            dappName: 'Demo',
+            dappUrl: '',
+            messageHex: '6869',
+          );
+
+      expect((await WcService.instance.resolveRequestAccount(request('topic-dapp2')))?.id,
+          'acc-2');
+      // 会话已失效时回退当前钱包
+      expect((await WcService.instance.resolveRequestAccount(request('stale-topic')))?.id,
+          'acc-1');
+      // 地址反查大小写不敏感；未知地址返回 null
+      expect(
+          (await wcAccountForAddress(wcEvmAddress(second).toUpperCase()))?.id,
+          'acc-2');
+      expect(await wcAccountForAddress('0x${'0' * 40}'), isNull);
     });
   });
 

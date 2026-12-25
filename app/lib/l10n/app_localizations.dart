@@ -1535,7 +1535,7 @@ abstract class AppLocalizations {
   /// No description provided for @wcDisconnectHint.
   ///
   /// In en, this message translates to:
-  /// **'Disconnecting does not revoke on-chain token approvals'**
+  /// **'Disconnecting wallet does not revoke on-chain token approvals'**
   String get wcDisconnectHint;
 
   /// No description provided for @wcConnectRequest.
@@ -1601,7 +1601,7 @@ abstract class AppLocalizations {
   /// No description provided for @wcAccount.
   ///
   /// In en, this message translates to:
-  /// **'Account'**
+  /// **'Connected Account'**
   String get wcAccount;
 
   /// No description provided for @wcSignMessageTitle.
@@ -1657,6 +1657,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contract creation'**
   String get wcContractCreation;
+
+  /// No description provided for @wcRiskTokenApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Token approval — allows the dApp to spend the approved amount'**
+  String get wcRiskTokenApproval;
 
   /// No description provided for @wcRiskUnlimitedApproval.
   ///

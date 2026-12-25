@@ -286,7 +286,7 @@ class WcService {
   }
 
   /// 用户批准签名/交易请求：本地签名（或签名并广播）后答复 dApp，返回签名或 tx hash。
-  /// 账户与 dApp 指定的 from 不一致、链/交易链号不匹配时拒绝并抛错。
+  /// 账户与会话绑定地址或 dApp 指定的 from 不一致、链/交易链号不匹配时拒绝并抛错。
   Future<String> approveRequest(
     WcRequestInfo request,
     WalletAccount account,
@@ -299,6 +299,17 @@ class WcService {
       throw const WcUnsupportedProposalException();
     }
     final expectedFrom = wcEvmAddress(account).toLowerCase();
+    // 会话绑定地址是权限真相：personal_sign 无 tx.from，也必须防止用错钱包签名。
+    final boundAddresses = sessionAddresses(request.topic);
+    if (boundAddresses.isNotEmpty &&
+        !boundAddresses.any((a) => a.toLowerCase() == expectedFrom)) {
+      await rejectRequest(
+        request,
+        code: 4100,
+        message: 'Unauthorized: requested account does not match',
+      );
+      throw StateError('WC account mismatch');
+    }
     if (request.tx?.from != null &&
         request.tx!.from!.toLowerCase() != expectedFrom) {
       await rejectRequest(
@@ -353,6 +364,24 @@ class WcService {
       topic: request.topic,
       error: JsonRpcError(code: code, message: message),
     );
+  }
+
+  /// 指定会话绑定的 EVM 地址（按 topic 查当前会话列表）。
+  List<String> sessionAddresses(String topic) {
+    for (final session in sessions.value) {
+      if (session.topic == topic) return wcSessionEvmAddresses(session.accounts);
+    }
+    return const [];
+  }
+
+  /// 按请求所属会话的绑定地址自动选本地钱包账户；
+  /// 会话已失效或本地没有对应账户时回退当前选中的钱包。
+  Future<WalletAccount?> resolveRequestAccount(WcRequestInfo request) async {
+    for (final address in sessionAddresses(request.topic)) {
+      final matched = await wcAccountForAddress(address);
+      if (matched != null) return matched;
+    }
+    return wcCurrentAccount();
   }
 
   void _refreshSessions() {

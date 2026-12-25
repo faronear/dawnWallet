@@ -11,6 +11,7 @@ import 'wc_models.dart';
 
 /// 交易风险标记：UI 据此展示分级提示。
 enum WcRiskFlag {
+  tokenApproval,
   unlimitedApproval,
   setApprovalForAll,
   contractCreation,
@@ -154,11 +155,11 @@ class WcTxInfo {
     if (valueWei > BigInt.zero) flags.add(WcRiskFlag.valueTransfer);
     final selector = dataHex.length >= 8 ? dataHex.substring(0, 8) : '';
     if (selector == _selectorApprove && dataHex.length >= 136) {
+      // 任何额度的 ERC-20 approve 都是链上授权，与连接会话无关，断连不撤销。
+      flags.add(WcRiskFlag.tokenApproval);
       final amount = BigInt.tryParse(dataHex.substring(72, 136), radix: 16);
       if (amount == _maxUint256) {
         flags.add(WcRiskFlag.unlimitedApproval);
-      } else {
-        flags.add(WcRiskFlag.contractCall);
       }
     } else if (selector == _selectorSetApprovalForAll && dataHex.length >= 136) {
       final enabled = BigInt.tryParse(dataHex.substring(72, 136), radix: 16);
@@ -172,6 +173,11 @@ class WcTxInfo {
     }
     return flags;
   }
+
+  /// 是否是链上代币/NFT 授权交易（断连 WalletConnect 不会撤销这类授权）。
+  bool get isOnChainApproval =>
+      riskFlags.contains(WcRiskFlag.tokenApproval) ||
+      riskFlags.contains(WcRiskFlag.setApprovalForAll);
 }
 
 /// 归一化后的 dApp 请求。

@@ -129,6 +129,17 @@ Future<WalletAccount?> wcCurrentAccount() async {
   return accounts.values.first;
 }
 
+/// 按 EVM 地址反查本地钱包账户（兼容 BIP39 与私钥导入，大小写不敏感）。
+/// 找不到返回 null——该地址可能属于已删除的钱包或外部导入的其他账户。
+Future<WalletAccount?> wcAccountForAddress(String address) async {
+  final accounts = await WalletStore.loadAccounts();
+  final target = address.toLowerCase();
+  for (final account in accounts.values) {
+    if (wcEvmAddress(account).toLowerCase() == target) return account;
+  }
+  return null;
+}
+
 /// 从会话的 CAIP-10 账户列表提取去重后的 EVM 地址（保留原大小写与原顺序）。
 /// 同一地址会随多条链重复出现，连接卡片只需展示唯一地址。
 List<String> wcSessionEvmAddresses(Iterable<String> caip10Accounts) {

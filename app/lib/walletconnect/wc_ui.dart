@@ -235,21 +235,17 @@ Future<void> showWcProposalSheet(
 }
 
 /// WalletConnect 会话管理弹层：扫码连接 + 已连接 dApp 列表 + 断连。
-Future<void> showWcSessionsSheet(
-  BuildContext context, {
-  required WalletAccount account,
-}) async {
+Future<void> showWcSessionsSheet(BuildContext context) async {
   final l10n = AppLocalizations.of(context)!;
   await showDawnBottomSheet<void>(
     context: context,
-    builder: (sheetContext) => _WcSessionsSheet(account: account, l10n: l10n),
+    builder: (sheetContext) => _WcSessionsSheet(l10n: l10n),
   );
 }
 
 class _WcSessionsSheet extends StatefulWidget {
-  const _WcSessionsSheet({required this.account, required this.l10n});
+  const _WcSessionsSheet({required this.l10n});
 
-  final WalletAccount account;
   final AppLocalizations l10n;
 
   @override
@@ -298,36 +294,6 @@ class _WcSessionsSheetState extends State<_WcSessionsSheet> {
             children: [
               _sheetTitle(widget.l10n.wcTitle),
               const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _pairing ? null : _scan,
-                icon: _pairing
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.qr_code_scanner_rounded),
-                label: Text(widget.l10n.wcScanConnect),
-              ),
-              ValueListenableBuilder<WcRequestInfo?>(
-                valueListenable: WcService.instance.pendingRequest,
-                builder: (context, pending, _) {
-                  if (pending == null) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: OutlinedButton.icon(
-                      onPressed: () => showWcRequestSheet(
-                        context,
-                        request: pending,
-                        account: widget.account,
-                      ),
-                      icon: const Icon(Icons.notifications_active_outlined),
-                      label: Text(widget.l10n.wcPendingRequest),
-                    ),
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
               Flexible(
                 child: ValueListenableBuilder<List<WcSessionInfo>>(
                   valueListenable: WcService.instance.sessions,
@@ -336,13 +302,19 @@ class _WcSessionsSheetState extends State<_WcSessionsSheet> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         if (sessions.isEmpty)
-                          Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Text(
-                              widget.l10n.wcNoSessions,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: colors.onSurfaceVariant,
+                          Card(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: SizedBox(
+                                width: double.infinity,
+                                child: Text(
+                                  widget.l10n.wcNoSessions,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: colors.onSurfaceVariant,
+                                  ),
+                                ),
                               ),
                             ),
                           )
@@ -416,10 +388,39 @@ class _WcSessionsSheetState extends State<_WcSessionsSheet> {
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
-                widget.l10n.wcDisconnectHint,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+              ValueListenableBuilder<WcRequestInfo?>(
+                valueListenable: WcService.instance.pendingRequest,
+                builder: (context, pending, _) {
+                  if (pending == null) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final account = await WcService.instance
+                            .resolveRequestAccount(pending);
+                        if (account == null || !context.mounted) return;
+                        showWcRequestSheet(
+                          context,
+                          request: pending,
+                          account: account,
+                        );
+                      },
+                      icon: const Icon(Icons.notifications_active_outlined),
+                      label: Text(widget.l10n.wcPendingRequest),
+                    ),
+                  );
+                },
+              ),
+              FilledButton.icon(
+                onPressed: _pairing ? null : _scan,
+                icon: _pairing
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.qr_code_scanner_rounded),
+                label: Text(widget.l10n.wcScanConnect),
               ),
             ],
           ),
@@ -453,6 +454,7 @@ String _nativeSymbol(String caip2) {
 }
 
 String? _riskText(WcRiskFlag flag, AppLocalizations l10n) => switch (flag) {
+      WcRiskFlag.tokenApproval => l10n.wcRiskTokenApproval,
       WcRiskFlag.unlimitedApproval => l10n.wcRiskUnlimitedApproval,
       WcRiskFlag.setApprovalForAll => l10n.wcRiskSetApprovalForAll,
       WcRiskFlag.contractCreation => l10n.wcRiskContractCreation,
@@ -664,6 +666,7 @@ class _WcRequestSheetState extends State<_WcRequestSheet> {
                 if (tx != null && tx.riskFlags.isNotEmpty) ...[
                   const SizedBox(height: 12),
                   ...[
+                    WcRiskFlag.tokenApproval,
                     WcRiskFlag.unlimitedApproval,
                     WcRiskFlag.setApprovalForAll,
                     WcRiskFlag.contractCreation,
@@ -676,6 +679,18 @@ class _WcRequestSheetState extends State<_WcRequestSheet> {
                           style: TextStyle(fontSize: 12, color: colors.error),
                         ),
                       )),
+                ],
+                // 链上授权提示只在实际发起 approve / setApprovalForAll 时出现
+                if (tx != null && tx.isOnChainApproval) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    l10n.wcDisconnectHint,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
                 ],
                 if (_needPin) ...[
                   const SizedBox(height: 12),

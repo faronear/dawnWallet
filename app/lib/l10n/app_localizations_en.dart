@@ -812,7 +812,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wcDisconnectHint =>
-      'Disconnecting does not revoke on-chain token approvals';
+      'Disconnecting wallet does not revoke on-chain token approvals';
 
   @override
   String get wcConnectRequest => 'Connection request';
@@ -847,7 +847,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wcPairFailed => 'Pairing failed';
 
   @override
-  String get wcAccount => 'Account';
+  String get wcAccount => 'Connected Account';
 
   @override
   String get wcSignMessageTitle => 'Signature request';
@@ -875,6 +875,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wcContractCreation => 'Contract creation';
+
+  @override
+  String get wcRiskTokenApproval =>
+      'Token approval — allows the dApp to spend the approved amount';
 
   @override
   String get wcRiskUnlimitedApproval =>

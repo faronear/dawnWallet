@@ -1,0 +1,20 @@
+{
+  "utc": "20261225T153549.219Z",
+  "time": "2026-12-25 23:35+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "币种弹层余额刷新时一并取价，单价与资产价同步呼吸",
+      "detail": [
+        "老板确认单价呼吸缺失原因后选方案 1：弹层刷新余额时一并触发资产页取价",
+        "showCoinSheet / _CoinSheetPager / _CoinSheetBody 新增可选 onRefreshPrices，两处资产页入口传 () => _refreshPrices(_refreshEpoch)；_CoinSheetBodyState._refreshBalance 经 addPostFrameCallback 触发，避免弹层 initState 期间资产页正在 build 导致 setState called during build（coin_sheet_order_test 曾因此失败，已修复）",
+        "_refreshPrices 加 _usd.loading 在途守卫避免弹层 31s 轮与资产页 61s 轮重复请求/提前关呼吸；finally 改为 mounted && _pricesLoading 复位，防止切钱包代数变化后呼吸卡住",
+        "aimemo/20261225_usdValuation.md 同步呼吸口径；coin_sheet_usd_price_test.dart 新增「弹层刷新余额时一并触发取价回调」用例",
+        "flutter analyze 零问题；npm run testAll 全绿；macOS pid 文件不存在，本次未发热重载"
+      ]
+    }
+  ]
+}

@@ -15,7 +15,10 @@
     沿用旧值只翻红，与全 app "失败只翻红" 一致。余额不可解析或 `...` 时估值
     不渲染，无所谓染红。
   - **呼吸**：现价或余额任一在呼吸查询就呼吸（资产卡 `_pricesLoading || refreshing`；
-    弹层 `valuation.loading || _loading`）。
+    弹层 `valuation.loading || _loading`）。2026-12-25 修订：弹层每次余额刷新
+    （打开、翻页、点余额、31s 自动轮）都会经 `onRefreshPrices` 顺带触发资产页
+    取价，使单价（`valuation.loading`）与资产价同步呼吸；资产页 `_refreshPrices`
+    加在途守卫避免与 61s 轮重复发请求或提前关呼吸。
 
 ## 共享范围（老板 2026-12-25 追问确认）
 

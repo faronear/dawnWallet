@@ -25,6 +25,7 @@ void main() {
     bool priceFailed = false,
     UsdValuation? customValuation,
     bool initialBalanceFailed = false,
+    VoidCallback? onRefreshPrices,
   }) async {
     FlutterSecureStorage.setMockInitialValues({});
     PackageInfo.setMockInitialValues(
@@ -88,6 +89,7 @@ void main() {
               initialBalanceFor: (_) => balance,
               initialFailedFor: (_) => initialBalanceFailed,
               valuation: valuation,
+              onRefreshPrices: onRefreshPrices,
             ),
             child: const Text('open'),
           ),
@@ -157,6 +159,18 @@ void main() {
     expect(color?.r, greaterThan(0.8), reason: '余额为旧/失败时资产价应染红');
     expect(color!.r, greaterThan(color.g * 3));
     expect(color.r, greaterThan(color.b * 3));
+  });
+
+  testWidgets('弹层刷新余额时一并触发取价回调', (tester) async {
+    var priceRefreshes = 0;
+    await pumpSheet(
+      tester,
+      '2',
+      onRefreshPrices: () => priceRefreshes++,
+    );
+    expect(priceRefreshes, greaterThanOrEqualTo(1));
+    expect(find.text(r'$3,000.00'), findsOneWidget);
+    expect(find.text(r'$6,000.00'), findsOneWidget);
   });
 
   testWidgets('币价询价中通知弹层刷新：单价与资产价都呼吸变色', (tester) async {

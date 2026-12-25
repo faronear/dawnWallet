@@ -706,6 +706,9 @@ class _AssetPageState extends State<AssetPage>
   /// 失败或响应缺价都保留上一次成功价（不静默造假）。[epoch] 守卫同余额刷新
   /// ——切钱包后旧轮结果作废。取价失败不影响余额刷新，也不弹通知（估值只是附加信息）。
   Future<void> _refreshPrices(int epoch) async {
+    // 在途守卫：弹层余额刷新与资产页 61s 轮可能重叠，已有在途取价就不重复
+    // 发请求，也避免先回来的那轮把呼吸提前关掉（老板 2026-12-25）。
+    if (_usd.loading) return;
     bool valid() => mounted && _refreshEpoch == epoch;
     setState(() {
       _pricesLoading = true;
@@ -730,7 +733,8 @@ class _AssetPageState extends State<AssetPage>
         });
       }
     } finally {
-      if (valid() && _pricesLoading) {
+      // 切钱包提升代数后也要复位 loading，否则呼吸会卡住不消失。
+      if (mounted && _pricesLoading) {
         setState(() {
           _pricesLoading = false;
           _usd.setLoading(false);
@@ -1853,8 +1857,13 @@ class _AssetPageState extends State<AssetPage>
                                                   initialFailedFor: (coin) =>
                                                       _balanceFailedKeys
                                                           .contains(coin.key),
-                                                  // 与资产卡共用同一份币价快照（无额外请求）
+                                                  // 与资产卡共用同一份币价快照
                                                   valuation: _usd,
+                                                  // 弹层刷新余额时一并取价：单价与资产价同步呼吸
+                                                  onRefreshPrices: () =>
+                                                      _refreshPrices(
+                                                        _refreshEpoch,
+                                                      ),
                                                   // 弹层刷新结果回传：数字与失败色一起同步
                                                   // （老板 2026-12-11 / 2026-12-13）
                                                   onBalanceResult:
@@ -1969,8 +1978,13 @@ class _AssetPageState extends State<AssetPage>
                                                   _balanceFailedKeys.contains(
                                                     coin.key,
                                                   ),
-                                              // 与资产卡共用同一份币价快照（无额外请求）
+                                              // 与资产卡共用同一份币价快照
                                               valuation: _usd,
+                                              // 弹层刷新余额时一并取价：单价与资产价同步呼吸
+                                              onRefreshPrices: () =>
+                                                  _refreshPrices(
+                                                    _refreshEpoch,
+                                                  ),
                                               // 弹层刷新结果回传：数字与失败色一起同步
                                               onBalanceResult:
                                                   (

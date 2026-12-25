@@ -146,8 +146,12 @@ Future<void> showCoinSheet(
   bool Function(WalletCoin coin)? initialFailedFor,
 
   /// 资产页共用的 USD 估值快照（老板 2026-12-25）：弹层余额胶囊按同一份
-  /// 币价实时算单价与资产价，无额外请求；null = 不显示美元价行。
+  /// 币价实时算单价与资产价；null = 不显示美元价行。
   UsdValuation? valuation,
+
+  /// 弹层刷新余额时顺带触发资产页取价（老板 2026-12-25）：让单价与资产价
+  /// 在弹层刷新期间同步呼吸，复用资产页同一份币价快照与在途守卫。
+  VoidCallback? onRefreshPrices,
 
   /// 弹层内一次刷新的结果（按枚回调，老板 2026-12-11 起为「金额回传」，
   /// 2026-12-13 扩成「金额 + 失败态」）：列表页据此同步数字与颜色。
@@ -179,6 +183,7 @@ Future<void> showCoinSheet(
       initialBalanceFor: initialBalanceFor,
       initialFailedFor: initialFailedFor,
       valuation: valuation,
+      onRefreshPrices: onRefreshPrices,
       onVisibilityChanged: onVisibilityChanged,
       onBalanceResult: onBalanceResult,
       onDrawerChanged: onDrawerChanged,
@@ -202,6 +207,7 @@ class _CoinSheetPager extends StatefulWidget {
     this.initialBalanceFor,
     this.initialFailedFor,
     this.valuation,
+    this.onRefreshPrices,
     this.onVisibilityChanged,
     this.onBalanceResult,
     this.onDrawerChanged,
@@ -217,6 +223,7 @@ class _CoinSheetPager extends StatefulWidget {
   final String? Function(WalletCoin coin)? initialBalanceFor;
   final bool Function(WalletCoin coin)? initialFailedFor;
   final UsdValuation? valuation;
+  final VoidCallback? onRefreshPrices;
   final void Function(WalletCoin coin, bool visible)? onVisibilityChanged;
   final void Function(WalletCoin coin, String value, {required bool failed})?
   onBalanceResult;
@@ -371,6 +378,7 @@ class _CoinSheetPagerState extends State<_CoinSheetPager> {
                   initialBalance: widget.initialBalanceFor?.call(coin),
                   initialFailed: widget.initialFailedFor?.call(coin) ?? false,
                   valuation: widget.valuation,
+                  onRefreshPrices: widget.onRefreshPrices,
                   onVisibilityChanged: (visible) {
                     widget.onVisibilityChanged?.call(coin, visible);
                     // 老板 2026-12-15：眼睛切换不再关弹层，留在原地等用户
@@ -401,6 +409,7 @@ class _CoinSheetBody extends StatefulWidget {
     this.initialBalance,
     this.initialFailed = false,
     this.valuation,
+    this.onRefreshPrices,
     this.onVisibilityChanged,
     this.onBalanceResult,
     this.onDrawerChanged,
@@ -426,6 +435,9 @@ class _CoinSheetBody extends StatefulWidget {
 
   /// 资产页共用的 USD 估值快照；弹层余额胶囊据此显示单价与资产价。
   final UsdValuation? valuation;
+
+  /// 余额刷新时顺带触发资产页取价，让单价同步呼吸。
+  final VoidCallback? onRefreshPrices;
 
   /// 显示开关切换回调（隐藏币恢复显示时当场展开完整 UI）。
   final ValueChanged<bool>? onVisibilityChanged;
@@ -1993,6 +2005,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final slotKey = _feedbackKey;
     if (_loadingSlotKey == slotKey) return;
     _loadingSlotKey = slotKey;
+    // 币价借余额刷新一起拉（老板 2026-12-25）：弹层单价与资产价同步呼吸，
+    // 复用资产页同一份取价与在途守卫，不另发重复请求。
+    // 延到本帧结束后触发：弹层 initState 期间资产页可能正在 build，
+    // 直接回调会让资产页 setState 撞「called during build」。
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) widget.onRefreshPrices?.call();
+    });
     // 费率借余额刷新一起拉（老板 2026-12-16）：31s tick / 手动点刷 / 下拉
     // 都走这里，费率呼吸与余额刷新同步；并发由 _feeRatesLoading 挡住。
     if (_isBtc) unawaited(_loadBtcFeeRates());

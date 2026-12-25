@@ -781,6 +781,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferAddressRequired => 'Enter a recipient address';
 
   @override
+  String get transferAddressInvalid => 'Invalid address';
+
+  @override
   String get transferAmountRequired => 'Enter an amount';
 
   @override

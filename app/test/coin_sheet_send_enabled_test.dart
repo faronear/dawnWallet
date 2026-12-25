@@ -136,7 +136,7 @@ void main() {
     await _openTransferTab(tester);
 
     // 地址填了、金额还没填：禁用
-    await _fillForm(tester, to: '0xabc', amount: '');
+    await _fillForm(tester, to: '0x1234567890123456789012345678901234567890', amount: '');
     expect(_sendEnabled(tester), isFalse, reason: '金额为空不该可点');
 
     // 地址没填、金额有效：禁用
@@ -144,19 +144,19 @@ void main() {
     expect(_sendEnabled(tester), isFalse, reason: '地址为空不该可点');
 
     // 半成品输入一律禁用：只有小数点 / 多个小数点 / 全零
-    await _fillForm(tester, to: '0xabc', amount: '.');
+    await _fillForm(tester, to: '0x1234567890123456789012345678901234567890', amount: '.');
     expect(_sendEnabled(tester), isFalse, reason: '单独的小数点不该可点');
-    await _fillForm(tester, to: '0xabc', amount: '1..3');
+    await _fillForm(tester, to: '0x1234567890123456789012345678901234567890', amount: '1..3');
     expect(_sendEnabled(tester), isFalse, reason: '多个小数点不该可点');
-    await _fillForm(tester, to: '0xabc', amount: '0');
+    await _fillForm(tester, to: '0x1234567890123456789012345678901234567890', amount: '0');
     expect(_sendEnabled(tester), isFalse, reason: '0 不该可点');
-    await _fillForm(tester, to: '0xabc', amount: '0.000');
+    await _fillForm(tester, to: '0x1234567890123456789012345678901234567890', amount: '0.000');
     expect(_sendEnabled(tester), isFalse, reason: '0.000 等价于 0，不该可点');
 
     // 有效正数：启用
-    await _fillForm(tester, to: '0xabc', amount: '0.5');
+    await _fillForm(tester, to: '0x1234567890123456789012345678901234567890', amount: '0.5');
     expect(_sendEnabled(tester), isTrue);
-    await _fillForm(tester, to: '0xabc', amount: '.5');
+    await _fillForm(tester, to: '0x1234567890123456789012345678901234567890', amount: '.5');
     expect(_sendEnabled(tester), isTrue, reason: '省略整数部分的 .5 也是有效金额');
 
     // 收尾：拆掉弹层，别把 31s 刷新定时器留到测试结束
@@ -167,10 +167,10 @@ void main() {
   testWidgets('按币种精度解析：BTC 第 9 位小数不可发送', (tester) async {
     await _openTransferTab(tester, coin: _btc);
 
-    await _fillForm(tester, to: 'bc1qexample', amount: '0.000000001');
+    await _fillForm(tester, to: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4', amount: '0.000000001');
     expect(_sendEnabled(tester), isFalse, reason: 'BTC 只到 8 位小数，超出精度不该可点');
 
-    await _fillForm(tester, to: 'bc1qexample', amount: '0.00000001');
+    await _fillForm(tester, to: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4', amount: '0.00000001');
     expect(_sendEnabled(tester), isTrue, reason: '1 satoshi 是有效金额');
 
     await tester.pumpWidget(const SizedBox());
@@ -190,9 +190,9 @@ void main() {
     await tester.tap(find.text('转账'));
     await tester.pump();
 
-    await _fillForm(tester, to: 'bc1qexample', amount: '0.1');
+    await _fillForm(tester, to: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4', amount: '0.1');
     expect(_sendEnabled(tester), isTrue, reason: 'Taproot 抽屉可以发送');
-    await _fillForm(tester, to: 'bc1qexample', amount: '0');
+    await _fillForm(tester, to: 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4', amount: '0');
     expect(_sendEnabled(tester), isFalse, reason: '金额校验对 Taproot 同样生效');
 
     await tester.pumpWidget(const SizedBox());
@@ -326,7 +326,7 @@ void main() {
     // 0.01 + 典型 gas 0.0005 远超余额 0.001
     await _fillForm(
       tester,
-      to: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      to: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
       amount: '0.01',
     );
     expect(_sendEnabled(tester), isFalse, reason: '余额不足不该可点');
@@ -349,7 +349,7 @@ void main() {
     final l10n = AppLocalizations.of(
       tester.element(find.byType(Scaffold).last),
     )!;
-    const to = 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    const to = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
 
     await _fillForm(tester, to: to, amount: '2');
     expect(find.text(l10n.transferAmountInsufficient), findsOneWidget);
@@ -368,7 +368,7 @@ void main() {
   testWidgets('jetton 按各自 decimals 校验金额精度（USDT 6 位）', (tester) async {
     await _openTransferTab(tester, coin: _usdtJetton);
 
-    const to = 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA';
+    const to = 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs';
     // 第 7 位小数超出 6 位精度 → 禁用（修复前按 9 位会误放行）
     await _fillForm(tester, to: to, amount: '0.0000001');
     expect(_sendEnabled(tester), isFalse);
@@ -423,7 +423,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('点转账标签：余额不足时金额框描边标红，不冒底部红字',
+  testWidgets('余额不足时转账标签与发送钮一起禁用，行内仍报余额不足',
       (tester) async {
     await _openTransferTab(tester, coin: _ton, initialBalance: '0.001');
     final l10n = AppLocalizations.of(
@@ -431,39 +431,21 @@ void main() {
     )!;
     await _fillForm(
       tester,
-      to: 'EQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+      to: 'EQCxE6mUtQJKFnGfaROTKOt1lZbDiiX1kCixRv7Nw2Id_sDs',
       amount: '0.01',
     );
     expect(find.text(l10n.transferAmountInsufficient), findsOneWidget);
-
-    // 已在转账 tab，再点底部转账标签触发校验标红
-    await tester.tap(find.byIcon(Icons.send));
-    await tester.pump();
-
-    final amountField = tester.widget<TextField>(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is TextField && widget.controller?.text == '0.01',
-      ),
-    );
-    expect(amountField.decoration?.errorText, isNull);
-    final amountDecorator = tester.widget<InputDecorator>(
-      find.descendant(
-        of: find.byWidgetPredicate(
-          (widget) =>
-              widget is TextField && widget.controller?.text == '0.01',
-        ),
-        matching: find.byType(InputDecorator),
-      ),
-    );
-    final color =
-        (amountDecorator.decoration.enabledBorder! as OutlineInputBorder)
-            .borderSide
-            .color;
-    expect(color.r, greaterThan(0.6));
-    expect(color.r, greaterThan(color.g * 3));
-    expect(color.r, greaterThan(color.b * 3));
-    expect(find.text(l10n.transferAmountInsufficient), findsOneWidget);
+    expect(_sendEnabled(tester), isFalse);
+    final dockEnabled = tester
+            .widget<InkWell>(
+              find.ancestor(
+                of: find.byIcon(Icons.send),
+                matching: find.byType(InkWell),
+              ),
+            )
+            .onTap !=
+        null;
+    expect(dockEnabled, isFalse);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

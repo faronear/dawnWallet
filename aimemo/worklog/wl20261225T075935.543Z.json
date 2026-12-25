@@ -1,0 +1,33 @@
+{
+  "utc": "20261225T075935.543Z",
+  "time": "2026-12-25 15:59+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "实验方案 2：转账标签在 _canSend 不成立时与发送钮同源置灰禁用",
+      "detail": [
+        "_BottomDockTab 新增 disabled：置灰口径对齐 FilledButton 禁用态（底 onSurface 12%、字/图标 38%），InkWell.onTap 与 Semantics.onTap 置空、光标恢复默认；转账标签传 disabled: _sheetTab == 1 && (!_canSend || _sendBusy)。只在转账 tab 内禁用，其他 tab 下仍可点击进入。",
+        "_onTransferDockTap 在条件不足时直接 return；方案 1 的条目报错代码保留未删，便于对比切回。"
+      ]
+    },
+    {
+      "brief": "接入 isValidRecipientAddress：地址与金额实时校验、延迟 500ms 标红",
+      "detail": [
+        "新增 app/lib/wallet/recipient_address.dart 纯函数 isValidRecipientAddress(raw, coin)，按链复用发送路径同一套解析：BTC 用新公开的 isValidBtcRecipient（btc_client.dart，含主网/测试网匹配）、TON 用 TonAddress、EVM 用 0x+40hex 与 EthereumAddress.fromHex；纯本地 CPU、无网络。",
+        "_canSend 加入该校验，地址/金额按钮状态逐字实时联动；地址框与金额框的红框/红字各走 500ms 防抖，停手后才亮，避免输入过程一路被红框追着。地址报错用框下 errorText「地址无效」；金额非法表达沿用「和余额不足一样放后面」的行内红字「金额无效」+ 红框。dispose 取消两个 timer，_loadFormDraft 也触发一次检查。",
+        "修掉一个漏洞：InputDecorator 报错时会把内部 IconTheme 染成 error，_LabeledIconAction 的 Icon 没写颜色导致粘贴/扫描图标跟着变红；给 Icon 显式指定 onSurfaceVariant（老板 2026-12-25）。",
+        "l10n 新增 transferAddressInvalid（zh 地址无效 / en Invalid address），已执行 npm run l10n。"
+      ]
+    },
+    {
+      "brief": "测试与验证",
+      "detail": [
+        "新增 recipient_address_test.dart（7 例覆盖三链合法/非法及 BTC 网络不匹配）；coin_sheet_transfer_dock_test.dart 改为验证方案 2 禁用态，并补地址/金额各 500ms 延迟标红、图标不随报错变红用例；coin_sheet_send_enabled_test.dart 里原先的假地址（0xabc / bc1qexample / EQAAAA…）换成真实有效地址，并把「点转账标签金额框描边红」用例改为「余额不足时转账标签与发送钮一起禁用」。",
+        "flutter analyze 0 issues；5 个相关测试文件全绿；LEVEL=1 npm run app-mac-reload 已热重载；老板验收后 commit，不 push。"
+      ]
+    }
+  ]
+}

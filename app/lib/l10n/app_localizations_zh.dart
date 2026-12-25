@@ -741,6 +741,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get transferAddressRequired => '请填写收款地址';
 
   @override
+  String get transferAddressInvalid => '地址无效';
+
+  @override
   String get transferAmountRequired => '请填写金额';
 
   @override

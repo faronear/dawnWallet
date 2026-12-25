@@ -39,6 +39,7 @@ import 'fee_tier.dart';
 import 'history_client.dart';
 import 'jetton_client.dart';
 import 'price_service.dart' show defaultPriceProvider;
+import 'recipient_address.dart' show isValidRecipientAddress;
 import 'private_key.dart';
 import 'ton_client.dart';
 import 'ton_faucet.dart';
@@ -717,11 +718,21 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 用户一改表单就清掉，避免旧报错跟着新输入。
   bool _showTransferValidationErrors = false;
 
+  /// 地址实时校验的延迟标红（老板 2026-12-25 方案 1）：停手 500ms 后
+  /// 才亮红框/红字，避免输入过程中一路被红框追着；_canSend 仍逐字实时算。
+  Timer? _addressInvalidDebounce;
+  bool _showAddressInvalid = false;
+
+  /// 金额非法数字表达（"."、"1..3"、"0"、超精度）同样停手 500ms 后亮
+  /// 红框与行内红字；_canSend 里的 _parsesPositiveAmount() 仍实时逐字算。
+  Timer? _amountInvalidDebounce;
+  bool _showAmountInvalid = false;
+
   /// 必填项（收款地址/金额）都非空、且金额能解析出正数才允许发送
   /// （2026-12-14 老板拍板：只判空挡不住 "."、"1..3"、"0" 这类半成品，
   /// 点下去只能等发送时再报错）。
   bool get _canSend =>
-      _toController.text.trim().isNotEmpty &&
+      isValidRecipientAddress(_toController.text, widget.coin) &&
       _parsesPositiveAmount() &&
       // 自定义档合法性按链校验（BTC ≥0.1 sat/vB / EVM ≥ baseFee+tip /
       // TON 押金 0.01..0.5 TON）
@@ -745,11 +756,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           : null;
 
   /// 金额栏行内红字（与「余额不足」同位置、在 symbol 左侧）：余额不足常显；
-  /// 非法输入（如 "."、"1..3"、"0"、超精度）在点了转账标签后才报，
+  /// 非法输入（如 "."、"1..3"、"0"、超精度）停手 500ms 后实时报，
   /// 不自动清空用户输入（老板 2026-12-25）。
   String? _amountInlineError(AppLocalizations l10n) {
     if (_amountExceedsBalance) return l10n.transferAmountInsufficient;
-    if (_showTransferValidationErrors &&
+    if ((_showAmountInvalid || _showTransferValidationErrors) &&
         _amountController.text.trim().isNotEmpty &&
         !_parsesPositiveAmount()) {
       return l10n.walletErrorBadAmount;
@@ -779,6 +790,57 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       // 整数还可能落在 toInt 上），一律按不可发送处理。
       return false;
     }
+  }
+
+  /// 地址输入：实时联动按钮可用态，红框/红字延迟 500ms 才亮。
+  void _onAddressChanged() {
+    _scheduleAddressInvalidCheck();
+    _onRequiredChanged();
+  }
+
+  void _scheduleAddressInvalidCheck() {
+    _addressInvalidDebounce?.cancel();
+    final text = _toController.text.trim();
+    if (text.isEmpty || isValidRecipientAddress(text, widget.coin)) {
+      if (_showAddressInvalid) {
+        _showAddressInvalid = false;
+        if (mounted) setState(() {});
+      }
+      return;
+    }
+    _addressInvalidDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      final current = _toController.text.trim();
+      if (current.isNotEmpty &&
+          !isValidRecipientAddress(current, widget.coin)) {
+        setState(() => _showAddressInvalid = true);
+      }
+    });
+  }
+
+  /// 金额输入：实时联动按钮可用态，非法数字表达延迟 500ms 才标红。
+  void _onAmountChanged() {
+    _scheduleAmountInvalidCheck();
+    _onRequiredChanged();
+  }
+
+  void _scheduleAmountInvalidCheck() {
+    _amountInvalidDebounce?.cancel();
+    final text = _amountController.text.trim();
+    if (text.isEmpty || _parsesPositiveAmount()) {
+      if (_showAmountInvalid) {
+        _showAmountInvalid = false;
+        if (mounted) setState(() {});
+      }
+      return;
+    }
+    _amountInvalidDebounce = Timer(const Duration(milliseconds: 500), () {
+      if (!mounted) return;
+      final current = _amountController.text.trim();
+      if (current.isNotEmpty && !_parsesPositiveAmount()) {
+        setState(() => _showAmountInvalid = true);
+      }
+    });
   }
 
   /// 必填项变化时刷新发送钮可用态。
@@ -1695,6 +1757,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _toController.text = _formDraft.to ?? '';
     _amountController.text = _formDraft.amount ?? '';
     _commentController.text = _formDraft.comment ?? '';
+    _scheduleAddressInvalidCheck();
+    _scheduleAmountInvalidCheck();
   }
 
   /// 反馈区摘要（老板 2026-12-14 建、2026-12-19 结构化）：From/To/Amount/
@@ -1807,8 +1871,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (_sheetTab == 1 && _isBtc) unawaited(_loadFeeUtxos());
     _startAutoRefresh();
     // 必填项变化时刷新发送钮可用态（2026-12-14 老板拍板）
-    _toController.addListener(_onRequiredChanged);
-    _amountController.addListener(_onRequiredChanged);
+    _toController.addListener(_onAddressChanged);
+    _amountController.addListener(_onAmountChanged);
     // 自定义费率变化同样要刷新发送钮可用态（老板 2026-12-15）
     _customFeeCtrl.addListener(_onRequiredChanged);
     // 草稿恢复的 to/amount 不会触发 listener（controller 赋值不触发），
@@ -1870,6 +1934,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     unawaited(CoinSheetDraftStore.persistSelector(_storeKey));
     _autoRefresh?.cancel();
     _activationDebounce?.cancel();
+    _addressInvalidDebounce?.cancel();
+    _amountInvalidDebounce?.cancel();
     // 收掉页级 RPC 客户端（2026-12-14）：页面现在翻走即销毁，不收的话每次
     // 进出都会新建一个 http.Client。三种「忙」都不能收：发送中收会把正在
     // 广播的请求掐断（用户看到失败、链上可能已发出）；查询中收会让那一轮
@@ -1881,8 +1947,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     }
     // 忙着收不了的情况，由 _disposeRpcIfIdle 在忙态结束时补收。
     // 转账 tab 表单控制器（老板 2026-12-13）：随弹层销毁统一释放
-    _toController.removeListener(_onRequiredChanged);
-    _amountController.removeListener(_onRequiredChanged);
+    _toController.removeListener(_onAddressChanged);
+    _amountController.removeListener(_onAmountChanged);
     _toController.dispose();
     _amountController.dispose();
     _commentController.dispose();
@@ -2949,21 +3015,16 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _refreshBalance();
   }
 
-  /// 底部「转账」标签点击（老板 2026-12-25）：已在转账 tab 时与「发送」
-  /// 同功能——条件齐备直接发（忙碌时重入保护），条件不足则在各不足条目
-  /// 上红字报错；不在这个 tab 时按原样只切换过去。
+  /// 底部「转账」标签点击（老板 2026-12-25 实验方案 2）：已在转账 tab 时
+  /// 与「发送」同功能，条件不成立时标签按钮本身置灰禁用（[:_canSend] 与
+  /// 发送钮同源）；不在这个 tab 时按原样只切换过去。
   void _onTransferDockTap() {
     if (_sheetTab != 1) {
       _selectSheetTab(1);
       return;
     }
-    if (_sendBusy || _sendConfirming) return;
-    if (_canSend) {
-      _showTransferValidationErrors = false;
-      unawaited(_sendTransfer());
-    } else {
-      setState(() => _showTransferValidationErrors = true);
-    }
+    if (_sendBusy || _sendConfirming || !_canSend) return;
+    unawaited(_sendTransfer());
   }
 
   /// 底部主导航切换（原 SegmentedButton 回调逻辑）。
@@ -3036,6 +3097,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 hidden: hidden,
                 // 广播中把小飞机换成 loading（老板 2026-12-25），与发送钮同拍
                 loading: _sendBusy,
+                // 实验方案 2：在转账 tab 内条件不齐时，标签与发送钮一样置灰禁用
+                disabled: _sheetTab == 1 && (!_canSend || _sendBusy),
                 onTap: _onTransferDockTap,
               ),
             ),
@@ -4512,6 +4575,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final l10n = AppLocalizations.of(context)!;
     final colors = Theme.of(context).colorScheme;
     final addressError = _transferAddressError(l10n);
+    final addressInvalidError =
+        _showAddressInvalid ? l10n.transferAddressInvalid : null;
     final amountEmptyError = _amountEmptyError(l10n);
     final amountInlineError = _amountInlineError(l10n);
     // BTC 转账已上线（老板 2026-12-13）：与 EVM/TON 共用同一表单，走
@@ -4553,6 +4618,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 hintStyle: addressError != null
                     ? TextStyle(color: colors.error)
                     : null,
+                // 非空地址停手 500ms 后仍非法 → 框下红字「地址无效」+ 红框；
+                // 此时框里已有内容，用 errorText 比 hint 更自然。
+                errorText: addressInvalidError,
                 // 显式白底（老板 2026-12-14）：隐藏币弹层的暖灰蒙版上
                 // 输入框也能看清是白底可输入
                 filled: true,
@@ -4589,7 +4657,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 // （2026-12-15 老板实测）。不设 minWidth 时宽度按内容收缩到 64。
                 suffixIconConstraints: const BoxConstraints(minHeight: 48),
               ),
-              addressError != null,
+              addressError != null || _showAddressInvalid,
               colors,
             ),
           ),
@@ -4655,8 +4723,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 ),
                 suffixIconConstraints: const BoxConstraints(minHeight: 48),
               ),
-              _showTransferValidationErrors &&
-                  (amountEmptyError != null || amountInlineError != null),
+              _showAmountInvalid ||
+                  (_showTransferValidationErrors &&
+                      (amountEmptyError != null || amountInlineError != null)),
               colors,
             ),
           ),
@@ -5661,7 +5730,13 @@ class _LabeledIconAction extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 20),
+            // 显式颜色：InputDecorator 报错时会把 IconTheme 染成 error，
+            // 不写死颜色会让粘贴/扫描图标跟着变红（老板 2026-12-25）
+            Icon(
+              icon,
+              size: 20,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             Text(
               label,
               style: TextStyle(
@@ -5879,6 +5954,7 @@ class _BottomDockTab extends StatelessWidget {
     required this.onTap,
     this.hidden = false,
     this.loading = false,
+    this.disabled = false,
   });
 
   final IconData icon;
@@ -5887,35 +5963,50 @@ class _BottomDockTab extends StatelessWidget {
   final VoidCallback onTap;
   final bool hidden;
   final bool loading;
+  final bool disabled;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final solidActive = selected && !hidden;
+    final solidActive = selected && !hidden && !disabled;
+    // 禁用态对齐 FilledButton 的置灰口径：底 onSurface 12%、字/图标 38%
+    final disabledBg = colors.onSurface.withValues(alpha: 0.12);
+    final disabledFg = colors.onSurface.withValues(alpha: 0.38);
+    final bg = disabled
+        ? disabledBg
+        : selected
+            ? (hidden
+                  ? Colors.white.withValues(alpha: 0.22)
+                  : const Color(0xFF2271F7))
+            : Colors.transparent;
+    final fg = disabled
+        ? disabledFg
+        : selected
+            ? Colors.white
+            : colors.onSurfaceVariant;
     return Semantics(
       button: true,
+      enabled: !disabled,
       selected: selected,
       label: label,
-      onTap: onTap,
+      onTap: disabled ? null : onTap,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Material(
           color: Colors.transparent,
           child: InkWell(
-            onTap: onTap,
+            onTap: disabled ? null : onTap,
             excludeFromSemantics: true,
             borderRadius: BorderRadius.circular(16),
-            mouseCursor: SystemMouseCursors.click,
+            mouseCursor: disabled
+                ? SystemMouseCursors.basic
+                : SystemMouseCursors.click,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 180),
               curve: Curves.easeOut,
               padding: const EdgeInsets.symmetric(vertical: 7),
               decoration: BoxDecoration(
-                color: selected
-                    ? (hidden
-                          ? Colors.white.withValues(alpha: 0.22)
-                          : const Color(0xFF2271F7))
-                    : Colors.transparent,
+                color: bg,
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: solidActive
                     ? [
@@ -5938,15 +6029,13 @@ class _BottomDockTab extends StatelessWidget {
                           height: 19,
                           child: CircularProgressIndicator(
                             strokeWidth: 2.2,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              selected ? Colors.white : colors.onSurfaceVariant,
-                            ),
+                            valueColor: AlwaysStoppedAnimation<Color>(fg),
                           ),
                         )
                       : Icon(
                           icon,
                           size: 19,
-                          color: selected ? Colors.white : colors.onSurfaceVariant,
+                          color: fg,
                         ),
                   const SizedBox(height: 2),
                   Text(
@@ -5956,7 +6045,7 @@ class _BottomDockTab extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                      color: selected ? Colors.white : colors.onSurfaceVariant,
+                      color: fg,
                     ),
                   ),
                 ],

@@ -1484,6 +1484,12 @@ abstract class AppLocalizations {
   /// **'Enter a recipient address'**
   String get transferAddressRequired;
 
+  /// No description provided for @transferAddressInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid address'**
+  String get transferAddressInvalid;
+
   /// No description provided for @transferAmountRequired.
   ///
   /// In en, this message translates to:

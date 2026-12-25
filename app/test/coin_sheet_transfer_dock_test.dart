@@ -1,5 +1,5 @@
-// 底部「转账」标签在转账 tab 内兼作发送钮（老板 2026-12-25）：条件不足时
-// 发送钮仍灰禁，点转账标签在各不足条目上红字报错；改好表单后报错消失。
+// 底部「转账」标签实验方案 2（老板 2026-12-25）：在转账 tab 内与发送钮
+// 同源禁用（_canSend），条件不成立时置灰不可点；不在转账 tab 时仍可切过去。
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -88,78 +88,73 @@ void main() {
 
   Finder transferDock() => find.byIcon(Icons.send);
 
+  bool transferDockEnabled(WidgetTester tester) => tester
+          .widget<InkWell>(
+            find.ancestor(
+              of: transferDock(),
+              matching: find.byType(InkWell),
+            ),
+          )
+          .onTap !=
+      null;
+
   bool sendButtonEnabled(WidgetTester tester) =>
       tester.widget<FilledButton>(find.widgetWithText(FilledButton, '发送'))
           .onPressed !=
       null;
 
-  testWidgets('进入转账 tab 后条件不足：发送钮灰禁，点转账标签红字报错',
+  testWidgets('进入转账 tab 后条件不足：转账标签与发送钮同源置灰禁用',
       (tester) async {
     await pumpSheet(tester);
-    // 第一次点只切到转账 tab，不报错
+    // 不在转账 tab 时标签仍可点，用来切进转账 tab
+    expect(transferDockEnabled(tester), isTrue);
     await tester.tap(transferDock());
     await tester.pumpAndSettle();
+    expect(sendButtonEnabled(tester), isFalse);
+    expect(transferDockEnabled(tester), isFalse);
     expect(find.text('请填写收款地址'), findsNothing);
     expect(find.text('请填写金额'), findsNothing);
-    expect(sendButtonEnabled(tester), isFalse);
 
-    // 已在转账 tab 再点：条件不足，条目上红字报错
-    await tester.tap(transferDock());
+    // 禁用态点它不报错、不启动发送
+    await tester.tap(transferDock(), warnIfMissed: false);
     await tester.pumpAndSettle();
-    expect(find.text('请填写收款地址'), findsOneWidget);
-    expect(find.text('请填写金额'), findsOneWidget);
-    expect(sendButtonEnabled(tester), isFalse);
+    expect(find.text('请填写收款地址'), findsNothing);
 
-    // 地址红字在框内（hint，不是框下 errorText），label 升到上方当 title
-    final addressField = tester.widget<TextField>(find.byType(TextField).at(0));
-    expect(addressField.decoration?.errorText, isNull);
-    expect(addressField.decoration?.hintText, '请填写收款地址');
-    expect(
-      addressField.decoration?.floatingLabelBehavior,
-      FloatingLabelBehavior.always,
-    );
-    expect(addressField.decoration?.hintStyle?.color?.r, greaterThan(0.6));
-    final amountField = tester.widget<TextField>(find.byType(TextField).at(1));
-    expect(amountField.decoration?.errorText, isNull);
-    expect(amountField.decoration?.hintText, '请填写金额');
-    expect(
-      amountField.decoration?.floatingLabelBehavior,
-      FloatingLabelBehavior.always,
-    );
-    expect(amountField.decoration?.hintStyle?.color?.r, greaterThan(0.6));
-
-    // 填好两项后报错消失、发送钮可用
+    // 填好两项后两个按钮一起恢复可用
     await tester.enterText(
       find.byType(TextField).at(0),
       '0x1234567890123456789012345678901234567890',
     );
     await tester.enterText(find.byType(TextField).at(1), '0.1');
     await tester.pumpAndSettle();
-    expect(find.text('请填写收款地址'), findsNothing);
-    expect(find.text('请填写金额'), findsNothing);
     expect(sendButtonEnabled(tester), isTrue);
+    expect(transferDockEnabled(tester), isTrue);
   });
 
-  testWidgets('金额非法输入时点转账标签：行内红字「金额无效」，不清空输入',
+  testWidgets('金额非法表达：按钮立即禁用，行内「金额无效」延迟 500ms 才亮',
       (tester) async {
     await pumpSheet(tester);
-    await tester.tap(transferDock()); // 切到转账 tab
+    await tester.tap(transferDock());
     await tester.pumpAndSettle();
     await tester.enterText(
       find.byType(TextField).at(0),
       '0x1234567890123456789012345678901234567890',
     );
-    await tester.enterText(find.byType(TextField).at(1), '1..3');
+    await tester.enterText(find.byType(TextField).at(1), '0.1');
     await tester.pumpAndSettle();
+    expect(sendButtonEnabled(tester), isTrue);
+    expect(transferDockEnabled(tester), isTrue);
+
+    await tester.enterText(find.byType(TextField).at(1), '1..3');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(sendButtonEnabled(tester), isFalse);
+    expect(transferDockEnabled(tester), isFalse);
     expect(find.text('金额无效'), findsNothing);
 
-    await tester.tap(transferDock());
-    await tester.pumpAndSettle();
+    await tester.pump(const Duration(milliseconds: 600));
     expect(find.text('金额无效'), findsOneWidget);
     final amountField = tester.widget<TextField>(find.byType(TextField).at(1));
-    expect(amountField.controller?.text, '1..3');
     expect(amountField.decoration?.errorText, isNull);
-    expect(amountField.decoration?.hintText, isNull);
     final amountDecorator = tester.widget<InputDecorator>(
       find.descendant(
         of: find.byType(TextField).at(1),
@@ -173,5 +168,67 @@ void main() {
     expect(color.r, greaterThan(0.6));
     expect(color.r, greaterThan(color.g * 3));
     expect(color.r, greaterThan(color.b * 3));
+
+    await tester.enterText(find.byType(TextField).at(1), '0.1');
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('金额无效'), findsNothing);
+    expect(sendButtonEnabled(tester), isTrue);
+    expect(transferDockEnabled(tester), isTrue);
+  });
+
+  testWidgets('非法地址：按钮立即禁用，地址框红字延迟 500ms 才亮',
+      (tester) async {
+    await pumpSheet(tester);
+    await tester.tap(transferDock());
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      '0x1234567890123456789012345678901234567890',
+    );
+    await tester.enterText(find.byType(TextField).at(1), '0.1');
+    await tester.pumpAndSettle();
+    expect(sendButtonEnabled(tester), isTrue);
+    expect(transferDockEnabled(tester), isTrue);
+
+    await tester.enterText(find.byType(TextField).at(0), '0xabc');
+    await tester.pump(const Duration(milliseconds: 100));
+    // 按钮实时联动，但报错还没亮
+    expect(sendButtonEnabled(tester), isFalse);
+    expect(transferDockEnabled(tester), isFalse);
+    expect(find.text('地址无效'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.text('地址无效'), findsOneWidget);
+    final addressField = tester.widget<TextField>(find.byType(TextField).at(0));
+    expect(addressField.decoration?.errorText, '地址无效');
+    final addressDecorator = tester.widget<InputDecorator>(
+      find.descendant(
+        of: find.byType(TextField).at(0),
+        matching: find.byType(InputDecorator),
+      ),
+    );
+    final color =
+        (addressDecorator.decoration.enabledBorder! as OutlineInputBorder)
+            .borderSide
+            .color;
+    expect(color.r, greaterThan(0.6));
+    expect(color.r, greaterThan(color.g * 3));
+    expect(color.r, greaterThan(color.b * 3));
+    // 粘贴/扫描图标不跟着 InputDecorator 的 error IconTheme 变红
+    for (final icon in [Icons.content_paste, Icons.qr_code_scanner]) {
+      final iconColor = tester.widget<Icon>(find.byIcon(icon)).color;
+      expect(iconColor, isNot(color));
+      expect(iconColor?.r, lessThan(0.6));
+    }
+
+    // 改回合法地址：报错立即消失、两个按钮恢复
+    await tester.enterText(
+      find.byType(TextField).at(0),
+      '0x1234567890123456789012345678901234567890',
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('地址无效'), findsNothing);
+    expect(sendButtonEnabled(tester), isTrue);
+    expect(transferDockEnabled(tester), isTrue);
   });
 }

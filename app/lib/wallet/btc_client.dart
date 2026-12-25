@@ -1072,6 +1072,18 @@ Future<String> sendBtcTransfer({
   );
 }
 
+/// 只判断收款地址是否合法（与 [sendBtcTransfer] 同一套解析，含主网/测试网
+/// 匹配）；供转账表单实时校验（老板 2026-12-25）。
+bool isValidBtcRecipient(String raw, {required bool testnet}) {
+  final network = testnet ? BitcoinNetwork.testnet : BitcoinNetwork.mainnet;
+  try {
+    _parseBtcRecipient(raw, network, testnet: testnet);
+    return true;
+  } on BtcTransferError {
+    return false;
+  }
+}
+
 /// 按指定网络解析地址；不合法返回 null（bech32 走 witness 版本判断，
 /// 因此 taproot `bc1p...` 也能收；花费侧的 P2TR 输入见 sendBtcTransfer 的
 /// Taproot 分支）。

@@ -38,10 +38,16 @@ class WcService {
     final existing = _kit;
     if (existing != null) return existing;
     if (_initializing) {
-      while (_kit == null) {
-        await Future<void>.delayed(const Duration(milliseconds: 20));
+      // 并发调用等待首初始化完成；设上限防死等——首初始化失败时 _kit
+      // 永远不会就位，无上限的轮询会永久挂起（补审 2026-12-25）
+      for (var waited = 0; _kit == null && waited < 100; waited++) {
+        await Future<void>.delayed(const Duration(milliseconds: 100));
       }
-      return _kit!;
+      final kit = _kit;
+      if (kit == null) {
+        throw StateError('WalletConnect init failed');
+      }
+      return kit;
     }
     if (kWcProjectId.isEmpty) {
       throw StateError('WALLETCONNECT_PROJECTID 未配置');

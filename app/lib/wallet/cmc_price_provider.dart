@@ -111,6 +111,8 @@ class CmcPriceProvider implements PriceProvider {
 /// [idToKeys]：UCID → 本地 coinKey 列表。[source]：来源名，写进 CoinPrice。
 /// 兼容 v1（data 为以 id 为键的 Map、quote 为含 'USD' 键的 Map）与 v3
 /// （data 为 List、quote 为含 symbol='USD' 元素的 List）两种响应形态。
+/// 契约：响应中缺失的 id / 无 USD 报价的资产会被静默跳过——返回的 Map
+/// 不含该 key，调用方须把「key 不在结果里」当「无报价」而非错误。
 Map<String, CoinPrice> parseCmcQuotes(
   String body,
   Map<int, List<String>> idToKeys,

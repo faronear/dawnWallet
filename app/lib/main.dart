@@ -97,8 +97,14 @@ class _DawnAppState extends State<DawnApp> {
     WcService.instance.pendingProposal.addListener(_onWcProposal);
     WcService.instance.pendingRequest.addListener(_onWcRequest);
     _appLinks = AppLinks();
-    _wcLinkSub = _appLinks!.uriLinkStream.listen(_onWcUri);
-    final initial = await _appLinks!.getInitialLink();
+    // 深链流错误兜底：不处理会以未捕获异常冒出（评审 #4）
+    _wcLinkSub = _appLinks!.uriLinkStream.listen(_onWcUri, onError: (_) {});
+    Uri? initial;
+    try {
+      initial = await _appLinks!.getInitialLink();
+    } catch (_) {
+      return;
+    }
     // async gap 后复查：销毁竞态下不再对已拆除的根状态发起配对（评审 #9）
     if (!mounted) return;
     _onWcUri(initial);
@@ -113,7 +119,12 @@ class _DawnAppState extends State<DawnApp> {
     final proposal = WcService.instance.pendingProposal.value;
     if (proposal == null || proposal.id == _shownWcProposalId) return;
     final ctx = AppLockEnforcer.navigatorKey.currentContext;
-    if (ctx == null) return;
+    if (ctx == null) {
+      // 导航器尚未构建（启动早期）：主动拒绝，不让请求滞留到 dApp 超时
+      // （评审 #5；ValueNotifier 不重发，错过即永久错过）
+      WcService.instance.reject(proposal).catchError((_) {});
+      return;
+    }
     wcCurrentAccount().then((account) {
       if (!ctx.mounted) return;
       if (account == null) {
@@ -139,7 +150,11 @@ class _DawnAppState extends State<DawnApp> {
     final request = WcService.instance.pendingRequest.value;
     if (request == null || request.id == _shownWcRequestId) return;
     final ctx = AppLockEnforcer.navigatorKey.currentContext;
-    if (ctx == null) return;
+    if (ctx == null) {
+      // 同提案口径：导航器未构建也主动拒绝，不滞留（评审 #5）
+      WcService.instance.rejectRequest(request).catchError((_) {});
+      return;
+    }
     // 通知条与文案在 await 前同步捕获（async 间隙后 context 不可靠）
     final overlay = Overlay.of(ctx, rootOverlay: true);
     final errorMessage =

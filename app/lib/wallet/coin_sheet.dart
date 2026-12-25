@@ -802,9 +802,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _addressInvalidDebounce?.cancel();
     final text = _toController.text.trim();
     if (text.isEmpty || isValidRecipientAddress(text, widget.coin)) {
-      if (_showAddressInvalid) {
-        _showAddressInvalid = false;
-        if (mounted) setState(() {});
+      if (mounted && _showAddressInvalid) {
+        setState(() => _showAddressInvalid = false);
       }
       return;
     }
@@ -828,9 +827,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _amountInvalidDebounce?.cancel();
     final text = _amountController.text.trim();
     if (text.isEmpty || _parsesPositiveAmount()) {
-      if (_showAmountInvalid) {
-        _showAmountInvalid = false;
-        if (mounted) setState(() {});
+      if (mounted && _showAmountInvalid) {
+        setState(() => _showAmountInvalid = false);
       }
       return;
     }
@@ -1889,6 +1887,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   @override
   void didUpdateWidget(covariant _CoinSheetBody oldWidget) {
     super.didUpdateWidget(oldWidget);
+    // valuation 实例被父层换新时跟随重挂监听（评审 2026-12-25）：否则旧
+    // notifier 上挂着本页 listener 泄漏，新实例永不被监听，美元行染红失效
+    if (widget.valuation != oldWidget.valuation) {
+      oldWidget.valuation?.removeListener(_onValuationChanged);
+      widget.valuation?.addListener(_onValuationChanged);
+    }
     if (widget.active == oldWidget.active) return;
     // 翻到这一页：重新计时并去抖查一次（离屏期间余额可能已变）；
     // 翻走：停表（多页同时 31s 轮询会把 RPC 额度浪费在没有人在看的币上）。
@@ -3372,8 +3376,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             // jetton 的下游交易（jetton wallet 执行 / 709 / bounce）可能晚
             // 几秒才被 v3 indexer 收录：trace 未完整时只有外层钱包成功，
             // 直接报「已确认」会与 tonviewer 的 Failed 相反。合约币轮询补查
-            // 到 trace 完整或明确失败（最多 5 次 × 3s）；仍拿不到完整结果
-            // 一律降级「未核实」，绝不报成功（老板 2026-12-24）。
+            // 到 trace 完整或明确失败（最多 5 次 × 3s）；首查 verified 也
+            // 再延迟 3s 复查一次、以复查结果为准，复查拿不到一律降级
+            // 「未核实」，绝不报成功（老板 2026-12-24/25）。
             final attempts = _isToken ? 5 : 1;
             for (var attempt = 0; attempt < attempts; attempt++) {
               if (attempt > 0) {
@@ -3391,7 +3396,26 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 break;
               }
               outcome = next;
-              if (outcome.failed || outcome.verified) break;
+              if (outcome.failed) break;
+              if (outcome.verified) {
+                // 首查 verified 不直接定论（jetton 下游可能晚几秒落链）：
+                // 合约币再复查一次，以复查结果为准（评审 2026-12-25）
+                if (!_isToken) break;
+                await Future<void>.delayed(const Duration(seconds: 3));
+                ({bool failed, bool verified})? recheck;
+                try {
+                  recheck = await fetchTonTraceOutcome(
+                    txHash,
+                    testnet: testnet,
+                  );
+                } catch (_) {}
+                if (recheck == null) {
+                  outcome = (failed: false, verified: false);
+                } else {
+                  outcome = recheck;
+                }
+                break;
+              }
             }
           }
           final executionFailed = outcome?.failed ?? false;

@@ -1,0 +1,36 @@
+{
+  "utc": "20261225T134636.815Z",
+  "time": "2026-12-25 21:46+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "全量补审（900s 预算内 9/19 批）新发现 8 个，修复 7 个、跳过 1 个",
+      "detail": [
+        "P2 #1 coin_sheet didUpdateWidget：valuation 实例更换时 removeListener 旧/addListener 新，修监听泄漏与染红失效",
+        "P2 #2 jetton 过早确认：首查 verified 后再延迟 3s 复查一次、以复查为准，复查拿不到降级「未核实」，恢复旧版 recheck 口径",
+        "#4 getInitialLink 包 try/catch，uriLinkStream.listen 加 onError，启动期平台通道异常不再裸抛",
+        "#5 ctx==null（导航器未构建）时提案/请求也主动 reject，不再滞留到 dApp 超时",
+        "#3 asset_page 注释与代码矛盾：更新为现状（5 个按钮、Wrap 自适应换行）",
+        "#7 parseCmcQuotes 补契约注释：缺 id/无 USD 报价静默跳过，返回 Map 不含 key = 无报价而非错误",
+        "#8 地址/金额标红清除的 mounted 守卫统一（可读性）",
+        "#6 跳过：updatedAt 下游只作展示，陈旧判定走「本轮无报价」口径，DateTime.now() 兜底不会掩盖陈旧"
+      ]
+    },
+    {
+      "brief": "亲自补审剩余高危文件（上次后台审查两次超时未覆盖）",
+      "detail": [
+        "wc_service.dart：审批/拒绝/请求队列/响应链路整体健壮，唯一问题是 _ensureInit 并发等待 while(_kit==null) 无上限——首初始化失败时永久挂起，改为 100×100ms 上限后抛错",
+        "wc_signer.dart：personal_sign EIP-191 口径正确（不传 chainId，v=27/28）；sendTransaction 参数透传前已经 approveRequest 的 from/chainId 双重校验",
+        "ton_wallet_signer.dart：金额全程 BigInt 整数运算、hex 奇偶校验、负数/零值拒绝，签名布局 V4/V5 分版本正确",
+        "ton_client.dart fetchTonTraceOutcome/parseTonTraceOutcome：失败路径一律返回 null 交调用方降级，skipped_actions/msgs_created/result_code/bounced 判定周全，未发现问题"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 5 文件无问题；coin_sheet_usd_price / usd_valuation / coin_sheet_transfer_dock / ton_tx_hash / price_provider 共 52 用例全过；LEVEL=2 热重启已送 debug 会话"
+    }
+  ]
+}

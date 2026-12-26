@@ -78,6 +78,11 @@ class WalletStore {
           .convert(utf8.encode('$derivedSchemaVersion\u0000$mnemonic\u0000$passphrase'))
           .toString();
 
+  /// 观察地址账户的地址缓存指纹：只看公开地址与所属链，与助记词派生隔离。
+  static String watchDerivedFingerprint(String address, String chain) => sha256
+      .convert(utf8.encode('watchOnly\u0000$derivedSchemaVersion\u0000$chain\u0000$address'))
+      .toString();
+
   /// 读取全部账户（id → 账户）。无账户返回空 map。
   static Future<Map<String, WalletAccount>> loadAccounts() async {
     if (_cache != null) return _cache!;
@@ -159,10 +164,15 @@ class WalletStore {
 const String mnemonicFormatBip39 = 'bip39';
 const String mnemonicFormatTonNative = 'tonNative';
 const String mnemonicFormatPrivateKey = 'privateKey';
+const String mnemonicFormatWatchOnly = 'watchOnly';
 
 /// 私钥账户（[mnemonic] 存 hex 而非助记词）的单一判定入口。
 bool isPrivateKeyAccount(WalletAccount account) =>
     account.mnemonicFormat == mnemonicFormatPrivateKey;
+
+/// 观察地址账户（[mnemonic] 为空、只存公开地址，不能签名/交易）的单一判定入口。
+bool isWatchOnlyAccount(WalletAccount account) =>
+    account.mnemonicFormat == mnemonicFormatWatchOnly;
 
 /// 一个助记词账户的持久化元数据。助记词本体也在 JSON 里（整包进 Keychain）。
 class WalletAccount {
@@ -177,6 +187,8 @@ class WalletAccount {
     this.derivedAddresses,
     this.derivedFingerprint,
     this.mnemonicFormat = mnemonicFormatBip39,
+    this.watchAddress = '',
+    this.watchChain = '',
   });
 
   /// 从 JSON 构建。[createdAt] 缺省（老条目）时回退 Unix epoch（无法确知）。
@@ -194,6 +206,8 @@ class WalletAccount {
       derivedFingerprint: json['derivedFingerprint'] as String?,
       mnemonicFormat:
           (json['mnemonicFormat'] as String?) ?? mnemonicFormatBip39,
+      watchAddress: (json['watchAddress'] as String?) ?? '',
+      watchChain: (json['watchChain'] as String?) ?? '',
     );
   }
 
@@ -226,9 +240,15 @@ class WalletAccount {
   /// 写入地址缓存时的助记词指纹（见 WalletStore.derivedFingerprint）。
   final String? derivedFingerprint;
 
-  /// 助记词格式：[mnemonicFormatBip39]（默认，存量账户全归此）或
-  /// [mnemonicFormatTonNative]（仅 TON 链，币种列表随此过滤）。
+  /// 账户凭据格式：[mnemonicFormatBip39] / [mnemonicFormatTonNative] /
+  /// [mnemonicFormatPrivateKey] / [mnemonicFormatWatchOnly]。
   final String mnemonicFormat;
+
+  /// 观察地址（仅 watchOnly 账户；公开数据，[mnemonic] 为空串）。
+  final String watchAddress;
+
+  /// 观察地址所属链（如 `ethereum` / `bitcoin` / `ton-testnet`）。
+  final String watchChain;
 
   /// 复制账户并覆盖指定字段。只改 name 等单字段时用 copyWith，
   /// 避免手写整包漏字段（曾漏 order 把账户排序重置成 0，老板 2026-12-08）。
@@ -243,6 +263,8 @@ class WalletAccount {
     DerivedAddressSet? derivedAddresses,
     String? derivedFingerprint,
     String? mnemonicFormat,
+    String? watchAddress,
+    String? watchChain,
   }) =>
       WalletAccount(
         id: id ?? this.id,
@@ -255,6 +277,8 @@ class WalletAccount {
         derivedAddresses: derivedAddresses ?? this.derivedAddresses,
         derivedFingerprint: derivedFingerprint ?? this.derivedFingerprint,
         mnemonicFormat: mnemonicFormat ?? this.mnemonicFormat,
+        watchAddress: watchAddress ?? this.watchAddress,
+        watchChain: watchChain ?? this.watchChain,
       );
 
   Map<String, dynamic> toJson() => {
@@ -268,6 +292,8 @@ class WalletAccount {
         if (derivedAddresses != null) 'derivedAddresses': derivedAddresses!.toJson(),
         if (derivedFingerprint != null) 'derivedFingerprint': derivedFingerprint,
         if (mnemonicFormat != mnemonicFormatBip39) 'mnemonicFormat': mnemonicFormat,
+        if (watchAddress.isNotEmpty) 'watchAddress': watchAddress,
+        if (watchChain.isNotEmpty) 'watchChain': watchChain,
       };
 }
 

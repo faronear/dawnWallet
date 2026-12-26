@@ -16,7 +16,7 @@ import '../wallet/wallet_core.dart'
         ethWalletFromKeyHex,
         EthWallet;
 import '../wallet/wallet_store.dart'
-    show WalletAccount, WalletStore, isPrivateKeyAccount;
+    show WalletAccount, WalletStore, isPrivateKeyAccount, isWatchOnlyAccount;
 
 /// Reown Dashboard 项目 ID（编译期注入，localConfig.*.json 的
 /// WALLETCONNECT_PROJECTID）。它是客户端公开标识，不是私钥，但仍不进 git。
@@ -88,9 +88,15 @@ WcSupportedChain? wcChainForCaip2(String caip2) {
 }
 
 /// 当前账户的 EVM 签名凭据（兼容 BIP39 与私钥导入账户）。
-EthWallet wcEvmWallet(WalletAccount account) => isPrivateKeyAccount(account)
-    ? ethWalletFromKeyHex(account.mnemonic)
-    : deriveEthereumCredentials(account.mnemonic);
+/// 观察账户无凭据，任何签名路径都必须先排除它（见 wcCurrentAccount）。
+EthWallet wcEvmWallet(WalletAccount account) {
+  if (isWatchOnlyAccount(account)) {
+    throw StateError('Watch-only account cannot sign');
+  }
+  return isPrivateKeyAccount(account)
+      ? ethWalletFromKeyHex(account.mnemonic)
+      : deriveEthereumCredentials(account.mnemonic);
+}
 
 /// 解析 `wc:` 配对 URI（v2 形如 `wc:<topic>@2?relay-protocol=irn&symKey=<hex>`）；
 /// 非法 scheme / 缺 topic 或密钥一律返回 null。
@@ -107,7 +113,9 @@ Uri? parseWcUri(String raw) {
 }
 
 /// 当前账户的 EVM 地址（与币种弹层同源：BIP39 index 0 / 私钥导入）。
-String wcEvmAddress(WalletAccount account) => isPrivateKeyAccount(account)
+String wcEvmAddress(WalletAccount account) => isWatchOnlyAccount(account)
+    ? account.watchAddress
+    : isPrivateKeyAccount(account)
     ? deriveEthereumAddressFromKeyHex(account.mnemonic)
     : deriveEthereumAddressMemo(account.mnemonic, index: 0);
 
@@ -120,21 +128,27 @@ String wcCaip10Account(WalletAccount account, WcSupportedChain chain) =>
 /// 与扫码入口统一走这里，避免切换钱包后仍绑定到列表第一个账户（2026-12-24）。
 Future<WalletAccount?> wcCurrentAccount() async {
   final accounts = await WalletStore.loadAccounts();
-  if (accounts.isEmpty) return null;
+  // 观察账户没有签名凭据：WalletConnect 绝不能绑定到它（2026-12-25）
+  final signable = accounts.values
+      .where((a) => !isWatchOnlyAccount(a))
+      .toList();
+  if (signable.isEmpty) return null;
   final lastId = await WalletCoinStore.loadLastAccountId();
   if (lastId != null) {
-    final current = accounts[lastId];
-    if (current != null) return current;
+    for (final account in signable) {
+      if (account.id == lastId) return account;
+    }
   }
-  return accounts.values.first;
+  return signable.first;
 }
 
 /// 按 EVM 地址反查本地钱包账户（兼容 BIP39 与私钥导入，大小写不敏感）。
-/// 找不到返回 null——该地址可能属于已删除的钱包或外部导入的其他账户。
+/// 找不到返回 null——该地址可能属于已删除的钱包、观察地址或外部账户。
 Future<WalletAccount?> wcAccountForAddress(String address) async {
   final accounts = await WalletStore.loadAccounts();
   final target = address.toLowerCase();
   for (final account in accounts.values) {
+    if (isWatchOnlyAccount(account)) continue;
     if (wcEvmAddress(account).toLowerCase() == target) return account;
   }
   return null;

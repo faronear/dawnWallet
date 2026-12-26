@@ -347,6 +347,28 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardImportCardSubtitle => '用助记词恢复账户';
 
   @override
+  String get wizardWatchCardTitle => '观察地址';
+
+  @override
+  String get wizardWatchCardSubtitle => '只跟踪余额与历史，不能交易';
+
+  @override
+  String get wizardWatchTitle => '添加观察地址';
+
+  @override
+  String get wizardWatchAddressLabel => '公开地址';
+
+  @override
+  String get wizardWatchHint => '支持 EVM（0x）、BTC、TON 地址；只查询余额与历史，无需助记词或私钥';
+
+  @override
+  String get wizardInvalidWatchAddress =>
+      '无法识别该地址，请检查是否为有效的 EVM / BTC / TON 地址';
+
+  @override
+  String get wizardDuplicateWatchAddress => '该地址已在观察列表中';
+
+  @override
   String get wizardBack => '上一步';
 
   @override
@@ -721,6 +743,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get accountBadgeMnemonic => '助记词钱包';
+
+  @override
+  String get accountBadgeWatchOnly => '观察钱包';
 
   @override
   String get wizardScanQrTitle => '扫描二维码';

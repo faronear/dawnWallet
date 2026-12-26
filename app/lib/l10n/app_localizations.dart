@@ -716,6 +716,48 @@ abstract class AppLocalizations {
   /// **'from existing wallet'**
   String get wizardImportCardSubtitle;
 
+  /// No description provided for @wizardWatchCardTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch address'**
+  String get wizardWatchCardTitle;
+
+  /// No description provided for @wizardWatchCardSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Track balances & history only'**
+  String get wizardWatchCardSubtitle;
+
+  /// No description provided for @wizardWatchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a watch address'**
+  String get wizardWatchTitle;
+
+  /// No description provided for @wizardWatchAddressLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Public address'**
+  String get wizardWatchAddressLabel;
+
+  /// No description provided for @wizardWatchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'EVM (0x), BTC or TON address; balances and history only, no mnemonic or private key'**
+  String get wizardWatchHint;
+
+  /// No description provided for @wizardInvalidWatchAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Unrecognized address. Enter a valid EVM / BTC / TON address.'**
+  String get wizardInvalidWatchAddress;
+
+  /// No description provided for @wizardDuplicateWatchAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'This address is already in your watch list'**
+  String get wizardDuplicateWatchAddress;
+
   /// No description provided for @wizardBack.
   ///
   /// In en, this message translates to:
@@ -1447,6 +1489,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mnemonic wallet'**
   String get accountBadgeMnemonic;
+
+  /// No description provided for @accountBadgeWatchOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch-only wallet'**
+  String get accountBadgeWatchOnly;
 
   /// No description provided for @wizardScanQrTitle.
   ///

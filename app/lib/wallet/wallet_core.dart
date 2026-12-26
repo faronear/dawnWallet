@@ -541,6 +541,16 @@ TonWallet _tonWalletFromPubKey(
   );
 }
 
+/// 观察地址账户的币种可见性：EVM 各链共用 0x 地址（含其 ERC-20），
+/// BTC / TON 则严格限定导入地址所属的那条链（主网/测试网不可混用）。
+bool isWatchChainVisible(String chain, String watchChain) {
+  if (watchChain.isEmpty) return false;
+  const evmChains = {'ethereum', 'sepolia', 'polygon', 'polygon-amoy'};
+  return evmChains.contains(watchChain)
+      ? evmChains.contains(chain)
+      : chain == watchChain;
+}
+
 /// 一个账户在所有已上线链上的派生地址（纯字符串字段，便于经 `compute`
 /// 跨 isolate 返回；资产页按账户缓存用，老板 2026-12-11）。
 class DerivedAddressSet {
@@ -568,6 +578,10 @@ class DerivedAddressSet {
     this.tonV4TestnetBounce = '',
     this.tonNative = false,
     this.privateKey = false,
+    this.watchOnly = false,
+    this.watchChain = '',
+    this.watchAddress = '',
+    this.watchBtcType = -1,
   });
 
   /// EVM 地址（ethereum/sepolia/polygon/polygon-amoy 及合约代币共用）。
@@ -632,6 +646,19 @@ class DerivedAddressSet {
   /// 存量缓存/测试构造不受影响。
   final bool privateKey;
 
+  /// 观察地址账户（无凭据，只跟踪余额/历史）：地址直接来自用户导入的
+  /// 公开地址，不经任何密钥派生。默认 false。
+  final bool watchOnly;
+
+  /// 观察地址所属链（如 `ethereum` / `bitcoin` / `ton-testnet`）。
+  final String watchChain;
+
+  /// 观察地址本体（与下面对应链字段同值，供 UI 直接取用）。
+  final String watchAddress;
+
+  /// 观察的 BTC 地址格式（0=SegWit 1=Legacy 2=P2SH 3=Taproot）；非 BTC 为 -1。
+  final int watchBtcType;
+
   /// 卡片地址行/币种弹层展示用：每链取一种最通用写法（唯一真相，取代旧
   /// deriveDisplayAddress）。未上线的链返回 null。
   /// - EVM（含合约代币宿主链）：EIP-55 `0x`（各 EVM 链共用）
@@ -640,6 +667,10 @@ class DerivedAddressSet {
   ///   与币种弹层默认选中写法一致。老板 2026-12-17：此前用 raw `0:<hex>`
   ///   与弹层默认friendly不一致，统一成 friendly）
   String? displayAddress(String chain) {
+    // 观察地址账户：只显示导入地址所属链族（EVM 各链共用 0x 地址）
+    if (watchOnly) {
+      return isWatchChainVisible(chain, watchChain) ? watchAddress : null;
+    }
     // TON 原生账户只支持 TON 系链（并列账户方案，2026-12-13）
     if (tonNative && !chain.startsWith('ton')) return null;
     // 私钥账户只支持 EVM + BTC；TON 字段是空串，这里直接判 null 让卡片
@@ -711,6 +742,10 @@ class DerivedAddressSet {
     if (tonV4TestnetBounce.isNotEmpty) 'tonV4TestnetBounce': tonV4TestnetBounce,
     if (tonNative) 'tonNative': true,
     if (privateKey) 'privateKey': true,
+    if (watchOnly) 'watchOnly': true,
+    if (watchChain.isNotEmpty) 'watchChain': watchChain,
+    if (watchAddress.isNotEmpty) 'watchAddress': watchAddress,
+    if (watchBtcType >= 0) 'watchBtcType': watchBtcType,
   };
 
   factory DerivedAddressSet.fromJson(Map<String, dynamic> json) =>
@@ -743,6 +778,10 @@ class DerivedAddressSet {
         tonNative: json['tonNative'] as bool? ?? false,
         // 2026-12-15 新增：老缓存没有 → false（助记词账户行为不变）
         privateKey: json['privateKey'] as bool? ?? false,
+        watchOnly: json['watchOnly'] as bool? ?? false,
+        watchChain: (json['watchChain'] as String?) ?? '',
+        watchAddress: (json['watchAddress'] as String?) ?? '',
+        watchBtcType: (json['watchBtcType'] as num?)?.toInt() ?? -1,
       );
 }
 

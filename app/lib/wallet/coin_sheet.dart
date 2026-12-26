@@ -48,6 +48,8 @@ import 'wallet_error.dart';
 import 'ton_wallet_signer.dart';
 import 'usd_valuation.dart' show UsdValuation, kBalancePending;
 import 'wallet_core.dart';
+import 'watch_address.dart'
+    show btcWalletForWatch, derivedForWatchAddress, detectWatchAddress, tonWalletForWatch;
 import 'rpc_client.dart';
 import 'send_progress_store.dart';
 import 'wallet_coin_store.dart';
@@ -550,17 +552,34 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 当前账户是否私钥导入（EVM + BTC 同把 key，无 index 概念）。
   bool get _isPrivateKeyAccount => isPrivateKeyAccount(widget.account);
 
+  /// 当前账户是否观察地址（只读，无凭据不可签名）。
+  bool get _isWatchOnly => isWatchOnlyAccount(widget.account);
+
+  /// 观察账户的派生地址集（纯字符串构造，无密钥派生）。
+  late final DerivedAddressSet? _watchDerived = _isWatchOnly
+      ? (() {
+          final info = detectWatchAddress(widget.account.watchAddress);
+          return info == null ? null : derivedForWatchAddress(info);
+        })()
+      : null;
+
   /// 默认卡号地址（BIP44 index 0）。
   /// 走缓存：弹层每次打开都要地址，BIP39 种子（PBKDF2 2048 轮）不该每帧重算。
-  /// 私钥账户直接从导入的 key 构造，走单独的缓存 kind。
-  String get _address => _isPrivateKeyAccount
+  /// 私钥账户直接从导入的 key 构造，走单独的缓存 kind；观察账户直接取公开地址。
+  String get _address => _isWatchOnly
+      ? widget.account.watchAddress
+      : _isPrivateKeyAccount
       ? deriveEthereumAddressFromKeyMemo(widget.account.mnemonic)
       : deriveEthereumAddressMemo(widget.account.mnemonic, index: 0);
 
   /// EVM 签名凭据：私钥账户直接由导入 key 构造，走不到 BIP39/BIP32。
-  EthWallet get _evmWallet => _isPrivateKeyAccount
-      ? ethWalletFromKeyHex(widget.account.mnemonic)
-      : deriveEthereumCredentials(widget.account.mnemonic);
+  /// 观察账户无凭据，任何调用都是 bug，直接抛错兜底。
+  EthWallet get _evmWallet {
+    if (_isWatchOnly) throw StateError('Watch-only account cannot sign');
+    return _isPrivateKeyAccount
+        ? ethWalletFromKeyHex(widget.account.mnemonic)
+        : deriveEthereumCredentials(widget.account.mnemonic);
+  }
 
   /// 转账手续费档位，默认「标准」。TON jetton 的标准档是 0.05 TON——满足
   /// 大多数场景，也是 Tonkeeper 等钱包的默认（老板 2026-12-16）。
@@ -646,7 +665,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 缓存一次：每次 build 重算是 BIP39 种子（PBKDF2 2048 轮）+ BIP32，
   /// 200ms 级别的开销砸在 UI 线程上（2026-12-13 评审 P2）。弹层生命周期内
   /// 账户不会变，与 [_ton] 同策略。
-  late final BtcWallet _btc = _isPrivateKeyAccount
+  late final BtcWallet _btc = _isWatchOnly
+      ? btcWalletForWatch(widget.account.watchAddress)
+      : _isPrivateKeyAccount
       ? deriveBtcAddressFromKeyMemo(widget.account.mnemonic)
       : deriveBtcAddressMemo(widget.account.mnemonic, index: 0);
 
@@ -744,6 +765,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// （2026-12-14 老板拍板：只判空挡不住 "."、"1..3"、"0" 这类半成品，
   /// 点下去只能等发送时再报错）。
   bool get _canSend =>
+      !_isWatchOnly &&
       isValidRecipientAddress(_toController.text, widget.coin) &&
       _parsesPositiveAmount() &&
       // 自定义档合法性按链校验（BTC ≥0.1 sat/vB / EVM ≥ baseFee+tip /
@@ -1528,7 +1550,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// - TON / BTC：应用内免 key PoW 自动领取（ton_faucet / btc_faucet）；
   /// - Sepolia / Amoy：没有合适的免登录 API，复制地址并打开水龙头网页。
   /// 主网币与合约代币不适用（测试标记的唯一来源见 isTestnetChain）。
-  bool get _isFaucetAvailable => isTestnetChain(widget.coin.chain) && !_isToken;
+  bool get _isFaucetAvailable =>
+      !_isWatchOnly && isTestnetChain(widget.coin.chain) && !_isToken;
 
   /// EVM 测试网走「复制地址 + 打开网页」而不是应用内领取。
   bool get _isEvmFaucetLink =>
@@ -1570,7 +1593,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   }
 
   Future<void> _requestFaucet() async {
-    if (_faucetBusy) return;
+    if (_isWatchOnly || _faucetBusy) return;
     final l10n = AppLocalizations.of(context)!;
     // 同步捕获根 Overlay：弹层关掉后终态通知仍送达（方案 2）
     _rootOverlay = Overlay.of(context, rootOverlay: true);
@@ -1701,10 +1724,23 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// TON 派生结果缓存（SLIP-0010 派生 + StateInit 计算不便宜，派生一次供
   /// 格式列表/展示/二维码复用，避免每次 build/切档重复执行（评审 P3））。
   /// TON 原生助记词账户走原生算法派生（2026-12-13 并列账户方案）。
-  late final TonWallet _ton = deriveTonAddressMemo(
-    widget.account.mnemonic,
-    tonNative: widget.account.mnemonicFormat == mnemonicFormatTonNative,
-  );
+  late final TonWallet _ton = _isWatchOnly
+      ? () {
+          final derived = _watchDerived!;
+          return tonWalletForWatch(
+            derived.tonMainnetFriendly.isNotEmpty
+                ? derived.tonMainnetFriendly
+                : derived.tonTestnetFriendly,
+            derived.tonV5MainnetBounce.isNotEmpty
+                ? derived.tonV5MainnetBounce
+                : derived.tonV5TestnetBounce,
+            derived.tonRaw.isNotEmpty ? derived.tonRaw : derived.tonTestnetRaw,
+          );
+        }()
+      : deriveTonAddressMemo(
+          widget.account.mnemonic,
+          tonNative: widget.account.mnemonicFormat == mnemonicFormatTonNative,
+        );
 
   /// 当前标签（合约版本）下的三种地址写法，一行一个：friendly
   /// non-bounceable（主网 UQ / 测试网 0Q）、friendly bounceable（EQ / kQ）、
@@ -1824,6 +1860,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 恢复顺序（2026-12-14 重构）：先恢复地址类型**选择器**（币种级草稿），
     // 得知当前地址后再取地址级草稿（表单内容）与余额槽——键都依赖地址。
     _sheetTab = _draft.tab ?? _sheetTab;
+    // 观察账户没有转账标签：草稿里残留的 tab=1 回落到收款页
+    if (_isWatchOnly && _sheetTab == 1) _sheetTab = 0;
     _feeTier = _draft.feeTier ?? _feeTier;
     // 自定义费率随草稿一起恢复（2026-12-15 审查）：只回来的档位没有数字
     // 就用不了；兜底仍回退 normal，避免发送钮被禁且显示费率与实际不符。
@@ -2718,7 +2756,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 // 主导航 dock（2026-12-15 设计）。
                 // 有合约地址时是「合约地址→抽屉」间距 10→5；无合约地址的
                 // 原生币仍是「标题→抽屉」间距，保持 10 不动。
-                if (_isTon || _isBtc) ...[
+                // 观察地址只有一个身份，不展示 V5/V4 或 BTC 格式切换器
+                if (!_isWatchOnly && (_isTon || _isBtc)) ...[
                   SizedBox(height: _isToken ? 5 : 10),
                   _buildDrawerSelector(l10n),
                 ],
@@ -3070,6 +3109,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 红框报错（空地址/空金额、非法地址/金额、余额或手续费不足）。不在这个
   /// tab 时按原样只切换过去。
   void _onTransferDockTap() {
+    if (_isWatchOnly) return;
     if (_sheetTab != 1) {
       _selectSheetTab(1);
       return;
@@ -3099,6 +3139,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   /// 底部主导航切换（原 SegmentedButton 回调逻辑）。
   void _selectSheetTab(int index) {
+    if (_isWatchOnly && index == 1) return;
     if (index == _sheetTab) return;
     setState(() {
       _sheetTab = index;
@@ -3159,17 +3200,19 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                 onTap: () => _selectSheetTab(0),
               ),
             ),
-            Expanded(
-              child: _BottomDockTab(
-                icon: Icons.send,
-                label: l10n.assetPageTransfer,
-                selected: _sheetTab == 1,
-                hidden: hidden,
-                // 广播中把小飞机换成 loading（老板 2026-12-25），与发送钮同拍
-                loading: _sendBusy,
-                onTap: _onTransferDockTap,
+            // 观察账户无签名凭据：不给转账标签，只保留收款与历史
+            if (!_isWatchOnly)
+              Expanded(
+                child: _BottomDockTab(
+                  icon: Icons.send,
+                  label: l10n.assetPageTransfer,
+                  selected: _sheetTab == 1,
+                  hidden: hidden,
+                  // 广播中把小飞机换成 loading（老板 2026-12-25），与发送钮同拍
+                  loading: _sendBusy,
+                  onTap: _onTransferDockTap,
+                ),
               ),
-            ),
             Expanded(
               child: _BottomDockTab(
                 icon: Icons.receipt_long,
@@ -5051,7 +5094,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// 广播转账（原 _showSendDialog onPressed 主体平移）：进度实时写入
   /// [_sendProgress]，成功后 tab 内显示结果并刷新余额，同时弹顶部通知条。
   Future<void> _sendTransfer() async {
-    if (_sendBusy || _sendConfirming) return;
+    // 观察账户无签名凭据，任何路径都不得进入发送流程
+    if (_isWatchOnly || _sendBusy || _sendConfirming) return;
     // 发起瞬间的表单快照（2026-12-14 评审）：本流程刻意在弹层关掉后继续跑，
     // 而关弹层会 dispose 掉三个 TextEditingController——后续任何 clear/写回
     // 都会踩「used after being disposed」（debug 断言 → 被下面的 catch 当成

@@ -1,0 +1,24 @@
+{
+  "utc": "20261226T031013.646Z",
+  "time": "2026-12-26 11:10+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "CodeBuddy",
+  "notes": [
+    {
+      "brief": "新增观察地址（只读账户）方案落地：一个地址 = 一个独立观察账户",
+      "detail": [
+        "账户模型新增 mnemonicFormatWatchOnly、watchAddress/watchChain 与 watchDerivedFingerprint；mnemonic 为空串，不存任何凭据",
+        "watch_address.dart 自动识别 EVM/BTC（主测网+四格式）/TON（friendly/raw+主测网），构造同形 DerivedAddressSet 复用余额/历史/取价/USD 估值链路",
+        "asset_page 按 watchChain 过滤币种与添加代币链、眼睛角标、屏蔽备份入口；余额/历史取公开地址",
+        "coin_sheet 只读化：隐藏转账标签与抽屉格式切换、_canSend/_sendTransfer/_requestFaucet 硬守卫、_evmWallet 抛错兜底",
+        "WalletConnect 排除观察账户（wcCurrentAccount/wcAccountForAddress/wcEvmWallet）， wizard 增加观察地址入口与重复检测，补中英文 l10n"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 0 issues；flutter test 416 用例全过（新增 watch_address_test 6 例、wc_models_test 观察账户排除 1 例）；LEVEL=1 npm run app-mac-reload 已送"
+    }
+  ]
+}

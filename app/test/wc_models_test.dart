@@ -274,6 +274,28 @@ void main() {
           'acc-2');
       expect(await wcAccountForAddress('0x${'0' * 40}'), isNull);
     });
+
+    test('观察账户被排除在 WalletConnect 签名路径之外', () async {
+      const watchAddress = '0x1234567890AbcdEF1234567890aBcdef12345678';
+      final watch = WalletAccount(
+        id: 'watch-1',
+        name: 'Watch',
+        mnemonic: '',
+        nextIndex: 1,
+        mnemonicFormat: mnemonicFormatWatchOnly,
+        watchAddress: watchAddress,
+        watchChain: 'ethereum',
+      );
+      await WalletStore.saveAccount(_account());
+      await WalletStore.saveAccount(watch);
+      await WalletCoinStore.saveLastAccountId('watch-1');
+
+      // 当前停在观察账户时，WC 回退到可签名账户
+      expect((await wcCurrentAccount())?.id, 'acc-1');
+      // 即使按观察地址反查，也不会把它当成可签名账户
+      expect(await wcAccountForAddress(watchAddress), isNull);
+      expect(() => wcEvmWallet(watch), throwsStateError);
+    });
   });
 
   test('wcChainForCoin 与支持链对齐', () {

@@ -52,6 +52,7 @@ import 'wallet_backup_sheet.dart';
 import 'wallet_coin_store.dart';
 import 'wallet_core.dart';
 import 'wallet_store.dart';
+import 'watch_address.dart' show derivedForWatchAddress, detectWatchAddress;
 import 'wallet_wizard.dart';
 
 // balancePending 常量统一在 coin_sheet.dart 声明（本文件已 import）。
@@ -219,6 +220,15 @@ class _AssetPageState extends State<AssetPage>
   /// 由 [_derivedFor] 走 isolate 派生。build 路径直接调它，持久化命中时
   /// 首帧即出地址、不闪呼吸三点。
   DerivedAddressSet? _readyDerived(WalletAccount account) {
+    // 观察地址账户无凭据可派生：由公开地址直接构造，不经 PBKDF2/缓存预热
+    if (isWatchOnlyAccount(account)) {
+      final info = detectWatchAddress(account.watchAddress);
+      if (info == null) return null;
+      return _derivedCache.putIfAbsent(
+        account.id,
+        () => derivedForWatchAddress(info),
+      );
+    }
     final done = _derivedCache[account.id];
     if (done != null) return done;
     final persisted = account.derivedAddresses;
@@ -251,6 +261,9 @@ class _AssetPageState extends State<AssetPage>
   Future<DerivedAddressSet> _derivedFor(WalletAccount account) {
     final ready = _readyDerived(account);
     if (ready != null) return Future.value(ready);
+    if (isWatchOnlyAccount(account)) {
+      return Future.error(StateError('Invalid watch address'));
+    }
     // isolate 派生（_deriving 去重并发调用）；TON 原生账户只派生 TON 地址组
     return _deriving.putIfAbsent(account.id, () {
       final privateKey = isPrivateKeyAccount(account);
@@ -318,10 +331,16 @@ class _AssetPageState extends State<AssetPage>
   /// 当前账户是否私钥导入（EVM + BTC，不显示 TON）。
   bool get _isPrivateKey => _current != null && isPrivateKeyAccount(_current!);
 
+  /// 当前账户是否观察地址（只读，无凭据）。
+  bool get _isWatchOnly => _current != null && isWatchOnlyAccount(_current!);
+
   /// 账户级币种白名单（枚举层过滤，不进隐藏币机制）：
   /// tonNative 只留 TON 系；私钥账户只排除 TON（EVM + BTC + ERC-20 都在）；
-  /// 标准 BIP39 账户全部显示。
+  /// 观察账户只留导入地址所属链族；标准 BIP39 账户全部显示。
   bool _chainVisibleForAccount(WalletCoin coin) {
+    if (_isWatchOnly) {
+      return isWatchChainVisible(coin.chain, _current!.watchChain);
+    }
     if (_isTonNative) return coin.chain.startsWith('ton');
     if (_isPrivateKey) return !coin.chain.startsWith('ton');
     return true;
@@ -424,7 +443,11 @@ class _AssetPageState extends State<AssetPage>
       // TON 原生账户只列 TON 系宿主链；私钥账户只列 EVM 宿主链
       //（2026-12-13 / 2026-12-15 评审 P2：别让用户加一条永远不显示的代币）
       builder: (ctx) => AddCoinDialog(
-        chains: _isTonNative
+        chains: _isWatchOnly
+            ? addCoinChains
+                .where((c) => isWatchChainVisible(c, _current!.watchChain))
+                .toList()
+            : _isTonNative
             ? addCoinChains.where((c) => c.startsWith('ton')).toList()
             : _isPrivateKey
             ? addCoinChains.where(isEvmChain).toList()
@@ -864,6 +887,9 @@ class _AssetPageState extends State<AssetPage>
     bool testnet,
     DerivedAddressSet derived,
   ) {
+    if (derived.watchOnly) {
+      return testnet ? derived.tonTestnetRaw : derived.tonRaw;
+    }
     final ton = tonWalletFromDerived(derived);
     if (ton == null) return testnet ? derived.tonTestnetRaw : derived.tonRaw;
     final set = WalletStore.tonVersionFor(account, coinKey) == 1
@@ -880,6 +906,7 @@ class _AssetPageState extends State<AssetPage>
     bool testnet,
     DerivedAddressSet derived,
   ) {
+    if (derived.watchOnly) return derived.watchAddress;
     final type =
         CoinSheetDraftStore.get(buildProgressKey(account.id, coinKey))
             ?.btcAddressType ??
@@ -1654,13 +1681,16 @@ class _AssetPageState extends State<AssetPage>
                           onAddWallet: _openWizard,
                           // 备份助记词（老板 2026-12-21）：设置弹层下架后，
                           // 唯一的备份入口挪到主菜单，仍走原来的锁屏码验证门
-                          onBackup: () {
-                            final current = _current;
-                            if (current != null) {
-                              showMnemonicBackupWithGate(context,
-                                  account: current);
-                            }
-                          },
+                          // 观察账户没有助记词/私钥可备份：不给备份入口
+                          onBackup: _isWatchOnly
+                              ? null
+                              : () {
+                                  final current = _current;
+                                  if (current != null) {
+                                    showMnemonicBackupWithGate(context,
+                                        account: current);
+                                  }
+                                },
                           // 沿用设置弹层旧口径：私钥账户显示「复现私钥」
                           backupIsPrivateKey:
                               account != null && isPrivateKeyAccount(account),
@@ -3031,6 +3061,8 @@ Widget _accountTypeBadge(
       return Image.asset('assets/coins/ton.png', width: size, height: size);
     case mnemonicFormatPrivateKey:
       return Icon(Icons.key_outlined, size: size, color: color);
+    case mnemonicFormatWatchOnly:
+      return Icon(Icons.visibility_outlined, size: size, color: color);
     default:
       return Icon(Icons.lock_outline, size: size, color: color);
   }
@@ -3611,6 +3643,8 @@ class _WalletCard extends StatelessWidget {
                             l10n?.accountBadgeTonNative,
                           mnemonicFormatPrivateKey =>
                             l10n?.accountBadgePrivateKey,
+                          mnemonicFormatWatchOnly =>
+                            l10n?.accountBadgeWatchOnly,
                           _ => l10n?.accountBadgeMnemonic,
                         },
                         child: _accountTypeBadge(

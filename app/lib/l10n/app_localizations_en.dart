@@ -361,6 +361,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardImportCardSubtitle => 'from existing wallet';
 
   @override
+  String get wizardWatchCardTitle => 'Watch address';
+
+  @override
+  String get wizardWatchCardSubtitle => 'Track balances & history only';
+
+  @override
+  String get wizardWatchTitle => 'Add a watch address';
+
+  @override
+  String get wizardWatchAddressLabel => 'Public address';
+
+  @override
+  String get wizardWatchHint =>
+      'EVM (0x), BTC or TON address; balances and history only, no mnemonic or private key';
+
+  @override
+  String get wizardInvalidWatchAddress =>
+      'Unrecognized address. Enter a valid EVM / BTC / TON address.';
+
+  @override
+  String get wizardDuplicateWatchAddress =>
+      'This address is already in your watch list';
+
+  @override
   String get wizardBack => 'Back';
 
   @override
@@ -759,6 +783,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get accountBadgeMnemonic => 'Mnemonic wallet';
+
+  @override
+  String get accountBadgeWatchOnly => 'Watch-only wallet';
 
   @override
   String get wizardScanQrTitle => 'Scan QR code';

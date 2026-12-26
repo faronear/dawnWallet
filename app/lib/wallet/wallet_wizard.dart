@@ -31,6 +31,8 @@ import 'private_key.dart';
 import 'ton_native.dart';
 import 'wallet_backup_sheet.dart' show MnemonicWordsGrid;
 import 'wallet_store.dart';
+import 'watch_address.dart'
+    show derivedForWatchAddress, detectWatchAddress;
 
 /// 流程页页码从 1 起（0 = 入口页）；创建流 3 页、导入流 2 页。
 
@@ -65,6 +67,7 @@ class _WalletWizardState extends State<WalletWizard> {
   /// 导入的是 32 字节 hex 私钥（2026-12-15 自动识别）：新建账户时
   /// mnemonicFormat 写 privateKey，mnemonic 存规范化后的 key hex。
   bool _importedPrivateKey = false;
+
   final _nameController = TextEditingController();
   bool _ackedBackup = false;
   String? _error;
@@ -92,6 +95,7 @@ class _WalletWizardState extends State<WalletWizard> {
       // 命名页（2026-12-13 评审 P1）。
       _importedTonNative = false;
       _importedPrivateKey = false;
+      _importController.clear();
       if (flow.isCreate) flow.generated = generateMnemonic();
     });
   }
@@ -111,6 +115,43 @@ class _WalletWizardState extends State<WalletWizard> {
 
   Future<void> _finish() async {
     final flow = _flow!;
+    final existing = await WalletStore.loadAccounts();
+    // 账户 id：8 位随机（非助记词哈希——避免同助记词可关联）
+    final id = List.generate(
+        8, (_) => '0123456789abcdef'[Random.secure().nextInt(16)]).join();
+    final name = _nameController.text.trim().isEmpty
+        ? l10n.wizardDefaultAccountName
+        : _nameController.text.trim();
+    if (flow.isWatchOnly) {
+      final info = detectWatchAddress(flow.generated);
+      if (info == null) {
+        setState(() => _error = l10n.wizardInvalidWatchAddress);
+        return;
+      }
+      final derived = derivedForWatchAddress(info);
+      final account = WalletAccount(
+        id: id,
+        name: name,
+        mnemonic: '', // 观察账户无任何签名凭据
+        nextIndex: 1,
+        mnemonicFormat: mnemonicFormatWatchOnly,
+        watchAddress: derived.watchAddress,
+        watchChain: info.chain,
+        derivedAddresses: derived,
+        derivedFingerprint: WalletStore.watchDerivedFingerprint(
+          derived.watchAddress,
+          info.chain,
+        ),
+        order: existing.length,
+        createdAt: DateTime.now(),
+      );
+      await WalletStore.saveAccount(account);
+      if (mounted) {
+        widget.onDone(account.id);
+        if (Navigator.of(context).canPop()) Navigator.pop(context);
+      }
+      return;
+    }
     // 兜底校验按格式分流：BIP39 走 validateMnemonic，TON 原生走
     // isTonNativeMnemonic（两套词表/校验和互斥，2026-12-13 并列账户方案）。
     // 创建流新生成的词一定是 BIP39：即使 flag 因任何路径残留也不认（防御）。
@@ -129,15 +170,9 @@ class _WalletWizardState extends State<WalletWizard> {
     }
     // 防重复已前置到导入输入页「下一步」（老板 2026-12-20）：那时就弹
     // 对话框拦截，不再等到命名页才报。
-    final existing = await WalletStore.loadAccounts();
-    // 账户 id：8 位随机（非助记词哈希——避免同助记词可关联）
-    final id = List.generate(
-        8, (_) => '0123456789abcdef'[Random.secure().nextInt(16)]).join();
     final account = WalletAccount(
       id: id,
-      name: _nameController.text.trim().isEmpty
-          ? l10n.wizardDefaultAccountName
-          : _nameController.text.trim(),
+      name: name,
       mnemonic: flow.generated,
       nextIndex: 1, // index 0 立即派生为默认卡号
       mnemonicFormat: privateKey
@@ -256,6 +291,27 @@ class _WalletWizardState extends State<WalletWizard> {
     // 粘贴的助记词常见多行（wallet.ton.org 按行导出）：先归一化所有空白
     // （换行/制表/连续空格 → 单空格），否则校验和必失败。
     if (!flow.isCreate && _page == 1) {
+      if (flow.isWatchOnly) {
+        final info = detectWatchAddress(_importController.text);
+        if (info == null) {
+          setState(() => _error = l10n.wizardInvalidWatchAddress);
+          return;
+        }
+        final canonical = derivedForWatchAddress(info).watchAddress;
+        final existing = await WalletStore.loadAccounts();
+        final duplicate = existing.values.any(
+          (a) => isWatchOnlyAccount(a) && a.watchAddress == canonical,
+        );
+        if (duplicate) {
+          setState(() => _error = l10n.wizardDuplicateWatchAddress);
+          return;
+        }
+        setState(() {
+          flow.generated = canonical;
+          _page = 2;
+        });
+        return;
+      }
       // 私钥自动识别（老板 2026-12-15）：先用**原始 trim 文本**判 hex 形状，
       // 不能先做空白归一化——带空格的 hex 不该被悄悄修正成合法私钥。
       // BIP39 词之间有空格，不可能匹配 64 位 hex 正则，回落原助记词流程。
@@ -682,6 +738,18 @@ class _WalletWizardState extends State<WalletWizard> {
             ),
           ],
         ),
+        const SizedBox(height: 12),
+        // 观察地址（只读账户）：只跟踪余额与历史，不持私钥、不能交易
+        _EntryCard(
+          icon: const Icon(Icons.visibility_outlined,
+              size: 36, color: Color(0xFF2E9E8F)),
+          label: l10n.wizardWatchCardTitle,
+          subtitle: l10n.wizardWatchCardSubtitle,
+          backgroundColor: const Color(0xFFE9F7F4),
+          accentColor: const Color(0xFF2E9E8F),
+          height: 104,
+          onTap: () => _startFlow(_Flow.watchOnly()),
+        ),
       ],
     );
   }
@@ -689,7 +757,7 @@ class _WalletWizardState extends State<WalletWizard> {
   /// 当前流程页内容（入口页之外）。
   Widget _buildStep(bool isCreate) {
     if (!isCreate) {
-      // 导入流：输入（1）→ 命名（2）
+      // 导入/观察流：输入（1）→ 命名（2）
       return _page == 1 ? _buildImportPage() : _buildNamePage();
     }
     // 创建流：展示（1）→ 确认（2）→ 命名（3）
@@ -876,6 +944,7 @@ class _WalletWizardState extends State<WalletWizard> {
   }
 
   Widget _buildImportPage() {
+    final watchOnly = _flow?.isWatchOnly ?? false;
     // 输入框 + 红字 + 粘贴/扫码整组可滚动（老板 2026-12-19）：原先只有
     // TextField 套 Flexible，键盘弹出时它被压到一两行甚至看不见，而下面的
     // 按钮还钉在原地。现在 Flexible 给整组一个有界高度，组内部滚动；
@@ -889,7 +958,10 @@ class _WalletWizardState extends State<WalletWizard> {
         // 其中 8 放滚动视图内：全局 OutlineInputBorder 的浮动标签有一半画在
         // 输入框顶边之上，这块 padding 让它在滚动视口内完整显示；不能改用
         // Clip.none——那会让滚动内容溢出视口、盖住标题和主菜单。
-        _stepHeader(l10n.wizardImportTitle, bottomGap: 8),
+        _stepHeader(
+          watchOnly ? l10n.wizardWatchTitle : l10n.wizardImportTitle,
+          bottomGap: 8,
+        ),
         Flexible(
           child: SingleChildScrollView(
             padding: const EdgeInsets.only(top: 8),
@@ -907,9 +979,13 @@ class _WalletWizardState extends State<WalletWizard> {
                   maxLengthEnforcement: MaxLengthEnforcement.enforced,
                   autofocus: true,
                   decoration: InputDecoration(
-                    labelText: l10n.wizardMnemonicLabel,
+                    labelText: watchOnly
+                        ? l10n.wizardWatchAddressLabel
+                        : l10n.wizardMnemonicLabel,
                     // 背景 hint（老板 2026-12-19）：明示三种可导入格式
-                    hintText: l10n.wizardImportHint,
+                    hintText: watchOnly
+                        ? l10n.wizardWatchHint
+                        : l10n.wizardImportHint,
                     counterText: '', // 不显示字数计数器
                   ),
                   onChanged: (_) => setState(() => _error = null),
@@ -1015,12 +1091,17 @@ class _WalletWizardState extends State<WalletWizard> {
 
 /// 向导流程状态。
 class _Flow {
-  _Flow.create() : isCreate = true;
+  _Flow.create() : isCreate = true, isWatchOnly = false;
 
-  _Flow.import() : isCreate = false;
+  _Flow.import() : isCreate = false, isWatchOnly = false;
+
+  _Flow.watchOnly() : isCreate = false, isWatchOnly = true;
 
   /// 创建 = 先展示助记词再校验；导入 = 直接输入。
   final bool isCreate;
+
+  /// 观察地址 = 只导入公开地址跟踪余额/历史，不持凭据。
+  final bool isWatchOnly;
 
   /// 生成的助记词（创建流）/ 用户输入的助记词（导入流）。
   String generated = '';
@@ -1036,6 +1117,7 @@ class _EntryCard extends StatelessWidget {
     required this.backgroundColor,
     required this.accentColor,
     required this.onTap,
+    this.height = 132,
   });
 
   final Widget icon;
@@ -1044,6 +1126,7 @@ class _EntryCard extends StatelessWidget {
   final Color backgroundColor;
   final Color accentColor;
   final VoidCallback onTap;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -1055,7 +1138,7 @@ class _EntryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: SizedBox(
-          height: 132,
+          height: height,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Column(

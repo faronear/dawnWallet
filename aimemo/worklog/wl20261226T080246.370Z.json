@@ -1,0 +1,18 @@
+{
+  "utc": "20261226T080246.370Z",
+  "time": "2026-12-26 16:02+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "顶栏名称胶囊加观察账户眼睛图标",
+      "detail": "_buildWalletIdentity 在私钥钥匙图标分支后新增 isWatchOnlyAccount 分支：Icons.visibility_outlined（18）+ Semantics(accountBadgeWatchOnly)，与钱包卡片角标 _accountTypeBadge 口径一致。"
+    },
+    {
+      "brief": "验证与热重载",
+      "detail": "asset_page_status_bar_test.dart 新增观察账户用例（眼睛图标位于胶囊内、语义标签存在、顶栏图标不挤出窗口）；flutter analyze 0 issues，422 测试全过，LEVEL=1 npm run app-mac-reload 成功。"
+    }
+  ]
+}

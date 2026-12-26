@@ -46,6 +46,7 @@ Future<void> _pumpAssetPage(
   WidgetTester tester, {
   required double width,
   required String name,
+  bool watchOnly = false,
 }) async {
   tester.view.physicalSize = Size(width, 900);
   tester.view.devicePixelRatio = 1;
@@ -67,16 +68,28 @@ Future<void> _pumpAssetPage(
     tonMainnetFriendly: 'UQmain',
     tonTestnetFriendly: 'UQtest',
   );
+  const watchEvm = '0x1111111111111111111111111111111111111111';
   await WalletStore.saveAccount(
-    WalletAccount(
-      id: 'acc-1',
-      name: name,
-      mnemonic: _mnemonic,
-      nextIndex: 1,
-      order: 0,
-      derivedAddresses: derived,
-      derivedFingerprint: WalletStore.derivedFingerprint(_mnemonic, ''),
-    ),
+    watchOnly
+        ? WalletAccount(
+            id: 'acc-1',
+            name: name,
+            mnemonic: '',
+            nextIndex: 0,
+            order: 0,
+            credentialType: credentialTypeWatchOnly,
+            watchAddress: watchEvm,
+            watchChain: 'ethereum',
+          )
+        : WalletAccount(
+            id: 'acc-1',
+            name: name,
+            mnemonic: _mnemonic,
+            nextIndex: 1,
+            order: 0,
+            derivedAddresses: derived,
+            derivedFingerprint: WalletStore.derivedFingerprint(_mnemonic, ''),
+          ),
   );
 
   await tester.pumpWidget(
@@ -242,6 +255,33 @@ void main() {
       greaterThanOrEqualTo(capsuleRect.right),
       reason: '刷新钮应在胶囊右侧',
     );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('观察账户：顶栏名称胶囊带眼睛图标与语义标签', (tester) async {
+    const name = 'watch';
+    await _pumpAssetPage(tester, width: 900, name: name, watchOnly: true);
+    _expectStatusIconsVisible(tester, 900);
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+    expect(
+      find.byWidgetPredicate(
+        (widget) => widget is Semantics && widget.properties.label == '观察钱包',
+      ),
+      findsOneWidget,
+    );
+    final capsule = find
+        .ancestor(of: find.text(name).first, matching: find.byType(Container))
+        .first;
+    final capsuleRect = tester.getRect(capsule);
+    final iconRect = tester.getRect(find.byIcon(Icons.visibility_outlined));
+    expect(
+      iconRect.left,
+      greaterThanOrEqualTo(capsuleRect.left),
+      reason: '眼睛图标应位于名称胶囊内',
+    );
+    expect(iconRect.right, lessThanOrEqualTo(capsuleRect.right));
+    expect(iconRect.top, greaterThanOrEqualTo(capsuleRect.top));
+    expect(iconRect.bottom, lessThanOrEqualTo(capsuleRect.bottom));
     await tester.pumpWidget(const SizedBox());
   });
 }

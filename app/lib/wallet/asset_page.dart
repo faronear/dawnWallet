@@ -1516,6 +1516,15 @@ class _AssetPageState extends State<AssetPage>
                     ),
                     const SizedBox(width: 6),
                   ],
+                  // 观察地址账户：眼睛图标标识（只读，无签名凭据）
+                  if (isWatchOnlyAccount(account)) ...[
+                    Semantics(
+                      label:
+                          AppLocalizations.of(context)!.accountBadgeWatchOnly,
+                      child: const Icon(Icons.visibility_outlined, size: 18),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
                   // 名称文字可伸缩：宽窗口按名字自身宽度铺开，窗口收窄时先省
                   // 名字（省略号），不挤图标。
                   Flexible(

@@ -1095,7 +1095,8 @@ Future<AddressTxsPage> fetchSolanaAddressTxs(
     );
     final txs = <AddressTx>[];
     // 分批并发取明细（评审 2026-12-26 #4）：公共 RPC 限流严格，逐条串行
-    // 一页最坏 20 次往返；批内单条失败跳过，结果仍按签名顺序组装。
+    // 一页最坏 20 次往返；批内单条失败重试一次后仍失败则跳过，整批全失败
+    // 则抛 WalletError 让页面进入重试态（不静默丢历史），按签名顺序组装。
     const batchSize = 5;
     for (var batchStart = 0;
         batchStart < infos.length;
@@ -1107,43 +1108,54 @@ Future<AddressTxsPage> fetchSolanaAddressTxs(
       final fetched = await Future.wait(
         batch.map((info) async {
           Map<String, dynamic>? detail;
-          try {
-            detail = await client.getTransaction(info.signature);
-          } catch (_) {
-            // 单条失败跳过，不拖垮整页
+          for (var attempt = 0; attempt < 2; attempt++) {
+            try {
+              detail = await client.getTransaction(info.signature);
+              break;
+            } catch (_) {
+              if (attempt == 0) {
+                await Future<void>.delayed(const Duration(milliseconds: 300));
+              }
+            }
           }
           return (info: info, detail: detail);
         }),
       );
+      if (fetched.every((entry) => entry.detail == null)) {
+        throw WalletError(
+          WalletErrorCode.queryFailed,
+          'Solana getTransaction failed for ${batch.length} signatures',
+        );
+      }
       for (final entry in fetched) {
         final info = entry.info;
         final detail = entry.detail;
         if (detail == null) continue;
-      final meta = detail['meta'] as Map<String, dynamic>? ?? const {};
-      final message =
-          (detail['transaction'] as Map<String, dynamic>)['message']
-              as Map<String, dynamic>;
-      final keys = (message['accountKeys'] as List<dynamic>).cast<String>();
-      final preBalances = meta['preBalances'] as List<dynamic>? ?? const [];
-      final postBalances = meta['postBalances'] as List<dynamic>? ?? const [];
-      final fee = (meta['fee'] as num?)?.toInt() ?? 0;
-      final failed = info.failed || meta['err'] != null;
-      final confirmed = info.blockTime != null && !failed;
-      final topInstructions = message['instructions'] as List<dynamic>? ?? const [];
-      final innerInstructions = meta['innerInstructions'] as List<dynamic>? ?? const [];
-      // ATA → owner 映射：SPL 指令里的 source/destination 是 ATA，
-      // 历史列表要展示真实钱包地址（pre/postTokenBalances 带 owner）。
-      final ataOwners = <String, String>{};
-      for (final key in ['preTokenBalances', 'postTokenBalances']) {
-        for (final raw in (meta[key] as List<dynamic>? ?? const [])) {
-          final entry = raw as Map<String, dynamic>;
-          final accountIndex = (entry['accountIndex'] as num?)?.toInt() ?? -1;
-          final owner = entry['owner'] as String?;
-          if (owner != null && accountIndex >= 0 && accountIndex < keys.length) {
-            ataOwners[keys[accountIndex]] = owner;
+        final meta = detail['meta'] as Map<String, dynamic>? ?? const {};
+        final message =
+            (detail['transaction'] as Map<String, dynamic>)['message']
+                as Map<String, dynamic>;
+        final keys = (message['accountKeys'] as List<dynamic>).cast<String>();
+        final preBalances = meta['preBalances'] as List<dynamic>? ?? const [];
+        final postBalances = meta['postBalances'] as List<dynamic>? ?? const [];
+        final fee = (meta['fee'] as num?)?.toInt() ?? 0;
+        final failed = info.failed || meta['err'] != null;
+        final confirmed = info.blockTime != null && !failed;
+        final topInstructions = message['instructions'] as List<dynamic>? ?? const [];
+        final innerInstructions = meta['innerInstructions'] as List<dynamic>? ?? const [];
+        // ATA → owner 映射：SPL 指令里的 source/destination 是 ATA，
+        // 历史列表要展示真实钱包地址（pre/postTokenBalances 带 owner）。
+        final ataOwners = <String, String>{};
+        for (final key in ['preTokenBalances', 'postTokenBalances']) {
+          for (final raw in (meta[key] as List<dynamic>? ?? const [])) {
+            final entry = raw as Map<String, dynamic>;
+            final accountIndex = (entry['accountIndex'] as num?)?.toInt() ?? -1;
+            final owner = entry['owner'] as String?;
+            if (owner != null && accountIndex >= 0 && accountIndex < keys.length) {
+              ataOwners[keys[accountIndex]] = owner;
+            }
           }
         }
-      }
 
       final String amountText;
       final bool isSent;

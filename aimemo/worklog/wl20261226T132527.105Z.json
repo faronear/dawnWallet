@@ -1,0 +1,26 @@
+{
+  "utc": "20261226T132527.105Z",
+  "time": "2026-12-26 21:25+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "审查 578ada8（AtomCode 修复）后补上三项建议与存量债务",
+      "detail": [
+        "solana_client：SolanaRpcError 增 retryable（429/503），仅此类端点级限流允许回落；其余业务错误（如 -32002 预检失败、-32602 参数错）仍立即上抛，避免同一笔已签名交易被重发到第二端点。",
+        "history_client：Solana 历史明细单条失败延迟 300ms 重试 1 次；整批全失败抛 WalletError(queryFailed) 让页面进入重试态，不再静默丢历史；修复新循环体缩进。",
+        "add_coin_dialog：SPL mint 的 decimals 补 0..30 校验（与 EVM/TON 分支同口径，防恶意 mint 的 BigInt.pow 失真）。",
+        "asset_page：_refreshPolygonAmoyBalance / _refreshPolygonBalance / _refreshSepoliaBalance 的 client.dispose 移入 finally，与 BSC 修复同口径。"
+      ]
+    },
+    {
+      "brief": "回归测试与验证",
+      "detail": [
+        "test/solana_wallet_test.dart 新增 5 项审查回归用例：非限流业务错误不换端点、429 回落、全端点 429 抛 WalletError(network)、历史单条瞬时失败重试并保序、整批全失败抛 WalletError(queryFailed)。",
+        "flutter analyze 0 issues，flutter test 442 全过，LEVEL=1 npm run app-mac-reload 成功。"
+      ]
+    }
+  ]
+}

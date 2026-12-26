@@ -18,6 +18,7 @@ import 'package:dawn_wallet/wallet/solana_client.dart';
 import 'package:dawn_wallet/wallet/solana_core.dart';
 import 'package:dawn_wallet/wallet/wallet_coin_store.dart';
 import 'package:dawn_wallet/wallet/wallet_core.dart';
+import 'package:dawn_wallet/wallet/wallet_error.dart';
 import 'package:dawn_wallet/wallet/watch_address.dart';
 
 const String _mnemonic =
@@ -470,6 +471,170 @@ void main() {
       expect(page.txs.single.amountText, '2');
       expect(page.txs.single.peerAddress, recipient);
       expect(page.txs.single.feeText, '0.000005');
+    });
+  });
+
+  group('审查修复回归（2026-12-26）', () {
+    String rpcError(int code, String message) => jsonEncode({
+          'jsonrpc': '2.0',
+          'id': 1,
+          'error': {'code': code, 'message': message},
+        });
+
+    Map<String, dynamic> nativeDetail(
+      String sender,
+      String recipient,
+      int amountLamports,
+    ) =>
+        {
+          'meta': {
+            'fee': 5000,
+            'err': null,
+            'preBalances': [amountLamports + 5000, 0],
+            'postBalances': [0, amountLamports],
+            'innerInstructions': [],
+          },
+          'transaction': {
+            'message': {
+              'accountKeys': [sender, recipient],
+              'instructions': [
+                {
+                  'program': 'system',
+                  'parsed': {
+                    'type': 'transfer',
+                    'info': {'source': sender, 'destination': recipient},
+                  },
+                },
+              ],
+            },
+          },
+        };
+
+    test('非限流业务错误立即上抛 SolanaRpcError，不换端点', () async {
+      final hosts = <String>[];
+      final client = SolanaRpcClient(
+        urls: ['https://a.example', 'https://b.example'],
+        httpClient: MockClient((request) async {
+          hosts.add(request.url.host);
+          return http.Response(rpcError(-32002, 'Transaction simulation failed'), 200);
+        }),
+      );
+      addTearDown(client.dispose);
+
+      await expectLater(
+        client.getBalanceLamports('addr'),
+        throwsA(isA<SolanaRpcError>().having((e) => e.code, 'code', -32002)),
+      );
+      expect(hosts, ['a.example']);
+    });
+
+    test('429 端点限流允许回落到备用端点', () async {
+      final hosts = <String>[];
+      final client = SolanaRpcClient(
+        urls: ['https://a.example', 'https://b.example'],
+        httpClient: MockClient((request) async {
+          hosts.add(request.url.host);
+          if (request.url.host == 'a.example') {
+            return http.Response(rpcError(429, 'Too many requests'), 200);
+          }
+          return http.Response(
+            _rpcOk('getBalance', {'context': {'slot': 1}, 'value': 7}),
+            200,
+          );
+        }),
+      );
+      addTearDown(client.dispose);
+
+      expect(await client.getBalanceLamports('addr'), 7);
+      expect(hosts, ['a.example', 'b.example']);
+    });
+
+    test('全部端点都 429 时最终抛 WalletError(network)', () async {
+      final hosts = <String>[];
+      final client = SolanaRpcClient(
+        urls: ['https://a.example', 'https://b.example'],
+        httpClient: MockClient((request) async {
+          hosts.add(request.url.host);
+          return http.Response(rpcError(429, 'Too many requests'), 200);
+        }),
+      );
+      addTearDown(client.dispose);
+
+      await expectLater(
+        client.getBalanceLamports('addr'),
+        throwsA(isA<WalletError>().having((e) => e.code, 'code', WalletErrorCode.network)),
+      );
+      expect(hosts, ['a.example', 'b.example']);
+    });
+
+    test('历史明细单条瞬时失败会重试一次并保序', () async {
+      final sender = deriveSolanaAddress(_mnemonic);
+      final recipient = deriveSolanaAddress(_mnemonic, index: 1);
+      final attempts = <String>[];
+      final client = MockClient((request) async {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final method = body['method'] as String;
+        if (method == 'getSignaturesForAddress') {
+          return http.Response(
+            _rpcOk(method, [
+              {'signature': 'SIG_A', 'slot': 2, 'err': null, 'blockTime': 2},
+              {'signature': 'SIG_B', 'slot': 1, 'err': null, 'blockTime': 1},
+            ]),
+            200,
+          );
+        }
+        final signature = (body['params'] as List<dynamic>).first as String;
+        attempts.add(signature);
+        if (signature == 'SIG_A' && attempts.where((s) => s == 'SIG_A').length == 1) {
+          return http.Response(rpcError(429, 'Too many requests'), 200);
+        }
+        return http.Response(
+          _rpcOk(method, nativeDetail(sender, recipient, 1000000000)),
+          200,
+        );
+      });
+
+      final page = await fetchSolanaAddressTxs(
+        sender,
+        chain: 'solana',
+        symbol: 'SOL',
+        httpClient: client,
+      );
+      expect(page.txs.map((tx) => tx.txid).toList(), ['SIG_A', 'SIG_B']);
+      expect(attempts.where((s) => s == 'SIG_A').length, 2);
+    });
+
+    test('历史明细整批全失败抛 WalletError(queryFailed)，不静默丢页', () async {
+      final sender = deriveSolanaAddress(_mnemonic);
+      final client = MockClient((request) async {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final method = body['method'] as String;
+        if (method == 'getSignaturesForAddress') {
+          return http.Response(
+            _rpcOk(method, [
+              {'signature': 'SIG_1', 'slot': 1, 'err': null, 'blockTime': 1},
+            ]),
+            200,
+          );
+        }
+        return http.Response(rpcError(-32603, 'Internal error'), 200);
+      });
+
+      await expectLater(
+        fetchSolanaAddressTxs(
+          sender,
+          chain: 'solana',
+          symbol: 'SOL',
+          httpClient: client,
+        ),
+        throwsA(
+          isA<WalletError>().having(
+            (e) => e.code,
+            'code',
+            WalletErrorCode.queryFailed,
+          ),
+        ),
+      );
     });
   });
 }

@@ -1066,11 +1066,12 @@ class _AssetPageState extends State<AssetPage>
     int epoch,
   ) async {
     bool valid() => mounted && _refreshEpoch == epoch;
+    // dispose 放 finally：失败路径也释放（与 _refreshBscBalance 同口径）
+    EthRpcClient? client;
     try {
       final address = (await _derivedFor(account)).evm;
-      final client = rpcClientForChain('polygon-amoy');
+      client = rpcClientForChain('polygon-amoy');
       final wei = await client.getBalance(address);
-      client.dispose();
       if (!valid()) return;
       setState(() {
         _polygonAmoyBalance = wei.getInWei.toEtherString();
@@ -1080,17 +1081,20 @@ class _AssetPageState extends State<AssetPage>
       if (valid()) {
         _markNativeBalanceFailure('polygon-amoy');
       }
+    } finally {
+      client?.dispose();
     }
   }
 
   /// Polygon 原生币余额（POL，EVM 同 ETH 派生路径，RPC 走 polygon 端点）。
   Future<void> _refreshPolygonBalance(WalletAccount account, int epoch) async {
     bool valid() => mounted && _refreshEpoch == epoch;
+    // dispose 放 finally：失败路径也释放（与 _refreshBscBalance 同口径）
+    EthRpcClient? client;
     try {
       final address = (await _derivedFor(account)).evm;
-      final client = rpcClientForChain('polygon');
+      client = rpcClientForChain('polygon');
       final wei = await client.getBalance(address);
-      client.dispose();
       if (!valid()) return;
       setState(() {
         _polygonBalance = wei.getInWei.toEtherString();
@@ -1100,6 +1104,8 @@ class _AssetPageState extends State<AssetPage>
       if (valid()) {
         _markNativeBalanceFailure('polygon');
       }
+    } finally {
+      client?.dispose();
     }
   }
 
@@ -1213,11 +1219,12 @@ class _AssetPageState extends State<AssetPage>
   Future<void> _refreshSepoliaBalance(WalletAccount account, int epoch) async {
     // 统一用代数守卫（切走即作废；A→B→A 快切时旧 A 轮也不会回填）
     bool valid() => mounted && _refreshEpoch == epoch;
+    // dispose 放 finally：失败路径也释放（与 _refreshBscBalance 同口径）
+    EthRpcClient? client;
     try {
       final address = (await _derivedFor(account)).evm;
-      final client = rpcClientForChain('sepolia');
+      client = rpcClientForChain('sepolia');
       final wei = await client.getBalance(address);
-      client.dispose();
       if (!valid()) return;
       // 测试网余额失败不影响主网（只把该卡染红）
       setState(() {
@@ -1228,6 +1235,8 @@ class _AssetPageState extends State<AssetPage>
       if (valid()) {
         _markNativeBalanceFailure('sepolia');
       }
+    } finally {
+      client?.dispose();
     }
   }
 

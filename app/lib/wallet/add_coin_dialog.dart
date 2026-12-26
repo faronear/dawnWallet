@@ -155,6 +155,11 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
           urls: solanaRpcUrls(_chain),
         );
         final decimals = await solanaClient.getMintDecimals(addr);
+        // 与 EVM/TON 分支同口径：恶意/损坏 mint 的异常 decimals 会让
+        // BigInt.pow 与金额换算失真，卡在 0..30（2026-12-20 全币种审计）
+        if (decimals < 0 || decimals > 30) {
+          throw FormatException('invalid token decimals: $decimals');
+        }
         final added = await WalletCoinStore.addToken(
           WalletCoin(
             chain: _chain,

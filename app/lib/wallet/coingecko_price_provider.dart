@@ -29,6 +29,7 @@ const Map<String, String> _nativeCoinGeckoIds = {
   'bsc': 'binancecoin',
   // TON 原生币现名 GRAM，CoinGecko id 仍是 the-open-network。
   'ton': 'the-open-network',
+  'solana': 'solana',
 };
 
 /// 合约代币按 (chain, 合约地址小写) 映射；陌生代币不在表里 → 不取价。

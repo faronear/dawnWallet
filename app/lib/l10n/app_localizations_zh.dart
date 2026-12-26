@@ -607,6 +607,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addCoinJettonAddressLabel => 'Jetton 主合约地址';
 
   @override
+  String get addCoinSolanaMintLabel => 'SPL Mint 地址';
+
+  @override
+  String get addCoinTokenSymbolLabel => '代币符号（链上不存储，请手动填写）';
+
+  @override
   String get addCoinInvalidAddress => '合约地址格式不正确';
 
   @override
@@ -752,6 +758,10 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get coinSheetTonFeeFixedHint => 'TON 手续费是固定的，无需手动调整';
+
+  @override
+  String get coinSheetSolanaFeeHint =>
+      '基础费 0.000005 SOL；SPL 收款方若无代币账户，另需一次性可退押金';
 
   @override
   String get coinSheetFeeFallbackNote => '暂无法获取实时行情，费率仅供参考';

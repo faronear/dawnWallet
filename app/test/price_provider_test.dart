@@ -30,6 +30,12 @@ void main() {
       expect(cmcIdFor(_coin('polygon', symbol: 'POL')), 28321);
       expect(cmcIdFor(_coin('bsc', symbol: 'BNB')), 1839);
       expect(cmcIdFor(_coin('ton', symbol: 'GRAM')), 11419);
+      expect(cmcIdFor(_coin('solana', symbol: 'SOL')), 5426);
+    });
+
+    test('CoinGecko id：SOL = solana，测试网不取价', () {
+      expect(coinGeckoIdFor(_coin('solana', symbol: 'SOL')), 'solana');
+      expect(coinGeckoIdFor(_coin('solana-devnet', symbol: 'SOL')), isNull);
     });
 
     test('合约代币按合约地址映射（USDT=825，大小写不敏感）', () {

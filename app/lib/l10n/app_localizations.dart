@@ -1220,6 +1220,18 @@ abstract class AppLocalizations {
   /// **'Jetton master address'**
   String get addCoinJettonAddressLabel;
 
+  /// No description provided for @addCoinSolanaMintLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'SPL mint address'**
+  String get addCoinSolanaMintLabel;
+
+  /// No description provided for @addCoinTokenSymbolLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Token symbol (not stored on-chain, enter manually)'**
+  String get addCoinTokenSymbolLabel;
+
   /// No description provided for @addCoinInvalidAddress.
   ///
   /// In en, this message translates to:
@@ -1507,6 +1519,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'TON network fee is fixed and cannot be adjusted.'**
   String get coinSheetTonFeeFixedHint;
+
+  /// No description provided for @coinSheetSolanaFeeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Base fee 0.000005 SOL; SPL transfers add a refundable one-time deposit if the recipient has no token account.'**
+  String get coinSheetSolanaFeeHint;
 
   /// No description provided for @coinSheetFeeFallbackNote.
   ///

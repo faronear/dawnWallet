@@ -14,6 +14,8 @@ import 'package:ton_dart/ton_dart.dart' show Cell;
 import 'btc_client.dart';
 import 'jetton_client.dart' show TonJettonClient;
 import 'rpc_client.dart';
+import 'solana_client.dart' show SolanaRpcClient, solanaRpcUrls;
+import 'solana_core.dart' show lamportsToSolString;
 import 'ton_api_gate.dart';
 import 'ton_client.dart'
     show nanotonToTonString, tonMainnetApis, tonTestnetApis, tonTxHashToHex;
@@ -982,6 +984,16 @@ Future<AddressTxsPage> _fetchAddressTxsUnwrapped(
       nextCursor: page.nextCursor,
     );
   }
+  if (chain.startsWith('solana')) {
+    return fetchSolanaAddressTxs(
+      address,
+      chain: chain,
+      symbol: symbol,
+      contractAddress: contractAddress,
+      cursor: cursor,
+      decimals: decimals,
+    );
+  }
   if (chain.startsWith('ton')) {
     // TON 游标是 "lt:hash"（hash 为 base64，不含 ':'）
     ({String lt, String hash})? tonCursor;
@@ -1053,6 +1065,197 @@ AddressTxsPage _withFeeSymbol(AddressTxsPage page, String chain) {
         .toList(),
     nextCursor: page.nextCursor,
   );
+}
+
+/// Solana 交易历史：getSignaturesForAddress + getTransaction（jsonParsed）。
+/// - 原生 SOL：由 preBalances/postBalances 在该地址账户上的净差算出收支金额
+///   （转出时额外扣掉 fee，这里把 fee 加回来还原纯转账额）；
+/// - SPL 代币：由 preTokenBalances/postTokenBalances 按 mint 聚合该地址的
+///   代币净差（ATA 创建/关闭也会反映在余额差里）。
+/// 游标为最后一条签名（before），与 getSignaturesForAddress 同形。
+Future<AddressTxsPage> fetchSolanaAddressTxs(
+  String address, {
+  required String chain,
+  required String symbol,
+  String? contractAddress,
+  String? cursor,
+  int decimals = 9,
+  http.Client? httpClient,
+}) async {
+  final client = SolanaRpcClient(
+    urls: solanaRpcUrls(chain),
+    httpClient: httpClient,
+  );
+  try {
+    const limit = 20;
+    final infos = await client.getSignaturesForAddress(
+      address,
+      limit: limit,
+      before: cursor,
+    );
+    final txs = <AddressTx>[];
+    for (final info in infos) {
+      final detail = await client.getTransaction(info.signature);
+      if (detail == null) continue;
+      final meta = detail['meta'] as Map<String, dynamic>? ?? const {};
+      final message =
+          (detail['transaction'] as Map<String, dynamic>)['message']
+              as Map<String, dynamic>;
+      final keys = (message['accountKeys'] as List<dynamic>).cast<String>();
+      final preBalances = meta['preBalances'] as List<dynamic>? ?? const [];
+      final postBalances = meta['postBalances'] as List<dynamic>? ?? const [];
+      final fee = (meta['fee'] as num?)?.toInt() ?? 0;
+      final failed = info.failed || meta['err'] != null;
+      final confirmed = info.blockTime != null && !failed;
+      final topInstructions = message['instructions'] as List<dynamic>? ?? const [];
+      final innerInstructions = meta['innerInstructions'] as List<dynamic>? ?? const [];
+      // ATA → owner 映射：SPL 指令里的 source/destination 是 ATA，
+      // 历史列表要展示真实钱包地址（pre/postTokenBalances 带 owner）。
+      final ataOwners = <String, String>{};
+      for (final key in ['preTokenBalances', 'postTokenBalances']) {
+        for (final raw in (meta[key] as List<dynamic>? ?? const [])) {
+          final entry = raw as Map<String, dynamic>;
+          final accountIndex = (entry['accountIndex'] as num?)?.toInt() ?? -1;
+          final owner = entry['owner'] as String?;
+          if (owner != null && accountIndex >= 0 && accountIndex < keys.length) {
+            ataOwners[keys[accountIndex]] = owner;
+          }
+        }
+      }
+
+      final String amountText;
+      final bool isSent;
+      final String peerAddress;
+      if (contractAddress == null) {
+        final index = keys.indexOf(address);
+        int delta = 0;
+        if (index >= 0 && index < preBalances.length && index < postBalances.length) {
+          delta = (postBalances[index] as num).toInt() -
+              (preBalances[index] as num).toInt();
+        }
+        isSent = delta < 0;
+        // 发送方还要付交易费，净额 = 余额减少 − 手续费
+        final amountLamports = isSent
+            ? (-delta - fee).clamp(0, 0x7fffffffffffffff)
+            : delta.clamp(0, 0x7fffffffffffffff);
+        amountText = lamportsToSolString(amountLamports);
+        peerAddress = _solanaTransferPeer(
+          instructions: topInstructions,
+          address: address,
+          isSent: isSent,
+          ataOwners: ataOwners,
+        );
+      } else {
+        BigInt preRaw = BigInt.zero;
+        BigInt postRaw = BigInt.zero;
+        for (final (post, list) in const [
+          (false, 'preTokenBalances'),
+          (true, 'postTokenBalances'),
+        ]) {
+          for (final entry in (meta[list] as List<dynamic>? ?? const [])) {
+            final map = entry as Map<String, dynamic>;
+            if (map['mint'] != contractAddress) continue;
+            final owner = map['owner'] as String?;
+            final accountIndex = (map['accountIndex'] as num?)?.toInt() ?? -1;
+            if (owner != address &&
+                (accountIndex < 0 ||
+                    accountIndex >= keys.length ||
+                    keys[accountIndex] != address)) {
+              continue;
+            }
+            final raw = BigInt.parse(
+              ((map['uiTokenAmount'] as Map<String, dynamic>)['amount']
+                  as String),
+            );
+            if (post) {
+              postRaw += raw;
+            } else {
+              preRaw += raw;
+            }
+          }
+        }
+        final delta = postRaw - preRaw;
+        isSent = delta < BigInt.zero;
+        amountText = formatTokenAmount(delta.abs(), decimals);
+        peerAddress = _solanaTransferPeer(
+          instructions: [...topInstructions, ...innerInstructions.expand(
+            (inner) =>
+                ((inner as Map<String, dynamic>)['instructions']
+                    as List<dynamic>? ?? const []),
+          )],
+          address: address,
+          isSent: isSent,
+          mint: contractAddress,
+          ataOwners: ataOwners,
+        );
+      }
+
+      txs.add(
+        AddressTx(
+          txid: info.signature,
+          confirmed: confirmed,
+          blockTime: info.blockTime,
+          isSent: isSent,
+          peerAddress: peerAddress,
+          amountText: amountText,
+          symbol: symbol,
+          feeText: lamportsToSolString(fee),
+          failed: failed,
+          note: info.memo,
+        ),
+      );
+    }
+    return AddressTxsPage(
+      txs: txs,
+      nextCursor: infos.length == limit ? infos.last.signature : null,
+    );
+  } finally {
+    client.dispose();
+  }
+}
+
+/// 从 Solana jsonParsed 指令里挑出对方地址。
+/// 原生币找 system transfer；SPL 找 transfer/transferChecked 且 mint 匹配。
+String _solanaTransferPeer({
+  required List<dynamic> instructions,
+  required String address,
+  required bool isSent,
+  String? mint,
+  Map<String, String> ataOwners = const {},
+}) {
+  for (final raw in instructions) {
+    final instruction = raw as Map<String, dynamic>;
+    final parsed = instruction['parsed'] as Map<String, dynamic>?;
+    if (parsed == null) continue;
+    final type = parsed['type'] as String?;
+    if (type != 'transfer' && type != 'transferChecked') continue;
+    final program = instruction['program'] as String?;
+    if (mint == null) {
+      // 原生 SOL 只认 system transfer，避免误取 SPL 的 ATA 地址
+      if (program != 'system') continue;
+    } else if (program != null &&
+        program != 'spl-token' &&
+        program != 'spl-token-2022') {
+      continue;
+    }
+    final info = parsed['info'] as Map<String, dynamic>? ?? const {};
+    if (mint != null && info['mint'] != null && info['mint'] != mint) continue;
+    final source = info['source'] as String?;
+    final destination = info['destination'] as String?;
+    if (isSent && destination != null) {
+      return ataOwners[destination] ?? destination;
+    }
+    if (!isSent && source != null) {
+      return ataOwners[source] ?? source;
+    }
+    // spl-token 的 transfer 没有 mint 字段时：按 owner/authority 匹配地址
+    final owner = info['owner'] as String? ?? info['authority'] as String?;
+    if (owner == address) {
+      final peer = isSent ? destination : source;
+      return peer == null ? '' : (ataOwners[peer] ?? peer);
+    }
+  }
+  return '';
 }
 
 /// 按币种链分发拉取历史首页/续页（对外入口）：内部按链取数据后，统一补上

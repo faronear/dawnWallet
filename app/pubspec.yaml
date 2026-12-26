@@ -66,6 +66,7 @@ dependencies:
   ton_dart: ^3.0.0  # TON 链支持（2026-12-06 老板要求接入 TON 及测试网）
   blockchain_utils: ^8.0.1  # SLIP-0010 Ed25519 HD 派生（TON 标准路径 m/44'/607'）；ton_dart 的传递依赖，提为直接依赖
   bitcoin_base: ^8.0.0  # BTC 交易构建/签名（P2WPKH/P2PKH，UTXO 选币+找零，老板 2026-12-13 转账上线）；复用 blockchain_utils 引擎
+  solana: ^0.32.0+1  # Solana JSON-RPC / 交易构建 / SPL 指令（老板 2026-12-26）
   reown_walletkit: 1.5.2
   app_links: ^7.2.2
 
@@ -170,3 +171,6 @@ dependency_overrides:
   # reown_core 声明 flutter_secure_storage ^9/^10，App 自身 11.x（win32 6 兼容）；
   # 覆盖到 11.x，reown_core 只用 read/write/delete 稳定 API
   flutter_secure_storage: ^11.1.1
+  # solana → bip39 ^1 要 pointycastle ^3，web3dart ^3 要 pointycastle ^4；
+  # Solana 派生走 blockchain_utils 的 SLIP-0010，不用 bip39；统一抬到 4.x
+  pointycastle: ^4.0.0

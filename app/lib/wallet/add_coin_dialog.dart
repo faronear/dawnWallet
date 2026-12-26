@@ -15,6 +15,8 @@ import '../widgets/dialog_keyboard.dart';
 import '../widgets/sheet_metrics.dart';
 import 'jetton_client.dart';
 import 'rpc_client.dart';
+import 'solana_client.dart' show SolanaRpcClient, solanaRpcUrls;
+import 'solana_core.dart' show isValidSolanaAddress;
 import 'wallet_coin_store.dart';
 
 /// 可作为合约代币宿主的链（原生币 BTC 不在此列）。
@@ -26,6 +28,8 @@ const List<String> addCoinChains = [
   'bsc',
   'ton',
   'ton-testnet',
+  'solana',
+  'solana-devnet',
 ];
 
 /// 添加币种弹窗。
@@ -42,6 +46,7 @@ class AddCoinDialog extends StatefulWidget {
 
 class _AddCoinDialogState extends State<AddCoinDialog> {
   final _contractCtrl = TextEditingController();
+  final _symbolCtrl = TextEditingController();
   late String _chain = widget.chains.first;
   bool _busy = false;
   String? _error;
@@ -50,9 +55,12 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
 
   bool get _isTon => _chain.startsWith('ton');
 
+  bool get _isSolana => _chain.startsWith('solana');
+
   @override
   void dispose() {
     _contractCtrl.dispose();
+    _symbolCtrl.dispose();
     super.dispose();
   }
 
@@ -124,6 +132,50 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
     // 老板 2026-12-19）；TON 接受 UQ/EQ/0Q/kQ/raw，存 raw 供余额查询复用
     //（同一账户哈希，写法不同）。
     String contractAddress = addr;
+    if (_isSolana) {
+      if (!isValidSolanaAddress(addr)) {
+        setState(() {
+          _busy = false;
+          _error = l10n.addCoinInvalidAddress;
+        });
+        return;
+      }
+      final symbol = _symbolCtrl.text.trim().toUpperCase();
+      if (symbol.isEmpty) {
+        setState(() {
+          _busy = false;
+          _error = l10n.addCoinTokenSymbolLabel;
+        });
+        return;
+      }
+      SolanaRpcClient? solanaClient;
+      try {
+        solanaClient = SolanaRpcClient(
+          urls: solanaRpcUrls(_chain),
+        );
+        final decimals = await solanaClient.getMintDecimals(addr);
+        final added = await WalletCoinStore.addToken(
+          WalletCoin(
+            chain: _chain,
+            symbol: symbol,
+            name: symbol,
+            custom: true,
+            contractAddress: addr,
+            decimals: decimals,
+          ),
+        );
+        if (!mounted) return;
+        if (!added) {
+          setState(() => _error = l10n.addCoinDuplicate);
+          return;
+        }
+        Navigator.pop(context, true);
+        return;
+      } finally {
+        solanaClient?.dispose();
+        if (mounted) setState(() => _busy = false);
+      }
+    }
     if (_isTon) {
       try {
         contractAddress = TonJettonClient.normalizeMasterAddress(addr);
@@ -266,7 +318,9 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
             // 合约地址是 0x hex：等宽字体（老板 2026-12-11）
             style: monospaceStyle(Theme.of(context).textTheme.bodyLarge),
             decoration: InputDecoration(
-              labelText: _isTon
+              labelText: _isSolana
+                  ? l10n.addCoinSolanaMintLabel
+                  : _isTon
                   ? l10n.addCoinJettonAddressLabel
                   : l10n.addCoinContractLabel,
               filled: true,
@@ -285,6 +339,17 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
               suffixIconConstraints: const BoxConstraints(minHeight: 48),
             ),
           ),
+          if (_isSolana) ...[
+            const SizedBox(height: 8),
+            TextField(
+              controller: _symbolCtrl,
+              decoration: InputDecoration(
+                labelText: l10n.addCoinTokenSymbolLabel,
+                filled: true,
+                fillColor: Colors.white,
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           // 宿主链：选项标签直接做进弹窗（老板 2026-12-12：删除点开弹层的
           // 中转步骤）。用 OutlineInputBorder 外框围起来，「宿主链」标签压

@@ -23,10 +23,12 @@ const Map<String, ChainNetwork> _chainNetworks = {
   'polygon': ChainNetwork.mainnet,
   'bsc': ChainNetwork.mainnet,
   'ton': ChainNetwork.mainnet,
+  'solana': ChainNetwork.mainnet,
   'sepolia': ChainNetwork.testnet,
   'polygon-amoy': ChainNetwork.testnet,
   'bitcoin-testnet': ChainNetwork.testnet,
   'ton-testnet': ChainNetwork.testnet,
+  'solana-devnet': ChainNetwork.testnet,
 };
 
 /// 该链在表里的网络；未登记返回 null（用来测「新增币种没漏登记」）。
@@ -268,6 +270,23 @@ class WalletCoinStore {
       decimals: 9,
       iconAsset: 'assets/coins/ton.png',
     ),
+    WalletCoin(
+      chain: 'solana',
+      symbol: 'SOL',
+      name: 'Solana',
+      custom: false,
+      // SOL 最小单位 lamports = 1e-9 SOL
+      decimals: 9,
+      iconAsset: 'assets/coins/sol.png',
+    ),
+    WalletCoin(
+      chain: 'solana-devnet',
+      symbol: 'SOL',
+      name: 'Solana Devnet',
+      custom: false,
+      decimals: 9,
+      iconAsset: 'assets/coins/sol.png',
+    ),
   ];
 
   static LocalDatabase get _db => LocalDatabase.shared;
@@ -403,6 +422,10 @@ String chainDisplayName(String chain) {
       return 'TON';
     case 'ton-testnet':
       return 'TON Testnet';
+    case 'solana':
+      return 'Solana';
+    case 'solana-devnet':
+      return 'Solana Devnet';
     default:
       return chain;
   }

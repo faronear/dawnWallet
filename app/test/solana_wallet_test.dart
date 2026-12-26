@@ -1,0 +1,475 @@
+// Solana 接入回归测试（老板 2026-12-26）：派生一致性、base58 地址校验、
+// 金额换算、RPC 客户端与回落、原生/SPL 交易签名构建、历史解析、注册表与映射。
+// 全程不触网（http.testing.MockClient）。
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+import 'package:solana/base58.dart' show base58decode;
+import 'package:solana/solana.dart' as sol;
+
+import 'package:dawn_wallet/wallet/cmc_price_provider.dart';
+import 'package:dawn_wallet/wallet/coingecko_price_provider.dart';
+import 'package:dawn_wallet/wallet/history_client.dart';
+import 'package:dawn_wallet/wallet/recipient_address.dart';
+import 'package:dawn_wallet/wallet/solana_client.dart';
+import 'package:dawn_wallet/wallet/solana_core.dart';
+import 'package:dawn_wallet/wallet/wallet_coin_store.dart';
+import 'package:dawn_wallet/wallet/wallet_core.dart';
+import 'package:dawn_wallet/wallet/watch_address.dart';
+
+const String _mnemonic =
+    'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+
+String _rpcOk(String method, Object result) => jsonEncode({
+      'jsonrpc': '2.0',
+      'id': 1,
+      'result': result,
+    });
+
+void main() {
+  group('Solana 派生与地址', () {
+    test('同步 SLIP-0010 派生与 solana SDK BIP39 派生同址、且与私钥一致', () async {
+      final privateKey = deriveSolanaPrivateKeyBytes(_mnemonic);
+      expect(privateKey.length, 32);
+      final address = solanaAddressFromPrivateKeyBytes(privateKey);
+      expect(deriveSolanaAddress(_mnemonic), address);
+      expect(deriveSolanaAddress(_mnemonic, index: 1),
+          isNot(address));
+
+      final keyPair = await sol.Ed25519HDKeyPair.fromMnemonic(
+        _mnemonic,
+        account: 0,
+        change: 0,
+      );
+      expect(address, keyPair.publicKey.toBase58());
+      expect(isValidSolanaAddress(address), isTrue);
+    });
+
+    test('isValidSolanaAddress：base58 32 字节才算有效', () {
+      final valid = deriveSolanaAddress(_mnemonic);
+      expect(isValidSolanaAddress(valid), isTrue);
+      expect(isValidSolanaAddress(' $valid '), isTrue);
+      expect(isValidSolanaAddress(''), isFalse);
+      expect(isValidSolanaAddress('not-a-solana-address'), isFalse);
+      // BTC legacy base58check 解码是 25 字节，不能当 Solana 地址
+      expect(
+        isValidSolanaAddress('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa'),
+        isFalse,
+      );
+      // 含 0/O/I/l 的非法 base58
+      expect(isValidSolanaAddress('0OIl' * 11), isFalse);
+    });
+
+    test('recipient_address / detectWatchAddress 识别 Solana 地址', () {
+      final address = deriveSolanaAddress(_mnemonic);
+      final solCoin = WalletCoin(
+        chain: 'solana',
+        symbol: 'SOL',
+        name: 'Solana',
+        custom: false,
+      );
+      expect(isValidRecipientAddress(address, solCoin), isTrue);
+      expect(isValidRecipientAddress('0x0000000000000000000000000000000000000001', solCoin),
+          isFalse);
+      final watch = detectWatchAddress(address);
+      expect(watch, isNotNull);
+      expect(watch!.chain, 'solana');
+      expect(derivedForWatchAddress(watch).solana, address);
+    });
+
+    test('注册表：SOL 主网/Devnet 内置、精度 9、图标与链名', () {
+      final coins = WalletCoinStore.builtinCoins;
+      final main = coins.firstWhere((c) => c.chain == 'solana');
+      final devnet = coins.firstWhere((c) => c.chain == 'solana-devnet');
+      expect(main.symbol, 'SOL');
+      expect(main.decimals, solanaDecimals);
+      expect(main.iconAsset, 'assets/coins/sol.png');
+      expect(main.isTestnet, isFalse);
+      expect(devnet.isTestnet, isTrue);
+      expect(chainDisplayName('solana'), 'Solana');
+      expect(chainDisplayName('solana-devnet'), 'Solana Devnet');
+      expect(cmcIdFor(main), 5426);
+      expect(coinGeckoIdFor(main), 'solana');
+      expect(cmcIdFor(devnet), isNull);
+      expect(coinGeckoIdFor(devnet), isNull);
+    });
+  });
+
+  group('金额换算', () {
+    test('lamports ↔ SOL 与 9 位精度截断', () {
+      expect(lamportsToSolString(0), '0');
+      expect(lamportsToSolString(solanaLamportsPerSol), '1');
+      expect(lamportsToSolString(1500000000), '1.5');
+      expect(lamportsToSolString(1234567), '0.001234');
+      expect(parseSolAmountToLamports('1.5'), BigInt.from(1500000000));
+      expect(parseSolAmountToLamports('0.000000001'), BigInt.one);
+      expect(() => parseSolAmountToLamports('0.0000000001'),
+          throwsFormatException);
+      expect(() => parseSolAmountToLamports('1.2.3'), throwsFormatException);
+    });
+  });
+
+  group('SolanaRpcClient', () {
+    test('余额、SPL 余额、mint decimals、blockhash、签名状态', () async {
+      final methods = <String>[];
+      final client = SolanaRpcClient(
+        httpClient: MockClient((request) async {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final method = body['method'] as String;
+          methods.add(method);
+          Object result;
+          switch (method) {
+            case 'getBalance':
+              result = {'context': {'slot': 1}, 'value': 2500000000};
+              break;
+            case 'getTokenAccountsByOwner':
+              result = {
+                'value': [
+                  {
+                    'account': {
+                      'data': {
+                        'parsed': {
+                          'info': {'tokenAmount': {'amount': '1234567'}},
+                        },
+                      },
+                    },
+                  },
+                ],
+              };
+              break;
+            case 'getAccountInfo':
+              // SPL mint Borsh 布局：偏移 44 的 u8 是 decimals
+              final bytes = Uint8List(82)..[44] = 6;
+              result = {
+                'value': {'data': [base64.encode(bytes), 'base64']},
+              };
+              break;
+            case 'getLatestBlockhash':
+              result = {
+                'value': {'blockhash': '11111111111111111111111111111111'},
+              };
+              break;
+            case 'getSignatureStatuses':
+              result = {
+                'value': [
+                  {
+                    'slot': 42,
+                    'confirmationStatus': 'confirmed',
+                    'err': null,
+                  },
+                ],
+              };
+              break;
+            default:
+              fail('unexpected method $method');
+          }
+          return http.Response(_rpcOk(method, result), 200);
+        }),
+      );
+      addTearDown(client.dispose);
+
+      expect(await client.getBalanceLamports('addr'), 2500000000);
+      expect(await client.getTokenBalanceRaw('addr', 'mint'), BigInt.from(1234567));
+      expect(await client.hasAssociatedTokenAccount('addr', 'mint'), isTrue);
+      expect(await client.getMintDecimals('mint'), 6);
+      expect(await client.getLatestBlockhash(), '11111111111111111111111111111111');
+      final status = await client.getSignatureStatus('sig');
+      expect(status?.confirmed, isTrue);
+      expect(status?.err, isNull);
+      expect(methods.length, 6);
+    });
+
+    test('端点自动回落：主端点失败改用备用端点', () async {
+      final urls = ['https://bad.example', 'https://good.example'];
+      final client = SolanaRpcClient(
+        urls: urls,
+        httpClient: MockClient((request) async {
+          if (request.url.host == 'bad.example') {
+            return http.Response('down', 500);
+          }
+          return http.Response(
+            _rpcOk('getBalance', {'context': {'slot': 1}, 'value': 99}),
+            200,
+          );
+        }),
+      );
+      addTearDown(client.dispose);
+
+      expect(await client.getBalanceLamports('addr'), 99);
+      expect(client.currentUrl, 'https://good.example');
+    });
+
+    test('原生 SOL 转账：签名交易可解码、含 system transfer、返回签名', () async {
+      final privateKey = deriveSolanaPrivateKeyBytes(_mnemonic);
+      final sender = solanaAddressFromPrivateKeyBytes(privateKey);
+      final to = deriveSolanaAddress(_mnemonic, index: 1);
+      String? encodedTx;
+      final client = SolanaRpcClient(
+        httpClient: MockClient((request) async {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final method = body['method'] as String;
+          if (method == 'getLatestBlockhash') {
+            return http.Response(
+              _rpcOk(method, {
+                'value': {'blockhash': '11111111111111111111111111111111'},
+              }),
+              200,
+            );
+          }
+          expect(method, 'sendTransaction');
+          encodedTx = (body['params'] as List<dynamic>).first as String;
+          return http.Response(_rpcOk(method, 'SIGNATURE123'), 200);
+        }),
+      );
+      addTearDown(client.dispose);
+
+      final hash = await sendSolanaTransfer(
+        client: client,
+        privateKeyBytes: privateKey,
+        toAddress: to,
+        amountLamports: BigInt.from(1500000000),
+      );
+      expect(hash, 'SIGNATURE123');
+      expect(encodedTx, isNotNull);
+      // 线格式：1 字节签名数 + 64×签名 + 3 字节 MessageHeader
+      // + 1 字节 accountKeys 数 + 32 字节 fee payer 公钥
+      final bytes = base64.decode(encodedTx!);
+      expect(bytes[0], 1);
+      expect(bytes[65], 1);
+      expect(bytes[68], 3); // sender + recipient + SystemProgram
+      expect(bytes.sublist(69, 101), base58decode(sender));
+    });
+
+    test('SPL 转账：收款方无 ATA 时附带幂等创建，有 ATA 时不附带', () async {
+      final privateKey = deriveSolanaPrivateKeyBytes(_mnemonic);
+      final to = deriveSolanaAddress(_mnemonic, index: 1);
+      final mint = deriveSolanaAddress(_mnemonic, index: 2);
+      for (final hasAta in [false, true]) {
+        int? instructionCount;
+        final client = SolanaRpcClient(
+          httpClient: MockClient((request) async {
+            final body = jsonDecode(request.body) as Map<String, dynamic>;
+            final method = body['method'] as String;
+            switch (method) {
+              case 'getTokenAccountsByOwner':
+                return http.Response(
+                  _rpcOk(method, {'value': hasAta ? [{'account': {}}] : []}),
+                  200,
+                );
+              case 'getLatestBlockhash':
+                return http.Response(
+                  _rpcOk(method, {
+                    'value': {'blockhash': '11111111111111111111111111111111'},
+                  }),
+                  200,
+                );
+              case 'sendTransaction':
+                final encoded =
+                    (body['params'] as List<dynamic>).first as String;
+                // 线格式：1 字节签名数 + 64×签名 + 3 字节 MessageHeader
+                // + 1 字节 accountKeys 数 + 32×N 公钥 + 32 字节 blockhash
+                // + 1 字节指令数
+                final bytes = base64.decode(encoded);
+                expect(bytes[0], 1);
+                final accountCount = bytes[68];
+                final offset = 69 + 32 * accountCount + 32;
+                instructionCount = bytes[offset];
+                return http.Response(_rpcOk(method, 'SPL_SIG'), 200);
+              default:
+                fail('unexpected method $method');
+            }
+          }),
+        );
+        final hash = await sendSolanaTokenTransfer(
+          client: client,
+          privateKeyBytes: privateKey,
+          mintAddress: mint,
+          toAddress: to,
+          amountRaw: BigInt.from(1000000),
+          decimals: 6,
+        );
+        expect(hash, 'SPL_SIG');
+        expect(instructionCount, hasAta ? 1 : 2);
+        client.dispose();
+      }
+    });
+  });
+
+  group('fetchSolanaAddressTxs 历史解析', () {
+    test('原生 SOL 发送/收款：扣手续费后的净额、方向、对方地址', () async {
+      final sender = deriveSolanaAddress(_mnemonic);
+      final recipient = deriveSolanaAddress(_mnemonic, index: 1);
+      final client = MockClient((request) async {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final method = body['method'] as String;
+        if (method == 'getSignaturesForAddress') {
+          return http.Response(
+            _rpcOk(method, [
+              {
+                'signature': 'SEND_SIG',
+                'slot': 10,
+                'err': null,
+                'blockTime': 1700000000,
+              },
+              {
+                'signature': 'RECV_SIG',
+                'slot': 9,
+                'err': null,
+                'blockTime': 1699999900,
+              },
+            ]),
+            200,
+          );
+        }
+        expect(method, 'getTransaction');
+        final signature = (body['params'] as List<dynamic>).first as String;
+        final send = signature == 'SEND_SIG';
+        return http.Response(
+          _rpcOk(method, {
+            'meta': {
+              'fee': 5000,
+              'err': null,
+              'preBalances': send ? [1000000000, 1000000000] : [1000000000, 2000000000],
+              'postBalances': send ? [499995000, 1500000000] : [1500000000, 1999995000],
+              'innerInstructions': [],
+            },
+            'transaction': {
+              'message': {
+                'accountKeys': [sender, recipient],
+                'instructions': [
+                  {
+                    'program': 'system',
+                    'parsed': {
+                      'type': 'transfer',
+                      'info': {
+                        'source': send ? sender : recipient,
+                        'destination': send ? recipient : sender,
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          }),
+          200,
+        );
+      });
+
+      final page = await fetchSolanaAddressTxs(
+        sender,
+        chain: 'solana',
+        symbol: 'SOL',
+        httpClient: client,
+      );
+      expect(page.txs.length, 2);
+      expect(page.txs[0].txid, 'SEND_SIG');
+      expect(page.txs[0].isSent, isTrue);
+      expect(page.txs[0].amountText, '0.5');
+      expect(page.txs[0].feeText, '0.000005');
+      expect(page.txs[0].peerAddress, recipient);
+      expect(page.txs[1].txid, 'RECV_SIG');
+      expect(page.txs[1].isSent, isFalse);
+      expect(page.txs[1].amountText, '0.5');
+      expect(page.txs[1].peerAddress, recipient);
+    });
+
+    test('SPL 转账：按 mint 余额差算金额，并把 ATA 解析成对方钱包地址', () async {
+      final sender = deriveSolanaAddress(_mnemonic);
+      final recipient = deriveSolanaAddress(_mnemonic, index: 1);
+      final mint = deriveSolanaAddress(_mnemonic, index: 2);
+      final senderAta = deriveSolanaAddress(_mnemonic, index: 3);
+      final recipientAta = deriveSolanaAddress(_mnemonic, index: 4);
+      final client = MockClient((request) async {
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        final method = body['method'] as String;
+        if (method == 'getSignaturesForAddress') {
+          return http.Response(
+            _rpcOk(method, [
+              {
+                'signature': 'SPL_SIG',
+                'slot': 11,
+                'err': null,
+                'blockTime': 1700000010,
+              },
+            ]),
+            200,
+          );
+        }
+        return http.Response(
+          _rpcOk(method, {
+            'meta': {
+              'fee': 5000,
+              'err': null,
+              'preBalances': [1000000000, 1000000000],
+              'postBalances': [1000000000, 1000000000],
+              'preTokenBalances': [
+                {
+                  'accountIndex': 2,
+                  'mint': mint,
+                  'owner': sender,
+                  'uiTokenAmount': {'amount': '5000000'},
+                },
+                {
+                  'accountIndex': 3,
+                  'mint': mint,
+                  'owner': recipient,
+                  'uiTokenAmount': {'amount': '0'},
+                },
+              ],
+              'postTokenBalances': [
+                {
+                  'accountIndex': 2,
+                  'mint': mint,
+                  'owner': sender,
+                  'uiTokenAmount': {'amount': '3000000'},
+                },
+                {
+                  'accountIndex': 3,
+                  'mint': mint,
+                  'owner': recipient,
+                  'uiTokenAmount': {'amount': '2000000'},
+                },
+              ],
+              'innerInstructions': [],
+            },
+            'transaction': {
+              'message': {
+                'accountKeys': [sender, recipient, senderAta, recipientAta],
+                'instructions': [
+                  {
+                    'program': 'spl-token',
+                    'parsed': {
+                      'type': 'transferChecked',
+                      'info': {
+                        'mint': mint,
+                        'source': senderAta,
+                        'destination': recipientAta,
+                      },
+                    },
+                  },
+                ],
+              },
+            },
+          }),
+          200,
+        );
+      });
+
+      final page = await fetchSolanaAddressTxs(
+        sender,
+        chain: 'solana',
+        symbol: 'USDC',
+        contractAddress: mint,
+        decimals: 6,
+        httpClient: client,
+      );
+      expect(page.txs.single.isSent, isTrue);
+      expect(page.txs.single.amountText, '2');
+      expect(page.txs.single.peerAddress, recipient);
+      expect(page.txs.single.feeText, '0.000005');
+    });
+  });
+}

@@ -52,6 +52,19 @@ import 'watch_address.dart'
     show btcWalletForWatch, derivedForWatchAddress, detectWatchAddress, tonWalletForWatch;
 import 'rpc_client.dart';
 import 'send_progress_store.dart';
+import 'solana_client.dart'
+    show
+        SolanaRpcClient,
+        sendSolanaTokenTransfer,
+        sendSolanaTransfer,
+        solanaRpcUrl,
+        solanaRpcUrls;
+import 'solana_core.dart'
+    show
+        lamportsToSolString,
+        parseSolAmountToLamports,
+        solanaAtaRentEstimateLamports,
+        solanaBaseFeeLamports;
 import 'wallet_coin_store.dart';
 import 'wallet_store.dart';
 
@@ -102,9 +115,12 @@ String? explorerTxUrl(String chain, String txid) {
     // 单独拼；txid 来自 tonTxHashToHex，已是 hex（tonviewer 不认 base64）。
     'ton': 'https://tonviewer.com/transaction/',
     'ton-testnet': 'https://testnet.tonviewer.com/transaction/',
+    'solana': 'https://solscan.io/tx/',
+    'solana-devnet': 'https://solscan.io/tx/',
   };
   final base = bases[chain];
-  return base == null ? null : '$base$txid';
+  if (base == null) return null;
+  return chain == 'solana-devnet' ? '$base$txid?cluster=devnet' : '$base$txid';
 }
 
 /// 链 id → 区块链浏览器「地址页」基址（老板 2026-12-12：弹层里的地址
@@ -120,9 +136,14 @@ String? explorerAddressUrl(String chain, String address) {
     'bsc': 'https://bscscan.com/address/',
     'ton': 'https://tonviewer.com/',
     'ton-testnet': 'https://testnet.tonviewer.com/',
+    'solana': 'https://solscan.io/account/',
+    'solana-devnet': 'https://solscan.io/account/',
   };
   final base = bases[chain];
-  return base == null ? null : '$base$address';
+  if (base == null) return null;
+  return chain == 'solana-devnet'
+      ? '$base$address?cluster=devnet'
+      : '$base$address';
 }
 
 /// 弹出币种弹层。
@@ -500,6 +521,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// null = 还没查到，不拦以免误报（老板 2026-12-19）。
   BigInt? _evmNativeBalanceWei;
 
+  /// 当前 Solana 地址的原生 SOL 余额（lamports）。SPL 代币的手续费/ATA 押金
+  /// 从 SOL 扣，与代币余额分开比（同 _evmNativeBalanceWei 的用途）。
+  int? _solanaNativeBalanceLamports;
+
   /// 当前 TON 地址在该 jetton master 下的 wallet 合约地址（raw `0:<hex>`，
   /// 老板 2026-12-19）。由 jetton 余额查询顺带算出，和余额同槽/同代次守卫，
   /// 只在 jetton 弹层有意义。收款 tab 作「查询用」地址展示，可跳浏览器查余额。
@@ -572,6 +597,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       ? widget.account.watchAddress
       : _isPrivateKeyAccount
       ? deriveEthereumAddressFromKeyMemo(widget.account.mnemonic)
+      : _isSolana
+      ? deriveSolanaAddressMemo(widget.account.mnemonic, index: 0)
       : deriveEthereumAddressMemo(widget.account.mnemonic, index: 0);
 
   /// EVM 签名凭据：私钥账户直接由导入 key 构造，走不到 BIP39/BIP32。
@@ -816,6 +843,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       if (_isTon) {
         return parseTonAmountToNanoton(text, decimals: widget.coin.decimals) >
             BigInt.zero;
+      }
+      if (_isSolana) {
+        return _parseAmount(text, widget.coin.decimals) > BigInt.zero;
       }
       if (_isToken) {
         return _parseAmount(text, widget.coin.decimals) > BigInt.zero;
@@ -1189,6 +1219,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       return detail == null ? null : BigInt.from(detail.fee);
     }
     if (_isEvm && !_isToken) return _evmFeeWeiForCurrentTier;
+    if (_isSolana && !_isToken) return BigInt.from(solanaBaseFeeLamports);
     if (_isTon && !_isToken) {
       return BigInt.from(_tonTypicalGasNanoton);
     }
@@ -1205,6 +1236,12 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       final native = _evmNativeBalanceWei;
       final fee = _evmFeeWeiForCurrentTier;
       return native != null && fee != null && native < fee;
+    }
+    if (_isSolana) {
+      final native = _solanaNativeBalanceLamports;
+      // 基础费 + 最坏情况的一次性 ATA rent 押金（收款方未开 ATA 时由发送方垫付）
+      final fee = solanaBaseFeeLamports + solanaAtaRentEstimateLamports;
+      return native != null && native < fee;
     }
     if (_isTon) {
       final tonBalance = _tonNativeBalanceNanoton ??
@@ -1548,6 +1585,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// EVM 系列（ethereum / sepolia / polygon / polygon-amoy / bsc，含 ERC-20）。
   bool get _isEvm => isEvmChain(widget.coin.chain);
 
+  /// Solana 系列（solana / solana-devnet，含 SPL 代币）。
+  bool get _isSolana => widget.coin.chain.startsWith('solana');
+
+  /// Solana 签名私钥（32 字节 Ed25519，仅内存、不落盘）。
+  /// 观察账户与私钥账户都没有 Solana 凭据，直接抛错兜底。
+  List<int> get _solanaPrivateKeyBytes {
+    if (_isWatchOnly || _isPrivateKeyAccount) {
+      throw StateError('This account cannot sign Solana transactions');
+    }
+    return deriveSolanaPrivateKeyBytes(widget.account.mnemonic);
+  }
+
   /// 领水按钮可见条件：所有测试网**原生币**（2026-12-14 扩展到 EVM/BTC）：
   /// - TON / BTC：应用内免 key PoW 自动领取（ton_faucet / btc_faucet）；
   /// - Sepolia / Amoy：没有合适的免登录 API，复制地址并打开水龙头网页。
@@ -1555,15 +1604,18 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   bool get _isFaucetAvailable =>
       !_isWatchOnly && isTestnetChain(widget.coin.chain) && !_isToken;
 
-  /// EVM 测试网走「复制地址 + 打开网页」而不是应用内领取。
+  /// 这些测试网走「复制地址 + 打开网页」而不是应用内领取。
   bool get _isEvmFaucetLink =>
-      widget.coin.chain == 'sepolia' || widget.coin.chain == 'polygon-amoy';
+      widget.coin.chain == 'sepolia' ||
+      widget.coin.chain == 'polygon-amoy' ||
+      widget.coin.chain == 'solana-devnet';
 
-  /// EVM 测试网水龙头网页（Alchemy 免登录、每地址 24h 一次；页面有
-  /// eligibility/captcha，所以只能开网页让人自己点，地址由我们复制好）。
+  /// 测试网水龙头网页（Alchemy/Solana 免登录，页面有 eligibility/captcha，
+  /// 所以只能开网页让人自己点，地址由我们复制好）。
   String? _faucetUrlFor(String chain) => switch (chain) {
     'sepolia' => 'https://www.alchemy.com/faucets/ethereum-sepolia',
     'polygon-amoy' => 'https://www.alchemy.com/faucets/polygon-amoy',
+    'solana-devnet' => 'https://faucet.solana.com/',
     _ => null,
   };
 
@@ -2093,6 +2145,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     final queryAddress = _currentAddress;
     int? freshTonNativeBalance;
     BigInt? freshEvmNativeBalanceWei;
+    int? freshSolanaNativeBalanceLamports;
     String? freshJettonWalletAddress;
     String? freshBalanceSource;
     // 查询发起时先记下首选端点（老板 2026-12-19）：首次成功前占位行显示
@@ -2105,6 +2158,8 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                     ? tonTestnetApis
                     : tonMainnetApis)
                 .first
+          : _isSolana
+          ? solanaRpcUrl(widget.coin.chain)
           : _client.currentUrlMasked;
     });
     try {
@@ -2191,6 +2246,32 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           }
           display = nanotonToTonString(nanoton);
         }
+      } else if (_isSolana) {
+        final client = SolanaRpcClient(
+          urls: solanaRpcUrls(widget.coin.chain),
+        );
+        try {
+          if (_isToken) {
+            final raw = await client.getTokenBalanceRaw(
+              _currentAddress,
+              widget.coin.contractAddress!,
+            );
+            display = formatTokenAmount(raw, widget.coin.decimals);
+            freshBalanceSource = client.currentUrl;
+            // 顺带查 SOL 原生余额供手续费/ATA 押金校验（失败不拦代币余额）
+            try {
+              freshSolanaNativeBalanceLamports =
+                  await client.getBalanceLamports(_currentAddress);
+            } catch (_) {}
+          } else {
+            final lamports = await client.getBalanceLamports(_currentAddress);
+            freshSolanaNativeBalanceLamports = lamports;
+            freshBalanceSource = client.currentUrl;
+            display = lamportsToSolString(lamports);
+          }
+        } finally {
+          client.dispose();
+        }
       } else if (_isToken) {
         // 合约代币：balanceOf（最小单位）→ 按 decimals 换算显示
         final raw = await _client.getTokenBalance(
@@ -2227,6 +2308,11 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           _feedbackKey == slotKey &&
           queryAddress == _currentAddress) {
         _evmNativeBalanceWei = freshEvmNativeBalanceWei;
+      }
+      if (freshSolanaNativeBalanceLamports != null &&
+          _feedbackKey == slotKey &&
+          queryAddress == _currentAddress) {
+        _solanaNativeBalanceLamports = freshSolanaNativeBalanceLamports;
       }
       // jetton wallet 地址随余额查询顺带算出，同槽/同代次守卫才写回，
       // 与余额共用本方法末尾的 setState 触发 rebuild（老板 2026-12-19）。
@@ -2529,9 +2615,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
                               : const SizedBox.shrink(),
                           // ── 交易历史 tab：BTC 走 Esplora；EVM 走 Alchemy
                           // getAssetTransfers（代币跟自己合约 erc20）；TON 走
-                          // toncenter getTransactions（2026-12-17 全链覆盖）──
+                          // toncenter getTransactions；Solana 走 getSignaturesForAddress
+                          // ──
                           _sheetTab == 2
-                              ? (_isBtc || _isEvm || _isTon
+                              ? (_isBtc || _isEvm || _isTon || _isSolana
                                   ? _buildBtcHistoryTab(colors)
                                   : Column(
                                   mainAxisSize: MainAxisSize.min,
@@ -3160,7 +3247,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     _syncFeePulse();
     // 切进 history 无条件补刷一次（覆盖「停在别的 tab 时来了 pending 交易」
     // 的盲区）；若已有刷新在飞，全局避让守卫会让这次让位，只刷一次。
-    if (index == 2 && (_isBtc || _isEvm || _isTon)) {
+    if (index == 2 && (_isBtc || _isEvm || _isTon || _isSolana)) {
       _refreshHistory(force: true);
     }
     // 切进转账标签重新取行情 + UTXO 缓存，档位下才能换算出具体手续费金额
@@ -3408,6 +3495,70 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}',
       warning: true,
     );
+  }
+
+  /// 广播后跟踪 Solana 确认：轮询 getSignatureStatuses（2s × 20 次）。
+  /// 弹层关掉后仍继续，终态走根 Overlay 通知。
+  Future<void> _trackSolanaConfirmation(
+    String hash, {
+    required AppLocalizations l10n,
+    required DateTime round,
+    required String coinKey,
+  }) async {
+    final client = SolanaRpcClient(
+      urls: solanaRpcUrls(widget.coin.chain),
+    );
+    try {
+      for (var i = 0; i < 20; i++) {
+        await Future<void>.delayed(const Duration(seconds: 2));
+        final status = await client.getSignatureStatus(hash);
+        if (status == null) continue;
+        final failed = status.err != null;
+        final done = failed || status.confirmed;
+        if (!done) continue;
+        SendProgressStore.appendForRound(
+          coinKey,
+          round,
+          busy: false,
+          failed: failed,
+          line: _stamp(
+            failed ? l10n.assetPageTxReverted : l10n.assetPageProgressConfirmed,
+          ),
+          txid: hash,
+          explorerUrl: explorerTxUrl(widget.coin.chain, hash),
+          explorerText: hash,
+        );
+        if (mounted) {
+          setState(() {
+            _sendProgress = SendProgressStore.get(coinKey)?.text;
+            _sendProgressKey = coinKey;
+          });
+          _refreshBalance();
+        }
+        showTopNoticeOn(
+          _rootOverlay!,
+          '[${widget.coin.symbol}] ${failed ? l10n.assetPageTxReverted : l10n.assetPageProgressConfirmed}',
+          failed: failed,
+        );
+        return;
+      }
+      SendProgressStore.appendForRound(
+        coinKey,
+        round,
+        busy: false,
+        failed: true,
+        line: _stamp(l10n.assetPageProgressTrackTimeout),
+        txid: hash,
+        warning: true,
+      );
+      showTopNoticeOn(
+        _rootOverlay!,
+        '[${widget.coin.symbol}] ${l10n.assetPageProgressTrackTimeout}',
+        warning: true,
+      );
+    } finally {
+      client.dispose();
+    }
   }
 
   /// 广播后跟踪 TON 入链确认（老板 2026-12-13，评审后修正）：轮询**发出交易的
@@ -4116,6 +4267,50 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         _customFeeCtrl.text = _formatGwei(rate);
       }),
       onTierSelected: (tier) => setState(() => _feeTier = tier),
+    );
+  }
+
+  /// Solana 手续费：基础费每签名固定 5000 lamports（0.000005 SOL），
+  /// SPL 收款方若无 ATA 会由发送方垫付一次性可退押金；无需费轴。
+  Widget _buildSolanaFeeBox(AppLocalizations l10n) {
+    final colors = Theme.of(context).colorScheme;
+    final symbol = nativeFeeSymbolForChain(widget.coin.chain);
+    final insufficient = _showTransferValidationErrors && _feeExceedsNativeBalance;
+    return InputDecorator(
+      decoration: InputDecoration(
+        label: Text(
+          l10n.coinSheetFeeLabel,
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        filled: true,
+        fillColor: Colors.white,
+        contentPadding: const EdgeInsets.fromLTRB(12, 20, 12, 12),
+        error: insufficient
+            ? Text(l10n.transferFeeInsufficient(symbol))
+            : null,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Center(
+            child: Text(
+              '≈ ${lamportsToSolString(solanaBaseFeeLamports)} $symbol',
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            l10n.coinSheetSolanaFeeHint,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+          ),
+        ],
+      ),
     );
   }
 
@@ -4864,6 +5059,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             const SizedBox(height: 12),
             _buildEvmFeeTierSelector(l10n),
           ],
+          if (_isSolana) ...[
+            const SizedBox(height: 12),
+            _buildSolanaFeeBox(l10n),
+          ],
           if (_isTon) ...[
             const SizedBox(height: 12),
             // 附言框放在手续费框上面（老板 2026-12-16）：先填备注，再看押金。
@@ -5417,6 +5616,67 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             seqnoBefore: seqno,
             round: round,
             l10n: l10n,
+            coinKey: targetKey,
+          ),
+        );
+        return;
+      }
+      if (_isSolana) {
+        // Solana：Ed25519 签名 → 广播 → 轮询 getSignatureStatuses
+        progress(_stamp(l10n.assetPageProgressSigning));
+        final client = SolanaRpcClient(
+          urls: solanaRpcUrls(widget.coin.chain),
+        );
+        final String hash;
+        try {
+          hash = _isToken
+              ? await sendSolanaTokenTransfer(
+                  client: client,
+                  privateKeyBytes: _solanaPrivateKeyBytes,
+                  mintAddress: widget.coin.contractAddress!,
+                  toAddress: toText,
+                  amountRaw: _parseAmount(amountText, widget.coin.decimals),
+                  decimals: widget.coin.decimals,
+                )
+              : await sendSolanaTransfer(
+                  client: client,
+                  privateKeyBytes: _solanaPrivateKeyBytes,
+                  toAddress: toText,
+                  amountLamports: parseSolAmountToLamports(amountText),
+                );
+        } finally {
+          client.dispose();
+        }
+        SendProgressStore.appendForRound(
+          targetKey,
+          round,
+          busy: false,
+          failed: false,
+          line: _stamp(l10n.assetPageBroadcast('${hash.substring(0, 20)}…')),
+          txid: hash,
+          explorerUrl: explorerTxUrl(widget.coin.chain, hash),
+          explorerText: hash,
+        );
+        _historyStale = true;
+        if (mounted) {
+          setState(() {
+            _sendBusy = false;
+            _sendProgress = SendProgressStore.get(targetKey)?.text;
+            _sendProgressKey = targetKey;
+            _txExplorerUrl = explorerTxUrl(widget.coin.chain, hash);
+            _txExplorerText = hash;
+          });
+          _refreshBalance();
+        }
+        showTopNoticeOn(
+          _rootOverlay!,
+          '[${widget.coin.symbol}] ${l10n.assetPageBroadcast('${hash.substring(0, 20)}…')}',
+        );
+        unawaited(
+          _trackSolanaConfirmation(
+            hash,
+            l10n: l10n,
+            round: round,
             coinKey: targetKey,
           ),
         );

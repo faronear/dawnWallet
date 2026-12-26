@@ -29,6 +29,7 @@ const Map<String, int> _nativeCmcIds = {
   'bsc': 1839, // BNB（UCID 1839）
   // TON 原生币现名 GRAM，UCID 仍是 11419。
   'ton': 11419,
+  'solana': 5426, // SOL（UCID 5426）
 };
 
 /// 合约代币按 (chain, 合约地址小写) 映射；用户自添的陌生代币不在表里 → 不取价。

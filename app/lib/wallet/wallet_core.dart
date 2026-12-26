@@ -24,6 +24,8 @@ import 'package:web3dart/web3dart.dart' as eth;
 import '../vendor/bip39/bip39.dart' as bip39;
 
 import 'private_key.dart';
+import 'solana_core.dart'
+    show deriveSolanaPrivateKeyBytesFromSeed, solanaAddressFromPrivateKeyBytes;
 import 'ton_native.dart';
 
 /// 以太坊的 BIP44 coin type（SLIP-44）。
@@ -277,6 +279,7 @@ String _coinAddress(wallet.Coin coin, Uint8List privateKeyBytes) {
 final Map<String, String> _ethAddressCache = {};
 final Map<String, BtcWallet> _btcWalletCache = {};
 final Map<String, TonWallet> _tonWalletCache = {};
+final Map<String, String> _solanaAddressCache = {};
 
 String _derivationKey(String mnemonic, int index, String kind) =>
     '$kind|$index|$mnemonic';
@@ -541,8 +544,29 @@ TonWallet _tonWalletFromPubKey(
   );
 }
 
+/// 由助记词派生 Solana 私钥（SLIP-0010 Ed25519 `m/44'/501'/<index>'/0'`），
+/// 供 solana_client 的签名层使用（绝落盘）。
+List<int> deriveSolanaPrivateKeyBytes(String mnemonic, {int index = 0}) =>
+    deriveSolanaPrivateKeyBytesFromSeed(
+      mnemonicToSeed(mnemonic),
+      index: index,
+    );
+
+/// 由助记词派生 Solana 地址（base58，32 字节 Ed25519 公钥）。
+String deriveSolanaAddress(String mnemonic, {int index = 0}) =>
+    solanaAddressFromPrivateKeyBytes(
+      deriveSolanaPrivateKeyBytes(mnemonic, index: index),
+    );
+
+/// 同 [deriveSolanaAddress]，命中缓存直接返回（弹层高频调用）。
+String deriveSolanaAddressMemo(String mnemonic, {int index = 0}) =>
+    _solanaAddressCache.putIfAbsent(
+      _derivationKey(mnemonic, index, 'solana'),
+      () => deriveSolanaAddress(mnemonic, index: index),
+    );
+
 /// 观察地址账户的币种可见性：EVM 各链共用 0x 地址（含其 ERC-20），
-/// BTC / TON 则严格限定导入地址所属的那条链（主网/测试网不可混用）。
+/// BTC / TON / Solana 则严格限定导入地址所属的那条链（主网/测试网不可混用）。
 bool isWatchChainVisible(String chain, String watchChain) {
   if (watchChain.isEmpty) return false;
   const evmChains = {'ethereum', 'sepolia', 'polygon', 'polygon-amoy', 'bsc'};
@@ -576,6 +600,7 @@ class DerivedAddressSet {
     this.tonV4MainnetBounce = '',
     this.tonV4Testnet = '',
     this.tonV4TestnetBounce = '',
+    this.solana = '',
     this.tonNative = false,
     this.privateKey = false,
     this.watchOnly = false,
@@ -636,6 +661,10 @@ class DerivedAddressSet {
   final String tonV4Testnet;
   final String tonV4TestnetBounce;
 
+  /// Solana 地址（base58，32 字节 Ed25519 公钥；mainnet/devnet 同址）。
+  /// 老缓存没有该字段 → 空串，由 _readyDerived 判定重算一次。
+  final String solana;
+
   /// TON 原生助记词账户（2026-12-13 并列账户方案）：只支持 TON 链。
   /// EVM/BTC 字段为空串占位（该类账户的币种列表在 UI 层已过滤，这些
   /// 字段不会被消费）；false = 标准 BIP39 多链账户。
@@ -666,6 +695,7 @@ class DerivedAddressSet {
   /// - ton / ton-testnet：friendly non-bounceable（`UQ...`/`0Q...`，短地址；
   ///   与币种弹层默认选中写法一致。老板 2026-12-17：此前用 raw `0:<hex>`
   ///   与弹层默认friendly不一致，统一成 friendly）
+  /// - solana / solana-devnet：base58 Ed25519 公钥（两网同址）
   String? displayAddress(String chain) {
     // 观察地址账户：只显示导入地址所属链族（EVM 各链共用 0x 地址）
     if (watchOnly) {
@@ -673,9 +703,12 @@ class DerivedAddressSet {
     }
     // TON 原生账户只支持 TON 系链（并列账户方案，2026-12-13）
     if (tonNative && !chain.startsWith('ton')) return null;
-    // 私钥账户只支持 EVM + BTC；TON 字段是空串，这里直接判 null 让卡片
-    // 在枚举层就消失（否则会显示一条空地址）
-    if (privateKey && chain.startsWith('ton')) return null;
+    // 私钥账户只支持 EVM + BTC；TON / Solana 字段是空串，这里直接判 null
+    // 让卡片在枚举层就消失（否则会显示一条空地址）
+    if (privateKey &&
+        (chain.startsWith('ton') || chain.startsWith('solana'))) {
+      return null;
+    }
     switch (chain) {
       case 'ethereum':
       case 'sepolia':
@@ -694,6 +727,9 @@ class DerivedAddressSet {
         return tonMainnetFriendly;
       case 'ton-testnet':
         return tonTestnetFriendly;
+      case 'solana':
+      case 'solana-devnet':
+        return solana;
       default:
         return null;
     }
@@ -712,6 +748,8 @@ class DerivedAddressSet {
       case 'bitcoin-testnet':
       case 'ton':
       case 'ton-testnet':
+      case 'solana':
+      case 'solana-devnet':
         return true;
       default:
         return false;
@@ -742,6 +780,7 @@ class DerivedAddressSet {
     if (tonV4MainnetBounce.isNotEmpty) 'tonV4MainnetBounce': tonV4MainnetBounce,
     if (tonV4Testnet.isNotEmpty) 'tonV4Testnet': tonV4Testnet,
     if (tonV4TestnetBounce.isNotEmpty) 'tonV4TestnetBounce': tonV4TestnetBounce,
+    if (solana.isNotEmpty) 'solana': solana,
     if (tonNative) 'tonNative': true,
     if (privateKey) 'privateKey': true,
     if (watchOnly) 'watchOnly': true,
@@ -777,6 +816,7 @@ class DerivedAddressSet {
         tonV4MainnetBounce: json['tonV4MainnetBounce'] as String? ?? '',
         tonV4Testnet: json['tonV4Testnet'] as String? ?? '',
         tonV4TestnetBounce: json['tonV4TestnetBounce'] as String? ?? '',
+        solana: json['solana'] as String? ?? '',
         tonNative: json['tonNative'] as bool? ?? false,
         // 2026-12-15 新增：老缓存没有 → false（助记词账户行为不变）
         privateKey: json['privateKey'] as bool? ?? false,
@@ -947,6 +987,7 @@ DerivedAddressSet deriveAllAddresses(
     tonV4MainnetBounce: ton.v4.mainnetBounceableAddress,
     tonV4Testnet: ton.v4.testnetAddress,
     tonV4TestnetBounce: ton.v4.testnetBounceableAddress,
+    solana: deriveSolanaAddress(mnemonic, index: index),
   );
 }
 

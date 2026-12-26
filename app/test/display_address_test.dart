@@ -47,11 +47,25 @@ void main() {
     expect(mainnet, isNot(testnet));
   });
 
+  test('Solana 主网/Devnet → 同一个 base58 Ed25519 公钥地址', () {
+    final solana = deriveSolanaAddress(mnemonic);
+    expect(solana, matches(r'^[1-9A-HJ-NP-Za-km-z]{32,44}$'));
+    expect(set.displayAddress('solana'), solana);
+    expect(set.displayAddress('solana-devnet'), solana);
+  });
+
   test('未上线的链 → null（卡片不显示地址行）', () {
-    expect(set.displayAddress('solana'), isNull);
+    expect(set.displayAddress('unknown-chain'), isNull);
     expect(set.displayAddress(''), isNull);
-    expect(DerivedAddressSet.supportsChain('solana'), isFalse);
-    for (final chain in ['ethereum', 'bitcoin', 'ton', 'ton-testnet']) {
+    expect(DerivedAddressSet.supportsChain('unknown-chain'), isFalse);
+    for (final chain in [
+      'ethereum',
+      'bitcoin',
+      'ton',
+      'ton-testnet',
+      'solana',
+      'solana-devnet',
+    ]) {
       expect(DerivedAddressSet.supportsChain(chain), isTrue, reason: chain);
     }
   });
@@ -67,5 +81,7 @@ void main() {
     expect(privateSet.displayAddress('bitcoin'), privateSet.btcSegwit);
     expect(privateSet.displayAddress('ton'), isNull);
     expect(privateSet.displayAddress('ton-testnet'), isNull);
+    expect(privateSet.displayAddress('solana'), isNull);
+    expect(privateSet.displayAddress('solana-devnet'), isNull);
   });
 }

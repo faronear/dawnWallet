@@ -9,6 +9,7 @@ import 'package:ton_dart/ton_dart.dart' show TonAddress;
 import 'package:wallet/wallet.dart' show EthereumAddress;
 
 import 'btc_client.dart' show isValidBtcRecipient;
+import 'solana_core.dart' show isValidSolanaAddress;
 import 'wallet_core.dart'
     show BtcWallet, DerivedAddressSet, TonAddressSet, TonWallet;
 
@@ -63,7 +64,11 @@ WatchAddressInfo? detectWatchAddress(String raw) {
       btcType: -1,
     );
   } catch (_) {
-    return null;
+    // Solana：base58 解码恰好 32 字节（与 BTC 25 字节 base58check 不冲突）。
+    // 与 EVM 观察地址同理，主网/Devnet 公钥同形，统一归到主网 solana。
+    return isValidSolanaAddress(address)
+        ? (address: address, chain: 'solana', btcType: -1)
+        : null;
   }
 }
 
@@ -114,6 +119,7 @@ DerivedAddressSet derivedForWatchAddress(WatchAddressInfo info) {
       watchChain: chain,
       watchAddress: address,
       watchBtcType: btcType,
+      solana: chain == 'solana' ? address : '',
     );
   }
   if (chain == 'ton' || chain == 'ton-testnet') {
@@ -147,6 +153,7 @@ DerivedAddressSet derivedForWatchAddress(WatchAddressInfo info) {
       watchOnly: true,
       watchChain: chain,
       watchAddress: nonBounce,
+      solana: chain == 'solana' ? address : '',
     );
   }
   return DerivedAddressSet(
@@ -162,6 +169,7 @@ DerivedAddressSet derivedForWatchAddress(WatchAddressInfo info) {
     watchOnly: true,
     watchChain: chain,
     watchAddress: address,
+    solana: chain == 'solana' ? address : '',
   );
 }
 

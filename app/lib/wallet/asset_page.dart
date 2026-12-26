@@ -47,6 +47,8 @@ import 'price_service.dart' show defaultPriceProvider;
 import 'usd_valuation.dart' show UsdValuation;
 import 'rpc_client.dart';
 import 'send_progress_store.dart';
+import 'solana_client.dart' show SolanaRpcClient, solanaRpcUrls;
+import 'solana_core.dart' show lamportsToSolString;
 import 'ton_client.dart';
 import 'wallet_backup_sheet.dart';
 import 'wallet_coin_store.dart';
@@ -70,6 +72,8 @@ class _BalanceSnapshot {
     required this.bsc,
     required this.ton,
     required this.tonTestnet,
+    required this.solana,
+    required this.solanaDevnet,
     required this.tokens,
   });
 
@@ -82,6 +86,8 @@ class _BalanceSnapshot {
   final String bsc;
   final String ton;
   final String tonTestnet;
+  final String solana;
+  final String solanaDevnet;
   final Map<String, String> tokens;
 }
 
@@ -116,6 +122,9 @@ class _AssetPageState extends State<AssetPage>
   // TON 主网/测试网余额（独立状态；失败保留原值只染红）
   String _tonBalance = balancePending;
   String _tonTestnetBalance = balancePending;
+  // Solana 主网/Devnet 余额（独立状态；失败保留原值只染红）
+  String _solanaBalance = balancePending;
+  String _solanaDevnetBalance = balancePending;
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
 
@@ -158,6 +167,8 @@ class _AssetPageState extends State<AssetPage>
       bsc: _bscBalance,
       ton: _tonBalance,
       tonTestnet: _tonTestnetBalance,
+      solana: _solanaBalance,
+      solanaDevnet: _solanaDevnetBalance,
       tokens: Map.of(_tokenBalances),
     );
   }
@@ -178,7 +189,8 @@ class _AssetPageState extends State<AssetPage>
       _balancesForId = null;
       _balance = _sepoliaBalance = _btcBalance = _btcTestnetBalance =
           _polygonBalance = _polygonAmoyBalance = _bscBalance = _tonBalance =
-              _tonTestnetBalance = balancePending;
+              _tonTestnetBalance = _solanaBalance = _solanaDevnetBalance =
+                  balancePending;
       _tokenBalances.clear();
       return;
     }
@@ -192,6 +204,8 @@ class _AssetPageState extends State<AssetPage>
     _bscBalance = snap.bsc;
     _tonBalance = snap.ton;
     _tonTestnetBalance = snap.tonTestnet;
+    _solanaBalance = snap.solana;
+    _solanaDevnetBalance = snap.solanaDevnet;
     _tokenBalances
       ..clear()
       ..addAll(snap.tokens);
@@ -348,7 +362,10 @@ class _AssetPageState extends State<AssetPage>
       return isWatchChainVisible(coin.chain, _current!.watchChain);
     }
     if (_isTonNative) return coin.chain.startsWith('ton');
-    if (_isPrivateKey) return !coin.chain.startsWith('ton');
+    // 私钥账户只有 secp256k1 key；Solana 是 Ed25519 派生，不显示
+    if (_isPrivateKey) {
+      return !coin.chain.startsWith('ton') && !coin.chain.startsWith('solana');
+    }
     return true;
   }
 
@@ -478,13 +495,26 @@ class _AssetPageState extends State<AssetPage>
       if (derived.tonNative && !coin.chain.startsWith('ton')) {
         continue;
       }
-      // 私钥账户反过来：TON 字段是空串，别拿空地址去查 jetton
-      if (derived.privateKey && coin.chain.startsWith('ton')) {
+      // 私钥账户反过来：TON/Solana 字段是空串，别拿空地址去查
+      if (derived.privateKey &&
+          (coin.chain.startsWith('ton') || coin.chain.startsWith('solana'))) {
         continue;
       }
       try {
         late final BigInt raw;
-        if (coin.chain.startsWith('ton')) {
+        if (coin.chain.startsWith('solana')) {
+          final client = SolanaRpcClient(
+            urls: solanaRpcUrls(coin.chain),
+          );
+          try {
+            raw = await client.getTokenBalanceRaw(
+              derived.solana,
+              coin.contractAddress!,
+            );
+          } finally {
+            client.dispose();
+          }
+        } else if (coin.chain.startsWith('ton')) {
           final testnet = isTestnetChain(coin.chain);
           raw = await (testnet ? _jettonTestnet : _jettonMainnet).fetchBalance(
             coin.contractAddress!,
@@ -546,6 +576,8 @@ class _AssetPageState extends State<AssetPage>
     if (coin.chain == 'bsc') return _bscBalance;
     if (coin.chain == 'ton') return _tonBalance;
     if (coin.chain == 'ton-testnet') return _tonTestnetBalance;
+    if (coin.chain == 'solana') return _solanaBalance;
+    if (coin.chain == 'solana-devnet') return _solanaDevnetBalance;
     return _balance; // 原生 ETH
   }
 
@@ -626,6 +658,10 @@ class _AssetPageState extends State<AssetPage>
         _tonBalance = value;
       case 'ton-testnet':
         _tonTestnetBalance = value;
+      case 'solana':
+        _solanaBalance = value;
+      case 'solana-devnet':
+        _solanaDevnetBalance = value;
       default: // 原生 ETH
         _balance = value;
     }
@@ -854,6 +890,8 @@ class _AssetPageState extends State<AssetPage>
         // BNB Smart Chain 余额
         _refreshBscBalance(account, epoch),
       ],
+      // Solana 主网/Devnet 余额（Ed25519 派生地址，两网同址但账本独立）
+      if (!_isPrivateKey && !_isTonNative) _refreshSolanaBalances(account, epoch),
       // TON 主网/测试网（toncenter 免 key）；私钥账户没有 TON 地址，跳过
       if (!_isPrivateKey) _refreshTonBalances(account, epoch),
       // 合约代币（USDT 等）：原先只在 _loadCoins 里查，与 _load 竞跑清
@@ -1081,6 +1119,44 @@ class _AssetPageState extends State<AssetPage>
     } catch (_) {
       if (valid()) {
         _markNativeBalanceFailure('bsc');
+      }
+    }
+  }
+
+  /// Solana 主网 + Devnet 余额（两网同址、独立账本，各自独立 try 互不牵连）。
+  Future<void> _refreshSolanaBalances(
+    WalletAccount account,
+    int epoch,
+  ) async {
+    bool valid() => mounted && _refreshEpoch == epoch;
+    final DerivedAddressSet derived;
+    try {
+      derived = await _derivedFor(account);
+    } catch (_) {
+      if (valid()) {
+        _markNativeBalanceFailure('solana');
+        _markNativeBalanceFailure('solana-devnet');
+      }
+      return;
+    }
+    for (final (chain, setter) in const [
+      ('solana', true),
+      ('solana-devnet', false),
+    ]) {
+      final client = SolanaRpcClient(urls: solanaRpcUrls(chain));
+      try {
+        final lamports = await client.getBalanceLamports(derived.solana);
+        if (!valid()) return;
+        setState(() {
+          setter
+              ? _solanaBalance = lamportsToSolString(lamports)
+              : _solanaDevnetBalance = lamportsToSolString(lamports);
+          _balanceFailedKeys.remove(chain);
+        });
+      } catch (_) {
+        if (valid()) _markNativeBalanceFailure(chain);
+      } finally {
+        client.dispose();
       }
     }
   }
@@ -1746,6 +1822,8 @@ class _AssetPageState extends State<AssetPage>
                           // 沿用设置弹层旧口径：私钥账户显示「复现私钥」
                           backupIsPrivateKey:
                               account != null && isPrivateKeyAccount(account),
+                          // WalletConnect 会话管理只在资产页菜单出现
+                          showWalletConnect: true,
                           onOpened: () => setState(() => _menuOpen = true),
                           onCanceled: () => setState(() => _menuOpen = false),
                         ),

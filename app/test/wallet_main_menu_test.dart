@@ -26,6 +26,7 @@ Future<void> _pumpMenu(
   required LocalDatabase db,
   VoidCallback? onBackup,
   bool backupIsPrivateKey = false,
+  bool showWalletConnect = false,
 }) async {
   await tester.pumpWidget(MaterialApp(
     navigatorKey: AppLockEnforcer.navigatorKey,
@@ -39,6 +40,7 @@ Future<void> _pumpMenu(
           db: db,
           onBackup: onBackup,
           backupIsPrivateKey: backupIsPrivateKey,
+          showWalletConnect: showWalletConnect,
         ),
       ]),
       body: const SizedBox(),
@@ -146,5 +148,16 @@ void main() {
     expect(AppLockEnforcer.instance.configRevision.value - before, 2,
         reason: 'setPinStatus + setSeconds 各广播一次；'
             '监听方只读 DB 不回报，无"广播→回报→广播"回环');
+  });
+
+  testWidgets('向导页口径（showWalletConnect=false）主菜单无 WalletConnect 项',
+      (tester) async {
+    final db = LocalDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await _pumpMenu(tester, db: db); // 向导页不传 showWalletConnect
+    await _openMenu(tester);
+    expect(find.text('WalletConnect'), findsNothing);
+    expect(find.byIcon(Icons.link_rounded), findsNothing);
   });
 }

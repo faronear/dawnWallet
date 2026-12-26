@@ -637,6 +637,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addCoinJettonAddressLabel => 'Jetton master address';
 
   @override
+  String get addCoinSolanaMintLabel => 'SPL mint address';
+
+  @override
+  String get addCoinTokenSymbolLabel =>
+      'Token symbol (not stored on-chain, enter manually)';
+
+  @override
   String get addCoinInvalidAddress => 'Invalid contract address';
 
   @override
@@ -793,6 +800,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get coinSheetTonFeeFixedHint =>
       'TON network fee is fixed and cannot be adjusted.';
+
+  @override
+  String get coinSheetSolanaFeeHint =>
+      'Base fee 0.000005 SOL; SPL transfers add a refundable one-time deposit if the recipient has no token account.';
 
   @override
   String get coinSheetFeeFallbackNote =>

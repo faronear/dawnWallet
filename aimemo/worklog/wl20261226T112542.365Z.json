@@ -1,0 +1,33 @@
+{
+  "utc": "20261226T112542.365Z",
+  "time": "2026-12-26 19:25+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "向导页主菜单隐藏 WalletConnect",
+      "detail": [
+        "main_menu.dart 的 WalletMainMenuButton 新增 showWalletConnect（默认 false），菜单项条件改为 widget.showWalletConnect && WcService.instance.isAvailable。",
+        "asset_page.dart 显式传 showWalletConnect: true；wallet_main_menu_test.dart 新增向导页口径回归用例。"
+      ]
+    },
+    {
+      "brief": "Solana 完整接入（含转账，不含 WalletConnect）",
+      "detail": [
+        "依赖与图标：pubspec.yaml 加 solana ^0.32.0+1，dependency_overrides pointycastle ^4.0.0 解 web3dart/bip39 冲突；新增 assets/coins/sol.png（128px）。",
+        "纯计算核心 solana_core.dart：SLIP-0010 m/44'/501'/<index>'/0' 同步派生（复用 blockchain_utils Ed25519）、base58 地址校验、lamports↔SOL 与 parseSolAmountToLamports；wallet_core 新增 deriveSolanaAddress/Memo、DerivedAddressSet.solana 与 v5 derivedSchemaVersion，私钥账户不显示 Solana。",
+        "RPC/交易层 solana_client.dart：主网/Devnet 端点组与自动回落、getBalance/getTokenAccountsByOwner/getAccountInfo(mint decimals)/getLatestBlockhash/getSignatureStatuses/getSignaturesForAddress/getTransaction(jsonParsed, maxSupportedTransactionVersion=1)、sendSolanaTransfer 与 sendSolanaTokenTransfer（收款方无 ATA 时幂等创建并垫付 rent）。",
+        "钱包主流程：wallet_coin_store 注册 solana/solana-devnet 与 SOL 原生币（9 位精度）、CMC 5426 / CoinGecko solana 取价；recipient_address 与 watch_address 支持 base58 32 字节地址识别；asset_page 主网/Devnet 余额、SPL 余额、缓存快照与账户可见性；add_coin_dialog 支持 SPL Mint + 手动符号 + 链上 decimals 读取；history_client 解析 SOL 净变动（扣 fee）、SPL pre/post token balances 与 ATA→owner 对方地址。",
+        "coin_sheet：_address 按链分流到 Solana 派生地址，solscan 交易/地址页、余额胶囊与手续费框（基础费 5000 lamports + ATA rent 保守估计）、发送/广播后 getSignatureStatuses 跟踪、Devnet 水龙头、历史 tab；不接 WalletConnect（与 TON 同口径，kWcSupportedChains 不动）。",
+        "l10n 增补中英文案并 npm run l10n 重新生成；新增 test/solana_wallet_test.dart（11 项，派生向量/地址/金额/RPC 回落/原生与 SPL 签名交易/历史解析），更新 display_address_test 与 price_provider_test。",
+        "修复过程中纠正：历史 SOL 净变动方向（post-pre）、SPL ATA 对方地址解析、_parsesPositiveAmount 改用 coin.decimals、_address 此前误用 EVM 地址、SolanaRpcClient 统一启用端点回落、lamportsToSolString 复用 formatTokenAmount。"
+      ]
+    },
+    {
+      "brief": "验证与热重载",
+      "detail": "flutter analyze 0 issues，flutter test 437 全过，LEVEL=1 npm run app-mac-reload 成功。"
+    }
+  ]
+}

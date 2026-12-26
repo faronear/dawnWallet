@@ -82,6 +82,7 @@ class WalletMainMenuButton extends StatefulWidget {
     this.onAddWallet,
     this.onBackup,
     this.backupIsPrivateKey = false,
+    this.showWalletConnect = false,
   });
 
   /// 菜单展开/收起回调：页面用它开合背景蒙版（einz 1e09358b 同步）。
@@ -109,6 +110,10 @@ class WalletMainMenuButton extends StatefulWidget {
   /// 当前钱包是私钥导入账户时菜单显示「复现私钥」而非「复现助记词」
   /// （沿用设置弹层旧口径，老板 2026-12-21 指出）。
   final bool backupIsPrivateKey;
+
+  /// WalletConnect 会话管理入口：仅资产页传入 true——向导页还没有钱包/连接，
+  /// 不显示该菜单项（老板 2026-12-26）。
+  final bool showWalletConnect;
 
   /// 测试注入用；默认 `LocalDatabase.shared`。
   final LocalDatabase? db;
@@ -329,8 +334,9 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                   ],
                 ),
               ),
-            // WalletConnect 会话管理（老板 2026-12-24 M1，EVM-only）
-            if (WcService.instance.isAvailable)
+            // WalletConnect 会话管理（老板 2026-12-24 M1，EVM-only）：
+            // 仅资产页显示，向导页不出现（老板 2026-12-26）
+            if (widget.showWalletConnect && WcService.instance.isAvailable)
               PopupMenuItem(
                 mouseCursor: SystemMouseCursors.click,
                 height: kMenuRowHeight,

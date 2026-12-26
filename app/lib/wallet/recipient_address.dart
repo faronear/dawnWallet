@@ -6,6 +6,7 @@ import 'package:ton_dart/ton_dart.dart';
 import 'package:wallet/wallet.dart' show EthereumAddress;
 
 import 'btc_client.dart' show isValidBtcRecipient;
+import 'solana_core.dart' show isValidSolanaAddress;
 import 'wallet_coin_store.dart' show WalletCoin, isTestnetChain;
 
 bool isValidRecipientAddress(String raw, WalletCoin coin) {
@@ -22,6 +23,7 @@ bool isValidRecipientAddress(String raw, WalletCoin coin) {
       return false;
     }
   }
+  if (coin.chain.startsWith('solana')) return isValidSolanaAddress(address);
   // EVM 系（ethereum / sepolia / 其余自定义 EVM 链）
   if (!RegExp(r'^0x[0-9a-fA-F]{40}$').hasMatch(address)) return false;
   try {

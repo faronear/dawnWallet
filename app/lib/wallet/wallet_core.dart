@@ -822,6 +822,43 @@ TonWallet? tonWalletFromDerived(DerivedAddressSet set, {int index = 0}) {
   );
 }
 
+/// 资产卡片默认地址（老板 2026-12-26）：先过 [DerivedAddressSet.displayAddress]
+/// 的链可见性判定（观察账户链过滤、tonNative/privateKey 屏蔽、未上线链返回
+/// null），再按该币种持久化的抽屉选择器覆盖 BTC / TON 地址，使卡片地址与
+/// 余额、地址类型小标签始终同源。
+/// [btcAddressType]：0=SegWit 1=Legacy 2=P2SH 3=Taproot；
+/// [tonVersion]：0=V5R1 1=V4R2，缺省时按账户助记词格式取默认。
+String? cardAddressFor({
+  required String chain,
+  required DerivedAddressSet derived,
+  int? btcAddressType,
+  int? tonVersion,
+}) {
+  final defaultAddress = derived.displayAddress(chain);
+  if (defaultAddress == null) return null;
+  final isTestnet = chain.endsWith('-testnet');
+  switch (chain) {
+    case 'bitcoin':
+    case 'bitcoin-testnet':
+      return switch (btcAddressType ?? 0) {
+        1 => isTestnet ? derived.btcTestnetLegacy : derived.btcLegacy,
+        2 => isTestnet ? derived.btcTestnetP2sh : derived.btcP2sh,
+        3 => isTestnet ? derived.btcTestnetTaproot : derived.btcTaproot,
+        _ => defaultAddress,
+      };
+    case 'ton':
+    case 'ton-testnet':
+      final ton = tonWalletFromDerived(derived);
+      if (ton == null) return defaultAddress;
+      final set = (tonVersion ?? (derived.tonNative ? 1 : 0)) == 1
+          ? ton.v4
+          : ton.v5;
+      return isTestnet ? set.testnetAddress : set.mainnetAddress;
+    default:
+      return defaultAddress;
+  }
+}
+
 /// 一次算齐一个账户的全部派生地址（在 isolate 里跑，见 compute 调用方）。
 /// 三条派生链共享一次 BIP39 种子展开的代价远小于分别算三遍。
 /// [tonNative] = TON 原生助记词账户：只派生 TON 地址组，EVM/BTC 留空串

@@ -1,0 +1,25 @@
+{
+  "utc": "20261226T065904.500Z",
+  "time": "2026-12-26 14:59+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "资产卡默认地址跟随抽屉选择器",
+      "detail": "老板要求币种抽屉切换时卡片默认地址同步更新。此前余额与地址类型小标签已跟随 CoinSheetDraftStore 选择器，唯独 _coinAddress 恒取 DerivedAddressSet.displayAddress（BTC 恒 SegWit、TON 恒默认版本）。"
+    },
+    {
+      "brief": "实现",
+      "detail": [
+        "wallet_core.dart 新增纯函数 cardAddressFor：先过 displayAddress 的链可见性判定（观察账户/tonNative/privateKey/未上线链），再按 btcAddressType 与 tonVersion 覆盖 BTC/TON 地址。",
+        "asset_page.dart _coinAddress 改用 cardAddressFor，选择器来源与余额、地址类型小标签同源；抽屉切换经 onDrawerChanged 触发 setState 即时刷新；同步订正 _CoinCard.address 字段注释。"
+      ]
+    },
+    {
+      "brief": "验证与热重载",
+      "detail": "wallet_core_test.dart 新增 3 例覆盖 BTC 四格式、TON V5/V4 与原生默认、EVM/观察账户/未上线链；flutter analyze 0 issues，420 测试全过，LEVEL=1 npm run app-mac-reload 成功。"
+    }
+  ]
+}

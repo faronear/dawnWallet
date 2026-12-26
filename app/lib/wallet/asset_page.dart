@@ -622,9 +622,10 @@ class _AssetPageState extends State<AssetPage>
     }
   }
 
-  /// 币种卡片的地址行文本。从当前账户的派生集按链取最通用写法（唯一真相
-  /// DerivedAddressSet.displayAddress）。未上线的链或派生还没算好都返回 null；
-  /// 已上线但未算好时 [_coinAddressPending] 为真显示呼吸三点，算好后
+  /// 币种卡片的地址行文本，走 [cardAddressFor] 与该币持久化的抽屉选择器
+  ///（与余额、地址类型小标签 [_coinAddressTypeBadge] 同源，老板 2026-12-26：
+  /// 切抽屉后卡片上的默认地址也该同步更新）。
+  /// 派生还没算好时返回 null，[_coinAddressPending] 为真显示呼吸三点，算好后
   /// _derivedFor 内 setState 重建即出地址（老板 2026-12-11：切钱包立即生效，
   /// 地址算出前不留同步派生阻塞 UI）。
   String? _coinAddress(WalletCoin coin) {
@@ -636,7 +637,16 @@ class _AssetPageState extends State<AssetPage>
       _derivedFor(account);
       return null;
     }
-    return derived.displayAddress(coin.chain);
+    return cardAddressFor(
+      chain: coin.chain,
+      derived: derived,
+      btcAddressType:
+          CoinSheetDraftStore.get(
+                buildProgressKey(account.id, coin.key),
+              )?.btcAddressType ??
+          0,
+      tonVersion: WalletStore.tonVersionFor(account, coin.key),
+    );
   }
 
   /// 地址行是否该显示「派生中」呼吸三点：只有已上线的链、且派生集还没算好
@@ -2453,7 +2463,7 @@ class _CoinCard extends StatelessWidget {
   /// 取价失败且保有旧价：USD 估值行染红（与余额/费率同规则，老板 2026-12-24）。
   final bool usdFailed;
 
-  /// 收款地址（每链取一种最通用写法，见 DerivedAddressSet.displayAddress）；
+  /// 收款地址（按该币抽屉选择器取当前默认地址，见 cardAddressFor）；
   /// null = 未上线的链或暂无账户——不渲染地址行。
   final String? address;
 

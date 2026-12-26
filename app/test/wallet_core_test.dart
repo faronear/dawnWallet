@@ -10,6 +10,8 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dawn_wallet/wallet/wallet_core.dart';
+import 'package:dawn_wallet/wallet/watch_address.dart'
+    show derivedForWatchAddress;
 
 void main() {
   group('BIP39 助记词', () {
@@ -135,6 +137,84 @@ void main() {
         deriveEthereumAddress(messy),
         equals(deriveEthereumAddress(
             'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about')),
+      );
+    });
+  });
+
+  group('cardAddressFor：资产卡片默认地址跟随抽屉选择器', () {
+    const mnemonic =
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+    late DerivedAddressSet derived;
+    late DerivedAddressSet tonNativeDerived;
+    setUpAll(() {
+      derived = deriveAllAddresses(mnemonic);
+      // TON 原生助记词（24 词、末尾 clean）见 ton_native_test.dart 官方向量
+      tonNativeDerived = deriveAllAddresses(
+        'abandon abandon abandon abandon abandon abandon '
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon '
+        'abandon abandon abandon abandon abandon abandon abandon abandon clean',
+        tonNative: true,
+      );
+    });
+
+    test('BTC 按抽屉选择器返回对应格式，默认 SegWit', () {
+      expect(cardAddressFor(chain: 'bitcoin', derived: derived), derived.btcSegwit);
+      expect(
+        cardAddressFor(chain: 'bitcoin', derived: derived, btcAddressType: 1),
+        derived.btcLegacy,
+      );
+      expect(
+        cardAddressFor(chain: 'bitcoin', derived: derived, btcAddressType: 2),
+        derived.btcP2sh,
+      );
+      expect(
+        cardAddressFor(chain: 'bitcoin', derived: derived, btcAddressType: 3),
+        derived.btcTaproot,
+      );
+      expect(
+        cardAddressFor(
+            chain: 'bitcoin-testnet', derived: derived, btcAddressType: 1),
+        derived.btcTestnetLegacy,
+      );
+    });
+
+    test('TON 按抽屉版本返回 V5/V4，原生助记词默认 V4', () {
+      expect(
+        cardAddressFor(chain: 'ton', derived: derived, tonVersion: 0),
+        derived.tonV5Mainnet,
+      );
+      expect(
+        cardAddressFor(chain: 'ton', derived: derived, tonVersion: 1),
+        derived.tonV4Mainnet,
+      );
+      expect(
+        cardAddressFor(chain: 'ton-testnet', derived: derived, tonVersion: 1),
+        derived.tonV4Testnet,
+      );
+      expect(
+        cardAddressFor(chain: 'ton', derived: tonNativeDerived),
+        tonNativeDerived.tonV4Mainnet,
+      );
+    });
+
+    test('EVM 地址不受抽屉影响；未上线链返回 null', () {
+      expect(
+        cardAddressFor(
+          chain: 'ethereum',
+          derived: derived,
+          btcAddressType: 3,
+          tonVersion: 1,
+        ),
+        derived.evm,
+      );
+      expect(cardAddressFor(chain: 'unknown', derived: derived), isNull);
+      final watch = derivedForWatchAddress(
+        (address: '0x${'11' * 20}', chain: 'ethereum', btcType: -1),
+      );
+      expect(cardAddressFor(chain: 'bitcoin', derived: watch), isNull);
+      expect(
+        cardAddressFor(chain: 'ethereum', derived: watch, btcAddressType: 3),
+        watch.watchAddress,
       );
     });
   });

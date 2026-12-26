@@ -12,7 +12,7 @@ void main() {
   test('EVM 系（含测试网/合约代币宿主链）→ EIP-55 0x 地址', () {
     final eth = deriveEthereumAddress(mnemonic, index: 0);
     expect(eth, startsWith('0x'));
-    for (final chain in ['ethereum', 'sepolia', 'polygon', 'polygon-amoy']) {
+    for (final chain in ['ethereum', 'sepolia', 'polygon', 'polygon-amoy', 'bsc']) {
       expect(set.displayAddress(chain), eth, reason: chain);
     }
   });
@@ -61,7 +61,7 @@ void main() {
     final privateSet = deriveAllAddresses(keyHex, privateKey: true);
     expect(privateSet.evm, startsWith('0x'));
     expect(privateSet.btcSegwit, startsWith('bc1'));
-    for (final chain in ['ethereum', 'sepolia', 'polygon', 'polygon-amoy']) {
+    for (final chain in ['ethereum', 'sepolia', 'polygon', 'polygon-amoy', 'bsc']) {
       expect(privateSet.displayAddress(chain), privateSet.evm, reason: chain);
     }
     expect(privateSet.displayAddress('bitcoin'), privateSet.btcSegwit);

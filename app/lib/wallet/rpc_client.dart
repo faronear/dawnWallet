@@ -38,6 +38,7 @@ const Map<String, String> _alchemySubdomains = {
   'sepolia': 'eth-sepolia',
   'polygon': 'polygon-mainnet',
   'polygon-amoy': 'polygon-amoy',
+  'bsc': 'bnb-mainnet',
 };
 
 /// Alchemy 按 chain 注入端点：key 未配置或该链未登记返回 null（调用方原样
@@ -72,6 +73,16 @@ const List<String> polygonAmoyRpcs = [
   'https://rpc-amoy.polygon.technology',
 ];
 
+/// BNB Smart Chain 主网公共 RPC（匿名、免 key；2026-12-26 实测均返回
+/// eth_chainId=0x38）。Alchemy 公开端点打头，publicnode 兜底。
+const List<String> bscRpcs = [
+  'https://bnb-mainnet.g.alchemy.com/public',
+  'https://bsc-rpc.publicnode.com',
+];
+
+/// BNB Smart Chain 主网 chain id（EIP-155 签名重放保护用）。
+const int bscChainId = 56;
+
 /// 以太坊主网 chain id（EIP-155 签名重放保护用）。
 const int ethereumMainnetChainId = 1;
 
@@ -85,7 +96,7 @@ const int polygonChainId = 137;
 const int polygonAmoyChainId = 80002;
 
 /// 按链名构造 [EthRpcClient]：选对 RPC 端点与 chainId
-/// （主网/sepolia/polygon/polygon-amoy）。
+/// （主网/sepolia/polygon/polygon-amoy/bsc）。
 ///
 /// 配了 Alchemy key 时它是首选端点（免费档 30M CU/月，见 [alchemyRpcUrl]），
 /// 挂了/报错自动回落该链的公共端点列表（见 [EthRpcClient]）。
@@ -110,6 +121,12 @@ EthRpcClient rpcClientForChain(String chain) {
         rpcUrl: alchemyRpcUrl('polygon-amoy'),
         urls: polygonAmoyRpcs,
         chainId: polygonAmoyChainId,
+      );
+    case 'bsc':
+      return EthRpcClient(
+        rpcUrl: alchemyRpcUrl('bsc'),
+        urls: bscRpcs,
+        chainId: bscChainId,
       );
     default:
       // 主网默认

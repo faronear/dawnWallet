@@ -67,6 +67,7 @@ class _BalanceSnapshot {
     required this.btcTestnet,
     required this.polygon,
     required this.polygonAmoy,
+    required this.bsc,
     required this.ton,
     required this.tonTestnet,
     required this.tokens,
@@ -78,6 +79,7 @@ class _BalanceSnapshot {
   final String btcTestnet;
   final String polygon;
   final String polygonAmoy;
+  final String bsc;
   final String ton;
   final String tonTestnet;
   final Map<String, String> tokens;
@@ -109,6 +111,8 @@ class _AssetPageState extends State<AssetPage>
   String _polygonBalance = balancePending;
   // Polygon Amoy 测试网余额（独立状态；失败保留原值只染红）
   String _polygonAmoyBalance = balancePending;
+  // BNB Smart Chain 原生币余额（独立状态；失败保留原值只染红）
+  String _bscBalance = balancePending;
   // TON 主网/测试网余额（独立状态；失败保留原值只染红）
   String _tonBalance = balancePending;
   String _tonTestnetBalance = balancePending;
@@ -151,6 +155,7 @@ class _AssetPageState extends State<AssetPage>
       btcTestnet: _btcTestnetBalance,
       polygon: _polygonBalance,
       polygonAmoy: _polygonAmoyBalance,
+      bsc: _bscBalance,
       ton: _tonBalance,
       tonTestnet: _tonTestnetBalance,
       tokens: Map.of(_tokenBalances),
@@ -172,7 +177,7 @@ class _AssetPageState extends State<AssetPage>
     if (snap == null) {
       _balancesForId = null;
       _balance = _sepoliaBalance = _btcBalance = _btcTestnetBalance =
-          _polygonBalance = _polygonAmoyBalance = _tonBalance =
+          _polygonBalance = _polygonAmoyBalance = _bscBalance = _tonBalance =
               _tonTestnetBalance = balancePending;
       _tokenBalances.clear();
       return;
@@ -184,6 +189,7 @@ class _AssetPageState extends State<AssetPage>
     _btcTestnetBalance = snap.btcTestnet;
     _polygonBalance = snap.polygon;
     _polygonAmoyBalance = snap.polygonAmoy;
+    _bscBalance = snap.bsc;
     _tonBalance = snap.ton;
     _tonTestnetBalance = snap.tonTestnet;
     _tokenBalances
@@ -537,6 +543,7 @@ class _AssetPageState extends State<AssetPage>
     if (coin.chain == 'bitcoin-testnet') return _btcTestnetBalance;
     if (coin.chain == 'polygon') return _polygonBalance;
     if (coin.chain == 'polygon-amoy') return _polygonAmoyBalance;
+    if (coin.chain == 'bsc') return _bscBalance;
     if (coin.chain == 'ton') return _tonBalance;
     if (coin.chain == 'ton-testnet') return _tonTestnetBalance;
     return _balance; // 原生 ETH
@@ -613,6 +620,8 @@ class _AssetPageState extends State<AssetPage>
         _polygonBalance = value;
       case 'polygon-amoy':
         _polygonAmoyBalance = value;
+      case 'bsc':
+        _bscBalance = value;
       case 'ton':
         _tonBalance = value;
       case 'ton-testnet':
@@ -842,6 +851,8 @@ class _AssetPageState extends State<AssetPage>
         _refreshPolygonBalance(account, epoch),
         // Polygon Amoy 测试网余额
         _refreshPolygonAmoyBalance(account, epoch),
+        // BNB Smart Chain 余额
+        _refreshBscBalance(account, epoch),
       ],
       // TON 主网/测试网（toncenter 免 key）；私钥账户没有 TON 地址，跳过
       if (!_isPrivateKey) _refreshTonBalances(account, epoch),
@@ -1050,6 +1061,26 @@ class _AssetPageState extends State<AssetPage>
     } catch (_) {
       if (valid()) {
         _markNativeBalanceFailure('polygon');
+      }
+    }
+  }
+
+  /// BNB Smart Chain 原生币余额（BNB，EVM 同 ETH 派生路径，RPC 走 bsc 端点）。
+  Future<void> _refreshBscBalance(WalletAccount account, int epoch) async {
+    bool valid() => mounted && _refreshEpoch == epoch;
+    try {
+      final address = (await _derivedFor(account)).evm;
+      final client = rpcClientForChain('bsc');
+      final wei = await client.getBalance(address);
+      client.dispose();
+      if (!valid()) return;
+      setState(() {
+        _bscBalance = wei.getInWei.toEtherString();
+        _balanceFailedKeys.remove('bsc');
+      });
+    } catch (_) {
+      if (valid()) {
+        _markNativeBalanceFailure('bsc');
       }
     }
   }
@@ -1893,6 +1924,7 @@ class _AssetPageState extends State<AssetPage>
                                                     !coin.isTestnet &&
                                                     coin.chain != 'bitcoin' &&
                                                     coin.chain != 'polygon' &&
+                                                    coin.chain != 'bsc' &&
                                                     coin.chain != 'ton') {
                                                   // 与全局口径统一：顶部通知条（非底部 SnackBar，
                                                   // 老板 2026-12-09）

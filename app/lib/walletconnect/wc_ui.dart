@@ -9,6 +9,7 @@ import '../data/app_lock.dart' show AppLockException, AppLockService;
 import '../data/local_database.dart' show LocalDatabase;
 import '../l10n/app_localizations.dart';
 import '../theme/brand_tokens.dart' show BrandTokens;
+import '../wallet/wallet_coin_store.dart' show nativeFeeSymbolForChain;
 import '../wallet/wallet_store.dart' show WalletAccount;
 import '../widgets/address_scan_dialog.dart';
 import '../widgets/sheet_close_button.dart';
@@ -597,7 +598,7 @@ List<Widget> _boundAddressRows(WcSessionInfo session, AppLocalizations l10n) {
 String _nativeSymbol(String caip2) {
   for (final chain in kWcSupportedChains) {
     if (chain.caip2 == caip2) {
-      return chain.coinKey.startsWith('polygon') ? 'POL' : 'ETH';
+      return nativeFeeSymbolForChain(chain.coinKey);
     }
   }
   return '';

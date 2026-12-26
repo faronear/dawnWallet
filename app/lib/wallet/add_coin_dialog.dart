@@ -23,6 +23,7 @@ const List<String> addCoinChains = [
   'sepolia',
   'polygon',
   'polygon-amoy',
+  'bsc',
   'ton',
   'ton-testnet',
 ];

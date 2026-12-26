@@ -22,7 +22,7 @@ import '../wallet/wallet_store.dart'
 /// WALLETCONNECT_PROJECTID）。它是客户端公开标识，不是私钥，但仍不进 git。
 const String kWcProjectId = String.fromEnvironment('WALLETCONNECT_PROJECTID');
 
-/// 本期只支持这 4 条 EVM 链（与 wallet_coin_store.dart 的 isEvmChain 对齐）。
+/// 本期只支持这 5 条 EVM 链（与 wallet_coin_store.dart 的 isEvmChain 对齐）。
 class WcSupportedChain {
   const WcSupportedChain({
     required this.caip2,
@@ -49,6 +49,12 @@ const List<WcSupportedChain> kWcSupportedChains = [
     chainId: '137',
     coinKey: 'polygon',
     label: 'Polygon',
+  ),
+  WcSupportedChain(
+    caip2: 'eip155:56',
+    chainId: '56',
+    coinKey: 'bsc',
+    label: 'BNB Smart Chain',
   ),
   WcSupportedChain(
     caip2: 'eip155:11155111',

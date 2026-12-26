@@ -83,6 +83,7 @@ void main() {
       expect(supportsInternalCategory('ethereum'), isTrue);
       expect(supportsInternalCategory('sepolia'), isTrue);
       expect(supportsInternalCategory('polygon'), isTrue);
+      expect(supportsInternalCategory('bsc'), isTrue);
       expect(supportsInternalCategory('polygon-amoy'), isFalse);
     });
   });
@@ -234,6 +235,7 @@ void main() {
       expect(nativeFeeSymbolForChain('ethereum'), 'ETH');
       expect(nativeFeeSymbolForChain('sepolia'), 'ETH');
       expect(nativeFeeSymbolForChain('polygon'), 'POL');
+      expect(nativeFeeSymbolForChain('bsc'), 'BNB');
       expect(nativeFeeSymbolForChain('polygon-amoy'), 'POL');
       expect(nativeFeeSymbolForChain('ton'), 'GRAM'); // TON 币官方新名 GRAM
       expect(nativeFeeSymbolForChain('ton-testnet'), 'GRAM');

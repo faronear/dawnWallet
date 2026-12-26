@@ -1,0 +1,23 @@
+{
+  "utc": "20261226T083503.659Z",
+  "time": "2026-12-26 16:35+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "接入 BNB Smart Chain（bsc，chainId 56）",
+      "detail": [
+        "链登记：wallet_coin_store 加 bsc（ChainNetwork.mainnet、isEvmChain、builtinCoins BNB、chainDisplayName、nativeFeeSymbolForChain 自动得 BNB）；wallet_core / watch_address / add_coin_dialog 同步；新增 assets/coins/bnb.png（cryptologos.cc 128px）。",
+        "RPC 与余额：rpc_client 加 bscChainId=56、bscRpcs（Alchemy 公开端点 + publicnode，均实测 eth_chainId=0x38）、_alchemySubdomains['bsc']='bnb-mainnet'；asset_page 加 _bscBalance 与余额快照/刷新分支。",
+        "取价与历史：CMC UCID 1839、CoinGecko binancecoin；history_client _alchemyNetwork('bsc')='bnb-mainnet'、supportsInternalCategory('bsc')=true，并对 withMetadata 不支持的链做降级重查。",
+        "弹层与 WC：bscscan 交易/地址页；kWcSupportedChains 加 eip155:56，wc_ui 原生币符号改走 nativeFeeSymbolForChain。"
+      ]
+    },
+    {
+      "brief": "验证与热重载",
+      "detail": "chain_network_test 新增内置主网币取价/地址/浏览器/WC 映射守门用例，其余 4 个测试文件补 BSC 断言；flutter analyze 0 issues，423 测试全过，LEVEL=1 npm run app-mac-reload 成功。"
+    }
+  ]
+}

@@ -303,6 +303,10 @@ void main() {
       chain: 'ethereum', symbol: 'ETH', name: 'Ethereum', custom: false,
     ))?.caip2, 'eip155:1');
     expect(wcChainForCoin(const WalletCoin(
+      chain: 'bsc', symbol: 'BNB', name: 'BNB Smart Chain', custom: false,
+    ))?.caip2, 'eip155:56');
+    expect(wcChainForCaip2('eip155:56')?.coinKey, 'bsc');
+    expect(wcChainForCoin(const WalletCoin(
       chain: 'ton', symbol: 'GRAM', name: 'Gram', custom: false, decimals: 9,
     )), isNull);
   });

@@ -28,6 +28,7 @@ void main() {
       expect(cmcIdFor(_coin('bitcoin', symbol: 'BTC')), 1);
       expect(cmcIdFor(_coin('ethereum', symbol: 'ETH')), 1027);
       expect(cmcIdFor(_coin('polygon', symbol: 'POL')), 28321);
+      expect(cmcIdFor(_coin('bsc', symbol: 'BNB')), 1839);
       expect(cmcIdFor(_coin('ton', symbol: 'GRAM')), 11419);
     });
 
@@ -188,6 +189,7 @@ void main() {
       expect(coinGeckoIdFor(_coin('ethereum', symbol: 'ETH')), 'ethereum');
       expect(coinGeckoIdFor(_coin('polygon', symbol: 'POL')),
           'polygon-ecosystem-token');
+      expect(coinGeckoIdFor(_coin('bsc', symbol: 'BNB')), 'binancecoin');
       expect(coinGeckoIdFor(_coin('ton', symbol: 'GRAM')), 'the-open-network');
       expect(
         coinGeckoIdFor(_coin('ethereum', symbol: 'USDT',

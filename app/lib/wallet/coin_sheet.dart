@@ -97,6 +97,7 @@ String? explorerTxUrl(String chain, String txid) {
     'bitcoin-testnet': 'https://mempool.space/testnet/tx/',
     'polygon': 'https://polygonscan.com/tx/',
     'polygon-amoy': 'https://amoy.polygonscan.com/tx/',
+    'bsc': 'https://bscscan.com/tx/',
     // TON 交易页格式与上面不同（/transaction/<hex hash>），用哨兵在下方
     // 单独拼；txid 来自 tonTxHashToHex，已是 hex（tonviewer 不认 base64）。
     'ton': 'https://tonviewer.com/transaction/',
@@ -116,6 +117,7 @@ String? explorerAddressUrl(String chain, String address) {
     'bitcoin-testnet': 'https://mempool.space/testnet/address/',
     'polygon': 'https://polygonscan.com/address/',
     'polygon-amoy': 'https://amoy.polygonscan.com/address/',
+    'bsc': 'https://bscscan.com/address/',
     'ton': 'https://tonviewer.com/',
     'ton-testnet': 'https://testnet.tonviewer.com/',
   };
@@ -1543,7 +1545,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
 
   bool get _isTon => widget.coin.chain.startsWith('ton');
 
-  /// EVM 系列（ethereum / sepolia / polygon / polygon-amoy，含 ERC-20）。
+  /// EVM 系列（ethereum / sepolia / polygon / polygon-amoy / bsc，含 ERC-20）。
   bool get _isEvm => isEvmChain(widget.coin.chain);
 
   /// 领水按钮可见条件：所有测试网**原生币**（2026-12-14 扩展到 EVM/BTC）：

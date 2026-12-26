@@ -545,7 +545,7 @@ TonWallet _tonWalletFromPubKey(
 /// BTC / TON 则严格限定导入地址所属的那条链（主网/测试网不可混用）。
 bool isWatchChainVisible(String chain, String watchChain) {
   if (watchChain.isEmpty) return false;
-  const evmChains = {'ethereum', 'sepolia', 'polygon', 'polygon-amoy'};
+  const evmChains = {'ethereum', 'sepolia', 'polygon', 'polygon-amoy', 'bsc'};
   return evmChains.contains(watchChain)
       ? evmChains.contains(chain)
       : chain == watchChain;
@@ -681,6 +681,7 @@ class DerivedAddressSet {
       case 'sepolia':
       case 'polygon':
       case 'polygon-amoy':
+      case 'bsc':
         return evm;
       case 'bitcoin':
         // 默认显示 SegWit（老板 2026-12-13：segwit 更重要/更通用，列表卡片
@@ -706,6 +707,7 @@ class DerivedAddressSet {
       case 'sepolia':
       case 'polygon':
       case 'polygon-amoy':
+      case 'bsc':
       case 'bitcoin':
       case 'bitcoin-testnet':
       case 'ton':

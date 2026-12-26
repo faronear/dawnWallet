@@ -26,6 +26,7 @@ const Map<String, int> _nativeCmcIds = {
   // POL（原 MATIC）：UCID 28321 是升级后的 Polygon Ecosystem Token；
   // 3890 是旧 MATIC 页，别用。老板 2026-12-22 核过 CMC 页面。
   'polygon': 28321,
+  'bsc': 1839, // BNB（UCID 1839）
   // TON 原生币现名 GRAM，UCID 仍是 11419。
   'ton': 11419,
 };

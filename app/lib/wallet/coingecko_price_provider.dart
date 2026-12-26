@@ -20,11 +20,13 @@ const String kCoinGeckoApiKey = String.fromEnvironment('APIKEY_COINGECKO');
 
 /// CoinGecko 币种 id（单一真相）——用 id 不用 symbol：symbol 会重名/改名
 /// （TON→GRAM 2026-06，id 仍是 the-open-network），id 稳定。
-/// 已用 /simple/price 实测（2026-12-22）确认这 6 个 id 都有 usd 报价。
+/// 已用 /simple/price 实测（2026-12-22）确认这 6 个 id 都有 usd 报价；
+/// bsc → binancecoin 于 2026-12-26 接入。
 const Map<String, String> _nativeCoinGeckoIds = {
   'bitcoin': 'bitcoin',
   'ethereum': 'ethereum',
   'polygon': 'polygon-ecosystem-token',
+  'bsc': 'binancecoin',
   // TON 原生币现名 GRAM，CoinGecko id 仍是 the-open-network。
   'ton': 'the-open-network',
 };

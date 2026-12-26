@@ -21,6 +21,7 @@ const Map<String, ChainNetwork> _chainNetworks = {
   'ethereum': ChainNetwork.mainnet,
   'bitcoin': ChainNetwork.mainnet,
   'polygon': ChainNetwork.mainnet,
+  'bsc': ChainNetwork.mainnet,
   'ton': ChainNetwork.mainnet,
   'sepolia': ChainNetwork.testnet,
   'polygon-amoy': ChainNetwork.testnet,
@@ -41,8 +42,13 @@ bool isTestnetChain(String chain) =>
 
 /// 该链是否是 EVM 系（私钥导入账户只显示这些链 + BTC，不显示 TON）。
 /// 与 [isTestnetChain] 同款「唯一真相」，新增 EVM 链时只改这里。
-bool isEvmChain(String chain) =>
-    const {'ethereum', 'sepolia', 'polygon', 'polygon-amoy'}.contains(chain);
+bool isEvmChain(String chain) => const {
+      'ethereum',
+      'sepolia',
+      'polygon',
+      'polygon-amoy',
+      'bsc',
+    }.contains(chain);
 
 /// 一个币种（原生币或合约代币）。
 class WalletCoin {
@@ -238,6 +244,13 @@ class WalletCoinStore {
       iconAsset: 'assets/coins/polygon.png',
     ),
     WalletCoin(
+      chain: 'bsc',
+      symbol: 'BNB',
+      name: 'BNB Smart Chain',
+      custom: false,
+      iconAsset: 'assets/coins/bnb.png',
+    ),
+    WalletCoin(
       chain: 'ton',
       symbol: 'GRAM',
       name: 'Gram',
@@ -384,6 +397,8 @@ String chainDisplayName(String chain) {
       return 'Polygon';
     case 'polygon-amoy':
       return 'Polygon Amoy';
+    case 'bsc':
+      return 'BNB Smart Chain';
     case 'ton':
       return 'TON';
     case 'ton-testnet':

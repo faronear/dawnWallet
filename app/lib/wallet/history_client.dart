@@ -129,10 +129,11 @@ String encodeEvmCursor({String? from, String? to}) =>
 }
 
 /// 该链是否支持 Alchemy 的 `internal` transfer category（纯函数，供测试）。
-/// 实测只有 ETH 主/测试网与 Polygon 主网（MATIC）支持；polygon-amoy 会报
+/// 实测 ETH 主/测试网与 Polygon 主网（MATIC）支持；polygon-amoy 会报
 /// "The 'internal' category is only supported for ETH and MATIC"。
+/// BNB Smart Chain 主网按 Alchemy Transfers API 文档也支持 internal。
 bool supportsInternalCategory(String chain) => switch (chain) {
-  'ethereum' || 'sepolia' || 'polygon' => true,
+  'ethereum' || 'sepolia' || 'polygon' || 'bsc' => true,
   _ => false,
 };
 
@@ -142,6 +143,7 @@ String _alchemyNetwork(String chain) => switch (chain) {
   'sepolia' => 'sepolia',
   'polygon' => 'polygon',
   'polygon-amoy' => 'polygon-amoy',
+  'bsc' => 'bnb-mainnet',
   _ => 'mainnet',
 };
 
@@ -183,55 +185,66 @@ Future<EvmAddressTxsPage> fetchEvmAddressTxs(
       : <String>[contractAddress.toLowerCase()];
 
   Future<_TransferQuery> query({required String dir, String? cursor}) async {
-    final params = <String, dynamic>{
-      'fromBlock': '0x0',
-      'toBlock': 'latest',
-      'category': categories,
-      'withMetadata': true,
-      'maxCount': '0x${maxCount.toRadixString(16)}',
-      'order': 'desc',
-    };
-    // dir: 'from' = 本地址转出, 'to' = 本地址收入
-    if (dir == 'from') {
-      params['fromAddress'] = address.toLowerCase();
-    } else {
-      params['toAddress'] = address.toLowerCase();
-    }
-    if (contractFilter != null) params['contractAddresses'] = contractFilter;
-    if (cursor != null) params['pageKey'] = cursor;
+    Future<_TransferQuery> send({required bool withMetadata}) async {
+      final params = <String, dynamic>{
+        'fromBlock': '0x0',
+        'toBlock': 'latest',
+        'category': categories,
+        'maxCount': '0x${maxCount.toRadixString(16)}',
+        'order': 'desc',
+      };
+      if (withMetadata) params['withMetadata'] = true;
+      // dir: 'from' = 本地址转出, 'to' = 本地址收入
+      if (dir == 'from') {
+        params['fromAddress'] = address.toLowerCase();
+      } else {
+        params['toAddress'] = address.toLowerCase();
+      }
+      if (contractFilter != null) params['contractAddresses'] = contractFilter;
+      if (cursor != null) params['pageKey'] = cursor;
 
-    final body = jsonEncode({
-      'jsonrpc': '2.0',
-      'id': 1,
-      'method': 'alchemy_getAssetTransfers',
-      'params': [params],
-    });
-    final res = await http
-        .post(
-          Uri.parse(url),
-          headers: {'Content-Type': 'application/json'},
-          body: body,
-        )
-        .timeout(const Duration(seconds: 20));
-    if (res.statusCode != 200) {
-      throw WalletError(
-        WalletErrorCode.queryFailed,
-        'Alchemy HTTP ${res.statusCode}',
+      final body = jsonEncode({
+        'jsonrpc': '2.0',
+        'id': 1,
+        'method': 'alchemy_getAssetTransfers',
+        'params': [params],
+      });
+      final res = await http
+          .post(
+            Uri.parse(url),
+            headers: {'Content-Type': 'application/json'},
+            body: body,
+          )
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode != 200) {
+        throw WalletError(
+          WalletErrorCode.queryFailed,
+          'Alchemy HTTP ${res.statusCode}',
+        );
+      }
+      final decoded = jsonDecode(res.body) as Map<String, dynamic>;
+      final error = decoded['error'] as Map<String, dynamic>?;
+      if (error != null) {
+        throw WalletError(
+          WalletErrorCode.queryFailed,
+          'Alchemy RPC: ${error['message'] ?? error['code']}',
+        );
+      }
+      final result = decoded['result'] as Map<String, dynamic>? ?? {};
+      return _TransferQuery(
+        result['transfers'] as List<dynamic>? ?? const [],
+        result['pageKey'] as String?,
       );
     }
-    final decoded = jsonDecode(res.body) as Map<String, dynamic>;
-    final error = decoded['error'] as Map<String, dynamic>?;
-    if (error != null) {
-      throw WalletError(
-        WalletErrorCode.queryFailed,
-        'Alchemy RPC: ${error['message'] ?? error['code']}',
-      );
+
+    try {
+      return await send(withMetadata: true);
+    } on WalletError catch (error) {
+      // Alchemy 文档指 withMetadata 仅对部分网络开放（如 BSC 可能不支持）；
+      // 该参数只为历史时间戳，缺它时降级重查，不整页报错（2026-12-26）
+      if (!(error.detail ?? '').toLowerCase().contains('metadata')) rethrow;
+      return send(withMetadata: false);
     }
-    final result = decoded['result'] as Map<String, dynamic>? ?? {};
-    return _TransferQuery(
-      result['transfers'] as List<dynamic>? ?? const [],
-      result['pageKey'] as String?,
-    );
   }
 
   // 收发两路各有独立游标（#6/#7/#9：pageKey 是 per-query 的，串用会拿到

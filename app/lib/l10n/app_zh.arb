@@ -297,6 +297,7 @@
   "addCoinJettonAddressLabel": "Jetton 主合约地址",
   "addCoinSolanaMintLabel": "SPL Mint 地址",
   "addCoinTokenSymbolLabel": "代币符号（链上不存储，请手动填写）",
+  "addCoinTokenSymbolRequired": "请填写代币符号",
   "addCoinInvalidAddress": "合约地址格式不正确",
   "addCoinDuplicate": "该币种（链+合约）已存在",
   "loadingOpeningWallet": "正在打开钱包…",

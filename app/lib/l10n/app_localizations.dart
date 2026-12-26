@@ -1232,6 +1232,12 @@ abstract class AppLocalizations {
   /// **'Token symbol (not stored on-chain, enter manually)'**
   String get addCoinTokenSymbolLabel;
 
+  /// No description provided for @addCoinTokenSymbolRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Token symbol is required'**
+  String get addCoinTokenSymbolRequired;
+
   /// No description provided for @addCoinInvalidAddress.
   ///
   /// In en, this message translates to:

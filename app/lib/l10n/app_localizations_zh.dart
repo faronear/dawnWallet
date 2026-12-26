@@ -613,6 +613,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addCoinTokenSymbolLabel => '代币符号（链上不存储，请手动填写）';
 
   @override
+  String get addCoinTokenSymbolRequired => '请填写代币符号';
+
+  @override
   String get addCoinInvalidAddress => '合约地址格式不正确';
 
   @override

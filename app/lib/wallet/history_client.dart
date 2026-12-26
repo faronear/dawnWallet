@@ -1094,9 +1094,31 @@ Future<AddressTxsPage> fetchSolanaAddressTxs(
       before: cursor,
     );
     final txs = <AddressTx>[];
-    for (final info in infos) {
-      final detail = await client.getTransaction(info.signature);
-      if (detail == null) continue;
+    // 分批并发取明细（评审 2026-12-26 #4）：公共 RPC 限流严格，逐条串行
+    // 一页最坏 20 次往返；批内单条失败跳过，结果仍按签名顺序组装。
+    const batchSize = 5;
+    for (var batchStart = 0;
+        batchStart < infos.length;
+        batchStart += batchSize) {
+      final batch = infos.sublist(
+        batchStart,
+        (batchStart + batchSize).clamp(0, infos.length),
+      );
+      final fetched = await Future.wait(
+        batch.map((info) async {
+          Map<String, dynamic>? detail;
+          try {
+            detail = await client.getTransaction(info.signature);
+          } catch (_) {
+            // 单条失败跳过，不拖垮整页
+          }
+          return (info: info, detail: detail);
+        }),
+      );
+      for (final entry in fetched) {
+        final info = entry.info;
+        final detail = entry.detail;
+        if (detail == null) continue;
       final meta = detail['meta'] as Map<String, dynamic>? ?? const {};
       final message =
           (detail['transaction'] as Map<String, dynamic>)['message']
@@ -1204,6 +1226,7 @@ Future<AddressTxsPage> fetchSolanaAddressTxs(
           note: info.memo,
         ),
       );
+      }
     }
     return AddressTxsPage(
       txs: txs,

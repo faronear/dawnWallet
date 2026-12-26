@@ -1106,11 +1106,13 @@ class _AssetPageState extends State<AssetPage>
   /// BNB Smart Chain 原生币余额（BNB，EVM 同 ETH 派生路径，RPC 走 bsc 端点）。
   Future<void> _refreshBscBalance(WalletAccount account, int epoch) async {
     bool valid() => mounted && _refreshEpoch == epoch;
+    // dispose 放 finally：失败路径也释放，RPC 持续不可用时不再每周期泄漏
+    // 一个客户端（评审 2026-12-26，与 _refreshSolanaBalances 同口径）
+    EthRpcClient? client;
     try {
       final address = (await _derivedFor(account)).evm;
-      final client = rpcClientForChain('bsc');
+      client = rpcClientForChain('bsc');
       final wei = await client.getBalance(address);
-      client.dispose();
       if (!valid()) return;
       setState(() {
         _bscBalance = wei.getInWei.toEtherString();
@@ -1120,6 +1122,8 @@ class _AssetPageState extends State<AssetPage>
       if (valid()) {
         _markNativeBalanceFailure('bsc');
       }
+    } finally {
+      client?.dispose();
     }
   }
 

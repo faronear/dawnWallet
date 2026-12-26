@@ -55,6 +55,7 @@ import 'send_progress_store.dart';
 import 'solana_client.dart'
     show
         SolanaRpcClient,
+        SolanaSignatureStatus,
         sendSolanaTokenTransfer,
         sendSolanaTransfer,
         solanaRpcUrl,
@@ -3511,7 +3512,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     try {
       for (var i = 0; i < 20; i++) {
         await Future<void>.delayed(const Duration(seconds: 2));
-        final status = await client.getSignatureStatus(hash);
+        // 单轮查询失败忽略、下一轮再试（与 _trackEvmConfirmation 同款口径）：
+        // 公共端点限流/抖动很常见，一次异常不应中断整轮跟踪（评审 2026-12-26）
+        SolanaSignatureStatus? status;
+        try {
+          status = await client.getSignatureStatus(hash);
+        } catch (_) {
+          continue;
+        }
         if (status == null) continue;
         final failed = status.err != null;
         final done = failed || status.confirmed;

@@ -144,7 +144,8 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
       if (symbol.isEmpty) {
         setState(() {
           _busy = false;
-          _error = l10n.addCoinTokenSymbolLabel;
+          // 专用错误句而非字段标签文案（评审 2026-12-26 #5）
+          _error = l10n.addCoinTokenSymbolRequired;
         });
         return;
       }
@@ -171,6 +172,11 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
         }
         Navigator.pop(context, true);
         return;
+      } catch (e) {
+        // mint 地址无效 / RPC 全端点失败等：与 EVM/TON 分支同款兜底，
+        // 不让异常静默吞掉（评审 2026-12-26 #1）
+        if (!mounted) return;
+        setState(() => _error = l10n.setPinDialogSetupFailed('$e'));
       } finally {
         solanaClient?.dispose();
         if (mounted) setState(() => _busy = false);

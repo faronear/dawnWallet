@@ -644,6 +644,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Token symbol (not stored on-chain, enter manually)';
 
   @override
+  String get addCoinTokenSymbolRequired => 'Token symbol is required';
+
+  @override
   String get addCoinInvalidAddress => 'Invalid contract address';
 
   @override

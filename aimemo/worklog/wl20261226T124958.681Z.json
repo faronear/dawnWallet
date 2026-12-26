@@ -1,0 +1,29 @@
+{
+  "utc": "20261226T124958.681Z",
+  "time": "2026-12-26 20:49+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "审查 0d4037e..HEAD（Solana/BNB 接入等 4 提交）的 7 个发现全修（老板 2026-12-26 拍板）",
+      "detail": [
+        "P2 #1 add_coin_dialog：Solana 分支补 catch（与 EVM/TON 分支同款），RPC 失败不再静默吞异常",
+        "P2 #2/#3 coin_sheet：_trackSolanaConfirmation 轮询体包 try/catch continue，单轮 RPC 异常不中断整轮跟踪、保留超时兜底，与 _trackEvmConfirmation 口径对齐",
+        "#4 history_client：Solana 历史明细改每批 5 条并发（原逐条串行最坏 20 次往返），单条失败跳过、按签名顺序组装",
+        "#5 符号为空改用专用错误文案 addCoinTokenSymbolRequired（arb en/zh + gen-l10n），不再拿字段标签当错误句",
+        "#6 asset_page：_refreshBscBalance 的 client.dispose() 移入 finally，失败路径不再泄漏 RPC 客户端",
+        "#7 solana_client：新增 SolanaRpcError，JSON-RPC 业务错误（HTTP 200 带 error）立即上抛不换端点——避免同一笔已签名交易重复广播、业务错误被掩盖成网络错误"
+      ]
+    },
+    {
+      "brief": "审查结论",
+      "detail": "0d4037e..HEAD 4 个提交 40 文件全量覆盖（4/4 批）；Solana/SPL 与 BNB 的地址派生、金额精度、签名广播主链路未发现问题，7 个发现集中在容错与资源管理面"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 5 文件无问题；history_client / price_provider / usd_valuation / coin_sheet_usd_price / wallet_main_menu 共 83 用例全过；LEVEL=2 热重启已送 debug 会话"
+    }
+  ]
+}

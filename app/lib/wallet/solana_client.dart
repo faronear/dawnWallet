@@ -75,6 +75,19 @@ class SolanaSignatureStatus {
       confirmationStatus == 'confirmed' || confirmationStatus == 'finalized';
 }
 
+/// Solana JSON-RPC 业务层错误（HTTP 200 但 error 字段非空）：invalid params、
+/// sendTransaction preflight 模拟失败等与端点本身无关，换端点重试不仅掩盖
+/// 真因，还会把同一笔已签名交易原样重发到第二端点（评审 2026-12-26 #7）。
+class SolanaRpcError implements Exception {
+  const SolanaRpcError(this.code, this.message);
+
+  final int code;
+  final dynamic message;
+
+  @override
+  String toString() => 'Solana RPC error $code: $message';
+}
+
 /// Solana JSON-RPC 客户端：一组端点 + 自动回落（与 EthRpcClient 同口径）。
 class SolanaRpcClient {
   SolanaRpcClient({
@@ -119,7 +132,15 @@ class SolanaRpcClient {
         }
         final decoded = jsonDecode(response.body) as Map<String, dynamic>;
         if (decoded.containsKey('error')) {
-          throw Exception(decoded['error']);
+          // 业务错误立即抛出、不 failover（评审 2026-12-26 #7）
+          final err = decoded['error'];
+          final code = err is Map<String, dynamic>
+              ? ((err['code'] as num?)?.toInt() ?? 0)
+              : 0;
+          throw SolanaRpcError(
+            code,
+            err is Map<String, dynamic> ? (err['message'] ?? err) : err,
+          );
         }
         if (_urls.first != url) {
           _urls
@@ -127,6 +148,9 @@ class SolanaRpcClient {
             ..insert(0, url);
         }
         return decoded['result'];
+      } on SolanaRpcError {
+        // 业务错误直接上抛，不换端点（评审 2026-12-26 #7）
+        rethrow;
       } catch (error) {
         lastError = error;
       }

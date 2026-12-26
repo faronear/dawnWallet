@@ -297,6 +297,7 @@
   "addCoinJettonAddressLabel": "Jetton master address",
   "addCoinSolanaMintLabel": "SPL mint address",
   "addCoinTokenSymbolLabel": "Token symbol (not stored on-chain, enter manually)",
+  "addCoinTokenSymbolRequired": "Token symbol is required",
   "addCoinInvalidAddress": "Invalid contract address",
   "addCoinDuplicate": "This token (chain+contract) already exists",
   "loadingOpeningWallet": "Opening wallets…",

@@ -113,11 +113,17 @@ Uri? parseWcUri(String raw) {
 }
 
 /// 当前账户的 EVM 地址（与币种弹层同源：BIP39 index 0 / 私钥导入）。
-String wcEvmAddress(WalletAccount account) => isWatchOnlyAccount(account)
-    ? account.watchAddress
-    : isPrivateKeyAccount(account)
-    ? deriveEthereumAddressFromKeyHex(account.mnemonic)
-    : deriveEthereumAddressMemo(account.mnemonic, index: 0);
+/// 观察账户无签名凭据，WalletConnect 全链路都必须先排除它——此处不再
+/// 返回脏值（BTC/TON 地址会被拼成错误 CAIP-10），与 [wcEvmWallet] 同口径
+/// 抛错兜底（评审 2026-12-26）。
+String wcEvmAddress(WalletAccount account) {
+  if (isWatchOnlyAccount(account)) {
+    throw StateError('Watch-only account cannot sign');
+  }
+  return isPrivateKeyAccount(account)
+      ? deriveEthereumAddressFromKeyHex(account.mnemonic)
+      : deriveEthereumAddressMemo(account.mnemonic, index: 0);
+}
 
 /// CAIP-10 账户（`eip155:1:0x...`）。
 String wcCaip10Account(WalletAccount account, WcSupportedChain chain) =>

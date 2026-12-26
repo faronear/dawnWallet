@@ -1,0 +1,28 @@
+{
+  "utc": "20261226T074025.424Z",
+  "time": "2026-12-26 15:40+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode",
+  "notes": [
+    {
+      "brief": "审查 d408372..HEAD 的 6 个发现全修（老板 2026-12-26 拍板）",
+      "detail": [
+        "#1/#4 coin_sheet：观察账户 TON 抽屉 _watchDerived! 强解包改为 null 降级——持久化 watchAddress 重新检测失败时直接用原始地址构造 tonWalletForWatch（与 _btc 口径对齐），弹层不再崩",
+        "#2 asset_page：_coinAddress 的 fire-and-forget 派生调用改 .ignore()，观察账户地址非法返回的 Future.error 不再每次 rebuild 冒未处理异步异常",
+        "#3 watch_address：BTC 校验通过但格式未知（未覆盖 witness 版本）直接返回 null，不再落入 TON 解析分支依赖隐式抛错",
+        "#5 bech32 归一：detectWatchAddress 对 bc1/tb1 地址统一小写；wizard 重复检测对存量账户的 bc1/tb1 地址大小写不敏感比较，防大写粘贴绕过重复检测",
+        "#6 wc_models：wcEvmAddress 观察账户分支从返回 watchAddress（会被拼成错误 CAIP-10）改为与 wcEvmWallet 同口径抛 StateError"
+      ]
+    },
+    {
+      "brief": "审查结论",
+      "detail": "d408372..HEAD 8 个提交 30 文件全量覆盖（3/3 批），核心链路（取价 epoch 守卫、估值重算、credentialType 改名 JSON 兼容）未发现问题；6 个发现集中在观察地址只读账户周边"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 5 文件无问题；wc_models / wallet_wizard / wallet_coin_store / wc_signer 共 26 用例全过；LEVEL=2 热重启已送 debug 会话"
+    }
+  ]
+}

@@ -634,7 +634,9 @@ class _AssetPageState extends State<AssetPage>
     final derived = _readyDerived(account);
     if (derived == null) {
       // 异步派生（不 await build 路径）：算好 setState 后本方法重跑命中缓存
-      _derivedFor(account);
+      // 观察账户地址非法时 _derivedFor 返回 Future.error，fire-and-forget
+      // 调用点必须 ignore 掉，否则每次 rebuild 都产生未处理异步异常（评审 2026-12-26）
+      _derivedFor(account).ignore();
       return null;
     }
     return cardAddressFor(

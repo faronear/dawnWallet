@@ -44,8 +44,18 @@ WatchAddressInfo? detectWatchAddress(String raw) {
     if (!isValidBtcRecipient(address, testnet: testnet)) continue;
     final btcType = _detectBtcAddressType(address, testnet: testnet);
     if (btcType >= 0) {
-      return (address: address, chain: chain, btcType: btcType);
+      return (
+        // bech32（bc1/tb1）大小写不敏感：统一小写归一，重复检测与持久化同形
+        address: address.startsWith('bc1') || address.startsWith('tb1')
+            ? address.toLowerCase()
+            : address,
+        chain: chain,
+        btcType: btcType,
+      );
     }
+    // BTC 校验通过但格式未知（如未覆盖的 witness 版本）：直接判不可识别，
+    // 不落入 TON 解析分支依赖其抛错兜底（评审 2026-12-26）
+    return null;
   }
   try {
     final parsed = TonAddress(address);

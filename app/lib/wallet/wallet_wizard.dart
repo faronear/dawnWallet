@@ -300,7 +300,16 @@ class _WalletWizardState extends State<WalletWizard> {
         final canonical = derivedForWatchAddress(info).watchAddress;
         final existing = await WalletStore.loadAccounts();
         final duplicate = existing.values.any(
-          (a) => isWatchOnlyAccount(a) && a.watchAddress == canonical,
+          (a) {
+            if (!isWatchOnlyAccount(a)) return false;
+            // bech32 大小写不敏感（评审 2026-12-26）：bc1/tb1 归一比较，
+            // 防止粘贴大写形式绕过重复检测建出第二个观察账户；
+            // EVM/TON 地址格式大小写敏感或已由各自解析器归一，走精确比较
+            if (canonical.startsWith('bc1') || canonical.startsWith('tb1')) {
+              return a.watchAddress.toLowerCase() == canonical.toLowerCase();
+            }
+            return a.watchAddress == canonical;
+          },
         );
         if (duplicate) {
           setState(() => _error = l10n.wizardDuplicateWatchAddress);

@@ -1726,7 +1726,13 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   /// TON 原生助记词账户走原生算法派生（2026-12-13 并列账户方案）。
   late final TonWallet _ton = _isWatchOnly
       ? () {
-          final derived = _watchDerived!;
+          final derived = _watchDerived;
+          // 持久化的 watchAddress 重新检测失败（数据损坏/格式演进）时降级：
+          // 直接用原始地址构造，不让弹层 build 崩掉（评审 2026-12-26）
+          if (derived == null) {
+            final fallback = widget.account.watchAddress;
+            return tonWalletForWatch(fallback, fallback, fallback);
+          }
           return tonWalletForWatch(
             derived.tonMainnetFriendly.isNotEmpty
                 ? derived.tonMainnetFriendly

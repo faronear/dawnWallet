@@ -71,7 +71,7 @@ void main() {
       name: '私钥账户',
       mnemonic: keyHex,
       nextIndex: 1,
-      mnemonicFormat: mnemonicFormatPrivateKey,
+      credentialType: credentialTypePrivateKey,
     ));
     final loaded = (await WalletStore.loadAccounts())['pk-1']!;
     expect(isPrivateKeyAccount(loaded), isTrue);
@@ -79,5 +79,18 @@ void main() {
     final renamed = loaded.copyWith(name: '改名');
     expect(isPrivateKeyAccount(renamed), isTrue);
     expect(renamed.mnemonic, keyHex);
+  });
+
+  test('旧 JSON 键 mnemonicFormat 可无损读为新 credentialType', () {
+    final legacy = WalletAccount.fromJson({
+      'id': 'legacy-1',
+      'name': '老账户',
+      'mnemonic': mnemonic,
+      'nextIndex': 0,
+      'mnemonicFormat': credentialTypeTonNative,
+    });
+    expect(legacy.credentialType, credentialTypeTonNative);
+    expect(legacy.toJson()['credentialType'], credentialTypeTonNative);
+    expect(legacy.toJson().containsKey('mnemonicFormat'), isFalse);
   });
 }

@@ -47,7 +47,7 @@ class WalletStore {
   static int tonVersionFor(WalletAccount account, String coinKey) =>
       CoinSheetDraftStore.tonVersionFor(
         buildProgressKey(account.id, coinKey),
-        tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+        tonNative: account.credentialType == credentialTypeTonNative,
       );
 
   /// 清掉全部进程级会话缓存（硬重置本地数据后调用，2026-12-14 评审）：
@@ -155,26 +155,29 @@ class WalletStore {
   }
 }
 
-/// 账户助记词格式（2026-12-13 并列账户方案）：bip39 = 标准多链账户；
+/// 账户凭据类型（2026-12-26 由 mnemonicFormat 重命名；旧字段名只涵盖助记词，
+/// 而私钥/观察地址账户根本没有助记词）：bip39 = 标准多链助记词账户；
 /// tonNative = TON 原生助记词（wallet.ton.org/Tonkeeper 同源），仅 TON 链；
 /// privateKey = 32 字节 secp256k1 私钥 hex（2026-12-15），EVM + BTC 两用，
-/// TON 不显示。三者都是「一个账户一份根凭据」的并列账号，共用 Keychain
-/// 里的 accounts 条目，不需要新字段——`mnemonic` 对私钥账户存的是规范化
-/// 的 64 位小写 hex（不是词）。
-const String mnemonicFormatBip39 = 'bip39';
-const String mnemonicFormatTonNative = 'tonNative';
-const String mnemonicFormatPrivateKey = 'privateKey';
-const String mnemonicFormatWatchOnly = 'watchOnly';
+/// TON 不显示；watchOnly = 仅公开地址、无任何凭据（2026-12-26），只读不可交易。
+/// 四者是「一个账户一份根凭据（或无凭据）」的并列账号，共用 Keychain
+/// 里的 accounts 条目——`mnemonic` 对私钥账户存的是规范化 64 位小写 hex，
+/// 对观察账户为空串。
+const String credentialTypeBip39 = 'bip39';
+const String credentialTypeTonNative = 'tonNative';
+const String credentialTypePrivateKey = 'privateKey';
+const String credentialTypeWatchOnly = 'watchOnly';
 
 /// 私钥账户（[mnemonic] 存 hex 而非助记词）的单一判定入口。
 bool isPrivateKeyAccount(WalletAccount account) =>
-    account.mnemonicFormat == mnemonicFormatPrivateKey;
+    account.credentialType == credentialTypePrivateKey;
 
 /// 观察地址账户（[mnemonic] 为空、只存公开地址，不能签名/交易）的单一判定入口。
 bool isWatchOnlyAccount(WalletAccount account) =>
-    account.mnemonicFormat == mnemonicFormatWatchOnly;
+    account.credentialType == credentialTypeWatchOnly;
 
-/// 一个助记词账户的持久化元数据。助记词本体也在 JSON 里（整包进 Keychain）。
+/// 一个账户的持久化元数据。凭据本体也在 JSON 里（整包进 Keychain；
+/// 观察账户的 [mnemonic] 为空串，只有公开地址）。
 class WalletAccount {
   const WalletAccount({
     required this.id,
@@ -186,7 +189,7 @@ class WalletAccount {
     this.createdAt,
     this.derivedAddresses,
     this.derivedFingerprint,
-    this.mnemonicFormat = mnemonicFormatBip39,
+    this.credentialType = credentialTypeBip39,
     this.watchAddress = '',
     this.watchChain = '',
   });
@@ -204,8 +207,11 @@ class WalletAccount {
       createdAt: ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms),
       derivedAddresses: _parseDerivedCache(json['derivedAddresses']),
       derivedFingerprint: json['derivedFingerprint'] as String?,
-      mnemonicFormat:
-          (json['mnemonicFormat'] as String?) ?? mnemonicFormatBip39,
+      // 兼容 2026-12-26 之前落盘的旧键 'mnemonicFormat'，存量账户无损升级
+      credentialType:
+          (json['credentialType'] as String?) ??
+          (json['mnemonicFormat'] as String?) ??
+          credentialTypeBip39,
       watchAddress: (json['watchAddress'] as String?) ?? '',
       watchChain: (json['watchChain'] as String?) ?? '',
     );
@@ -218,7 +224,8 @@ class WalletAccount {
   /// 用户可编辑的账户名（资产页左上角）。
   final String name;
 
-  /// 助记词明文（英文词组，空格分隔）。只存在于 Keychain。
+  /// 凭据本体：助记词明文（英文词组，空格分隔）或私钥 hex；
+  /// 观察账户为空串。只存在于 Keychain。
   final String mnemonic;
 
   /// 下一个卡号序号（BIP44 index；0 = 默认卡号已派生）。
@@ -240,9 +247,11 @@ class WalletAccount {
   /// 写入地址缓存时的助记词指纹（见 WalletStore.derivedFingerprint）。
   final String? derivedFingerprint;
 
-  /// 账户凭据格式：[mnemonicFormatBip39] / [mnemonicFormatTonNative] /
-  /// [mnemonicFormatPrivateKey] / [mnemonicFormatWatchOnly]。
-  final String mnemonicFormat;
+  /// 账户凭据类型：[credentialTypeBip39] / [credentialTypeTonNative] /
+  /// [credentialTypePrivateKey] / [credentialTypeWatchOnly]。
+  /// 持久化键在 2026-12-26 由 'mnemonicFormat' 更名为 'credentialType'，
+  /// [WalletAccount.fromJson] 同时兼容旧键。
+  final String credentialType;
 
   /// 观察地址（仅 watchOnly 账户；公开数据，[mnemonic] 为空串）。
   final String watchAddress;
@@ -262,7 +271,7 @@ class WalletAccount {
     DateTime? createdAt,
     DerivedAddressSet? derivedAddresses,
     String? derivedFingerprint,
-    String? mnemonicFormat,
+    String? credentialType,
     String? watchAddress,
     String? watchChain,
   }) =>
@@ -276,7 +285,7 @@ class WalletAccount {
         createdAt: createdAt ?? this.createdAt,
         derivedAddresses: derivedAddresses ?? this.derivedAddresses,
         derivedFingerprint: derivedFingerprint ?? this.derivedFingerprint,
-        mnemonicFormat: mnemonicFormat ?? this.mnemonicFormat,
+        credentialType: credentialType ?? this.credentialType,
         watchAddress: watchAddress ?? this.watchAddress,
         watchChain: watchChain ?? this.watchChain,
       );
@@ -291,7 +300,7 @@ class WalletAccount {
         'createdAt': createdAt?.millisecondsSinceEpoch,
         if (derivedAddresses != null) 'derivedAddresses': derivedAddresses!.toJson(),
         if (derivedFingerprint != null) 'derivedFingerprint': derivedFingerprint,
-        if (mnemonicFormat != mnemonicFormatBip39) 'mnemonicFormat': mnemonicFormat,
+        if (credentialType != credentialTypeBip39) 'credentialType': credentialType,
         if (watchAddress.isNotEmpty) 'watchAddress': watchAddress,
         if (watchChain.isNotEmpty) 'watchChain': watchChain,
       };

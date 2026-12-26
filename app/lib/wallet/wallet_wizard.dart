@@ -61,11 +61,11 @@ class _WalletWizardState extends State<WalletWizard> {
   final _importController = TextEditingController();
 
   /// 导入的助记词是否 TON 原生格式（2026-12-13 并列账户方案）：
-  /// 导入页校验时识别，_finish 建账户时写进 mnemonicFormat。
+  /// 导入页校验时识别，_finish 建账户时写进 credentialType。
   bool _importedTonNative = false;
 
   /// 导入的是 32 字节 hex 私钥（2026-12-15 自动识别）：新建账户时
-  /// mnemonicFormat 写 privateKey，mnemonic 存规范化后的 key hex。
+  /// credentialType 写 privateKey，mnemonic 存规范化后的 key hex。
   bool _importedPrivateKey = false;
 
   final _nameController = TextEditingController();
@@ -134,7 +134,7 @@ class _WalletWizardState extends State<WalletWizard> {
         name: name,
         mnemonic: '', // 观察账户无任何签名凭据
         nextIndex: 1,
-        mnemonicFormat: mnemonicFormatWatchOnly,
+        credentialType: credentialTypeWatchOnly,
         watchAddress: derived.watchAddress,
         watchChain: info.chain,
         derivedAddresses: derived,
@@ -175,11 +175,11 @@ class _WalletWizardState extends State<WalletWizard> {
       name: name,
       mnemonic: flow.generated,
       nextIndex: 1, // index 0 立即派生为默认卡号
-      mnemonicFormat: privateKey
-          ? mnemonicFormatPrivateKey
+      credentialType: privateKey
+          ? credentialTypePrivateKey
           : tonNative
-              ? mnemonicFormatTonNative
-              : mnemonicFormatBip39,
+              ? credentialTypeTonNative
+              : credentialTypeBip39,
       // 新账户排到末尾（老板 2026-12-12）：order 默认 0 会和第一个账户撞号，
       // 拖过一次之后（order 0..n-1）新钱包会被 _sortedAccounts 插到第 2 位。
       // 取现有账户数 = 最后一名 + 1，与币种「最新加的排最下方」同口径。

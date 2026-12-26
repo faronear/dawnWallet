@@ -117,7 +117,7 @@ void main() {
       name: 'N',
       mnemonic: 'm',
       nextIndex: 0,
-      mnemonicFormat: mnemonicFormatTonNative,
+      credentialType: credentialTypeTonNative,
     );
 
     setUp(CoinSheetDraftStore.clearAll);

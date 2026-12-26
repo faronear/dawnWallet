@@ -1,0 +1,22 @@
+{
+  "utc": "20261226T060939.566Z",
+  "time": "2026-12-26 14:09+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "重命名 mnemonicFormat 为 credentialType",
+      "detail": "老板指出 watchOnly 账户没有 mnemonic，不应归入 mnemonicFormat。WalletAccount 字段、四个常量（credentialTypeBip39/TonNative/PrivateKey/WatchOnly）及 app/lib 与 app/test 全部引用统一重命名，语义改为账户凭据类型。"
+    },
+    {
+      "brief": "持久化向后兼容",
+      "detail": "toJson 写新键 credentialType；fromJson 先读 credentialType、缺失回退旧键 mnemonicFormat，再缺省 bip39。新增 wallet_store_test 用例验证旧键无损升级为新键。"
+    },
+    {
+      "brief": "验证与热重载",
+      "detail": "flutter analyze 0 issues；flutter test 417 全过；LEVEL=1 npm run app-mac-reload 热重载成功。"
+    }
+  ]
+}

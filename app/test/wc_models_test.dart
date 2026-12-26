@@ -282,7 +282,7 @@ void main() {
         name: 'Watch',
         mnemonic: '',
         nextIndex: 1,
-        mnemonicFormat: mnemonicFormatWatchOnly,
+        credentialType: credentialTypeWatchOnly,
         watchAddress: watchAddress,
         watchChain: 'ethereum',
       );

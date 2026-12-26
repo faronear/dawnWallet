@@ -247,7 +247,7 @@ class _AssetPageState extends State<AssetPage>
         warmAddressCache(
           persisted,
           account.mnemonic,
-          tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+          tonNative: account.credentialType == credentialTypeTonNative,
         );
       }
       return persisted;
@@ -269,7 +269,7 @@ class _AssetPageState extends State<AssetPage>
       final privateKey = isPrivateKeyAccount(account);
       final future = compute(deriveAllAddressesFor, (
         mnemonic: account.mnemonic,
-        tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+        tonNative: account.credentialType == credentialTypeTonNative,
         privateKey: privateKey,
       ));
       return future.then((set) {
@@ -281,7 +281,7 @@ class _AssetPageState extends State<AssetPage>
           warmAddressCache(
             set,
             account.mnemonic,
-            tonNative: account.mnemonicFormat == mnemonicFormatTonNative,
+            tonNative: account.credentialType == credentialTypeTonNative,
           );
         }
         if (mounted) setState(() {}); // 地址行/查询路径取缓存
@@ -326,7 +326,7 @@ class _AssetPageState extends State<AssetPage>
       .toList();
 
   /// 当前账户是否 TON 原生助记词（仅 TON 链）。
-  bool get _isTonNative => _current?.mnemonicFormat == mnemonicFormatTonNative;
+  bool get _isTonNative => _current?.credentialType == credentialTypeTonNative;
 
   /// 当前账户是否私钥导入（EVM + BTC，不显示 TON）。
   bool get _isPrivateKey => _current != null && isPrivateKeyAccount(_current!);
@@ -1486,8 +1486,8 @@ class _AssetPageState extends State<AssetPage>
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   // TON 原生助记词账户：名称左侧挂 TON 图标
-                  if (account.mnemonicFormat ==
-                      mnemonicFormatTonNative) ...[
+                  if (account.credentialType ==
+                      credentialTypeTonNative) ...[
                     Image.asset(
                       'assets/coins/ton.png',
                       width: 18,
@@ -3056,12 +3056,12 @@ Widget _accountTypeBadge(
   required double size,
   required Color color,
 }) {
-  switch (account.mnemonicFormat) {
-    case mnemonicFormatTonNative:
+  switch (account.credentialType) {
+    case credentialTypeTonNative:
       return Image.asset('assets/coins/ton.png', width: size, height: size);
-    case mnemonicFormatPrivateKey:
+    case credentialTypePrivateKey:
       return Icon(Icons.key_outlined, size: size, color: color);
-    case mnemonicFormatWatchOnly:
+    case credentialTypeWatchOnly:
       return Icon(Icons.visibility_outlined, size: size, color: color);
     default:
       return Icon(Icons.lock_outline, size: size, color: color);
@@ -3638,12 +3638,12 @@ class _WalletCard extends StatelessWidget {
                       top: 0,
                       child: Semantics(
                         image: true,
-                        label: switch (account.mnemonicFormat) {
-                          mnemonicFormatTonNative =>
+                        label: switch (account.credentialType) {
+                          credentialTypeTonNative =>
                             l10n?.accountBadgeTonNative,
-                          mnemonicFormatPrivateKey =>
+                          credentialTypePrivateKey =>
                             l10n?.accountBadgePrivateKey,
-                          mnemonicFormatWatchOnly =>
+                          credentialTypeWatchOnly =>
                             l10n?.accountBadgeWatchOnly,
                           _ => l10n?.accountBadgeMnemonic,
                         },

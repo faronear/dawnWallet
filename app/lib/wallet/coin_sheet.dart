@@ -1739,7 +1739,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         }()
       : deriveTonAddressMemo(
           widget.account.mnemonic,
-          tonNative: widget.account.mnemonicFormat == mnemonicFormatTonNative,
+          tonNative: widget.account.credentialType == credentialTypeTonNative,
         );
 
   /// 当前标签（合约版本）下的三种地址写法，一行一个：friendly
@@ -5279,7 +5279,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
         // 状态不符 → 钱包合约拒绝 → toncenter sendBoc 回 500。
         final wallet = deriveTonAddressMemo(
           widget.account.mnemonic,
-          tonNative: widget.account.mnemonicFormat == mnemonicFormatTonNative,
+          tonNative: widget.account.credentialType == credentialTypeTonNative,
         );
         // seqno 必须查与签名同一版本、同一网络的钱包地址：V5 主/测试网因
         // networkGlobalId 进 StateInit 而地址不同；V4 两链同哈希但与 V5
@@ -5360,7 +5360,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
             // 算法派生，BIP39 账户走 SLIP-0010（2026-12-13 并列账户方案）
             version: isV5 ? TonWalletVersion.v5r1 : TonWalletVersion.v4r2,
             privateKeyBytes:
-                widget.account.mnemonicFormat == mnemonicFormatTonNative
+                widget.account.credentialType == credentialTypeTonNative
                 ? deriveTonNativeSeed(widget.account.mnemonic)
                 : deriveTonPrivateKeyBytes(widget.account.mnemonic),
             testnet: testnet,

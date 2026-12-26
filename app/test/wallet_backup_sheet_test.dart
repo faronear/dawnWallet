@@ -71,7 +71,7 @@ void main() {
       name: '私钥账户',
       mnemonic: keyHex,
       nextIndex: 1,
-      mnemonicFormat: mnemonicFormatPrivateKey,
+      credentialType: credentialTypePrivateKey,
     );
     await tester.pumpWidget(MaterialApp(
       localizationsDelegates: AppLocalizations.localizationsDelegates,

@@ -1,0 +1,21 @@
+{
+  "utc": "20261226T075326.941Z",
+  "time": "2026-12-26 15:53+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "补修 bech32 大写粘贴绕过归一与重复检测",
+      "detail": [
+        "审查 0d4037e 发现 watch_address.dart 的 bech32 小写归一用大小写敏感前缀判断（startsWith('bc1')），而 isValidBtcRecipient 与 _detectBtcAddressType 都接受全大写 bech32，导致 BC1Q... 粘贴不归一，wizard 重复检测也退回精确比较。",
+        "watch_address.dart 新增公开 isBech32Address（小写化前缀判定），detectWatchAddress 用它归一；wallet_wizard.dart 重复检测对 canonical 与存量大写 watchAddress 任一为 bech32 即大小写不敏感比较。"
+      ]
+    },
+    {
+      "brief": "验证与热重载",
+      "detail": "watch_address_test.dart 新增全大写 bc1/tb1 归一回归用例；flutter analyze 0 issues，421 测试全过，LEVEL=1 npm run app-mac-reload 成功。"
+    }
+  ]
+}

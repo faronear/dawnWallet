@@ -49,6 +49,30 @@ void main() {
       });
     });
 
+    test('bech32 全大写粘贴归一为小写，与小写形式等价（评审 2026-12-26 补修）',
+        () {
+      const lower = 'bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4';
+      const upper = 'BC1QW508D6QEJXTDG4Y5R3ZARVARY0C5XW7KV8F3T4';
+      expect(isBech32Address(upper), isTrue);
+      expect(isBech32Address(lower), isTrue);
+      expect(isBech32Address('1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa'), isFalse);
+      final fromLower = detectWatchAddress(lower);
+      final fromUpper = detectWatchAddress(upper);
+      expect(fromUpper, isNotNull);
+      expect(fromUpper!.address, lower);
+      expect(fromUpper.chain, fromLower!.chain);
+      expect(fromUpper.btcType, fromLower.btcType);
+      expect(
+        derivedForWatchAddress(fromUpper).watchAddress,
+        derivedForWatchAddress(fromLower).watchAddress,
+      );
+
+      const testnetLower = 'tb1qmxrw6qdh5g3ztfcwm0et5l8mvws4eva2lsqjug';
+      final testnetUpper = detectWatchAddress(testnetLower.toUpperCase());
+      expect(testnetUpper?.address, testnetLower);
+      expect(testnetUpper?.chain, 'bitcoin-testnet');
+    });
+
     test('TON friendly / raw 与测试网识别', () {
       const raw =
           '0:ff5dd59ebce46d61c64132c863d994e141789485f5577f9c4301f319021d0c3b';

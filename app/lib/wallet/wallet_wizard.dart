@@ -32,7 +32,7 @@ import 'ton_native.dart';
 import 'wallet_backup_sheet.dart' show MnemonicWordsGrid;
 import 'wallet_store.dart';
 import 'watch_address.dart'
-    show derivedForWatchAddress, detectWatchAddress;
+    show derivedForWatchAddress, detectWatchAddress, isBech32Address;
 
 /// 流程页页码从 1 起（0 = 入口页）；创建流 3 页、导入流 2 页。
 
@@ -302,10 +302,11 @@ class _WalletWizardState extends State<WalletWizard> {
         final duplicate = existing.values.any(
           (a) {
             if (!isWatchOnlyAccount(a)) return false;
-            // bech32 大小写不敏感（评审 2026-12-26）：bc1/tb1 归一比较，
-            // 防止粘贴大写形式绕过重复检测建出第二个观察账户；
-            // EVM/TON 地址格式大小写敏感或已由各自解析器归一，走精确比较
-            if (canonical.startsWith('bc1') || canonical.startsWith('tb1')) {
+            // bech32 大小写不敏感（评审 2026-12-26 补修）：兼容大写粘贴与
+            // 存量大写地址，防止绕过重复检测建出第二个观察账户；
+            // EVM/TON 地址已由各自解析器归一，走精确比较
+            if (isBech32Address(canonical) ||
+                isBech32Address(a.watchAddress)) {
               return a.watchAddress.toLowerCase() == canonical.toLowerCase();
             }
             return a.watchAddress == canonical;

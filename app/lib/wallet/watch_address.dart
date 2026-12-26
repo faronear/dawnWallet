@@ -46,9 +46,7 @@ WatchAddressInfo? detectWatchAddress(String raw) {
     if (btcType >= 0) {
       return (
         // bech32（bc1/tb1）大小写不敏感：统一小写归一，重复检测与持久化同形
-        address: address.startsWith('bc1') || address.startsWith('tb1')
-            ? address.toLowerCase()
-            : address,
+        address: isBech32Address(address) ? address.toLowerCase() : address,
         chain: chain,
         btcType: btcType,
       );
@@ -67,6 +65,12 @@ WatchAddressInfo? detectWatchAddress(String raw) {
   } catch (_) {
     return null;
   }
+}
+
+/// 是否 bech32 地址（bc1/tb1 前缀，大小写不敏感；bech32 标准允许全大写）。
+bool isBech32Address(String address) {
+  final lower = address.toLowerCase();
+  return lower.startsWith('bc1') || lower.startsWith('tb1');
 }
 
 /// 已通过 [isValidBtcRecipient] 校验后，按前缀判定具体地址格式。

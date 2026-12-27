@@ -1819,6 +1819,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Review pending request'**
   String get wcPendingRequest;
+
+  /// No description provided for @solanaRentBelowMinimum.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient address is inactive: send at least {min} SOL to meet the rent-exempt minimum (amount will not be topped up automatically)'**
+  String solanaRentBelowMinimum(String min);
+
+  /// No description provided for @solanaInsufficientRent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient account is below Solana\'s rent-exempt minimum; increase the transfer amount'**
+  String get solanaInsufficientRent;
 }
 
 class _AppLocalizationsDelegate

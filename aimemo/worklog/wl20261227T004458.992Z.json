@@ -1,0 +1,19 @@
+{
+  "utc": "20261227T004458.992Z",
+  "time": "2026-12-27 08:44+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修 Solana 转账 -32002 免租下限报错：预检提示、不替用户补足",
+      "detail": [
+        "SolanaRpcClient 新增 getMinimumBalanceForRentExemption(dataLen) 与 hasTokenAccount(address)，SolanaRpcError 增加 isInsufficientRent 判定，新增 SolanaRentBelowMinimumException 与 ensureSolanaRentExemptRecipient()（收款余额+转账额 < 0 字节账户现查下限时抛错，带下限金额）。",
+        "coin_sheet.dart _sendTransfer 在 PIN 确认前对原生 SOL 做免租预检，不足时直接中文/英文提示所需最少 SOL 并 return，不补足金额也不白发签名；_errorText 映射 SolanaRentBelowMinimumException 与 -32002 免租错误。",
+        "SPL ATA 创建判断由「owner 是否持有该 mint 的 token account」改为「推导出的 recipientAta 账户是否存在」，避免旧版非 ATA 账户导致跳过创建而报免租不足；solanaAtaRentEstimateLamports 保留作保守上界并注明 SIMD-0437 降费后应现查。",
+        "补中英文案 solanaRentBelowMinimum / solanaInsufficientRent 并 npm run l10n；solana_wallet_test.dart 更新 mock 并新增 4 个预检用例。flutter analyze 0 issues，npm run testAll 全绿。"
+      ]
+    }
+  ]
+}

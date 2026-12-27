@@ -90,8 +90,22 @@ class SolanaRpcError implements Exception {
   /// 端点级限流/过载，允许在端点列表里继续回落。
   bool get retryable => code == 429 || code == 503;
 
+  /// preflight 模拟报「账户余额低于免租下限」（-32002），例如给未激活地址
+  /// 转少量 SOL。与 [SolanaRentBelowMinimumException] 共用同一友好文案。
+  bool get isInsufficientRent =>
+      code == -32002 &&
+      '$message'.toLowerCase().contains('insufficient funds for rent');
+
   @override
   String toString() => 'Solana RPC error $code: $message';
+}
+
+/// 收款方当前余额加转账额仍低于 Solana 免租下限（0 字节系统账户）时抛出。
+/// 只提示所需最低金额，绝不替用户改金额补足。
+class SolanaRentBelowMinimumException implements Exception {
+  const SolanaRentBelowMinimumException(this.minimumLamports);
+
+  final int minimumLamports;
 }
 
 /// Solana JSON-RPC 客户端：一组端点 + 自动回落（与 EthRpcClient 同口径）。
@@ -191,16 +205,23 @@ class SolanaRpcClient {
     );
   }
 
-  /// 收款方是否已有该 mint 的 ATA（决定转账是否要附带创建指令）。
-  Future<bool> hasAssociatedTokenAccount(String owner, String mint) async {
-    final result = await _call('getTokenAccountsByOwner', [
-      owner,
-      {'mint': mint},
-      {'encoding': 'jsonParsed', 'commitment': 'confirmed'},
+  /// 指定账户是否已存在（用于判断推导出的 ATA 是否需要附带创建指令；
+  /// 不能只查「owner 有没有该 mint 的 token account」，旧版非 ATA 账户会误判）。
+  Future<bool> hasTokenAccount(String address) async {
+    final result = await _call('getAccountInfo', [
+      address,
+      {'encoding': 'base64', 'commitment': 'confirmed'},
     ]) as Map<String, dynamic>;
-    final accounts = result['value'] as List<dynamic>? ?? const [];
-    return accounts.isNotEmpty;
+    return result['value'] != null;
   }
+
+  /// 0 字节系统账户的当前免租下限（lamports）。费率会随网络升级变化，
+  /// 不要硬编码——官方要求向 RPC 现查。
+  Future<int> getMinimumBalanceForRentExemption(int dataLen) async =>
+      await _call('getMinimumBalanceForRentExemption', [
+        dataLen,
+        {'commitment': 'confirmed'},
+      ]) as int;
 
   /// 从 SPL mint account 读取 decimals（Borsh 布局偏移 44 的 u8）。
   Future<int> getMintDecimals(String mint) async {
@@ -310,6 +331,22 @@ class SolanaRpcClient {
   void dispose() => _http.close();
 }
 
+/// 原生 SOL 转账前预检免租下限：Solana 要求新创建的收款系统账户余额达到
+/// 免租下限，否则 preflight 会报 -32002「account (1) with insufficient
+/// funds for rent」。不达限时抛 [SolanaRentBelowMinimumException] 交 UI 提示，
+/// 不自动补足金额、也不白发签名。
+Future<void> ensureSolanaRentExemptRecipient({
+  required SolanaRpcClient client,
+  required String toAddress,
+  required int amountLamports,
+}) async {
+  final minimum = await client.getMinimumBalanceForRentExemption(0);
+  final recipientBalance = await client.getBalanceLamports(toAddress);
+  if (recipientBalance + amountLamports < minimum) {
+    throw SolanaRentBelowMinimumException(minimum);
+  }
+}
+
 /// 签名并广播 SOL 原生转账，返回交易签名。
 Future<String> sendSolanaTransfer({
   required SolanaRpcClient client,
@@ -357,8 +394,8 @@ Future<String> sendSolanaTokenTransfer({
     mint: mint,
   );
   final instructions = <Instruction>[];
-  if (!await client.hasAssociatedTokenAccount(toAddress, mintAddress)) {
-    // 收款方未初始化 ATA：由发送方垫付一次性 rent 押金创建（幂等，重复创建不报错）
+  if (!await client.hasTokenAccount(recipientAta.toBase58())) {
+    // 收款方推导出的 ATA 未初始化：由发送方垫付一次性 rent 押金创建（幂等）
     instructions.add(
       sol.AssociatedTokenAccountInstruction.createAccountIdempotent(
         funder: signer.publicKey,

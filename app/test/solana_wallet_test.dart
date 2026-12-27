@@ -174,7 +174,7 @@ void main() {
 
       expect(await client.getBalanceLamports('addr'), 2500000000);
       expect(await client.getTokenBalanceRaw('addr', 'mint'), BigInt.from(1234567));
-      expect(await client.hasAssociatedTokenAccount('addr', 'mint'), isTrue);
+      expect(await client.hasTokenAccount('addr'), isTrue);
       expect(await client.getMintDecimals('mint'), 6);
       expect(await client.getLatestBlockhash(), '11111111111111111111111111111111');
       final status = await client.getSignatureStatus('sig');
@@ -255,9 +255,11 @@ void main() {
             final body = jsonDecode(request.body) as Map<String, dynamic>;
             final method = body['method'] as String;
             switch (method) {
-              case 'getTokenAccountsByOwner':
+              case 'getAccountInfo':
                 return http.Response(
-                  _rpcOk(method, {'value': hasAta ? [{'account': {}}] : []}),
+                  _rpcOk(method, {
+                    'value': hasAta ? {'data': ['', 'base64']} : null,
+                  }),
                   200,
                 );
               case 'getLatestBlockhash':
@@ -603,7 +605,6 @@ void main() {
       expect(page.txs.map((tx) => tx.txid).toList(), ['SIG_A', 'SIG_B']);
       expect(attempts.where((s) => s == 'SIG_A').length, 2);
     });
-
     test('历史明细整批全失败抛 WalletError(queryFailed)，不静默丢页', () async {
       final sender = deriveSolanaAddress(_mnemonic);
       final client = MockClient((request) async {
@@ -634,6 +635,104 @@ void main() {
             WalletErrorCode.queryFailed,
           ),
         ),
+      );
+    });
+  });
+
+  group('免租下限预检（2026-12-27）', () {
+    test('getMinimumBalanceForRentExemption 现查 0 字节账户下限', () async {
+      final params = <Object?>[];
+      final client = SolanaRpcClient(
+        httpClient: MockClient((request) async {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          params.addAll(body['params'] as List<dynamic>);
+          return http.Response(_rpcOk('getMinimumBalanceForRentExemption', 650240), 200);
+        }),
+      );
+      addTearDown(client.dispose);
+
+      expect(await client.getMinimumBalanceForRentExemption(0), 650240);
+      expect(params.first, 0);
+    });
+
+    test('未激活收款方金额低于免租下限时拦截并给出下限，不自动补足', () async {
+      final methods = <String>[];
+      final client = SolanaRpcClient(
+        httpClient: MockClient((request) async {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final method = body['method'] as String;
+          methods.add(method);
+          if (method == 'getMinimumBalanceForRentExemption') {
+            return http.Response(_rpcOk(method, 650240), 200);
+          }
+          expect(method, 'getBalance');
+          return http.Response(
+            _rpcOk(method, {'context': {'slot': 1}, 'value': 0}),
+            200,
+          );
+        }),
+      );
+      addTearDown(client.dispose);
+
+      await expectLater(
+        ensureSolanaRentExemptRecipient(
+          client: client,
+          toAddress: 'new-recipient',
+          amountLamports: 100000,
+        ),
+        throwsA(
+          isA<SolanaRentBelowMinimumException>()
+              .having((e) => e.minimumLamports, 'minimumLamports', 650240),
+        ),
+      );
+      expect(methods, ['getMinimumBalanceForRentExemption', 'getBalance']);
+    });
+
+    test('达到下限或收款方已有余额时放行', () async {
+      int recipientBalance = 0;
+      final client = SolanaRpcClient(
+        httpClient: MockClient((request) async {
+          final body = jsonDecode(request.body) as Map<String, dynamic>;
+          final method = body['method'] as String;
+          if (method == 'getMinimumBalanceForRentExemption') {
+            return http.Response(_rpcOk(method, 650240), 200);
+          }
+          return http.Response(
+            _rpcOk(method, {'context': {'slot': 1}, 'value': recipientBalance}),
+            200,
+          );
+        }),
+      );
+      addTearDown(client.dispose);
+
+      await ensureSolanaRentExemptRecipient(
+        client: client,
+        toAddress: 'new-recipient',
+        amountLamports: 650240,
+      );
+      recipientBalance = 100000;
+      await ensureSolanaRentExemptRecipient(
+        client: client,
+        toAddress: 'existing-recipient',
+        amountLamports: 600000,
+      );
+    });
+
+    test('isInsufficientRent 仅识别 -32002 的免租不足错误', () {
+      expect(
+        const SolanaRpcError(
+          -32002,
+          'Transaction simulation failed: Transaction results in an account (1) with insufficient funds for rent',
+        ).isInsufficientRent,
+        isTrue,
+      );
+      expect(
+        const SolanaRpcError(-32002, 'Transaction simulation failed').isInsufficientRent,
+        isFalse,
+      );
+      expect(
+        const SolanaRpcError(-32603, 'insufficient funds for rent').isInsufficientRent,
+        isFalse,
       );
     });
   });

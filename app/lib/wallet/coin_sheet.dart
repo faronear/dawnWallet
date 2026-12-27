@@ -54,8 +54,11 @@ import 'rpc_client.dart';
 import 'send_progress_store.dart';
 import 'solana_client.dart'
     show
+        SolanaRentBelowMinimumException,
         SolanaRpcClient,
+        SolanaRpcError,
         SolanaSignatureStatus,
+        ensureSolanaRentExemptRecipient,
         sendSolanaTokenTransfer,
         sendSolanaTransfer,
         solanaRpcUrl,
@@ -5311,6 +5314,9 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
   Future<void> _sendTransfer() async {
     // 观察账户无签名凭据，任何路径都不得进入发送流程
     if (_isWatchOnly || _sendBusy || _sendConfirming) return;
+    // 异步缺口前同步捕获：弹层中途关闭也不丢顶部通知与文案
+    final overlay = Overlay.of(context, rootOverlay: true);
+    final l10n = AppLocalizations.of(context)!;
     // 发起瞬间的表单快照（2026-12-14 评审）：本流程刻意在弹层关掉后继续跑，
     // 而关弹层会 dispose 掉三个 TextEditingController——后续任何 clear/写回
     // 都会踩「used after being disposed」（debug 断言 → 被下面的 catch 当成
@@ -5324,9 +5330,38 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (toText.isEmpty || amountText.isEmpty) {
       return;
     }
+    // Solana 原生 SOL 预检免租下限（2026-12-27）：给未激活地址转少量 SOL
+    // 会在 preflight 报 -32002「account (1) with insufficient funds for
+    // rent」。先验收款余额与 RPC 现查下限，不足就明确提示，不弹 PIN、
+    // 不替用户补足金额；预检本身网络抖动不拦发送，广播阶段统一报错。
+    if (_isSolana && !_isToken) {
+      final client = SolanaRpcClient(urls: solanaRpcUrls(widget.coin.chain));
+      try {
+        await ensureSolanaRentExemptRecipient(
+          client: client,
+          toAddress: toText,
+          amountLamports: parseSolAmountToLamports(amountText).toInt(),
+        );
+      } on SolanaRentBelowMinimumException catch (e) {
+        if (mounted) {
+          showTopNoticeOn(
+            overlay,
+            '[${widget.coin.symbol}] ${_errorText(l10n, e)}',
+            duration: const Duration(seconds: 10),
+            failed: true,
+          );
+        }
+        return;
+      } catch (_) {
+        // 预检网络抖动不拦发送，广播阶段会走统一的失败提示
+      } finally {
+        client.dispose();
+      }
+    }
     // 发送前确认门（老板 2026-12-15）：有 PIN 先验 PIN，无 PIN 明确警告；
     // 取消就什么都不启动（进度轮次/Overlay/历史失效都在它之后）。
     // _sendConfirming 挡住确认框出现前的双击重入（_sendBusy 要到确认后才置位）。
+    if (!mounted) return;
     _sendConfirming = true;
     bool confirmed;
     try {
@@ -5337,7 +5372,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (!confirmed) return;
     if (!mounted) return;
     // 同步捕获根 Overlay：弹层中途被关掉也不丢最终结果通知
-    _rootOverlay = Overlay.of(context, rootOverlay: true);
+    _rootOverlay = overlay;
     // 整轮写回钉在发起时的地址：广播途中切 V5/V4、SegWit/Legacy，进度也
     // 不能写进别的地址的条目（2026-12-14 评审，与领水 targetKey 同款）
     final targetKey = _feedbackKey;
@@ -5345,7 +5380,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 点击「发送」时 startRound 清空重来（2026-12-14 老板拍板）。
     final round = DateTime.now();
     SendProgressStore.startRound(targetKey, round);
-    final l10n = AppLocalizations.of(context)!;
     // 摘要单独写（老板 2026-12-19）：From/To/Amount/Notes 结构化存进 store，
     // 与进度行分开、独立成块用标签样式渲染（表单发送后不清空）。
     SendProgressStore.setSummary(
@@ -5808,6 +5842,14 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
       return detail == null || detail.isEmpty ? base : '$base: $detail';
     }
     if (error is FormatException) return l10n.walletErrorBadAmount;
+    if (error is SolanaRentBelowMinimumException) {
+      return l10n.solanaRentBelowMinimum(
+        lamportsToSolString(error.minimumLamports),
+      );
+    }
+    if (error is SolanaRpcError && error.isInsufficientRent) {
+      return l10n.solanaInsufficientRent;
+    }
     return l10n.assetPageTransferFailed('$error');
   }
 

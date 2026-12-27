@@ -408,5 +408,14 @@
   "wcTxSuccess": "Transaction broadcast",
   "wcRequestFailed": "Request failed",
   "wcAccountMismatch": "Requested account does not match",
-  "wcPendingRequest": "Review pending request"
+  "wcPendingRequest": "Review pending request",
+  "solanaRentBelowMinimum": "Recipient address is inactive: send at least {min} SOL to meet the rent-exempt minimum (amount will not be topped up automatically)",
+  "@solanaRentBelowMinimum": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "solanaInsufficientRent": "Recipient account is below Solana's rent-exempt minimum; increase the transfer amount"
 }

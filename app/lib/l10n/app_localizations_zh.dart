@@ -914,4 +914,12 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get wcPendingRequest => '查看待处理请求';
+
+  @override
+  String solanaRentBelowMinimum(String min) {
+    return '收款地址未激活：转账金额至少需 $min SOL 才能满足链上免租下限，请调整金额（不会自动补足）';
+  }
+
+  @override
+  String get solanaInsufficientRent => '收款账户余额低于 Solana 免租下限，请提高转账金额';
 }

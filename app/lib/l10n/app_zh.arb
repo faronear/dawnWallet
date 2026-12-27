@@ -408,5 +408,14 @@
   "wcTxSuccess": "交易已广播",
   "wcRequestFailed": "请求失败",
   "wcAccountMismatch": "请求账户与当前账户不一致",
-  "wcPendingRequest": "查看待处理请求"
+  "wcPendingRequest": "查看待处理请求",
+  "solanaRentBelowMinimum": "收款地址未激活：转账金额至少需 {min} SOL 才能满足链上免租下限，请调整金额（不会自动补足）",
+  "@solanaRentBelowMinimum": {
+    "placeholders": {
+      "min": {
+        "type": "String"
+      }
+    }
+  },
+  "solanaInsufficientRent": "收款账户余额低于 Solana 免租下限，请提高转账金额"
 }

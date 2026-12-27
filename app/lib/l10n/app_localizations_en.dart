@@ -964,4 +964,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wcPendingRequest => 'Review pending request';
+
+  @override
+  String solanaRentBelowMinimum(String min) {
+    return 'Recipient address is inactive: send at least $min SOL to meet the rent-exempt minimum (amount will not be topped up automatically)';
+  }
+
+  @override
+  String get solanaInsufficientRent =>
+      'Recipient account is below Solana\'s rent-exempt minimum; increase the transfer amount';
 }

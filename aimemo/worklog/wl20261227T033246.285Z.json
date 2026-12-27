@@ -1,0 +1,18 @@
+{
+  "utc": "20261227T033246.285Z",
+  "time": "2026-12-27 11:32+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "各处拷贝按钮改为「图标 + Copy/复制」胶囊，宽热区但不撑高地址行",
+      "detail": [
+        "老板反馈：手机上纯图标拷贝钮小巧难点，放大按钮又怕像从前撑高地址行高；试做带 Copy/复制 字样的拷贝胶囊。",
+        "coin_sheet.dart 新增 _CopyPill（StatefulWidget，统一拷贝、1200ms 对勾反馈与 Semantics），替换 _AddressRow 与 _HistoryBubbleLinkRow 内原有裸图标拷贝钮。胶囊用浅灰底（onSurfaceVariant@8%）+ 圆角 999，图标后接现有 l10n assetPageCopyAction（复制/Copy）；_AddressRow 图标 18 + 文字 11，_HistoryBubbleLinkRow 图标 14 + 文字 10，均内边距 6×2，不用 IconButton 以免 48px Material 盒撑高行高。",
+        "更新 coin_sheet_send_enabled_test.dart 对应用例：无 IconButton、图标 18px、复制字样存在、胶囊宽度 >45 且高度 <26。flutter analyze 0 issues，npm run testAll 全绿。"
+      ]
+    }
+  ]
+}

@@ -291,10 +291,13 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('地址行拷贝只剩裸图标，不再有按钮底撑高行高', (tester) async {
+  testWidgets('地址行拷贝是「图标 + 复制」胶囊，宽热区但不撑高行高', (tester) async {
     await _openTransferTab(tester);
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(Scaffold).last),
+    )!;
     // IconButton 的 Material 盒（哪怕 shrinkWrap 也 24×24，默认 padded 48）
-    // 会把地址行撑高；现在两处拷贝钮都换成裸 Icon + 手势，行高只由图标决定。
+    // 会把地址行撑高；现在两处拷贝钮都是「图标 + Copy/复制」文字胶囊。
     final copyIconButton = find.byWidgetPredicate(
       (w) =>
           w is IconButton &&
@@ -311,6 +314,16 @@ void main() {
       18,
       reason: '余额胶囊的拷贝图标本身 18px，没有按钮背景盒',
     );
+    // 文字胶囊：横向热区够宽方便手机点按，高度仍贴文字行不涨行高。
+    final copyLabel = find.text(l10n.assetPageCopyAction);
+    expect(copyLabel, findsWidgets);
+    final capsule = find.ancestor(
+      of: copyIcon.first,
+      matching: find.byWidgetPredicate((w) => w is Container),
+    );
+    final capsuleRect = tester.getRect(capsule.first);
+    expect(capsuleRect.width, greaterThan(45));
+    expect(capsuleRect.height, lessThan(26));
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

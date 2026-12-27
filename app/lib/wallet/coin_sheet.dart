@@ -6029,8 +6029,94 @@ class _HistoryTag extends StatelessWidget {
   }
 }
 
-/// 历史交易气泡里的「链接文字 + 拷贝钮」行（老板 2026-12-16）：对方地址/
-/// txid 都可点跳浏览器（缺省链接=不可点只拷贝），尾部小号拷贝图标带对勾
+/// 地址/交易链接旁的「图标 + Copy/复制」拷贝胶囊（老板 2026-12-27）：
+/// 手机上纯图标热区小巧难点，补文字把横向热区撑宽；高度仍与所在文字行同档，
+/// 不用 IconButton（48px Material 盒曾把地址行撑高）。轻灰底胶囊 + 对勾反馈。
+class _CopyPill extends StatefulWidget {
+  const _CopyPill({
+    required this.text,
+    required this.colors,
+    this.iconSize = 14,
+    this.labelFontSize = 10,
+  });
+
+  final String text;
+  final ColorScheme colors;
+  final double iconSize;
+  final double labelFontSize;
+
+  @override
+  State<_CopyPill> createState() => _CopyPillState();
+}
+
+class _CopyPillState extends State<_CopyPill> {
+  bool _copied = false;
+  Timer? _resetTimer;
+
+  @override
+  void dispose() {
+    _resetTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    await Clipboard.setData(ClipboardData(text: widget.text));
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _resetTimer?.cancel();
+    _resetTimer = Timer(const Duration(milliseconds: 1200), () {
+      if (mounted) setState(() => _copied = false);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final label = AppLocalizations.of(context)?.assetPageCopyAction ?? 'Copy';
+    final foreground = _copied
+        ? widget.colors.primary
+        : widget.colors.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      label: label,
+      onTap: _copy,
+      child: Clickable(
+        onTap: _copy,
+        borderRadius: _kLinkPillRadius,
+        hoverAlpha: _kLinkPillHoverAlpha,
+        pressAlpha: _kLinkPillPressAlpha,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          decoration: BoxDecoration(
+            color: widget.colors.onSurfaceVariant.withValues(alpha: 0.08),
+            borderRadius: _kLinkPillRadius,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                _copied ? Icons.check : Icons.copy_rounded,
+                size: widget.iconSize,
+                color: foreground,
+              ),
+              const SizedBox(width: 3),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: widget.labelFontSize,
+                  fontWeight: FontWeight.w600,
+                  color: foreground,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 历史交易气泡里的「链接文字 + 拷贝胶囊」行（老板 2026-12-16）：对方地址/
+/// txid 都可点跳浏览器（缺省链接=不可点只拷贝），尾部拷贝胶囊带对勾
 /// 反馈（与 _AddressRow 同款交互）。
 class _HistoryBubbleLinkRow extends StatefulWidget {
   const _HistoryBubbleLinkRow({
@@ -6057,27 +6143,6 @@ class _HistoryBubbleLinkRow extends StatefulWidget {
 }
 
 class _HistoryBubbleLinkRowState extends State<_HistoryBubbleLinkRow> {
-  bool _copied = false;
-  Timer? _resetTimer;
-
-  @override
-  void dispose() {
-    _resetTimer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _copy() async {
-    final text = widget.copyText;
-    if (text == null || text.isEmpty) return;
-    await Clipboard.setData(ClipboardData(text: text));
-    if (!mounted) return;
-    setState(() => _copied = true);
-    _resetTimer?.cancel();
-    _resetTimer = Timer(const Duration(milliseconds: 1200), () {
-      if (mounted) setState(() => _copied = false);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final linkColor = const Color(0xFF2271F7);
@@ -6133,28 +6198,12 @@ class _HistoryBubbleLinkRowState extends State<_HistoryBubbleLinkRow> {
         ),
         if (widget.copyText != null && widget.copyText!.isNotEmpty) ...[
           const SizedBox(width: 4),
-          // 拷贝钮同为文字行高度的胶囊热区，hover/点击单独变色，与地址
-          // 各自成块——防止点错地方（老板 2026-12-20）
-          Semantics(
-            button: true,
-            label: AppLocalizations.of(context)?.assetPageCopyAction,
-            onTap: _copy,
-            child: Clickable(
-              onTap: _copy,
-              borderRadius: _kLinkPillRadius,
-              hoverAlpha: _kLinkPillHoverAlpha,
-              pressAlpha: _kLinkPillPressAlpha,
-              child: Padding(
-                padding: _kLinkPillPadding,
-                child: Icon(
-                  _copied ? Icons.check : Icons.copy_rounded,
-                  size: 14,
-                  color: _copied
-                      ? widget.colors.primary
-                      : widget.colors.onSurfaceVariant,
-                ),
-              ),
-            ),
+          // 拷贝胶囊与地址各自成块，hover/点击单独变色——防止点错地方
+          _CopyPill(
+            text: widget.copyText!,
+            colors: widget.colors,
+            iconSize: 14,
+            labelFontSize: 10,
           ),
         ],
       ],
@@ -6230,25 +6279,6 @@ class _AddressRow extends StatefulWidget {
 }
 
 class _AddressRowState extends State<_AddressRow> {
-  bool _copied = false;
-  Timer? _resetTimer;
-
-  @override
-  void dispose() {
-    _resetTimer?.cancel();
-    super.dispose();
-  }
-
-  Future<void> _copy() async {
-    await Clipboard.setData(ClipboardData(text: widget.address));
-    if (!mounted) return;
-    setState(() => _copied = true);
-    _resetTimer?.cancel();
-    _resetTimer = Timer(const Duration(milliseconds: 1200), () {
-      if (mounted) setState(() => _copied = false);
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
@@ -6292,25 +6322,12 @@ class _AddressRowState extends State<_AddressRow> {
         ),
         // 按钮与地址文字间距 4（老板 2026-12-08）
         const SizedBox(width: 4),
-        // 拷贝钮同样是文字行高度的胶囊热区，hover/点击单独变色
-        Semantics(
-          button: true,
-          label: AppLocalizations.of(context)?.assetPageCopyAction,
-          onTap: _copy,
-          child: Clickable(
-            onTap: _copy,
-            borderRadius: _kLinkPillRadius,
-            hoverAlpha: _kLinkPillHoverAlpha,
-            pressAlpha: _kLinkPillPressAlpha,
-            child: Padding(
-              padding: _kLinkPillPadding,
-              child: Icon(
-                _copied ? Icons.check : Icons.copy_rounded,
-                size: 18,
-                color: _copied ? colors.primary : colors.onSurfaceVariant,
-              ),
-            ),
-          ),
+        // 「图标 + Copy/复制」拷贝胶囊：宽热区、行高不涨
+        _CopyPill(
+          text: widget.address,
+          colors: colors,
+          iconSize: 18,
+          labelFontSize: 11,
         ),
       ],
     );

@@ -80,17 +80,4 @@ void main() {
     expect(isPrivateKeyAccount(renamed), isTrue);
     expect(renamed.mnemonic, keyHex);
   });
-
-  test('旧 JSON 键 mnemonicFormat 可无损读为新 credentialType', () {
-    final legacy = WalletAccount.fromJson({
-      'id': 'legacy-1',
-      'name': '老账户',
-      'mnemonic': mnemonic,
-      'nextIndex': 0,
-      'mnemonicFormat': credentialTypeTonNative,
-    });
-    expect(legacy.credentialType, credentialTypeTonNative);
-    expect(legacy.toJson()['credentialType'], credentialTypeTonNative);
-    expect(legacy.toJson().containsKey('mnemonicFormat'), isFalse);
-  });
 }

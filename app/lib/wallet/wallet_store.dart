@@ -208,11 +208,10 @@ class WalletAccount {
       createdAt: ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms),
       derivedAddresses: _parseDerivedCache(json['derivedAddresses']),
       derivedFingerprint: json['derivedFingerprint'] as String?,
-      // 兼容 2026-12-26 之前落盘的旧键 'mnemonicFormat'，存量账户无损升级
+      // 存量 'mnemonicFormat' 旧键回落已删（老板 2026-12-27 确认所有
+      // 安装均已迁移到新键）
       credentialType:
-          (json['credentialType'] as String?) ??
-          (json['mnemonicFormat'] as String?) ??
-          credentialTypeBip39,
+          (json['credentialType'] as String?) ?? credentialTypeBip39,
       watchAddress: (json['watchAddress'] as String?) ?? '',
       watchChain: (json['watchChain'] as String?) ?? '',
     );

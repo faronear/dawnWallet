@@ -1,0 +1,8 @@
+{ "utc": "20261227T234721.971Z", "time": "2026-12-28 07:47+08:00", "host": "MacBook-Pro", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "删除 mnemonicFormat 旧键回落", "detail": [
+      "wallet_store.dart fromJson：credentialType 读取去掉 (json['mnemonicFormat']) ?? 兜底，只读新键 + bip39 默认值；老板 2026-12-27 确认所有安装均已重新保存迁移",
+      "wallet_store_test.dart：删「旧 JSON 键 mnemonicFormat 可无损读为新 credentialType」用例",
+      "验证：flutter analyze 2 文件 0 问题；wallet_store_test 2/2 通过"
+    ] }
+  ] }

@@ -5343,7 +5343,27 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           amountLamports: parseSolAmountToLamports(amountText).toInt(),
         );
       } on SolanaRentBelowMinimumException catch (e) {
+        // 与转账失败反馈同位置（老板 2026-12-27）：写入 Send 按钮下方的
+        // 进度行，新起一轮只显示这条失败提示；弹层已关掉才走顶部通知兜底。
+        final targetKey = _feedbackKey;
+        final message = _stamp(_errorText(l10n, e));
+        final round = DateTime.now();
+        SendProgressStore.startRound(targetKey, round);
+        SendProgressStore.appendForRound(
+          targetKey,
+          round,
+          busy: false,
+          failed: true,
+          line: message,
+        );
         if (mounted) {
+          setState(() {
+            _sendProgress = message;
+            _sendProgressKey = targetKey;
+            _txExplorerUrl = null;
+            _txExplorerText = null;
+          });
+        } else {
           showTopNoticeOn(
             overlay,
             '[${widget.coin.symbol}] ${_errorText(l10n, e)}',

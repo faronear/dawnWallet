@@ -1,0 +1,18 @@
+{
+  "utc": "20261227T030735.619Z",
+  "time": "2026-12-27 11:07+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "Solana 免租下限提示改到 Send 按钮下方，与转账失败反馈同位置",
+      "detail": [
+        "老板反馈：提示信息应当和转账反馈消息一样显示在 Send 按钮下方，而不是只弹顶部通知条。",
+        "coin_sheet.dart _sendTransfer 免租预检失败时新起一轮 SendProgressStore.startRound + appendForRound（busy:false、failed:true），以红色失败行落在 Send 按钮下方 _buildProgressText；同时清空 _txExplorerUrl/_txExplorerText 防止残留旧链接。仍不弹 PIN、不自动补足金额；弹层已关闭时才用顶部通知兜底。",
+        "coin_sheet_send_enabled_test.dart 新增用例：预置失败进度后打开 SOL 转账 tab，断言提示文本在 Send 按钮下方且为 Colors.red。flutter analyze 0 issues，npm run testAll 全绿。"
+      ]
+    }
+  ]
+}

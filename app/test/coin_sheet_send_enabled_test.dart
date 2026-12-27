@@ -7,6 +7,7 @@ import 'package:dawn_wallet/l10n/app_localizations.dart';
 import 'package:dawn_wallet/widgets/busy_button.dart';
 import 'package:dawn_wallet/wallet/coin_sheet.dart';
 import 'package:dawn_wallet/wallet/coin_sheet_draft_store.dart';
+import 'package:dawn_wallet/wallet/wallet_core.dart';
 import 'package:dawn_wallet/wallet/coin_sheet_runtime_store.dart';
 import 'package:dawn_wallet/wallet/send_progress_store.dart';
 import 'package:dawn_wallet/wallet/wallet_coin_store.dart';
@@ -33,6 +34,14 @@ const _ton = WalletCoin(
   chain: 'ton',
   symbol: 'GRAM',
   name: 'Gram',
+  custom: false,
+  decimals: 9,
+);
+
+const _sol = WalletCoin(
+  chain: 'solana',
+  symbol: 'SOL',
+  name: 'Solana',
   custom: false,
   decimals: 9,
 );
@@ -466,6 +475,42 @@ void main() {
     expect(color.r, greaterThan(color.g * 3));
     expect(color.r, greaterThan(color.b * 3));
     expect(find.text(l10n.transferAmountInsufficient), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  // Solana 免租下限预检失败走与转账失败同一反馈区（老板 2026-12-27）：
+  // 新起一轮把红色失败行落在 Send 按钮下方，不弹 PIN、不改金额。
+  testWidgets('Solana 免租下限失败反馈在 Send 按钮下方红色显示', (tester) async {
+    const message = '收款地址需至少 0.00065 SOL 才能激活';
+    final key = buildProgressKey(
+      'acc-1',
+      'solana',
+      deriveSolanaAddressMemo(_mnemonic, index: 0),
+    );
+    final round = DateTime.now();
+    SendProgressStore.startRound(key, round);
+    SendProgressStore.appendForRound(
+      key,
+      round,
+      busy: false,
+      failed: true,
+      line: message,
+    );
+
+    await _openTransferTab(tester, coin: _sol);
+
+    final sendButton = find.byType(BusyFilledButton);
+    expect(sendButton, findsOneWidget);
+    expect(find.text(message), findsOneWidget);
+    expect(
+      tester.getRect(find.text(message)).top,
+      greaterThan(tester.getRect(sendButton).bottom),
+      reason: '免租提示必须在 Send 按钮下方',
+    );
+    final textStyle = tester.widget<Text>(find.text(message)).style!;
+    expect(textStyle.color, Colors.red);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

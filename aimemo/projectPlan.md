@@ -30,7 +30,7 @@
 
 ## 阶段 4 · 清理 `[大部分完成 2026-12-03]`
 - [x] server/ cli/ 删除（4c796898）——参考复用统一回源 productX/einz；shared/ 保留（app_lock 依赖其 sodium 加密栈）
-- [ ] docs/README 清理
+- [x] docs/ 清理（522f932，2026-12-26 老板确认全删 15 个 md）
 - [ ] aimemo.einz/ 归档去留
 - [x] logo/ 目录旧 einz logo 清理（68742fd0，老板手动删除）
 

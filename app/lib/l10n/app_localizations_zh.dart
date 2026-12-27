@@ -683,6 +683,42 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupShowHint => '长按显示';
 
   @override
+  String get walletDeleteAction => '删除钱包';
+
+  @override
+  String get walletDeleteConfirmTitle => '删除钱包？';
+
+  @override
+  String walletDeleteConfirmHint(Object name) {
+    return '将从本设备移除钱包「$name」。这是不可逆的操作——请确认您已备份助记词/私钥，否则资产将无法找回。输入钱包名称以确认。';
+  }
+
+  @override
+  String get walletDeleteConfirmHintPlaceholder => '钱包名称';
+
+  @override
+  String get walletDeleteConfirmButton => '删除';
+
+  @override
+  String get walletDeleteNoPinWarning =>
+      '本机尚未设置锁屏码。删除钱包后，任何人拿到您的设备也无法恢复它；且没有锁屏码保护，误触删除的风险更高。强烈建议先设置锁屏码。';
+
+  @override
+  String get walletDeleteNoPinSetup => '设置锁屏码';
+
+  @override
+  String get walletDeleteNoPinContinue => '继续删除';
+
+  @override
+  String get walletDeleteGateTitle => '验证锁屏码';
+
+  @override
+  String get walletDeleteGateHint => '删除钱包是高危操作。请输入您的锁屏码。';
+
+  @override
+  String get walletDeleteDone => '钱包已删除';
+
+  @override
   String get walletBackupSwitchToQr => '切换成二维码';
 
   @override

@@ -1370,6 +1370,72 @@ abstract class AppLocalizations {
   /// **'Long-press to show'**
   String get walletBackupShowHint;
 
+  /// No description provided for @walletDeleteAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete wallet'**
+  String get walletDeleteAction;
+
+  /// No description provided for @walletDeleteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete wallet?'**
+  String get walletDeleteConfirmTitle;
+
+  /// No description provided for @walletDeleteConfirmHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This wallet \"{name}\" will be removed from this device. This cannot be undone — make sure you have backed up the mnemonic/private key, otherwise the assets are unrecoverable. Type the wallet name to confirm.'**
+  String walletDeleteConfirmHint(Object name);
+
+  /// No description provided for @walletDeleteConfirmHintPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet name'**
+  String get walletDeleteConfirmHintPlaceholder;
+
+  /// No description provided for @walletDeleteConfirmButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get walletDeleteConfirmButton;
+
+  /// No description provided for @walletDeleteNoPinWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'No lock PIN is set on this device. Once deleted, this wallet cannot be restored on any device; without PIN protection the risk of accidental deletion is higher. Setting a PIN first is strongly recommended.'**
+  String get walletDeleteNoPinWarning;
+
+  /// No description provided for @walletDeleteNoPinSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Set PIN'**
+  String get walletDeleteNoPinSetup;
+
+  /// No description provided for @walletDeleteNoPinContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete anyway'**
+  String get walletDeleteNoPinContinue;
+
+  /// No description provided for @walletDeleteGateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify PIN'**
+  String get walletDeleteGateTitle;
+
+  /// No description provided for @walletDeleteGateHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting a wallet is a high-risk action. Enter your PIN.'**
+  String get walletDeleteGateHint;
+
+  /// No description provided for @walletDeleteDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Wallet deleted'**
+  String get walletDeleteDone;
+
   /// No description provided for @walletBackupSwitchToQr.
   ///
   /// In en, this message translates to:

@@ -53,6 +53,7 @@ import 'ton_client.dart';
 import 'wallet_backup_sheet.dart';
 import 'wallet_coin_store.dart';
 import 'wallet_core.dart';
+import 'wallet_delete_flow.dart';
 import 'wallet_store.dart';
 import 'watch_address.dart' show derivedForWatchAddress, detectWatchAddress;
 import 'wallet_wizard.dart';
@@ -1273,6 +1274,27 @@ class _AssetPageState extends State<AssetPage>
     await _load();
   }
 
+  /// 删除当前钱包（老板 2026-12-27）：走 wallet_delete_flow 的三道确认
+  /// （无 PIN 警告 / PIN 验证 / 名称确认），全过后删 Keychain 账户并清理
+  /// 「上次使用的钱包」指针，切到剩余钱包；删光则回无账户空态。
+  Future<void> _deleteAccount(WalletAccount account) async {
+    final confirmed = await confirmWalletDelete(context, account: account);
+    if (!confirmed || !mounted) return;
+    await WalletStore.deleteAccount(account.id);
+    // 指针若指向被删钱包就清掉，避免启动时恢复到幽灵 id
+    final last = await WalletCoinStore.loadLastAccountId();
+    if (last == account.id) {
+      await WalletCoinStore.saveLastAccountId('');
+    }
+    if (!mounted) return;
+    setState(() {
+      if (_currentId == account.id) _currentId = null;
+    });
+    showTopNoticeOn(Overlay.of(context), AppLocalizations.of(context)!.walletDeleteDone);
+    await _load();
+    await _loadCoins();
+  }
+
   /// 账户排序：order 升序；order 全 0（老数据未排序过）按创建时间兜底。
   List<WalletAccount> _sortedAccounts(Map<String, WalletAccount> accounts) {
     final list = accounts.values.toList();
@@ -1835,6 +1857,11 @@ class _AssetPageState extends State<AssetPage>
                           // 沿用设置弹层旧口径：私钥账户显示「复现私钥」
                           backupIsPrivateKey:
                               account != null && isPrivateKeyAccount(account),
+                          // 删除钱包（老板 2026-12-27）：名称确认 + PIN 门，
+                          // 流程实现在 wallet_delete_flow.dart
+                          onDelete: account == null
+                              ? null
+                              : () => _deleteAccount(account),
                           // WalletConnect 会话管理只在资产页菜单出现
                           showWalletConnect: true,
                           onOpened: () => setState(() => _menuOpen = true),

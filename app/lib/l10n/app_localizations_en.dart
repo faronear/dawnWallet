@@ -720,6 +720,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletBackupShowHint => 'Long-press to show';
 
   @override
+  String get walletDeleteAction => 'Delete wallet';
+
+  @override
+  String get walletDeleteConfirmTitle => 'Delete wallet?';
+
+  @override
+  String walletDeleteConfirmHint(Object name) {
+    return 'This wallet \"$name\" will be removed from this device. This cannot be undone — make sure you have backed up the mnemonic/private key, otherwise the assets are unrecoverable. Type the wallet name to confirm.';
+  }
+
+  @override
+  String get walletDeleteConfirmHintPlaceholder => 'Wallet name';
+
+  @override
+  String get walletDeleteConfirmButton => 'Delete';
+
+  @override
+  String get walletDeleteNoPinWarning =>
+      'No lock PIN is set on this device. Once deleted, this wallet cannot be restored on any device; without PIN protection the risk of accidental deletion is higher. Setting a PIN first is strongly recommended.';
+
+  @override
+  String get walletDeleteNoPinSetup => 'Set PIN';
+
+  @override
+  String get walletDeleteNoPinContinue => 'Delete anyway';
+
+  @override
+  String get walletDeleteGateTitle => 'Verify PIN';
+
+  @override
+  String get walletDeleteGateHint =>
+      'Deleting a wallet is a high-risk action. Enter your PIN.';
+
+  @override
+  String get walletDeleteDone => 'Wallet deleted';
+
+  @override
   String get walletBackupSwitchToQr => 'Switch to QR code';
 
   @override

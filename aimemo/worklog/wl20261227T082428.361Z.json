@@ -1,0 +1,10 @@
+{ "utc": "20261227T082428.361Z", "time": "2026-12-27 16:24+08:00", "host": "MacBook-Pro", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "主菜单新增「删除钱包」功能", "detail": [
+      "main_menu.dart：WalletMainMenuButton 加 onDelete 回调 + 菜单项（分割线下方垫底，delete_outline 图标）",
+      "新建 wallet/wallet_delete_flow.dart：confirmWalletDelete 三道闸——无 PIN 先弹知情警告（设置锁屏码/继续删除，与复现助记词同款）；有 PIN 走 promptLockCode 验证门；最后名称确认框，输入与钱包名完全一致才可点红色删除钮",
+      "asset_page.dart：_deleteAccount 走完流程后 WalletStore.deleteAccount（内部清草稿/余额槽等幽灵状态）、清 wallet.lastAccountId 指针、置空 _currentId、顶部通知 walletDeleteDone、_load+_loadCoins 切到剩余钱包或空态",
+      "l10n：walletDelete* 12 条文案（zh/en arb，confirmHint 带 {name} 占位符），flutter gen-l10n 重新生成",
+      "验证：flutter analyze 3 文件 0 问题（修了一处 use_build_context_synchronously）；flutter test 全量 447 项全过"
+    ] }
+  ] }

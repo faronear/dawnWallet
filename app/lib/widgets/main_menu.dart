@@ -82,6 +82,7 @@ class WalletMainMenuButton extends StatefulWidget {
     this.onAddWallet,
     this.onBackup,
     this.backupIsPrivateKey = false,
+    this.onDelete,
     this.showWalletConnect = false,
   });
 
@@ -106,6 +107,10 @@ class WalletMainMenuButton extends StatefulWidget {
   /// 「备份助记词」回调：非 null 时菜单显示该条目（仅资产页传入）。
   /// 老板 2026-12-21 下架设置按钮后，备份入口从设置弹层挪到这里。
   final VoidCallback? onBackup;
+
+  /// 「删除钱包」回调：非 null 时菜单显示该条目（仅资产页传入，老板
+  /// 2026-12-27）。
+  final VoidCallback? onDelete;
 
   /// 当前钱包是私钥导入账户时菜单显示「复现私钥」而非「复现助记词」
   /// （沿用设置弹层旧口径，老板 2026-12-21 指出）。
@@ -205,6 +210,7 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
             if (value == 'rename') widget.onRename?.call();
             if (value == 'addWallet') widget.onAddWallet?.call();
             if (value == 'backup') widget.onBackup?.call();
+            if (value == 'delete') widget.onDelete?.call();
             if (value == 'walletConnect') showWcSessionsSheet(context);
           });
         },
@@ -347,6 +353,28 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                     const Spacer(),
                     Icon(
                       Icons.link_rounded,
+                      size: 18,
+                      color: menuLabelStyle(context).color,
+                    ),
+                  ],
+                ),
+              ),
+            // 删除钱包（老板 2026-12-27）：与 About/Exit 同组放分割线下方，
+            // 垫底；确认流程（名称+PIN）在资产页侧实现
+            if (widget.onDelete != null)
+              PopupMenuItem(
+                mouseCursor: SystemMouseCursors.click,
+                height: kMenuRowHeight,
+                value: 'delete',
+                child: Row(
+                  children: [
+                    Text(
+                      l10n.walletDeleteAction,
+                      style: menuLabelStyle(context),
+                    ),
+                    const Spacer(),
+                    Icon(
+                      Icons.delete_outline,
                       size: 18,
                       color: menuLabelStyle(context).color,
                     ),

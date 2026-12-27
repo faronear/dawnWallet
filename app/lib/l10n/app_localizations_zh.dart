@@ -707,7 +707,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletDeleteNoPinSetup => '设置锁屏码';
 
   @override
-  String get walletDeleteNoPinContinue => '继续删除';
+  String get walletDeleteNoPinContinue => '确认删除';
 
   @override
   String get walletDeleteGateTitle => '验证锁屏码';
@@ -772,6 +772,9 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walletBackupPrivateKeyAction => '复现私钥';
+
+  @override
+  String get walletBackupRevealAction => '复现密钥';
 
   @override
   String get wizardUncompressedWif =>

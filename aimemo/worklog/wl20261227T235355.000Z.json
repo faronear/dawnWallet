@@ -1,0 +1,10 @@
+{ "utc": "20261227T235355.000Z", "time": "2026-12-28 07:53+08:00", "host": "MacBook-Pro", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "主菜单重排 + 复现入口文案图标统一", "detail": [
+      "main_menu.dart 菜单重排（老板 2026-12-27）：Language → PIN → Add token → Add wallet → WalletConnect ─分隔线─ Rename → Reveal secret → Delete wallet ─分隔线─ About → Exit",
+      "复现入口两处（主菜单行 + 钱包弹层动作卡）图标统一为 Icons.password：Icons.key 与私钥导入钱包的钥匙标记冲突；Icons.password 三个点+钥匙语义贴切",
+      "复现文案统一 walletBackupRevealAction「复现密钥/Reveal secret」：助记词/私钥不再分支显示；顺手删掉失效的 backupIsPrivateKey 参数（构造参数/字段/调用处）",
+      "清理同步软件复原的 0 字节 app/assets/logo.svg（权威文件在 design/logo.svg）",
+      "验证：flutter analyze lib/ 0 问题"
+    ] }
+  ] }

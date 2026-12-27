@@ -744,7 +744,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletDeleteNoPinSetup => 'Set PIN';
 
   @override
-  String get walletDeleteNoPinContinue => 'Delete anyway';
+  String get walletDeleteNoPinContinue => 'Delete';
 
   @override
   String get walletDeleteGateTitle => 'Verify PIN';
@@ -813,6 +813,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletBackupPrivateKeyAction => 'Reveal private key';
+
+  @override
+  String get walletBackupRevealAction => 'Reveal secret';
 
   @override
   String get wizardUncompressedWif =>

@@ -81,7 +81,6 @@ class WalletMainMenuButton extends StatefulWidget {
     this.onRename,
     this.onAddWallet,
     this.onBackup,
-    this.backupIsPrivateKey = false,
     this.onDelete,
     this.showWalletConnect = false,
   });
@@ -111,10 +110,6 @@ class WalletMainMenuButton extends StatefulWidget {
   /// 「删除钱包」回调：非 null 时菜单显示该条目（仅资产页传入，老板
   /// 2026-12-27）。
   final VoidCallback? onDelete;
-
-  /// 当前钱包是私钥导入账户时菜单显示「复现私钥」而非「复现助记词」
-  /// （沿用设置弹层旧口径，老板 2026-12-21 指出）。
-  final bool backupIsPrivateKey;
 
   /// WalletConnect 会话管理入口：仅资产页传入 true——向导页还没有钱包/连接，
   /// 不显示该菜单项（老板 2026-12-26）。
@@ -252,51 +247,6 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                   ],
                 ),
               ),
-            // 重命名当前钱包（老板 2026-12-20）：仅资产页显示，放 PIN 下方；
-            // 文案与设置弹层里的改名入口共用 assetPageRenameTitle，点击
-            // 直接弹改名框（不再打开设置弹层）。
-            if (widget.onRename != null)
-              PopupMenuItem(
-                mouseCursor: SystemMouseCursors.click,
-                height: kMenuRowHeight,
-                value: 'rename',
-                child: Row(
-                  children: [
-                    Text(
-                      l10n.assetPageRenameTitle,
-                      style: menuLabelStyle(context),
-                    ),
-                    const Spacer(),
-                    // 改名语义：与设置弹层里的编辑图标同款
-                    Icon(
-                      Icons.edit_outlined,
-                      size: 18,
-                      color: menuLabelStyle(context).color,
-                    ),
-                  ],
-                ),
-              ),
-            // 添加新钱包（老板 2026-12-09）：紧随当前钱包之后（同属钱包管理组）
-            if (widget.onAddWallet != null)
-              PopupMenuItem(
-                mouseCursor: SystemMouseCursors.click,
-                height: kMenuRowHeight,
-                value: 'addWallet',
-                child: Row(
-                  children: [
-                    Text(
-                      l10n.assetPageMenuAddWallet,
-                      style: menuLabelStyle(context),
-                    ),
-                    const Spacer(),
-                    Icon(
-                      Icons.account_balance_wallet_outlined,
-                      size: 18,
-                      color: menuLabelStyle(context).color,
-                    ),
-                  ],
-                ),
-              ),
             // 添加新币种（老板 2026-12-09）：仅资产页显示
             if (widget.onAddCoin != null)
               PopupMenuItem(
@@ -316,24 +266,21 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                   ],
                 ),
               ),
-            // 备份助记词（老板 2026-12-21）：设置弹层下架后唯一的备份入口，
-            // 与钱包管理组同列，紧随添加币种之后
-            if (widget.onBackup != null)
+            // 添加新钱包（老板 2026-12-09）：紧随添加币种之后（同属钱包管理组）
+            if (widget.onAddWallet != null)
               PopupMenuItem(
                 mouseCursor: SystemMouseCursors.click,
                 height: kMenuRowHeight,
-                value: 'backup',
+                value: 'addWallet',
                 child: Row(
                   children: [
                     Text(
-                      widget.backupIsPrivateKey
-                          ? l10n.walletBackupPrivateKeyAction
-                          : l10n.walletBackupMnemonic,
+                      l10n.assetPageMenuAddWallet,
                       style: menuLabelStyle(context),
                     ),
                     const Spacer(),
                     Icon(
-                      Icons.backup_outlined,
+                      Icons.account_balance_wallet_outlined,
                       size: 18,
                       color: menuLabelStyle(context).color,
                     ),
@@ -359,8 +306,59 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                   ],
                 ),
               ),
-            // 删除钱包（老板 2026-12-27）：与 About/Exit 同组放分割线下方，
-            // 垫底；确认流程（名称+PIN）在资产页侧实现
+            // 第一组分隔线（老板 2026-12-27 重排）：高频操作组与钱包管理组分隔
+            const PopupMenuDivider(height: kMenuDividerHeight),
+            // 重命名当前钱包（老板 2026-12-20）：仅资产页显示；
+            // 文案与设置弹层里的改名入口共用 assetPageRenameTitle，点击
+            // 直接弹改名框（不再打开设置弹层）。
+            if (widget.onRename != null)
+              PopupMenuItem(
+                mouseCursor: SystemMouseCursors.click,
+                height: kMenuRowHeight,
+                value: 'rename',
+                child: Row(
+                  children: [
+                    Text(
+                      l10n.assetPageRenameTitle,
+                      style: menuLabelStyle(context),
+                    ),
+                    const Spacer(),
+                    // 改名语义：与设置弹层里的编辑图标同款
+                    Icon(
+                      Icons.edit_outlined,
+                      size: 18,
+                      color: menuLabelStyle(context).color,
+                    ),
+                  ],
+                ),
+              ),
+            // 备份助记词（老板 2026-12-21）：设置弹层下架后唯一的备份入口，
+            // 与钱包管理组同列，紧随添加币种之后
+            if (widget.onBackup != null)
+              PopupMenuItem(
+                mouseCursor: SystemMouseCursors.click,
+                height: kMenuRowHeight,
+                value: 'backup',
+                child: Row(
+                  children: [
+                    Text(
+                      // 统一口径（老板 2026-12-27）：助记词/私钥都叫「复现密钥」
+                      l10n.walletBackupRevealAction,
+                      style: menuLabelStyle(context),
+                    ),
+                    const Spacer(),
+                    // 三个点+钥匙 = 复现助记词/私钥（与钱包弹层的备份卡同款，
+                    // 老板 2026-12-27：Icons.key 与私钥导入标记冲突，改用它）
+                    Icon(
+                      Icons.password,
+                      size: 18,
+                      color: menuLabelStyle(context).color,
+                    ),
+                  ],
+                ),
+              ),
+            // 删除钱包（老板 2026-12-27）：钱包管理组垫底；确认流程
+            // （名称+PIN）在资产页侧实现
             if (widget.onDelete != null)
               PopupMenuItem(
                 mouseCursor: SystemMouseCursors.click,

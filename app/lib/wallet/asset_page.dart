@@ -1489,12 +1489,12 @@ class _AssetPageState extends State<AssetPage>
                               ),
                               _SheetActionCard(
                                 width: cardWidth,
-                                icon: Icons.lock_outline,
-                                label:
-                                    current != null &&
-                                            isPrivateKeyAccount(current)
-                                        ? l10n.walletBackupPrivateKeyAction
-                                        : l10n.walletBackupMnemonic,
+                                // 三个点+钥匙 = 复现助记词/私钥（与主菜单备份行
+                                // 同款；Icons.key 与私钥导入标记冲突，老板
+                                // 2026-12-27 改用它）
+                                icon: Icons.password,
+                                // 统一口径：助记词/私钥都叫「复现密钥」
+                                label: l10n.walletBackupRevealAction,
                                 accent: _sheetActionBackupColor,
                                 onTap: () {
                                   final target = current;
@@ -1854,9 +1854,6 @@ class _AssetPageState extends State<AssetPage>
                                         account: current);
                                   }
                                 },
-                          // 沿用设置弹层旧口径：私钥账户显示「复现私钥」
-                          backupIsPrivateKey:
-                              account != null && isPrivateKeyAccount(account),
                           // 删除钱包（老板 2026-12-27）：名称确认 + PIN 门，
                           // 流程实现在 wallet_delete_flow.dart
                           onDelete: account == null

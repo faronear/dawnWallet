@@ -1415,7 +1415,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletDeleteNoPinContinue.
   ///
   /// In en, this message translates to:
-  /// **'Delete anyway'**
+  /// **'Delete'**
   String get walletDeleteNoPinContinue;
 
   /// No description provided for @walletDeleteGateTitle.
@@ -1543,6 +1543,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reveal private key'**
   String get walletBackupPrivateKeyAction;
+
+  /// No description provided for @walletBackupRevealAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Reveal secret'**
+  String get walletBackupRevealAction;
 
   /// No description provided for @wizardUncompressedWif.
   ///

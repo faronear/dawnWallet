@@ -676,17 +676,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Clear all data in the app for a fresh restart, but your previous content will be unrecoverable.';
 
   @override
-  String get walletBackupMnemonic => 'Reveal mnemonic';
-
-  @override
-  String get walletBackupMnemonicSub =>
-      'View the secret phrase for this wallet';
-
-  @override
-  String get walletBackupNeedPin =>
-      'Create a PIN for lock screen first — it protects mnemonic access.';
-
-  @override
   String get walletBackupNoPinTitle => 'Reveal without PIN?';
 
   @override
@@ -713,7 +702,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletBackupRiskTitle => 'Reveal your mnemonic';
 
   @override
-  String get walletBackupRiskHint =>
+  String get walletBackupMnemonicHint =>
       'Keep it safe and secret! Never lose or leak it.';
 
   @override
@@ -810,9 +799,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get walletBackupPrivateKeyHint =>
       'Keep it safe and secret! Never lose or leak it.';
-
-  @override
-  String get walletBackupPrivateKeyAction => 'Reveal private key';
 
   @override
   String get walletBackupRevealAction => 'Reveal secret';

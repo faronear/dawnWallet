@@ -1,0 +1,8 @@
+{ "utc": "20261228T001252.752Z", "time": "2026-12-28 08:12+08:00", "host": "MacBook-Pro", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "walletBackupRiskHint 改名 walletBackupMnemonicHint", "detail": [
+      "与 walletBackupPrivateKeyHint 对齐命名（老板 2026-12-28）：复现弹层副标题按账户类型二选一，两个 key 命名对称",
+      "arb zh/en 改名 + wallet_backup_sheet.dart 引用更新 + flutter gen-l10n 重新生成（旧 key 0 残留）",
+      "flutter analyze lib/ 0 问题"
+    ] }
+  ] }

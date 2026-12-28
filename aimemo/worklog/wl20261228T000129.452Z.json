@@ -1,0 +1,8 @@
+{ "utc": "20261228T000129.452Z", "time": "2026-12-28 08:01+08:00", "host": "MacBook-Pro", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "清理死 l10n key", "detail": [
+      "删除 walletBackupMnemonic / walletBackupPrivateKeyAction（zh+en arb）：复现文案统一 walletBackupRevealAction 后两 key 已无代码引用",
+      "保留 walletBackupMnemonicSub（备份弹层副标题仍在用）",
+      "flutter gen-l10n 重新生成；生成文件 0 残留；flutter analyze lib/ 0 问题"
+    ] }
+  ] }

@@ -213,7 +213,7 @@ class _BackupSheetBodyState extends State<_BackupSheetBody> {
             Text(
               widget.privateKey
                   ? l10n.walletBackupPrivateKeyHint
-                  : l10n.walletBackupRiskHint,
+                  : l10n.walletBackupMnemonicHint,
               textAlign: TextAlign.center,
               style: const TextStyle(
                 fontSize: 12,

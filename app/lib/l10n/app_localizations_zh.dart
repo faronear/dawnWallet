@@ -643,15 +643,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get startupFailedClearDataMessage => '清空本应用的全部数据全新重启，但你将无法找回从前的内容。';
 
   @override
-  String get walletBackupMnemonic => '复现助记词';
-
-  @override
-  String get walletBackupMnemonicSub => '查看本钱包的助记词';
-
-  @override
-  String get walletBackupNeedPin => '请先创建锁屏码，保护助记词不被偷看。';
-
-  @override
   String get walletBackupNoPinTitle => '建议设置锁屏码';
 
   @override
@@ -677,7 +668,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletBackupRiskTitle => '复现你的助记词';
 
   @override
-  String get walletBackupRiskHint => '安全并机密保管这些词！绝不要丢失或泄漏！';
+  String get walletBackupMnemonicHint => '安全并机密保管这些词！绝不要丢失或泄漏！';
 
   @override
   String get walletBackupShowHint => '长按显示';
@@ -769,9 +760,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walletBackupPrivateKeyHint => '安全并机密保管这些词！绝不要丢失或泄漏！';
-
-  @override
-  String get walletBackupPrivateKeyAction => '复现私钥';
 
   @override
   String get walletBackupRevealAction => '复现密钥';

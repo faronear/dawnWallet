@@ -1292,24 +1292,6 @@ abstract class AppLocalizations {
   /// **'Clear all data in the app for a fresh restart, but your previous content will be unrecoverable.'**
   String get startupFailedClearDataMessage;
 
-  /// No description provided for @walletBackupMnemonic.
-  ///
-  /// In en, this message translates to:
-  /// **'Reveal mnemonic'**
-  String get walletBackupMnemonic;
-
-  /// No description provided for @walletBackupMnemonicSub.
-  ///
-  /// In en, this message translates to:
-  /// **'View the secret phrase for this wallet'**
-  String get walletBackupMnemonicSub;
-
-  /// No description provided for @walletBackupNeedPin.
-  ///
-  /// In en, this message translates to:
-  /// **'Create a PIN for lock screen first — it protects mnemonic access.'**
-  String get walletBackupNeedPin;
-
   /// No description provided for @walletBackupNoPinTitle.
   ///
   /// In en, this message translates to:
@@ -1358,11 +1340,11 @@ abstract class AppLocalizations {
   /// **'Reveal your mnemonic'**
   String get walletBackupRiskTitle;
 
-  /// No description provided for @walletBackupRiskHint.
+  /// No description provided for @walletBackupMnemonicHint.
   ///
   /// In en, this message translates to:
   /// **'Keep it safe and secret! Never lose or leak it.'**
-  String get walletBackupRiskHint;
+  String get walletBackupMnemonicHint;
 
   /// No description provided for @walletBackupShowHint.
   ///
@@ -1537,12 +1519,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Keep it safe and secret! Never lose or leak it.'**
   String get walletBackupPrivateKeyHint;
-
-  /// No description provided for @walletBackupPrivateKeyAction.
-  ///
-  /// In en, this message translates to:
-  /// **'Reveal private key'**
-  String get walletBackupPrivateKeyAction;
 
   /// No description provided for @walletBackupRevealAction.
   ///

@@ -3217,8 +3217,9 @@ class _BreathingBalanceTextState extends State<_BreathingBalanceText> {
   }
 }
 
-/// 钱包卡片按导入类型显示的角标（老板 2026-12-15）：TON 原生 → TON 图标，
-/// 私钥导入 → 钥匙，其余（BIP39 助记词）→ 锁。
+/// 钱包卡片按导入类型显示的角标（老板 2026-12-15 立，2026-12-28 调整）：
+/// TON 原生 → TON 图标；私钥导入 → 一把钥匙；BIP39 助记词（多把派生钥匙）
+/// → 钥匙串（MDI key-chain 透明 PNG，按当前色着色）；观察账户 → 眼睛。
 Widget _accountTypeBadge(
   WalletAccount account, {
   required double size,
@@ -3228,11 +3229,17 @@ Widget _accountTypeBadge(
     case credentialTypeTonNative:
       return Image.asset('assets/coins/ton.png', width: size, height: size);
     case credentialTypePrivateKey:
-      return Icon(Icons.key_outlined, size: size, color: color);
+      return Icon(Icons.key, size: size, color: color);
     case credentialTypeWatchOnly:
       return Icon(Icons.visibility_outlined, size: size, color: color);
     default:
-      return Icon(Icons.lock_outline, size: size, color: color);
+      return Image.asset(
+        'assets/key_chain.png',
+        width: size,
+        height: size,
+        color: color,
+        colorBlendMode: BlendMode.srcIn,
+      );
   }
 }
 
@@ -3798,9 +3805,8 @@ class _WalletCard extends StatelessWidget {
                 padding: const EdgeInsets.all(8),
                 child: Stack(
                   children: [
-                    // 导入类型标识放左上角（老板 2026-12-15）：TON 原生钱包
-                    // 用 TON 图标，私钥导入用钥匙，助记词仍是一把锁
-                    // （助记词即锁、给用户实体记忆）
+                    // 导入类型标识放左上角：TON 原生 → TON，私钥导入 →
+                    // 一把钥匙，助记词 → 钥匙串（一把钥匙派生多把，2026-12-28）
                     Positioned(
                       left: 0,
                       top: 0,

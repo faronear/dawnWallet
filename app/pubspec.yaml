@@ -103,6 +103,8 @@ flutter:
   assets:
     - assets/logo.png
     - assets/spinnerLogo.png
+    # 助记词钱包角标：MDI key-chain（两把钥匙+钥匙环，Apache 2.0，见 KEY_CHAIN_LICENSE.txt）
+    - assets/key_chain.png
     # 预置币种官方图标（ETH/BTC/USDT，cryptologos.cc 源，128px）：builtinCoins
     # 的 iconAsset 引用；用户自添代币无图标（UI 回退首字母头像）
     - assets/coins/

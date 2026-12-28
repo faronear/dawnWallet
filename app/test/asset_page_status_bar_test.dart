@@ -47,6 +47,7 @@ Future<void> _pumpAssetPage(
   required double width,
   required String name,
   bool watchOnly = false,
+  bool privateKey = false,
 }) async {
   tester.view.physicalSize = Size(width, 900);
   tester.view.devicePixelRatio = 1;
@@ -81,15 +82,24 @@ Future<void> _pumpAssetPage(
             watchAddress: watchEvm,
             watchChain: 'ethereum',
           )
-        : WalletAccount(
-            id: 'acc-1',
-            name: name,
-            mnemonic: _mnemonic,
-            nextIndex: 1,
-            order: 0,
-            derivedAddresses: derived,
-            derivedFingerprint: WalletStore.derivedFingerprint(_mnemonic, ''),
-          ),
+        : privateKey
+            ? WalletAccount(
+                id: 'acc-1',
+                name: name,
+                mnemonic: '11' * 32,
+                nextIndex: 1,
+                order: 0,
+                credentialType: credentialTypePrivateKey,
+              )
+            : WalletAccount(
+                id: 'acc-1',
+                name: name,
+                mnemonic: _mnemonic,
+                nextIndex: 1,
+                order: 0,
+                derivedAddresses: derived,
+                derivedFingerprint: WalletStore.derivedFingerprint(_mnemonic, ''),
+              ),
   );
 
   await tester.pumpWidget(
@@ -282,6 +292,46 @@ void main() {
     expect(iconRect.right, lessThanOrEqualTo(capsuleRect.right));
     expect(iconRect.top, greaterThanOrEqualTo(capsuleRect.top));
     expect(iconRect.bottom, lessThanOrEqualTo(capsuleRect.bottom));
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('助记词钱包卡角标是钥匙串', (tester) async {
+    await _pumpAssetPage(tester, width: 900, name: 'mnem');
+    await tester.tap(find.byIcon(Icons.expand_more).first);
+    for (var round = 0; round < 6; round++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final badge = find.byWidgetPredicate(
+      (widget) => widget is Semantics && widget.properties.label == '助记词钱包',
+    );
+    expect(badge, findsOneWidget);
+    expect(
+      find.descendant(
+        of: badge,
+        matching: find.image(const AssetImage('assets/key_chain.png')),
+      ),
+      findsOneWidget,
+      reason: '助记词钱包应显示 MDI key-chain 钥匙串角标',
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('私钥钱包卡角标是一把钥匙', (tester) async {
+    await _pumpAssetPage(tester, width: 900, name: 'pk', privateKey: true);
+    await tester.tap(find.byIcon(Icons.expand_more).first);
+    for (var round = 0; round < 6; round++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final pkBadge = find.byWidgetPredicate(
+      (widget) => widget is Semantics && widget.properties.label == '私钥钱包',
+    );
+    expect(pkBadge, findsWidgets);
+    expect(
+      find.descendant(of: pkBadge.first, matching: find.byIcon(Icons.key)),
+      findsOneWidget,
+      reason: '私钥钱包应显示单把钥匙角标',
+    );
+    expect(find.image(const AssetImage('assets/key_chain.png')), findsNothing);
     await tester.pumpWidget(const SizedBox());
   });
 }

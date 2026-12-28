@@ -1,0 +1,19 @@
+{
+  "utc": "20261228T003747.654Z",
+  "time": "2026-12-28 08:37+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "钱包卡角标：私钥一把钥匙、助记词钥匙串（MDI key-chain 本地 PNG）",
+      "detail": [
+        "老板问有没有「多把钥匙组成钥匙串」的图标，想用一把钥匙标识私钥钱包、钥匙串标识助记词钱包；并确认 docs/ 下 einz 资料可删（该目录当前已不存在且无 git 跟踪文件，无需处理）。",
+        "Flutter 自带 Material / Cupertino 图标集无钥匙串（仅 key / vpn_key / lock / password）；选用 Pictogrammers Material Design Icons 的 key-chain（两把钥匙挂在开口环，Mateo Silguero，Apache 2.0），用 qlmanage 将 SVG 光栅化为 144px 透明底黑字形 PNG 并转 alpha 通道，落在 app/assets/key_chain.png，附 KEY_CHAIN_LICENSE.txt 与 pubspec 资源声明。",
+        "asset_page.dart _accountTypeBadge：助记词由 Icons.lock_outline 改为 Image.asset('assets/key_chain.png', color: color, colorBlendMode: BlendMode.srcIn)，私钥由 key_outlined 改为实心 Icons.key 与钥匙串同为实心剪影；TON/观察账户不变。仅改钱包卡片角标，其余锁标识不动。",
+        "asset_page_status_bar_test.dart 拆出两条用例验证助记词钥匙串与私钥单钥匙角标（需点顶栏名称胶囊打开账户切换弹层才能看到 _WalletGrid）；定向测试与 LEVEL=1 npm run app-mac-reload 通过。全量 flutter test 仍有 1 项既有失败：wallet_main_menu_test.dart:42 传了 be9c046 已删除的 backupIsPrivateKey 参数，与本次无关。"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+key_chain.png — Material Design Icons "key-chain" (by Mateo Silguero)
+Source: https://pictogrammers.com/library/mdi/icon/key-chain/
+License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)

@@ -52,7 +52,7 @@ String lockBadgeText(int seconds) {
   return '${seconds}s';
 }
 
-/// 弹出锁屏码设置弹窗（设置/更换/清除 PIN + 自动锁屏时长）。
+/// 弹出安全码设置弹窗（设置/更换/清除 PIN + 自动锁屏时长）。
 Future<void> _showSetLock(BuildContext context, {LocalDatabase? db}) async {
   await showWalletSetLockDialog(
     context,
@@ -63,7 +63,7 @@ Future<void> _showSetLock(BuildContext context, {LocalDatabase? db}) async {
 
 /// 右上角主菜单按钮（einz 同款：语言/关于/退出，三项弹层同源）。
 ///
-/// [showPin]：资产页传 true——菜单多一行「锁屏码」（右侧锁图标 + 当前时长，
+/// [showPin]：资产页传 true——菜单多一行「安全码」（右侧锁图标 + 当前时长，
 /// 点击弹设置弹窗）。wizard/lock 页不传：PIN 与那些页面无关（老板 2026-12-04）。
 ///
 /// PIN 行自查自治：与顶栏 [LockAppBarButton] 同款，监听执法器 configRevision

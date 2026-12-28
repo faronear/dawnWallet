@@ -51,7 +51,7 @@ class PassphraseField extends StatefulWidget {
   final TextStyle? style;
   final ValueChanged<String>? onChanged;
 
-  /// 键盘类型与输入过滤（锁屏码等纯数字场景用；老板 2026-10-19：锁屏码
+  /// 键盘类型与输入过滤（安全码等纯数字场景用；老板 2026-10-19：安全码
   /// 输入框统一复用本组件的小眼睛行为）。
   final TextInputType? keyboardType;
   final List<TextInputFormatter>? inputFormatters;

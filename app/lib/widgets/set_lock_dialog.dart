@@ -1,8 +1,8 @@
-/// 锁屏码设置弹窗（einz chat_page._SetLockDialog 的钱包版，2026-12-04 复刻）。
+/// 安全码设置弹窗（einz chat_page._SetLockDialog 的钱包版，2026-12-04 复刻）。
 ///
-/// 三张分组卡：验证当前锁屏码（已设时）→ 新 PIN → 自动锁屏时长（对数轴）。
-/// 标题按状态分两种文案（老板 2026-12-15）：无 PIN「新建锁屏码」、有 PIN
-/// 「锁屏码」；PIN 只输一次（确认框已删，老板 2026-10-20）；改 PIN 与只调
+/// 三张分组卡：验证当前安全码（已设时）→ 新 PIN → 自动锁屏时长（对数轴）。
+/// 标题按状态分两种文案（老板 2026-12-15）：无 PIN「新建安全码」、有 PIN
+/// 「安全码」；PIN 只输一次（确认框已删，老板 2026-10-20）；改 PIN 与只调
 /// 时长都要验旧码（防爆破同一套）。
 ///
 /// 钱包差异：聊天时代的 payload 带空间密钥/通道密钥对，钱包用不到——调用方
@@ -29,12 +29,12 @@ import 'editable_field.dart';
 import 'passphrase_field.dart';
 import 'top_notice.dart';
 
-/// 弹出锁屏码设置弹窗。[payload] 由调用方构造（钱包占位包）；[db] 测试注入用。
+/// 弹出安全码设置弹窗。[payload] 由调用方构造（钱包占位包）；[db] 测试注入用。
 /// 返回 true = 有设置/清除动作落盘。
 ///
 /// 落盘后**集中回报根部执法器**（einz 3577cd77 同款，2026-12-07）：PIN 有无与
 /// 锁屏时长以库为准同步给 [AppLockEnforcer]，否则向导页长按清 PIN/改时长后
-/// 执法器仍持旧值——继续按旧阈值布防，到点弹"尚未设置锁屏码"的无效锁屏，
+/// 执法器仍持旧值——继续按旧阈值布防，到点弹"尚未设置安全码"的无效锁屏，
 /// 重启 App 才恢复。回报放在这里，任何调用方都不再需要自己记得同步。
 Future<bool> showWalletSetLockDialog(
   BuildContext context, {
@@ -42,8 +42,8 @@ Future<bool> showWalletSetLockDialog(
   LocalDatabase? db,
 }) async {
   final database = db ?? LocalDatabase.shared;
-  // 是否已设锁屏码**在开弹窗前读好再传进去**（einz 同款：弹窗里要据此决定
-  // 出不出现"当前锁屏码"验证框，异步读会有毫秒级窗口让验证被跳过）
+  // 是否已设安全码**在开弹窗前读好再传进去**（einz 同款：弹窗里要据此决定
+  // 出不出现"当前安全码"验证框，异步读会有毫秒级窗口让验证被跳过）
   final hasPin = await AppLockService(database).isSetup;
   if (!context.mounted) return false;
   final ok = await showEscDialog<bool>(
@@ -69,7 +69,7 @@ Future<bool> showWalletSetLockDialog(
   return true;
 }
 
-/// 锁屏码设置弹窗本体（einz 同款：三张分组卡 + 时长对数轴 + 更换/清除双标签）。
+/// 安全码设置弹窗本体（einz 同款：三张分组卡 + 时长对数轴 + 更换/清除双标签）。
 class SetLockDialog extends StatefulWidget {
   const SetLockDialog({
     super.key,
@@ -81,7 +81,7 @@ class SetLockDialog extends StatefulWidget {
   final AppLockPayload payload;
   final LocalDatabase db;
 
-  /// 打开弹窗**之前**读好的"本机是否已设锁屏码"。
+  /// 打开弹窗**之前**读好的"本机是否已设安全码"。
   final bool hasPin;
 
   @override
@@ -103,7 +103,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
   late final _newPinRevealFocus = FocusNode(
       skipTraversal: true, debugLabel: 'set-lock-pin-reveal');
   bool get _hasPin => widget.hasPin;
-  bool _busy = false; // 当前锁屏码校验中（Argon2id）：防连点重复提交
+  bool _busy = false; // 当前安全码校验中（Argon2id）：防连点重复提交
   // 锁屏时长（前台闲置锁与后台锁共用）：对数刻度轴。_initialSeconds =
   // 打开弹窗时的档位，提交时判"是否真改过"。
   double _axisT = 0.0;
@@ -193,8 +193,8 @@ class _SetLockDialogState extends State<SetLockDialog> {
     super.dispose();
   }
 
-  /// 验证当前锁屏码并取出整包 Vault（修改/清除 PIN 共用）。失败时已置 _error，
-  /// 返回 null（含"没输当前锁屏码"——直接红字提示，不发后台）。
+  /// 验证当前安全码并取出整包 Vault（修改/清除 PIN 共用）。失败时已置 _error，
+  /// 返回 null（含"没输当前安全码"——直接红字提示，不发后台）。
   Future<VaultPayload?> _verifyOldPin() async {
     final l10n = AppLocalizations.of(context)!;
     if (_oldCtrl.text.isEmpty) {
@@ -258,7 +258,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
     }
 
     if (changePin) {
-      // 已设锁屏码：修改必须先验证当前锁屏码——否则"清空 → 重设"两步即可绕过
+      // 已设安全码：修改必须先验证当前安全码——否则"清空 → 重设"两步即可绕过
       // 验证（einz 同款防绕过）。整包 Vault 取出来一起搬（重加密整包）。
       VaultPayload? existingVault;
       if (_hasPin) {
@@ -302,12 +302,12 @@ class _SetLockDialogState extends State<SetLockDialog> {
       return;
     }
 
-    // 不改 PIN：只提交时长。已设锁屏码时**改时长同样要验老 PIN**（einz 同款）：
+    // 不改 PIN：只提交时长。已设安全码时**改时长同样要验老 PIN**（einz 同款）：
     // 时长也是锁配置的一部分，手机被他人短暂拿到不该能把自动锁改到永不/极短。
     // 什么都没动也按成功提交（跟随 einz 9c4c7d3，老板 2026-12-21）：不再红字拦住用户——
     // 后台忽略这次无变化的提交（不验码、不写盘），直接走到下方给提示并关闭弹窗。
     if (!_hasPin) {
-      // 未设锁屏码时两框全空就点「启用」＝什么都没设：留在弹窗内红字要求输入
+      // 未设安全码时两框全空就点「启用」＝什么都没设：留在弹窗内红字要求输入
       setState(() => _error = l10n.setLockPinRequired);
       return;
     }
@@ -330,7 +330,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
     Navigator.of(context).pop(true);
   }
 
-  /// 「清除锁屏码」标签页的执行：验旧码 → 直接清除。标签页本身就是警示页
+  /// 「清除安全码」标签页的执行：验旧码 → 直接清除。标签页本身就是警示页
   /// （红色「清除」主按钮），不再叠二次确认弹窗；但验旧码仍然必须。
   Future<void> _clearPin() async {
     final l10n = AppLocalizations.of(context)!;
@@ -478,13 +478,14 @@ class _SetLockDialogState extends State<SetLockDialog> {
   /// 合并白卡内段与段之间的间距（老板 2026-12-04 试验版：无分割线，纯留白）。
   Widget _setLockGroupDivider() => const SizedBox(height: 20);
 
-  /// 分组卡内的输入框行：obscure + 纯数字是锁屏码输入框的共性。
+  /// 分组卡内的输入框行：obscure + 纯数字是安全码输入框的共性。
   /// [revealable]：true 时输入框右侧带小眼睛；[unlockable]：true 时走「点按
   /// 解锁」模式（仅更换 PIN 行）：初始只读 + 右侧编辑图标，点框进编辑态。
   /// [enabled]：false = 整框禁用（停用顶点时的新 PIN 框）。
   Widget _setLockPinRow({
     required TextEditingController controller,
     required String fieldLabel,
+    String? hintText,
     bool autofocus = false,
     bool revealable = false,
     bool unlockable = false,
@@ -500,6 +501,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
               ? EditableField(
                   controller: controller,
                   labelText: fieldLabel,
+                  hintText: hintText,
                   focusNode: _newPinFocus,
                   readOnly: true,
                   enabled: enabled,
@@ -536,6 +538,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
               : PassphraseField(
                   controller: controller,
                   labelText: fieldLabel,
+                  hintText: hintText,
                   autofocus: autofocus,
                   showReveal: revealable,
                   revealTip: l10n.chatPagePassphraseRevealTip,
@@ -555,8 +558,8 @@ class _SetLockDialogState extends State<SetLockDialog> {
     // 连续宽度（无 600 断点跳变）：可用宽夹在 [360, 480]，见 [_dialogWidthFor]
     final dialogWidth = _dialogWidthFor(screenWidth);
     return AlertDialog(
-      // 老板 2026-12-15：标题按有无 PIN 分开——无 PIN 是「新建锁屏码」，
-      // 有 PIN 是「锁屏码」（改码/调时长/清码都在这一个弹窗里）。
+      // 老板 2026-12-15：标题按有无 PIN 分开——无 PIN 是「新建安全码」，
+      // 有 PIN 是「安全码」（改码/调时长/清码都在这一个弹窗里）。
       title: Center(
         child: Text(widget.hasPin
             ? l10n.setLockDialogTitleHasPin
@@ -594,16 +597,16 @@ class _SetLockDialogState extends State<SetLockDialog> {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  // 三段（当前锁屏码/新 PIN/自动锁屏）合并到**一张**白卡里，
+                  // 三段（当前安全码/新 PIN/自动锁屏）合并到**一张**白卡里，
                   // 段间用细分割线区隔（老板 2026-12-04 试验版）
                   _setLockGroup(
                     children: [
-                      // 第一段：验证当前锁屏码
+                      // 第一段：验证当前安全码
                       if (_hasPin) ...[
                         _setLockPinRow(
                           controller: _oldCtrl,
                           fieldLabel: l10n.setLockOldLabel,
-                          autofocus: true, // 已设锁屏码时这是第一个框
+                          autofocus: true, // 已设安全码时这是第一个框
                           revealable: true,
                         ),
                         _setLockGroupDivider(),
@@ -624,6 +627,8 @@ class _SetLockDialogState extends State<SetLockDialog> {
                           fieldLabel: _hasPin
                               ? l10n.setLockNewPinLabel
                               : l10n.setLockNewPinLabelNoPin,
+                          // 两种场景的新安全码框都给位数提示（老板 2026-12-28）
+                          hintText: l10n.setLockNewPinHint,
                           // 点按解锁（初始只读+编辑图标示意可略过）仅限更换场景；
                           // 首设 autofocus 直接取焦 + 小眼睛常驻
                           unlockable: _hasPin,
@@ -632,46 +637,44 @@ class _SetLockDialogState extends State<SetLockDialog> {
                         ),
                       ),
                       // 第三段：自动锁屏时长（对数轴，档位吸附 + 轴下可点标注）。
-                      // 改它不需要验当前锁屏码，与前两段互不干扰。
+                      // 改它不需要验当前安全码，与前两段互不干扰。
                       _setLockGroupDivider(),
                       // 停在「停用」顶点：整行换成红字说明（老板 2026-12-09）
                       // 替换「自动锁屏每当离开 xxx」行
-                      _off
-                          ? Text(
-                              l10n.setLockOffExplain,
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: Text(
+                              // 停在「停用」顶点：整行换成红色说明；文案较长，
+                              // 窄弹窗放不下时靠 Expanded 自动换行（跟随 einz）
+                              _off
+                                  ? l10n.setLockOffExplain
+                                  : l10n.setLockDurationLabel,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
-                                color: colors.error,
+                                color: _off ? colors.error : colors.onSurface,
                               ),
-                            )
-                          : Row(
-                            children: [
-                              Text(
-                                l10n.setLockDurationLabel,
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                  color: colors.onSurface,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              // 停在「停用」顶点时不显示时长值——左侧红色说明
-                              // 已表达清楚，右侧再跟一个「停用」是重复（移植
-                              // einz 42d4734d，老板 2026-12-10）
-                              if (!_off)
-                                Text(
-                                  _formatLockSeconds(_axisSeconds, l10n),
-                                  style: TextStyle(
-                                    // 字号明显大于左侧描述（13），拖轴时数值
-                                    // 在标签旁变化，与时长轴滑块同走主题派生色
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700,
-                                    color: colors.primary,
-                                  ),
-                                ),
-                            ],
+                            ),
                           ),
+                          const SizedBox(width: 12),
+                          // 停在「停用」顶点时不显示时长值——左侧红色说明
+                          // 已表达清楚，右侧再跟一个「停用」是重复（移植
+                          // einz 42d4734d，老板 2026-12-10）
+                          if (!_off)
+                            Text(
+                              _formatLockSeconds(_axisSeconds, l10n),
+                              style: TextStyle(
+                                // 字号明显大于左侧描述（13），拖轴时数值
+                                // 在标签旁变化，与时长轴滑块同走主题派生色
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: colors.primary,
+                              ),
+                            ),
+                        ],
+                      ),
                       const SizedBox(height: 8),
                       // 时长轴滑块保持 Material 默认蓝（派生色比 electricBlue 略沉，
                       // 与提交按钮的电光蓝形成控件/动作的层次差异——老板 2026-12-06

@@ -94,17 +94,17 @@ void main() {
         reason: '被整页路由盖着也必须照锁');
   });
 
-  testWidgets('被路由式弹窗盖着（如验证锁屏码）→ 照锁（安全洞回归）', (tester) async {
+  testWidgets('被路由式弹窗盖着（如验证安全码）→ 照锁（安全洞回归）', (tester) async {
     final db = await _setupDb(withPin: true);
     addTearDown(db.close);
     await _pumpApp(tester, db);
 
     unawaited(showDialog<void>(
       context: tester.element(find.byType(Scaffold).first),
-      builder: (_) => const AlertDialog(title: Text('验证锁屏码')),
+      builder: (_) => const AlertDialog(title: Text('验证安全码')),
     ));
     await tester.pumpAndSettle();
-    expect(find.text('验证锁屏码'), findsOneWidget);
+    expect(find.text('验证安全码'), findsOneWidget);
 
     await tester.pump(const Duration(seconds: kLockSeconds + 1));
     await tester.pumpAndSettle();

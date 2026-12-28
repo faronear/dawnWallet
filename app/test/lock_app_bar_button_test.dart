@@ -100,7 +100,7 @@ void main() {
     expect(find.byIcon(Icons.lock_outline), findsOneWidget);
     expect(find.text('1m'), findsNothing);
 
-    // 模拟主菜单「锁屏码」路径：写库后集中回报执法器
+    // 模拟主菜单「安全码」路径：写库后集中回报执法器
     //（showWalletSetLockDialog 落盘后的同款回报，走的是 setPinStatus 而非按钮长按回调）
     await AppLockService(db).setPin('123456', payload: _payload);
     AppLockEnforcer.instance.setPinStatus(true);

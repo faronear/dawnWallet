@@ -191,7 +191,7 @@ abstract class AppLocalizations {
   /// No description provided for @setPinDialogPinDigitsOnly.
   ///
   /// In en, this message translates to:
-  /// **'Digits only'**
+  /// **'PIN must contain digits only'**
   String get setPinDialogPinDigitsOnly;
 
   /// No description provided for @setPinDialogOldWrong.
@@ -221,13 +221,13 @@ abstract class AppLocalizations {
   /// No description provided for @setLockHintNoPin.
   ///
   /// In en, this message translates to:
-  /// **'Lock screen after being inactive for a while.'**
+  /// **'Auto-lock after being inactive for a while.'**
   String get setLockHintNoPin;
 
   /// No description provided for @setLockHintHasPin.
   ///
   /// In en, this message translates to:
-  /// **'Update or stop the current PIN.'**
+  /// **'Update or stop the current security PIN.'**
   String get setLockHintHasPin;
 
   /// No description provided for @setLockNewPinLabel.
@@ -239,8 +239,14 @@ abstract class AppLocalizations {
   /// No description provided for @setLockNewPinLabelNoPin.
   ///
   /// In en, this message translates to:
-  /// **'PIN (at least 6 digits)'**
+  /// **'Set PIN'**
   String get setLockNewPinLabelNoPin;
+
+  /// No description provided for @setLockNewPinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 6 digits'**
+  String get setLockNewPinHint;
 
   /// No description provided for @setLockSubmitChange.
   ///
@@ -251,7 +257,7 @@ abstract class AppLocalizations {
   /// No description provided for @setLockDurationLabel.
   ///
   /// In en, this message translates to:
-  /// **'Lock after inactivity'**
+  /// **'Auto-lock after inactivity'**
   String get setLockDurationLabel;
 
   /// No description provided for @setLockOffLabel.
@@ -263,7 +269,7 @@ abstract class AppLocalizations {
   /// No description provided for @setLockOffExplain.
   ///
   /// In en, this message translates to:
-  /// **'Remove PIN and stop auto-lock'**
+  /// **'Remove the security PIN and stop auto-lock'**
   String get setLockOffExplain;
 
   /// No description provided for @lockDurationSecs.
@@ -296,22 +302,22 @@ abstract class AppLocalizations {
   /// **'Enter a new PIN'**
   String get setLockPinRequired;
 
-  /// Inline error when the change-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified
+  /// Inline error when the security PIN dialog is submitted with neither the PIN nor the auto-lock delay modified
   ///
   /// In en, this message translates to:
-  /// **'You haven\'t changed PIN settings'**
+  /// **'You haven\'t changed the security PIN settings'**
   String get setLockNothingChanged;
 
-  /// Top notice after PIN is set (duration = auto-lock delay, e.g. "5 minutes")
+  /// Top notice after the security PIN is set (duration = auto-lock delay, e.g. "5 minutes")
   ///
   /// In en, this message translates to:
-  /// **'PIN set. The app will lock itself everytime after inactivity of {duration}.'**
+  /// **'Security PIN is set. The app will lock itself everytime after inactivity of {duration}.'**
   String setLockDone(String duration);
 
   /// No description provided for @setLockCleared.
   ///
   /// In en, this message translates to:
-  /// **'PIN cleared. Anyone who has access to this device can visit your space.'**
+  /// **'Security PIN removed. Anyone who has access to this device can visit your space.'**
   String get setLockCleared;
 
   /// No description provided for @chatPageMenuExit.
@@ -353,7 +359,7 @@ abstract class AppLocalizations {
   /// No description provided for @chatPagePinLabel.
   ///
   /// In en, this message translates to:
-  /// **'Lock-screen PIN'**
+  /// **'Security PIN'**
   String get chatPagePinLabel;
 
   /// No description provided for @burnOptionOff.
@@ -413,7 +419,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockPagePinPrompt.
   ///
   /// In en, this message translates to:
-  /// **'Enter PIN to unlock'**
+  /// **'Enter your PIN'**
   String get lockPagePinPrompt;
 
   /// No description provided for @lockPageLockedSeconds.
@@ -425,7 +431,7 @@ abstract class AppLocalizations {
   /// No description provided for @lockPageNoPinSet.
   ///
   /// In en, this message translates to:
-  /// **'No PIN set'**
+  /// **'No security PIN is set'**
   String get lockPageNoPinSet;
 
   /// No description provided for @lockPageUnlock.
@@ -487,12 +493,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Download'**
   String get aboutDownloadLabel;
-
-  /// No description provided for @resetEntrancePinLabel.
-  ///
-  /// In en, this message translates to:
-  /// **'PIN'**
-  String get resetEntrancePinLabel;
 
   /// No description provided for @assetPageRenameTitle.
   ///
@@ -695,13 +695,13 @@ abstract class AppLocalizations {
   /// No description provided for @wizardWatchCardTitle.
   ///
   /// In en, this message translates to:
-  /// **'Watch address'**
+  /// **'Watch only'**
   String get wizardWatchCardTitle;
 
   /// No description provided for @wizardWatchCardSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Track balances & history only'**
+  /// **'Track balances & transactions only'**
   String get wizardWatchCardSubtitle;
 
   /// No description provided for @wizardWatchTitle.
@@ -1283,7 +1283,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupNoPinWarning.
   ///
   /// In en, this message translates to:
-  /// **'It\'s dangerous! Strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.'**
+  /// **'It\'s dangerous! Strongly recommend setting a security PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.'**
   String get walletBackupNoPinWarning;
 
   /// No description provided for @walletBackupSetupPin.
@@ -1295,13 +1295,13 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupContinueView.
   ///
   /// In en, this message translates to:
-  /// **'Reveal'**
+  /// **'Reveal anyway'**
   String get walletBackupContinueView;
 
   /// No description provided for @walletBackupGateTitle.
   ///
   /// In en, this message translates to:
-  /// **'Verify PIN'**
+  /// **'Verify your PIN'**
   String get walletBackupGateTitle;
 
   /// No description provided for @walletBackupGateHint.
@@ -1337,14 +1337,14 @@ abstract class AppLocalizations {
   /// No description provided for @walletDeleteConfirmTitle.
   ///
   /// In en, this message translates to:
-  /// **'Delete wallet?'**
+  /// **'Delete wallet'**
   String get walletDeleteConfirmTitle;
 
   /// No description provided for @walletDeleteConfirmHint.
   ///
   /// In en, this message translates to:
-  /// **'This wallet \"{name}\" will be removed from this device. This cannot be undone — make sure you have backed up the mnemonic/private key, otherwise the assets are unrecoverable. Type the wallet name to confirm.'**
-  String walletDeleteConfirmHint(Object name);
+  /// **'This wallet will be removed from this device. This cannot be undone — make sure you have backed up the mnemonic/private key, otherwise the assets are unrecoverable. Enter the wallet name:'**
+  String get walletDeleteConfirmHint;
 
   /// No description provided for @walletDeleteConfirmHintPlaceholder.
   ///
@@ -1358,10 +1358,16 @@ abstract class AppLocalizations {
   /// **'Delete'**
   String get walletDeleteConfirmButton;
 
+  /// No description provided for @walletDeleteNoPinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete without PIN?'**
+  String get walletDeleteNoPinTitle;
+
   /// No description provided for @walletDeleteNoPinWarning.
   ///
   /// In en, this message translates to:
-  /// **'No lock PIN is set on this device. Once deleted, this wallet cannot be restored on any device; without PIN protection the risk of accidental deletion is higher. Setting a PIN first is strongly recommended.'**
+  /// **'It\'s dangerous! Strongly recommend setting a security PIN — otherwise anyone who gets this device can cause permanent loss of your assets. If you choose not to, make sure only you can access this device.'**
   String get walletDeleteNoPinWarning;
 
   /// No description provided for @walletDeleteNoPinSetup.
@@ -1373,19 +1379,19 @@ abstract class AppLocalizations {
   /// No description provided for @walletDeleteNoPinContinue.
   ///
   /// In en, this message translates to:
-  /// **'Delete'**
+  /// **'Delete anyway'**
   String get walletDeleteNoPinContinue;
 
   /// No description provided for @walletDeleteGateTitle.
   ///
   /// In en, this message translates to:
-  /// **'Verify PIN'**
+  /// **'Verify your PIN'**
   String get walletDeleteGateTitle;
 
   /// No description provided for @walletDeleteGateHint.
   ///
   /// In en, this message translates to:
-  /// **'Deleting a wallet is a high-risk action. Enter your PIN.'**
+  /// **'Only the wallet owner is allowed to delete the wallet. Enter your PIN to continue.'**
   String get walletDeleteGateHint;
 
   /// No description provided for @walletDeleteDone.
@@ -1439,13 +1445,13 @@ abstract class AppLocalizations {
   /// No description provided for @transferContinueSend.
   ///
   /// In en, this message translates to:
-  /// **'Send'**
+  /// **'Send anyway'**
   String get transferContinueSend;
 
   /// No description provided for @sendConfirmPinTitle.
   ///
   /// In en, this message translates to:
-  /// **'Verify PIN'**
+  /// **'Verify your PIN'**
   String get sendConfirmPinTitle;
 
   /// No description provided for @sendConfirmPinHint.
@@ -1457,13 +1463,13 @@ abstract class AppLocalizations {
   /// No description provided for @setLockDialogTitleNoPin.
   ///
   /// In en, this message translates to:
-  /// **'Create PIN'**
+  /// **'Create security PIN'**
   String get setLockDialogTitleNoPin;
 
   /// No description provided for @setLockDialogTitleHasPin.
   ///
   /// In en, this message translates to:
-  /// **'Update PIN'**
+  /// **'Update security PIN'**
   String get setLockDialogTitleHasPin;
 
   /// No description provided for @wizardInvalidPrivateKey.
@@ -1805,7 +1811,7 @@ abstract class AppLocalizations {
   /// No description provided for @wcPinConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Enter PIN to confirm'**
+  /// **'Enter your PIN to confirm'**
   String get wcPinConfirm;
 
   /// No description provided for @wcPinWrong.

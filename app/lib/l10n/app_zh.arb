@@ -14,11 +14,11 @@
   "revealPassword": "显示密码",
   "hidePassword": "隐藏密码",
   "setPinDialogSetPin": "启用",
-  "setPinDialogPinTooShort": "PIN 至少 6 位数字",
-  "setPinDialogPinDigitsOnly": "PIN 只能是数字",
-  "setPinDialogOldWrong": "当前锁屏码错误",
-  "verifyPinRequired": "请输入锁屏码以验证",
-  "verifyPinWrong": "锁屏码错误",
+  "setPinDialogPinTooShort": "安全码至少 6 位数字",
+  "setPinDialogPinDigitsOnly": "安全码只能是数字",
+  "setPinDialogOldWrong": "当前安全码错误",
+  "verifyPinRequired": "请输入安全码以验证",
+  "verifyPinWrong": "安全码错误",
   "setPinDialogSetupFailed": "设置失败: {error}",
   "@setPinDialogSetupFailed": {
     "placeholders": {
@@ -28,13 +28,14 @@
     }
   },
   "setLockHintNoPin": "每次离开一定时间就自动锁屏",
-  "setLockHintHasPin": "更改或停用当前锁屏码",
-  "setLockNewPinLabel": "设置新锁屏码（可选）",
-  "setLockNewPinLabelNoPin": "锁屏码（至少 6 位数字）",
+  "setLockHintHasPin": "更改或停用当前安全码",
+  "setLockNewPinLabel": "设置新安全码（可选）",
+  "setLockNewPinLabelNoPin": "安全码（至少 6 位数字）",
+  "setLockNewPinHint": "至少 6 位数字",
   "setLockSubmitChange": "更改",
   "setLockDurationLabel": "自动锁屏每当离开",
   "setLockOffLabel": "停用",
-  "setLockOffExplain": "清除锁屏码，停用自动锁屏",
+  "setLockOffExplain": "清除安全码，停用自动锁屏",
   "lockDurationSecs": "{n} 秒",
   "@lockDurationSecs": {
     "placeholders": {
@@ -51,33 +52,33 @@
       }
     }
   },
-  "setLockOldLabel": "验证当前锁屏码",
-  "setLockOldRequired": "请先输入当前锁屏码",
-  "setLockPinRequired": "请输入新 PIN",
+  "setLockOldLabel": "验证当前安全码",
+  "setLockOldRequired": "请先输入当前安全码",
+  "setLockPinRequired": "请输入新安全码",
   "@setLockPinRequired": {
-    "description": "未设锁屏码时两框全空点「启用」的红字提示"
+    "description": "未设安全码时两框全空点「启用」的红字提示"
   },
-  "setLockNothingChanged": "你没有修改锁屏码设置",
+  "setLockNothingChanged": "你没有修改安全码设置",
   "@setLockNothingChanged": {
-    "description": "已设锁屏码的更改弹窗里，PIN 和自动锁屏时长都没动就点「更改」的红字提示"
+    "description": "已设安全码的更改弹窗里，安全码和自动锁屏时长都没动就点「更改」的红字提示"
   },
-  "setLockDone": "锁屏码已设置，每次离开 {duration} 后自动锁屏。",
+  "setLockDone": "安全码已设置，每次离开 {duration} 后自动锁屏。",
   "@setLockDone": {
-    "description": "初设/更改锁屏码成功后的顶部提示（duration=自动锁屏时长，如「5 分钟」）",
+    "description": "初设/更改安全码成功后的顶部提示（duration=自动锁屏时长，如「5 分钟」）",
     "placeholders": {
       "duration": {
         "type": "String"
       }
     }
   },
-  "setLockCleared": "已清除锁屏码，其他人拿到这台设备就能进入秘境。",
+  "setLockCleared": "已清除安全码，其他人拿到这台设备就能进入秘境。",
   "chatPageMenuExit": "退出",
   "chatPageEdit": "编辑",
   "chatPageExitTitle": "退出钱包？",
   "chatPageExitMessage": "即将关闭本应用。",
   "chatPagePassphraseRevealTip": "查看明文（3 秒后自动变回暗码）",
   "chatPageMenuLocaleLabel": "界面语言",
-  "chatPagePinLabel": "锁屏码",
+  "chatPagePinLabel": "安全码",
   "burnOptionOff": "不再自动焚毁",
   "burnSubmit": "启用",
   "burnPreviewDelay": "{duration}",
@@ -122,7 +123,7 @@
   },
   "burnAxisOffLabel": "关闭",
   "appPageTitle": "DAWN Wallet",
-  "lockPagePinPrompt": "输入锁屏码",
+  "lockPagePinPrompt": "输入安全码",
   "lockPageLockedSeconds": "已锁定 {seconds} 秒",
   "@lockPageLockedSeconds": {
     "placeholders": {
@@ -131,9 +132,9 @@
       }
     }
   },
-  "lockPageNoPinSet": "尚未设置锁屏码",
+  "lockPageNoPinSet": "尚未设置安全码",
   "lockPageUnlock": "解锁",
-  "lockPageWrongPin": "锁屏码错误",
+  "lockPageWrongPin": "安全码错误",
   "lockPageTooManyAttempts": "尝试次数过多，请 {seconds} 秒后再试",
   "@lockPageTooManyAttempts": {
     "placeholders": {
@@ -150,16 +151,15 @@
       }
     }
   },
-  "lockPageForgotPinHint": "真的忘了锁屏码？您可以卸载重装，然后通过邀请码和共享口令重新加入您的秘境。",
+  "lockPageForgotPinHint": "真的忘了安全码？您可以卸载重装，然后通过邀请码和共享口令重新加入您的秘境。",
   "@lockPageForgotPinHint": {
-    "description": "锁屏页连续输错冻结期间的提示：忘记 PIN 时的恢复路径（卸载重装 + 邀请码 + 共享口令重新加入）。只在冻结时出现——平时挂着会暗示忘 PIN 有捷径、削弱 PIN 威慑"
+    "description": "锁屏页连续输错冻结期间的提示：忘记安全码时的恢复路径（卸载重装 + 邀请码 + 共享口令重新加入）。只在冻结时出现——平时挂着会暗示忘安全码有捷径、削弱威慑"
   },
   "assetPageMenuAbout": "关于",
   "aboutPageTitle": "关于 DAWN Wallet",
   "aboutTagline": "多钱包、多链、多币种，一手掌握自己的数字资产。",
   "aboutVersionLabel": "版本",
   "aboutDownloadLabel": "下载地址",
-  "resetEntrancePinLabel": "锁屏码",
   "assetPageRenameTitle": "修改钱包名称",
   "assetPageMyAccounts": "我的钱包",
   "assetPageAccountsMnemonicHint": "点击切换钱包，长按拖拽排序",
@@ -193,8 +193,8 @@
   "wizardCreateCardSubtitle": "生成专属助记词",
   "wizardImportCardTitle": "导入已有钱包",
   "wizardImportCardSubtitle": "用助记词恢复账户",
-  "wizardWatchCardTitle": "观察地址",
-  "wizardWatchCardSubtitle": "只跟踪余额与历史，不能交易",
+  "wizardWatchCardTitle": "仅观察特定地址",
+  "wizardWatchCardSubtitle": "只跟踪余额与交易历史，不能转账",
   "wizardWatchTitle": "添加观察地址",
   "wizardWatchAddressLabel": "公开地址",
   "wizardWatchHint": "支持 EVM（0x）、BTC、TON 地址；只查询余额与历史，无需助记词或私钥",
@@ -303,13 +303,13 @@
   "startupFailedClearData": "清空数据",
   "startupFailedClearDataTitle": "清空数据？",
   "startupFailedClearDataMessage": "清空本应用的全部数据全新重启，但你将无法找回从前的内容。",
-  "walletBackupNoPinTitle": "建议设置锁屏码",
-  "walletSendNoPinTitle": "不设锁屏码转账？",
-  "walletBackupNoPinWarning": "这很危险！强烈推荐您设置本机锁屏码，否则任何人拿到您的设备就能偷走您的资产。如不设置，请确保只有您能使用本设备。",
-  "walletBackupSetupPin": "设置锁屏码",
-  "walletBackupContinueView": "继续查看",
-  "walletBackupGateTitle": "验证锁屏码",
-  "walletBackupGateHint": "仅限钱包主人才能查看助记词。请输入您的锁屏码。",
+  "walletBackupNoPinTitle": "尚未设置安全码",
+  "walletSendNoPinTitle": "尚未设置安全码",
+  "walletBackupNoPinWarning": "这很危险！强烈建议您首先设置本机安全码，否则任何人拿到您的设备就能偷走您的资产。如不设置，请确保只有您能使用本设备。",
+  "walletBackupSetupPin": "设置安全码",
+  "walletBackupContinueView": "仍要复现",
+  "walletBackupGateTitle": "验证安全码",
+  "walletBackupGateHint": "仅限钱包主人才能查看助记词。请输入您的安全码。",
   "walletBackupRiskTitle": "复现你的助记词",
   "walletBackupMnemonicHint": "安全并机密保管这些词！绝不要丢失或泄漏！",
   "walletBackupShowHint": "长按显示",
@@ -318,25 +318,25 @@
   "walletBackupQrShowHint": "长按显示",
   "walletDeleteAction": "删除钱包",
   "walletDeleteConfirmTitle": "删除钱包？",
-  "walletDeleteConfirmHint": "将从本设备移除钱包「{name}」。这是不可逆的操作——请确认您已备份助记词/私钥，否则资产将无法找回。输入钱包名称以确认。",
-  "@walletDeleteConfirmHint": { "placeholders": { "name": {} } },
+  "walletDeleteConfirmHint": "将从本设备移除此钱包。这是不可逆的操作——请确认您已备份助记词/私钥，否则资产将无法找回。请输入钱包名称",
   "walletDeleteConfirmHintPlaceholder": "钱包名称",
   "walletDeleteConfirmButton": "删除",
-  "walletDeleteNoPinWarning": "本机尚未设置锁屏码。删除钱包后，任何人拿到您的设备也无法恢复它；且没有锁屏码保护，误触删除的风险更高。强烈建议先设置锁屏码。",
-  "walletDeleteNoPinSetup": "设置锁屏码",
-  "walletDeleteNoPinContinue": "确认删除",
-  "walletDeleteGateTitle": "验证锁屏码",
-  "walletDeleteGateHint": "删除钱包是高危操作。请输入您的锁屏码。",
+  "walletDeleteNoPinTitle": "尚未设置安全码",
+  "walletDeleteNoPinWarning": "这很危险！强烈建议您首先设置本机安全码，否则任何人拿到您的设备就可能导致您的资产永久损失。如不设置，请确保只有您能使用本设备。",
+  "walletDeleteNoPinSetup": "设置安全码",
+  "walletDeleteNoPinContinue": "仍然删除",
+  "walletDeleteGateTitle": "验证安全码",
+  "walletDeleteGateHint": "只允许钱包主人删除自己的钱包。请输入您的安全码。",
   "walletDeleteDone": "钱包已删除",
   "coinSheetHistoryEmpty": "暂无交易",
   "coinSheetHistoryLoadMore": "加载更多",
   "coinSheetHistorySelf": "本地址",
   "coinSheetFeeLabel": "手续费",
-  "transferContinueSend": "继续发送",
-  "sendConfirmPinTitle": "验证锁屏码",
-  "sendConfirmPinHint": "保护您的资产安全，请输入您的锁屏码。",
-  "setLockDialogTitleNoPin": "新建锁屏码",
-  "setLockDialogTitleHasPin": "更改锁屏码",
+  "transferContinueSend": "仍要发送",
+  "sendConfirmPinTitle": "验证安全码",
+  "sendConfirmPinHint": "保护您的资产安全，请输入您的安全码。",
+  "setLockDialogTitleNoPin": "新建安全码",
+  "setLockDialogTitleHasPin": "更改安全码",
   "wizardInvalidPrivateKey": "无效的私钥。有效私钥必须为64个 hex 字符，或者为压缩型 WIF，无空格，且不为 0、不超过 secp256k1 阶。",
   "wizardDuplicatePrivateKey": "该私钥对应的钱包已存在",
   "walletBackupPrivateKeyTitle": "复现你的私钥",
@@ -407,8 +407,8 @@
   "wcRiskContractCall": "合约调用，请确认域名可信后再批准",
   "wcRiskContractCreation": "将部署新合约",
   "wcRiskValueTransfer": "将转出本链原生币",
-  "wcPinConfirm": "输入锁屏码确认",
-  "wcPinWrong": "锁屏码错误",
+  "wcPinConfirm": "输入安全码确认",
+  "wcPinWrong": "安全码错误",
   "wcSignSuccess": "签名已返回",
   "wcTxSuccess": "交易已广播",
   "wcRequestFailed": "请求失败",

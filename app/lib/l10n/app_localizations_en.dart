@@ -55,7 +55,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setPinDialogPinTooShort => 'PIN must be at least 6 digits';
 
   @override
-  String get setPinDialogPinDigitsOnly => 'Digits only';
+  String get setPinDialogPinDigitsOnly => 'PIN must contain digits only';
 
   @override
   String get setPinDialogOldWrong => 'Wrong current PIN';
@@ -72,29 +72,31 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get setLockHintNoPin =>
-      'Lock screen after being inactive for a while.';
+  String get setLockHintNoPin => 'Auto-lock after being inactive for a while.';
 
   @override
-  String get setLockHintHasPin => 'Update or stop the current PIN.';
+  String get setLockHintHasPin => 'Update or stop the current security PIN.';
 
   @override
   String get setLockNewPinLabel => 'Set new PIN (optional)';
 
   @override
-  String get setLockNewPinLabelNoPin => 'PIN (at least 6 digits)';
+  String get setLockNewPinLabelNoPin => 'Set PIN';
+
+  @override
+  String get setLockNewPinHint => 'At least 6 digits';
 
   @override
   String get setLockSubmitChange => 'Update';
 
   @override
-  String get setLockDurationLabel => 'Lock after inactivity';
+  String get setLockDurationLabel => 'Auto-lock after inactivity';
 
   @override
   String get setLockOffLabel => 'Stop';
 
   @override
-  String get setLockOffExplain => 'Remove PIN and stop auto-lock';
+  String get setLockOffExplain => 'Remove the security PIN and stop auto-lock';
 
   @override
   String lockDurationSecs(int n) {
@@ -116,16 +118,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setLockPinRequired => 'Enter a new PIN';
 
   @override
-  String get setLockNothingChanged => 'You haven\'t changed PIN settings';
+  String get setLockNothingChanged =>
+      'You haven\'t changed the security PIN settings';
 
   @override
   String setLockDone(String duration) {
-    return 'PIN set. The app will lock itself everytime after inactivity of $duration.';
+    return 'Security PIN is set. The app will lock itself everytime after inactivity of $duration.';
   }
 
   @override
   String get setLockCleared =>
-      'PIN cleared. Anyone who has access to this device can visit your space.';
+      'Security PIN removed. Anyone who has access to this device can visit your space.';
 
   @override
   String get chatPageMenuExit => 'Exit';
@@ -147,7 +150,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatPageMenuLocaleLabel => 'Language';
 
   @override
-  String get chatPagePinLabel => 'Lock-screen PIN';
+  String get chatPagePinLabel => 'Security PIN';
 
   @override
   String get burnOptionOff => 'Do not auto-burn';
@@ -187,7 +190,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appPageTitle => 'DAWN Wallet';
 
   @override
-  String get lockPagePinPrompt => 'Enter PIN to unlock';
+  String get lockPagePinPrompt => 'Enter your PIN';
 
   @override
   String lockPageLockedSeconds(int seconds) {
@@ -195,7 +198,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lockPageNoPinSet => 'No PIN set';
+  String get lockPageNoPinSet => 'No security PIN is set';
 
   @override
   String get lockPageUnlock => 'Unlock';
@@ -232,9 +235,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutDownloadLabel => 'Download';
-
-  @override
-  String get resetEntrancePinLabel => 'PIN';
 
   @override
   String get assetPageRenameTitle => 'Rename wallet';
@@ -346,10 +346,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardImportCardSubtitle => 'from existing wallet';
 
   @override
-  String get wizardWatchCardTitle => 'Watch address';
+  String get wizardWatchCardTitle => 'Watch only';
 
   @override
-  String get wizardWatchCardSubtitle => 'Track balances & history only';
+  String get wizardWatchCardSubtitle => 'Track balances & transactions only';
 
   @override
   String get wizardWatchTitle => 'Add a watch address';
@@ -668,16 +668,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletBackupNoPinWarning =>
-      'It\'s dangerous! Strongly recommend setting a lock-screen PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.';
+      'It\'s dangerous! Strongly recommend setting a security PIN — otherwise anyone who gets this device can steal your assets. If you choose not to, make sure only you can access this device.';
 
   @override
   String get walletBackupSetupPin => 'Set PIN';
 
   @override
-  String get walletBackupContinueView => 'Reveal';
+  String get walletBackupContinueView => 'Reveal anyway';
 
   @override
-  String get walletBackupGateTitle => 'Verify PIN';
+  String get walletBackupGateTitle => 'Verify your PIN';
 
   @override
   String get walletBackupGateHint =>
@@ -697,12 +697,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletDeleteAction => 'Delete wallet';
 
   @override
-  String get walletDeleteConfirmTitle => 'Delete wallet?';
+  String get walletDeleteConfirmTitle => 'Delete wallet';
 
   @override
-  String walletDeleteConfirmHint(Object name) {
-    return 'This wallet \"$name\" will be removed from this device. This cannot be undone — make sure you have backed up the mnemonic/private key, otherwise the assets are unrecoverable. Type the wallet name to confirm.';
-  }
+  String get walletDeleteConfirmHint =>
+      'This wallet will be removed from this device. This cannot be undone — make sure you have backed up the mnemonic/private key, otherwise the assets are unrecoverable. Enter the wallet name:';
 
   @override
   String get walletDeleteConfirmHintPlaceholder => 'Wallet name';
@@ -711,21 +710,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletDeleteConfirmButton => 'Delete';
 
   @override
+  String get walletDeleteNoPinTitle => 'Delete without PIN?';
+
+  @override
   String get walletDeleteNoPinWarning =>
-      'No lock PIN is set on this device. Once deleted, this wallet cannot be restored on any device; without PIN protection the risk of accidental deletion is higher. Setting a PIN first is strongly recommended.';
+      'It\'s dangerous! Strongly recommend setting a security PIN — otherwise anyone who gets this device can cause permanent loss of your assets. If you choose not to, make sure only you can access this device.';
 
   @override
   String get walletDeleteNoPinSetup => 'Set PIN';
 
   @override
-  String get walletDeleteNoPinContinue => 'Delete';
+  String get walletDeleteNoPinContinue => 'Delete anyway';
 
   @override
-  String get walletDeleteGateTitle => 'Verify PIN';
+  String get walletDeleteGateTitle => 'Verify your PIN';
 
   @override
   String get walletDeleteGateHint =>
-      'Deleting a wallet is a high-risk action. Enter your PIN.';
+      'Only the wallet owner is allowed to delete the wallet. Enter your PIN to continue.';
 
   @override
   String get walletDeleteDone => 'Wallet deleted';
@@ -752,20 +754,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get coinSheetFeeLabel => 'Fee';
 
   @override
-  String get transferContinueSend => 'Send';
+  String get transferContinueSend => 'Send anyway';
 
   @override
-  String get sendConfirmPinTitle => 'Verify PIN';
+  String get sendConfirmPinTitle => 'Verify your PIN';
 
   @override
   String get sendConfirmPinHint =>
       'To protect your assets, please enter your PIN to continue sending.';
 
   @override
-  String get setLockDialogTitleNoPin => 'Create PIN';
+  String get setLockDialogTitleNoPin => 'Create security PIN';
 
   @override
-  String get setLockDialogTitleHasPin => 'Update PIN';
+  String get setLockDialogTitleHasPin => 'Update security PIN';
 
   @override
   String get wizardInvalidPrivateKey =>
@@ -956,7 +958,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wcRiskValueTransfer => 'Transfers native tokens';
 
   @override
-  String get wcPinConfirm => 'Enter PIN to confirm';
+  String get wcPinConfirm => 'Enter your PIN to confirm';
 
   @override
   String get wcPinWrong => 'Incorrect PIN';

@@ -736,7 +736,7 @@ class _AssetPageState extends State<AssetPage>
     }
   }
 
-  /// 长按锁屏徽标 → 锁屏码设置弹窗（einz 同款）；关闭后刷新 PIN/时长显示。
+  /// 长按锁屏徽标 → 安全码设置弹窗（einz 同款）；关闭后刷新 PIN/时长显示。
   Future<void> _showSetLockDialog() async {
     await showWalletSetLockDialog(
       context,
@@ -1843,7 +1843,7 @@ class _AssetPageState extends State<AssetPage>
                           },
                           onAddWallet: _openWizard,
                           // 备份助记词（老板 2026-12-21）：设置弹层下架后，
-                          // 唯一的备份入口挪到主菜单，仍走原来的锁屏码验证门
+                          // 唯一的备份入口挪到主菜单，仍走原来的安全码验证门
                           // 观察账户没有助记词/私钥可备份：不给备份入口
                           onBackup: _isWatchOnly
                               ? null

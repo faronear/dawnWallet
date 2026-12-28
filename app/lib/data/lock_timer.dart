@@ -1,7 +1,7 @@
 /// 锁屏无操作/后台超时阈值（秒）。
 ///
 /// 后台切回锁屏（[LockTimer]）与前台无操作锁屏（chat_page 的 idle ticker）
-/// 共用同一阈值。默认 [kLockSeconds]；用户可在「设置锁屏码」弹窗的时长轴上
+/// 共用同一阈值。默认 [kLockSeconds]；用户可在「设置安全码」弹窗的时长轴上
 /// 自选（对数刻度 30 秒~30 分钟，持久化在 AppLockService 的 app_state，见
 /// loadLockSeconds / saveLockSeconds），chat_page 加载后回填这两处。
 const int kLockSeconds = 60;

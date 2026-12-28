@@ -1,7 +1,7 @@
 // 启动门（StartupGate）回归测试——锁屏页的**唯一冷启动入口**：
 // - 有锁包（设过 PIN）→ 进锁屏页，且是严格锁屏（canDismiss=false：返回被挡）
 // - 无锁包 → **不进锁屏页**（老板 2026-09-20：没 PIN 就不该进锁屏页——
-//   那页没有 PIN 时只会显示"尚未设置锁屏码"的死胡同，进去了既没意义也像故障）
+//   那页没有 PIN 时只会显示"尚未设置安全码"的死胡同，进去了既没意义也像故障）
 
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -62,8 +62,8 @@ void main() {
     await _pumpGate(tester, db);
 
     expect(find.byType(LockPage), findsNothing,
-        reason: '没设过 PIN 就不该进锁屏页——那页只会显示"尚未设置锁屏码"');
-    expect(find.text('尚未设置锁屏码（为空时不启用）'), findsNothing);
+        reason: '没设过 PIN 就不该进锁屏页——那页只会显示"尚未设置安全码"');
+    expect(find.text('尚未设置安全码（为空时不启用）'), findsNothing);
     expect(find.byType(WalletWizard), findsOneWidget, reason: '无锁包且无账户 → 走钱包向导');
   });
 

@@ -1,4 +1,4 @@
-/// 助记词备份展示弹层（老板 2026-12-09）：锁屏码验证通过后的两步流程。
+/// 助记词备份展示弹层（老板 2026-12-09）：安全码验证通过后的两步流程。
 ///
 /// 第一步风险提示：讲清「拿到这 12 个词 = 拿到全部资产」，要求纸面抄写；
 /// 第二步按住显示：12 词编号网格默认模糊遮罩，按住按钮才短暂显示——
@@ -21,7 +21,7 @@ import '../widgets/sheet_close_button.dart';
 import '../widgets/sheet_metrics.dart';
 import 'wallet_store.dart';
 
-/// 弹出助记词备份展示弹层（调用前必须已通过锁屏码验证门）。
+/// 弹出助记词备份展示弹层（调用前必须已通过安全码验证门）。
 Future<void> showMnemonicBackupSheet(
   BuildContext context, {
   required WalletAccount account,
@@ -38,14 +38,14 @@ Future<void> showMnemonicBackupSheet(
   );
 }
 
-/// 无锁屏码时知情选择弹窗的选项：null（关闭弹窗）= 什么也不做。
+/// 无安全码时知情选择弹窗的选项：null（关闭弹窗）= 什么也不做。
 enum _NoPinChoice { setup, view }
 
-/// 弹出助记词备份（带锁屏码验证门）。
+/// 弹出助记词备份（带安全码验证门）。
 ///
 /// 原在账户设置弹层里，老板 2026-12-21 下架设置按钮后挪到主菜单直连。
-/// 已设锁屏码 → 弹验证门 → 通过后进两步展示；未设 → 知情选择弹窗
-/// （「设置锁屏码 / 继续查看」），关闭则什么也不做。PIN 挡不住攻击者
+/// 已设安全码 → 弹验证门 → 通过后进两步展示；未设 → 知情选择弹窗
+/// （「设置安全码 / 继续复现」），关闭则什么也不做。安全码挡不住攻击者
 /// （他自己设一个就能看），是否设置留给用户根据环境安全自行决定。
 ///
 /// 所有后续弹窗/通知都用**根 Navigator 的 context**（常驻不销毁）——此前
@@ -98,7 +98,10 @@ Future<void> showMnemonicBackupWithGate(
                       child: FilledButton(
                         onPressed: () =>
                             Navigator.pop(context, _NoPinChoice.setup),
-                        child: Text(l10n.walletBackupSetupPin),
+                        child: Text(
+                          l10n.walletBackupSetupPin,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -111,7 +114,10 @@ Future<void> showMnemonicBackupWithGate(
                         ),
                         onPressed: () =>
                             Navigator.pop(context, _NoPinChoice.view),
-                        child: Text(l10n.walletBackupContinueView),
+                        child: Text(
+                          l10n.walletBackupContinueView,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                   ],
@@ -128,7 +134,7 @@ Future<void> showMnemonicBackupWithGate(
       return;
     }
     if (choice != _NoPinChoice.setup || !root.mounted) return;
-    // 设置锁屏码；关闭弹窗后若确实设好了，顺势走验证门，省一次重复点击
+    // 设置安全码；关闭弹窗后若确实设好了，顺势走验证门，省一次重复点击
     await showWalletSetLockDialog(
       root,
       payload: walletPlaceholderPayload(),

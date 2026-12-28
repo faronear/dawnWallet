@@ -1,0 +1,42 @@
+{
+  "utc": "20261228T045433.183Z",
+  "time": "2026-12-28 12:54+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "术语统一为「安全码 / Security PIN」",
+      "detail": "按老板 2026-12-28 拍板，机制与凭据统一到一个名词：中文全量「锁屏码/安全锁/解锁码」→ 安全码，英文「Security lock/Unlock PIN」→ Security PIN（简称 PIN）。覆盖 app_zh.arb、app_en.arb、生成 l10n 与 23 个 Dart 文件的注释/测试字面量；保留「自动锁屏 / auto-lock」锁屏行为表述。"
+    },
+    {
+      "brief": "无安全码转账警告改为底部弹层",
+      "detail": "confirmBeforeSend 无 PIN 分支由 AlertDialog 改为 showDawnBottomSheet + SheetFrame（与复现密钥同形态），左蓝「设置安全码 / Set PIN」、右红「仍要发送 / Send anyway」；设码成功后递归进入验码门。send_guard_test.dart 同步并改用 l10n getter 断言。"
+    },
+    {
+      "brief": "安全码设置弹窗细节打磨",
+      "detail": [
+        "时长行统一 Row(crossAxisAlignment: start) + 左侧 Expanded，setLockOffExplain 窄弹窗自动换行、右侧档位不溢出（跟随 einz 同款改法）",
+        "新增 setLockNewPinHint（至少 6 位数字 / At least 6 digits），首设与更改两种新安全码输入框都带 placeholder",
+        "删除无引用的 resetEntrancePinLabel 及两处重复的验证框 hintText"
+      ]
+    },
+    {
+      "brief": "三个「without PIN」弹层按钮文案居中",
+      "detail": "复现、转账、删除三个无安全码弹层的 6 个 FilledButton 文案补 textAlign: TextAlign.center，窄屏换行（如 Delete anyway）仍居中；send_guard_test.dart 加居中断言。"
+    },
+    {
+      "brief": "删除钱包确认流程文案与标题拆分",
+      "detail": [
+        "新增 walletDeleteNoPinTitle 独立标题，无安全码删除警告弹层不再复用 walletDeleteConfirmTitle",
+        "walletDeleteConfirmHint 不含钱包名，末尾写「请输入钱包名称 / Enter the wallet name」，输入框上方 label 只放 account.name（普通字体、softWrap: true）",
+        "删除 walletDeleteConfirmNameLabel 及富文本强调"
+      ]
+    },
+    {
+      "brief": "回归测试与验证",
+      "detail": "新增 app/test/set_lock_off_explain_wrap_test.dart（英文窄窗折行、中英窄窗无溢出、首设/更改 placeholder）。npm run l10n、flutter analyze 0 issues、npm run testAll 全通过（app 452 + shared 92），LEVEL=1 npm run app-mac-reload 热重载。首次 testAll 因系统负载高导致 Flutter 工具链卡住，终止重跑后全绿。"
+    }
+  ]
+}

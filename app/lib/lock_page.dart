@@ -160,7 +160,7 @@ class _LockPageState extends State<LockPage> {
     final pin = _pin.text;
     // 位数不足立刻红字返回，不跑 Argon2id（老板 2026-12-10）。真实 PIN 必 ≥6 位
     // （设置时强制，且这是公开规则），短 PIN 不可能正确，不计入防爆破失败次数
-    // 也不降低安全性。文案沿用「锁屏码错误」，不暴露"位数不足"这一差异；
+    // 也不降低安全性。文案沿用「安全码错误」，不暴露"位数不足"这一差异；
     // 无计算要跑，故不进 _busy（不闪旋转图标）。
     if (pin.length < AppLockService.pinMinLength) {
       setState(() => _error = AppLocalizations.of(context)!.lockPageWrongPin);
@@ -371,7 +371,7 @@ class _LockPageState extends State<LockPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    // 严格锁屏（canDismiss=false）也不能挡无 PIN 的情况：否则「尚未设置锁屏码」
+    // 严格锁屏（canDismiss=false）也不能挡无 PIN 的情况：否则「尚未设置安全码」
     // 提示页会死锁——退不出去也解锁不了。无锁包时恒定可退。
     final canDismiss = widget.canDismiss || _noLock;
     // 未设置 PIN（无锁包）：锁屏不激活——提示原因，不显示解锁表单
@@ -456,7 +456,7 @@ class _LockPageState extends State<LockPage> {
                           textAlign: TextAlign.center,
                           style: const TextStyle(color: Colors.red, fontSize: 13)),
                     ),
-                    // 冻结期间才提示「忘记锁屏码」的恢复路径（老板 2026-10-23）：
+                    // 冻结期间才提示「忘记安全码」的恢复路径（老板 2026-10-23）：
                     // 忘 PIN = 本设备密钥包密码学上报废（无恢复副本），唯一路径是
                     // 卸载重装 + 邀请码 + 共享口令重新加入（服务端判重按 install_uid，
                     // 卸载重装换新 uid 才不再撞 ENTRANCE_ALREADY_EXISTS）。
@@ -486,7 +486,7 @@ class _LockPageState extends State<LockPage> {
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 24, letterSpacing: 8),
                     decoration: const InputDecoration(
-                      // 无 labelText（老板 2026-09-15）：上边框里不再挂"锁屏码"提示——
+                      // 无 labelText（老板 2026-09-15）：上边框里不再挂"安全码"提示——
                       // 提示已在上方 lockPagePinPrompt 说过一遍，输入框只管输数字
                       border: OutlineInputBorder(),
                       // 白底：渐变背景上透明底看不清输入内容（老板 2026-12-06）

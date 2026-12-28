@@ -13,7 +13,7 @@ import 'main_menu.dart' show lockBadgeText;
 /// - 未设 PIN 也恒显示（老板 2026-12-14）：只是没有时长徽标——是否设 PIN
 ///   留给用户按环境自决（知情选择见复现助记词入口），入口不再隐藏；
 /// - 已设 PIN：单击 = 根部执法器立即锁屏（快速防护屏幕信息），长按 =
-///   [onConfigure] 由宿主注入的锁屏码设置/清除弹窗；未设 PIN：单击/长按
+///   [onConfigure] 由宿主注入的安全码设置/清除弹窗；未设 PIN：单击/长按
 ///   都进设置弹窗（老板 2026-12-15 拍板回归原职责分工）；
 /// - PIN 状态与时长组件自查自治，回调完成后自动重查刷新，并监听执法器
 ///   [AppLockEnforcer.configRevision]——主菜单等其他设 PIN 路径也会即时刷新。
@@ -23,7 +23,7 @@ class LockAppBarButton extends StatefulWidget {
   /// 测试注入用；默认 `LocalDatabase.shared`。
   final LocalDatabase? db;
 
-  /// 长按回调：打开锁屏码设置/清除弹窗。完成后组件自动重查 PIN/时长。
+  /// 长按回调：打开安全码设置/清除弹窗。完成后组件自动重查 PIN/时长。
   final Future<void> Function()? onConfigure;
 
   @override

@@ -9,7 +9,7 @@ import '../data/app_lock.dart';
 import '../data/local_database.dart';
 import '../l10n/app_localizations.dart';
 
-/// 弹一个「输入锁屏码」对话框：校验通过返回该码，取消返回 null。
+/// 弹一个「输入安全码」对话框：校验通过返回该码，取消返回 null。
 ///
 /// 当前唯一场景：钱包设置里的「复现/查看助记词」验证门（有 PIN 时请先验证
 /// 再展示助记词）。标题与正文由调用方决定（复用 walletBackupGateTitle /
@@ -84,7 +84,7 @@ class _LockCodeDialogState extends State<_LockCodeDialog> {
     }
     // 位数不足立刻报错，不跑 Argon2id（与解锁页 lock_page.dart 同款）。
     // 最低 6 位是公开规则，短 PIN 不可能正确，不计失败次数不降低安全性；
-    // 文案沿用「锁屏码错误」，不暴露位数差异；无计算要跑故不进 _busy。
+    // 文案沿用「安全码错误」，不暴露位数差异；无计算要跑故不进 _busy。
     if (pin.length < AppLockService.pinMinLength) {
       setState(() => _error = l10n.verifyPinWrong);
       return;
@@ -97,7 +97,7 @@ class _LockCodeDialogState extends State<_LockCodeDialog> {
     // UI 不再冻结，反馈帧由框架正常渲染，无需等帧。
     try {
       // unlockVault 而非 unlock：unlock 还要求 Vault 里有 active 空间，
-      // 没有空间时 PIN 再对也抛异常、被显示成"锁屏码错误"（移植自 einz
+      // 没有空间时 PIN 再对也抛异常、被显示成"安全码错误"（移植自 einz
       // 2026-12-10）。这里只验 PIN 是否正确，不关心空间。
       await AppLockService(widget.db).unlockVault(pin);
       if (!mounted) return;
@@ -146,9 +146,8 @@ class _LockCodeDialogState extends State<_LockCodeDialog> {
             keyboardType: TextInputType.number,
             inputFormatters: [FilteringTextInputFormatter.digitsOnly],
             autofocus: true,
-            decoration: InputDecoration(
-              hintText: l10n.resetEntrancePinLabel,
-              border: const OutlineInputBorder(),
+            decoration: const InputDecoration(
+              border: OutlineInputBorder(),
             ),
             onSubmitted: (_) => _submit(),
           ),

@@ -52,19 +52,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setPinDialogSetPin => '启用';
 
   @override
-  String get setPinDialogPinTooShort => 'PIN 至少 6 位数字';
+  String get setPinDialogPinTooShort => '安全码至少 6 位数字';
 
   @override
-  String get setPinDialogPinDigitsOnly => 'PIN 只能是数字';
+  String get setPinDialogPinDigitsOnly => '安全码只能是数字';
 
   @override
-  String get setPinDialogOldWrong => '当前锁屏码错误';
+  String get setPinDialogOldWrong => '当前安全码错误';
 
   @override
-  String get verifyPinRequired => '请输入锁屏码以验证';
+  String get verifyPinRequired => '请输入安全码以验证';
 
   @override
-  String get verifyPinWrong => '锁屏码错误';
+  String get verifyPinWrong => '安全码错误';
 
   @override
   String setPinDialogSetupFailed(String error) {
@@ -75,13 +75,16 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setLockHintNoPin => '每次离开一定时间就自动锁屏';
 
   @override
-  String get setLockHintHasPin => '更改或停用当前锁屏码';
+  String get setLockHintHasPin => '更改或停用当前安全码';
 
   @override
-  String get setLockNewPinLabel => '设置新锁屏码（可选）';
+  String get setLockNewPinLabel => '设置新安全码（可选）';
 
   @override
-  String get setLockNewPinLabelNoPin => '锁屏码（至少 6 位数字）';
+  String get setLockNewPinLabelNoPin => '安全码（至少 6 位数字）';
+
+  @override
+  String get setLockNewPinHint => '至少 6 位数字';
 
   @override
   String get setLockSubmitChange => '更改';
@@ -93,7 +96,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setLockOffLabel => '停用';
 
   @override
-  String get setLockOffExplain => '清除锁屏码，停用自动锁屏';
+  String get setLockOffExplain => '清除安全码，停用自动锁屏';
 
   @override
   String lockDurationSecs(int n) {
@@ -106,24 +109,24 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get setLockOldLabel => '验证当前锁屏码';
+  String get setLockOldLabel => '验证当前安全码';
 
   @override
-  String get setLockOldRequired => '请先输入当前锁屏码';
+  String get setLockOldRequired => '请先输入当前安全码';
 
   @override
-  String get setLockPinRequired => '请输入新 PIN';
+  String get setLockPinRequired => '请输入新安全码';
 
   @override
-  String get setLockNothingChanged => '你没有修改锁屏码设置';
+  String get setLockNothingChanged => '你没有修改安全码设置';
 
   @override
   String setLockDone(String duration) {
-    return '锁屏码已设置，每次离开 $duration 后自动锁屏。';
+    return '安全码已设置，每次离开 $duration 后自动锁屏。';
   }
 
   @override
-  String get setLockCleared => '已清除锁屏码，其他人拿到这台设备就能进入秘境。';
+  String get setLockCleared => '已清除安全码，其他人拿到这台设备就能进入秘境。';
 
   @override
   String get chatPageMenuExit => '退出';
@@ -144,7 +147,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get chatPageMenuLocaleLabel => '界面语言';
 
   @override
-  String get chatPagePinLabel => '锁屏码';
+  String get chatPagePinLabel => '安全码';
 
   @override
   String get burnOptionOff => '不再自动焚毁';
@@ -184,7 +187,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get appPageTitle => 'DAWN Wallet';
 
   @override
-  String get lockPagePinPrompt => '输入锁屏码';
+  String get lockPagePinPrompt => '输入安全码';
 
   @override
   String lockPageLockedSeconds(int seconds) {
@@ -192,13 +195,13 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get lockPageNoPinSet => '尚未设置锁屏码';
+  String get lockPageNoPinSet => '尚未设置安全码';
 
   @override
   String get lockPageUnlock => '解锁';
 
   @override
-  String get lockPageWrongPin => '锁屏码错误';
+  String get lockPageWrongPin => '安全码错误';
 
   @override
   String lockPageTooManyAttempts(int seconds) {
@@ -211,7 +214,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get lockPageForgotPinHint => '真的忘了锁屏码？您可以卸载重装，然后通过邀请码和共享口令重新加入您的秘境。';
+  String get lockPageForgotPinHint => '真的忘了安全码？您可以卸载重装，然后通过邀请码和共享口令重新加入您的秘境。';
 
   @override
   String get assetPageMenuAbout => '关于';
@@ -227,9 +230,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get aboutDownloadLabel => '下载地址';
-
-  @override
-  String get resetEntrancePinLabel => '锁屏码';
 
   @override
   String get assetPageRenameTitle => '修改钱包名称';
@@ -335,10 +335,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardImportCardSubtitle => '用助记词恢复账户';
 
   @override
-  String get wizardWatchCardTitle => '观察地址';
+  String get wizardWatchCardTitle => '仅观察特定地址';
 
   @override
-  String get wizardWatchCardSubtitle => '只跟踪余额与历史，不能交易';
+  String get wizardWatchCardSubtitle => '只跟踪余额与交易历史，不能转账';
 
   @override
   String get wizardWatchTitle => '添加观察地址';
@@ -631,26 +631,26 @@ class AppLocalizationsZh extends AppLocalizations {
   String get startupFailedClearDataMessage => '清空本应用的全部数据全新重启，但你将无法找回从前的内容。';
 
   @override
-  String get walletBackupNoPinTitle => '建议设置锁屏码';
+  String get walletBackupNoPinTitle => '尚未设置安全码';
 
   @override
-  String get walletSendNoPinTitle => '不设锁屏码转账？';
+  String get walletSendNoPinTitle => '尚未设置安全码';
 
   @override
   String get walletBackupNoPinWarning =>
-      '这很危险！强烈推荐您设置本机锁屏码，否则任何人拿到您的设备就能偷走您的资产。如不设置，请确保只有您能使用本设备。';
+      '这很危险！强烈建议您首先设置本机安全码，否则任何人拿到您的设备就能偷走您的资产。如不设置，请确保只有您能使用本设备。';
 
   @override
-  String get walletBackupSetupPin => '设置锁屏码';
+  String get walletBackupSetupPin => '设置安全码';
 
   @override
-  String get walletBackupContinueView => '继续查看';
+  String get walletBackupContinueView => '仍要复现';
 
   @override
-  String get walletBackupGateTitle => '验证锁屏码';
+  String get walletBackupGateTitle => '验证安全码';
 
   @override
-  String get walletBackupGateHint => '仅限钱包主人才能查看助记词。请输入您的锁屏码。';
+  String get walletBackupGateHint => '仅限钱包主人才能查看助记词。请输入您的安全码。';
 
   @override
   String get walletBackupRiskTitle => '复现你的助记词';
@@ -668,9 +668,8 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletDeleteConfirmTitle => '删除钱包？';
 
   @override
-  String walletDeleteConfirmHint(Object name) {
-    return '将从本设备移除钱包「$name」。这是不可逆的操作——请确认您已备份助记词/私钥，否则资产将无法找回。输入钱包名称以确认。';
-  }
+  String get walletDeleteConfirmHint =>
+      '将从本设备移除此钱包。这是不可逆的操作——请确认您已备份助记词/私钥，否则资产将无法找回。请输入钱包名称';
 
   @override
   String get walletDeleteConfirmHintPlaceholder => '钱包名称';
@@ -679,20 +678,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletDeleteConfirmButton => '删除';
 
   @override
+  String get walletDeleteNoPinTitle => '尚未设置安全码';
+
+  @override
   String get walletDeleteNoPinWarning =>
-      '本机尚未设置锁屏码。删除钱包后，任何人拿到您的设备也无法恢复它；且没有锁屏码保护，误触删除的风险更高。强烈建议先设置锁屏码。';
+      '这很危险！强烈建议您首先设置本机安全码，否则任何人拿到您的设备就可能导致您的资产永久损失。如不设置，请确保只有您能使用本设备。';
 
   @override
-  String get walletDeleteNoPinSetup => '设置锁屏码';
+  String get walletDeleteNoPinSetup => '设置安全码';
 
   @override
-  String get walletDeleteNoPinContinue => '确认删除';
+  String get walletDeleteNoPinContinue => '仍然删除';
 
   @override
-  String get walletDeleteGateTitle => '验证锁屏码';
+  String get walletDeleteGateTitle => '验证安全码';
 
   @override
-  String get walletDeleteGateHint => '删除钱包是高危操作。请输入您的锁屏码。';
+  String get walletDeleteGateHint => '只允许钱包主人删除自己的钱包。请输入您的安全码。';
 
   @override
   String get walletDeleteDone => '钱包已删除';
@@ -719,19 +721,19 @@ class AppLocalizationsZh extends AppLocalizations {
   String get coinSheetFeeLabel => '手续费';
 
   @override
-  String get transferContinueSend => '继续发送';
+  String get transferContinueSend => '仍要发送';
 
   @override
-  String get sendConfirmPinTitle => '验证锁屏码';
+  String get sendConfirmPinTitle => '验证安全码';
 
   @override
-  String get sendConfirmPinHint => '保护您的资产安全，请输入您的锁屏码。';
+  String get sendConfirmPinHint => '保护您的资产安全，请输入您的安全码。';
 
   @override
-  String get setLockDialogTitleNoPin => '新建锁屏码';
+  String get setLockDialogTitleNoPin => '新建安全码';
 
   @override
-  String get setLockDialogTitleHasPin => '更改锁屏码';
+  String get setLockDialogTitleHasPin => '更改安全码';
 
   @override
   String get wizardInvalidPrivateKey =>
@@ -910,10 +912,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wcRiskValueTransfer => '将转出本链原生币';
 
   @override
-  String get wcPinConfirm => '输入锁屏码确认';
+  String get wcPinConfirm => '输入安全码确认';
 
   @override
-  String get wcPinWrong => '锁屏码错误';
+  String get wcPinWrong => '安全码错误';
 
   @override
   String get wcSignSuccess => '签名已返回';

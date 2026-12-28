@@ -1,4 +1,4 @@
-// WalletMainMenuButton 主菜单「锁屏码」行单测：
+// WalletMainMenuButton 主菜单「安全码」行单测：
 // 回归——向导页清 PIN 后资产页没 rebuild，菜单时长必须随执法器广播自查消失。
 //（旧版只在 build 时 FutureBuilder 读一次，靠宿主 onPinChanged 回调刷新，
 //  向导页那条路径没有回调，时长要等别处 rebuild 才消失，老板 2026-12-07）

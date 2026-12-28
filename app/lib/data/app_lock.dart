@@ -34,12 +34,12 @@ class AppLockService {
   static const int maxAttempts = 5;
   static const int lockSeconds = 30;
 
-  /// 锁屏码规则（老板 2026-09-11 定稿：与 CLI 一致——只允许数字，至少
+  /// 安全码规则（老板 2026-09-11 定稿：与 CLI 一致——只允许数字，至少
   /// [pinMinLength] 位；6 位数字约 20 bit，明显强于 4 位的 13 bit）。
   /// 仅约束设置/修改；已有更短的旧 PIN 解锁不受影响。
   static const int pinMinLength = 6;
 
-  /// 锁屏码是否只含数字（键盘为数字键盘，但可粘贴/外接键盘输入字母——需显式校验）。
+  /// 安全码是否只含数字（键盘为数字键盘，但可粘贴/外接键盘输入字母——需显式校验）。
   static bool isPinDigitsOnly(String pin) => RegExp(r'^\d+$').hasMatch(pin);
 
   static const _kPackage = 'app_lock.package';
@@ -53,7 +53,7 @@ class AppLockService {
   static const _kInstallUid = 'app_lock.install_uid';
 
   /// "上次用的是哪个空间"（**明文**，非秘密）：Spaces 表本来就明文存着空间 id 与名字，
-  /// 单独记一份是为了让**切换空间不需要锁屏码**——PIN 模式下重写加密锁包要 pin。
+  /// 单独记一份是为了让**切换空间不需要安全码**——PIN 模式下重写加密锁包要 pin。
   /// （聊天栈裁剪后旧 setActiveSpace 已删，此键由 resolveActivePayload 读取。）
   static const _kActiveSpace = 'app_lock.active_space';
 
@@ -118,8 +118,8 @@ class AppLockService {
   /// 多空间下写的是**整个 Vault**：该空间并入现有 Vault 并置为 active
   /// （旧单包读时自动归一，见 [VaultPayload.fromJson]）。
   ///
-  /// [existing]：调用方已知的整包（如"清空锁屏码"路径刚用旧码解出的那份）。
-  /// 已有锁屏码时**必须**给，否则拒绝写入而非静默截断——见 [_mergeBase]。
+  /// [existing]：调用方已知的整包（如"清空安全码"路径刚用旧码解出的那份）。
+  /// 已有安全码时**必须**给，否则拒绝写入而非静默截断——见 [_mergeBase]。
   Future<void> savePlain(AppLockPayload payload, {VaultPayload? existing}) async {
     await writePlainVault(await _mergeOnto(payload, existing));
   }
@@ -165,7 +165,7 @@ class AppLockService {
     await _syncSpaceRows(vault);
   }
 
-  /// 写 PIN 加密的 Vault（设置/修改锁屏码）：成功后清除明文副本（同旧 [setPin] 语义）。
+  /// 写 PIN 加密的 Vault（设置/修改安全码）：成功后清除明文副本（同旧 [setPin] 语义）。
   Future<void> writePinVault(String pin, VaultPayload vault) async {
     final bytes = Uint8List.fromList(utf8.encode(jsonEncode(vault.toJson())));
     final pkg = await encryptWithPassphrase(payload: bytes, passphrase: pin);
@@ -178,7 +178,7 @@ class AppLockService {
 
   /// 解析"上次用的是哪个空间"：[_kActiveSpace] 明文键 → 锁包内 activeSpaceId → 第一个空间。
   ///
-  /// 明文键优先，因为它是**不需要锁屏码**就能更新的那一份；键指向的空间若已被移除则跳过。
+  /// 明文键优先，因为它是**不需要安全码**就能更新的那一份；键指向的空间若已被移除则跳过。
   Future<String?> resolveActiveSpaceId(VaultPayload vault) async {
     bool exists(String? id) =>
         id != null && vault.spaces.any((s) => s.spaceId == id);
@@ -223,12 +223,12 @@ class AppLockService {
   ///
   /// 只有**确实没有任何 Vault**（全新安装）时才退化为"只有 [payload] 一个空间"。
   ///
-  /// 教训（2026-10-06 模拟器实测）：已有锁屏码时明文包**按设计不存在**
+  /// 教训（2026-10-06 模拟器实测）：已有安全码时明文包**按设计不存在**
   /// （[writePinVault] 会清掉它），原先这里一句 `?? VaultPayload.single(payload)`
-  /// 就把"修改 / 清空锁屏码"变成了"只留当前这一个空间"——多空间用户一改锁屏码，
+  /// 就把"修改 / 清空安全码"变成了"只留当前这一个空间"——多空间用户一改安全码，
   /// 其他秘境静默消失（本地凭证没了、服务端通道还在 → 之后重新加入撞
   /// `ENTRANCE_ALREADY_EXISTS`，卡死）。所以 PIN 模式必须由调用方给出整包
-  /// [explicit]（改/清锁屏码的路径手里有旧码，解一次就能拿到），拿不到就
+  /// [explicit]（改/清安全码的路径手里有旧码，解一次就能拿到），拿不到就
   /// **拒绝写入**，绝不静默截断。
   Future<VaultPayload> _mergeBase(
       AppLockPayload payload, VaultPayload? explicit) async {
@@ -330,7 +330,7 @@ class AppLockService {
   /// [payload] 并入现有 Vault 并置为 active——覆盖写"唯一一个空间"的旧语义在多空间下
   /// 会丢掉其他空间，故这里只覆盖同 spaceId 的那一项。
   ///
-  /// [existing]：**修改锁屏码**（本来就有 PIN）时必须给——此时明文包按设计不存在，
+  /// [existing]：**修改安全码**（本来就有 PIN）时必须给——此时明文包按设计不存在，
   /// 只能把"刚验证旧码后解出的整包"传进来，否则其他空间会被静默丢掉（见 [_mergeBase]）。
   Future<void> setPin(String pin,
       {required AppLockPayload payload, VaultPayload? existing}) async {

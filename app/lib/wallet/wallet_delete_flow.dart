@@ -1,7 +1,7 @@
 /// 删除钱包流程（老板 2026-12-27）：PIN 门 + 名称确认两道闸。
 ///
-/// 顺序与「复现助记词/转账」一致（老板要求）：未设锁屏码先弹知情警告
-/// （设置锁屏码 / 继续删除），已设则弹 PIN 验证门；通过后才弹名称确认框
+/// 顺序与「复现助记词/转账」一致（老板要求）：未设安全码先弹知情警告
+/// （设置安全码 / 继续删除），已设则弹 PIN 验证门；通过后才弹名称确认框
 /// ——输入钱包名称一致才可点删除。三道任一取消/不匹配即中止，不删任何数据。
 library;
 
@@ -33,7 +33,7 @@ Future<bool> confirmWalletDelete(
   final l10n = AppLocalizations.of(root)!;
   final lock = AppLockService(db);
 
-  // 第一道闸：锁屏码（与复现助记词 showMnemonicBackupWithGate 同款）
+  // 第一道闸：安全码（与复现助记词 showMnemonicBackupWithGate 同款）
   final hasPin = await lock.hasConfig && await lock.isSetup;
   if (!hasPin) {
     if (!root.mounted) return false;
@@ -50,7 +50,7 @@ Future<bool> confirmWalletDelete(
               children: [
                 Center(
                   child: Text(
-                    l10n.walletDeleteConfirmTitle,
+                    l10n.walletDeleteNoPinTitle,
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,
                       fontSize: 16,
@@ -69,7 +69,10 @@ Future<bool> confirmWalletDelete(
                     Expanded(
                       child: FilledButton(
                         onPressed: () => Navigator.pop(context, true),
-                        child: Text(l10n.walletDeleteNoPinSetup),
+                        child: Text(
+                          l10n.walletDeleteNoPinSetup,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -81,7 +84,10 @@ Future<bool> confirmWalletDelete(
                           foregroundColor: Colors.white,
                         ),
                         onPressed: () => Navigator.pop(context, false),
-                        child: Text(l10n.walletDeleteNoPinContinue),
+                        child: Text(
+                          l10n.walletDeleteNoPinContinue,
+                          textAlign: TextAlign.center,
+                        ),
                       ),
                     ),
                   ],
@@ -93,7 +99,7 @@ Future<bool> confirmWalletDelete(
       ),
     );
     if (goSetup ?? false) {
-      // 顺势弹设置锁屏码；设完继续走删除流程，取消则中止
+      // 顺势弹设置安全码；设完继续走删除流程，取消则中止
       if (!root.mounted) return false;
       await showWalletSetLockDialog(
         root,
@@ -105,7 +111,7 @@ Future<bool> confirmWalletDelete(
     }
   }
 
-  // 第二道闸：PIN 验证（已设锁屏码才走；promptLockCode 连错冻结同全局规则）
+  // 第二道闸：PIN 验证（已设安全码才走；promptLockCode 连错冻结同全局规则）
   if (await lock.hasConfig && await lock.isSetup) {
     if (!root.mounted) return false;
     final pin = await promptLockCode(
@@ -133,8 +139,11 @@ Future<bool> confirmWalletDelete(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.walletDeleteConfirmHint(account.name)),
+              Text(l10n.walletDeleteConfirmHint),
               const SizedBox(height: 12),
+              // 输入框上方的 label 只放钱包名称（提示语已并入 walletDeleteConfirmHint）
+              Text(account.name, softWrap: true),
+              const SizedBox(height: 8),
               TextField(
                 controller: controller,
                 autofocus: true,

@@ -404,7 +404,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
         ],
       ),
       actions: [
-        // 与设置锁屏码弹窗同款的灰底取消钮（老板 2026-12-12：原 64 宽
+        // 与设置安全码弹窗同款的灰底取消钮（老板 2026-12-12：原 64 宽
         // TextButton 比「保存」小太多）；样式叠 dialogKeyboardFocusStyle
         //（Esc/Tab 聚焦描边与弹窗其他按钮一致）
         CancelButton(

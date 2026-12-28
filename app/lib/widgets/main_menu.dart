@@ -306,8 +306,6 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
                   ],
                 ),
               ),
-            // 第一组分隔线（老板 2026-12-27 重排）：高频操作组与钱包管理组分隔
-            const PopupMenuDivider(height: kMenuDividerHeight),
             // 重命名当前钱包（老板 2026-12-20）：仅资产页显示；
             // 文案与设置弹层里的改名入口共用 assetPageRenameTitle，点击
             // 直接弹改名框（不再打开设置弹层）。

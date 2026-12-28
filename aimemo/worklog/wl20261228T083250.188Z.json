@@ -1,0 +1,18 @@
+{
+  "utc": "20261228T083250.188Z",
+  "time": "2026-12-28 16:32+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "主菜单去掉 Rename wallet 上方分隔线",
+      "detail": "老板 2026-12-28 要求去掉主菜单里「Rename wallet」上的分隔线：删除 main_menu.dart 中 WalletConnect 与 Rename wallet 之间的 PopupMenuDivider（高频操作组与钱包管理组之间），保留「删除钱包」与 About/Exit 之间的分隔线。asset_page.dart 里的钱包切换弹层分隔线保持原样。"
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 0 issues、wallet_main_menu_test.dart 4 项通过，LEVEL=1 npm run app-mac-reload 热重载。"
+    }
+  ]
+}

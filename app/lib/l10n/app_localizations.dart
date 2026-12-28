@@ -218,53 +218,53 @@ abstract class AppLocalizations {
   /// **'Setup failed: {error}'**
   String setPinDialogSetupFailed(String error);
 
-  /// No description provided for @chatPageSetLockHintNoPin.
+  /// No description provided for @setLockHintNoPin.
   ///
   /// In en, this message translates to:
   /// **'Lock screen after being inactive for a while.'**
-  String get chatPageSetLockHintNoPin;
+  String get setLockHintNoPin;
 
-  /// No description provided for @chatPageSetLockHintHasPin.
+  /// No description provided for @setLockHintHasPin.
   ///
   /// In en, this message translates to:
   /// **'Update or stop the current PIN.'**
-  String get chatPageSetLockHintHasPin;
+  String get setLockHintHasPin;
 
-  /// No description provided for @chatPageSetLockNewPinLabel.
+  /// No description provided for @setLockNewPinLabel.
   ///
   /// In en, this message translates to:
   /// **'Set new PIN (optional)'**
-  String get chatPageSetLockNewPinLabel;
+  String get setLockNewPinLabel;
 
-  /// No description provided for @chatPageSetLockNewPinLabelNoPin.
+  /// No description provided for @setLockNewPinLabelNoPin.
   ///
   /// In en, this message translates to:
   /// **'PIN (at least 6 digits)'**
-  String get chatPageSetLockNewPinLabelNoPin;
+  String get setLockNewPinLabelNoPin;
 
-  /// No description provided for @chatPageSetLockSubmitChange.
+  /// No description provided for @setLockSubmitChange.
   ///
   /// In en, this message translates to:
   /// **'Update'**
-  String get chatPageSetLockSubmitChange;
+  String get setLockSubmitChange;
 
-  /// No description provided for @chatPageSetLockDurationLabel.
+  /// No description provided for @setLockDurationLabel.
   ///
   /// In en, this message translates to:
   /// **'Lock after inactivity'**
-  String get chatPageSetLockDurationLabel;
+  String get setLockDurationLabel;
 
-  /// No description provided for @chatPageSetLockOffLabel.
+  /// No description provided for @setLockOffLabel.
   ///
   /// In en, this message translates to:
   /// **'Stop'**
-  String get chatPageSetLockOffLabel;
+  String get setLockOffLabel;
 
-  /// No description provided for @chatPageSetLockOffExplain.
+  /// No description provided for @setLockOffExplain.
   ///
   /// In en, this message translates to:
   /// **'Remove PIN and stop auto-lock'**
-  String get chatPageSetLockOffExplain;
+  String get setLockOffExplain;
 
   /// No description provided for @lockDurationSecs.
   ///
@@ -278,53 +278,41 @@ abstract class AppLocalizations {
   /// **'{n} m'**
   String lockDurationMin(int n);
 
-  /// No description provided for @chatPageSetLockOldLabel.
+  /// No description provided for @setLockOldLabel.
   ///
   /// In en, this message translates to:
   /// **'Verify current PIN'**
-  String get chatPageSetLockOldLabel;
+  String get setLockOldLabel;
 
-  /// No description provided for @chatPageSetLockOldRequired.
+  /// No description provided for @setLockOldRequired.
   ///
   /// In en, this message translates to:
   /// **'Enter current PIN to verify'**
-  String get chatPageSetLockOldRequired;
-
-  /// No description provided for @chatPageSetLockSameAsOld.
-  ///
-  /// In en, this message translates to:
-  /// **'New PIN must be different than the current one.'**
-  String get chatPageSetLockSameAsOld;
+  String get setLockOldRequired;
 
   /// Inline error when submit is tapped with both PIN fields empty and no PIN set
   ///
   /// In en, this message translates to:
   /// **'Enter a new PIN'**
-  String get chatPageSetLockPinRequired;
+  String get setLockPinRequired;
 
   /// Inline error when the change-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified
   ///
   /// In en, this message translates to:
   /// **'You haven\'t changed PIN settings'**
-  String get chatPageSetLockNothingChanged;
+  String get setLockNothingChanged;
 
   /// Top notice after PIN is set (duration = auto-lock delay, e.g. "5 minutes")
   ///
   /// In en, this message translates to:
   /// **'PIN set. The app will lock itself everytime after inactivity of {duration}.'**
-  String chatPageSetLockDone(String duration);
+  String setLockDone(String duration);
 
-  /// No description provided for @chatPageSetLockCleared.
+  /// No description provided for @setLockCleared.
   ///
   /// In en, this message translates to:
   /// **'PIN cleared. Anyone who has access to this device can visit your space.'**
-  String get chatPageSetLockCleared;
-
-  /// No description provided for @chatPageLockClearConfirm.
-  ///
-  /// In en, this message translates to:
-  /// **'Clear'**
-  String get chatPageLockClearConfirm;
+  String get setLockCleared;
 
   /// No description provided for @chatPageMenuExit.
   ///
@@ -367,18 +355,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Lock-screen PIN'**
   String get chatPagePinLabel;
-
-  /// No description provided for @chatPageBurnHeading.
-  ///
-  /// In en, this message translates to:
-  /// **'Burn-after-read'**
-  String get chatPageBurnHeading;
-
-  /// No description provided for @chatPageBurnNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Delete new messages automatically once read on a countdown'**
-  String get chatPageBurnNote;
 
   /// No description provided for @burnOptionOff.
   ///

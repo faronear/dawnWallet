@@ -72,29 +72,29 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockHintNoPin =>
+  String get setLockHintNoPin =>
       'Lock screen after being inactive for a while.';
 
   @override
-  String get chatPageSetLockHintHasPin => 'Update or stop the current PIN.';
+  String get setLockHintHasPin => 'Update or stop the current PIN.';
 
   @override
-  String get chatPageSetLockNewPinLabel => 'Set new PIN (optional)';
+  String get setLockNewPinLabel => 'Set new PIN (optional)';
 
   @override
-  String get chatPageSetLockNewPinLabelNoPin => 'PIN (at least 6 digits)';
+  String get setLockNewPinLabelNoPin => 'PIN (at least 6 digits)';
 
   @override
-  String get chatPageSetLockSubmitChange => 'Update';
+  String get setLockSubmitChange => 'Update';
 
   @override
-  String get chatPageSetLockDurationLabel => 'Lock after inactivity';
+  String get setLockDurationLabel => 'Lock after inactivity';
 
   @override
-  String get chatPageSetLockOffLabel => 'Stop';
+  String get setLockOffLabel => 'Stop';
 
   @override
-  String get chatPageSetLockOffExplain => 'Remove PIN and stop auto-lock';
+  String get setLockOffExplain => 'Remove PIN and stop auto-lock';
 
   @override
   String lockDurationSecs(int n) {
@@ -107,33 +107,25 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockOldLabel => 'Verify current PIN';
+  String get setLockOldLabel => 'Verify current PIN';
 
   @override
-  String get chatPageSetLockOldRequired => 'Enter current PIN to verify';
+  String get setLockOldRequired => 'Enter current PIN to verify';
 
   @override
-  String get chatPageSetLockSameAsOld =>
-      'New PIN must be different than the current one.';
+  String get setLockPinRequired => 'Enter a new PIN';
 
   @override
-  String get chatPageSetLockPinRequired => 'Enter a new PIN';
+  String get setLockNothingChanged => 'You haven\'t changed PIN settings';
 
   @override
-  String get chatPageSetLockNothingChanged =>
-      'You haven\'t changed PIN settings';
-
-  @override
-  String chatPageSetLockDone(String duration) {
+  String setLockDone(String duration) {
     return 'PIN set. The app will lock itself everytime after inactivity of $duration.';
   }
 
   @override
-  String get chatPageSetLockCleared =>
+  String get setLockCleared =>
       'PIN cleared. Anyone who has access to this device can visit your space.';
-
-  @override
-  String get chatPageLockClearConfirm => 'Clear';
 
   @override
   String get chatPageMenuExit => 'Exit';
@@ -156,13 +148,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatPagePinLabel => 'Lock-screen PIN';
-
-  @override
-  String get chatPageBurnHeading => 'Burn-after-read';
-
-  @override
-  String get chatPageBurnNote =>
-      'Delete new messages automatically once read on a countdown';
 
   @override
   String get burnOptionOff => 'Do not auto-burn';

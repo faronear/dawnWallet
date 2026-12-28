@@ -72,28 +72,28 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockHintNoPin => '每次离开一定时间就自动锁屏';
+  String get setLockHintNoPin => '每次离开一定时间就自动锁屏';
 
   @override
-  String get chatPageSetLockHintHasPin => '更改或停用当前锁屏码';
+  String get setLockHintHasPin => '更改或停用当前锁屏码';
 
   @override
-  String get chatPageSetLockNewPinLabel => '设置新锁屏码（可选）';
+  String get setLockNewPinLabel => '设置新锁屏码（可选）';
 
   @override
-  String get chatPageSetLockNewPinLabelNoPin => '锁屏码（至少 6 位数字）';
+  String get setLockNewPinLabelNoPin => '锁屏码（至少 6 位数字）';
 
   @override
-  String get chatPageSetLockSubmitChange => '更改';
+  String get setLockSubmitChange => '更改';
 
   @override
-  String get chatPageSetLockDurationLabel => '自动锁屏每当离开';
+  String get setLockDurationLabel => '自动锁屏每当离开';
 
   @override
-  String get chatPageSetLockOffLabel => '停用';
+  String get setLockOffLabel => '停用';
 
   @override
-  String get chatPageSetLockOffExplain => '清除锁屏码，停用自动锁屏';
+  String get setLockOffExplain => '清除锁屏码，停用自动锁屏';
 
   @override
   String lockDurationSecs(int n) {
@@ -106,30 +106,24 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get chatPageSetLockOldLabel => '验证当前锁屏码';
+  String get setLockOldLabel => '验证当前锁屏码';
 
   @override
-  String get chatPageSetLockOldRequired => '请先输入当前锁屏码';
+  String get setLockOldRequired => '请先输入当前锁屏码';
 
   @override
-  String get chatPageSetLockSameAsOld => '新锁屏码不能与当前锁屏码相同';
+  String get setLockPinRequired => '请输入新 PIN';
 
   @override
-  String get chatPageSetLockPinRequired => '请输入新 PIN';
+  String get setLockNothingChanged => '你没有修改锁屏码设置';
 
   @override
-  String get chatPageSetLockNothingChanged => '你没有修改锁屏码设置';
-
-  @override
-  String chatPageSetLockDone(String duration) {
+  String setLockDone(String duration) {
     return '锁屏码已设置，每次离开 $duration 后自动锁屏。';
   }
 
   @override
-  String get chatPageSetLockCleared => '已清除锁屏码，其他人拿到这台设备就能进入秘境。';
-
-  @override
-  String get chatPageLockClearConfirm => '清除';
+  String get setLockCleared => '已清除锁屏码，其他人拿到这台设备就能进入秘境。';
 
   @override
   String get chatPageMenuExit => '退出';
@@ -151,12 +145,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get chatPagePinLabel => '锁屏码';
-
-  @override
-  String get chatPageBurnHeading => '阅后即焚';
-
-  @override
-  String get chatPageBurnNote => '倒计时自动删除已阅读的新消息';
 
   @override
   String get burnOptionOff => '不再自动焚毁';

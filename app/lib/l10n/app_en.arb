@@ -27,14 +27,14 @@
       }
     }
   },
-  "chatPageSetLockHintNoPin": "Lock screen after being inactive for a while.",
-  "chatPageSetLockHintHasPin": "Update or stop the current PIN.",
-  "chatPageSetLockNewPinLabel": "Set new PIN (optional)",
-  "chatPageSetLockNewPinLabelNoPin": "PIN (at least 6 digits)",
-  "chatPageSetLockSubmitChange": "Update",
-  "chatPageSetLockDurationLabel": "Lock after inactivity",
-  "chatPageSetLockOffLabel": "Stop",
-  "chatPageSetLockOffExplain": "Remove PIN and stop auto-lock",
+  "setLockHintNoPin": "Lock screen after being inactive for a while.",
+  "setLockHintHasPin": "Update or stop the current PIN.",
+  "setLockNewPinLabel": "Set new PIN (optional)",
+  "setLockNewPinLabelNoPin": "PIN (at least 6 digits)",
+  "setLockSubmitChange": "Update",
+  "setLockDurationLabel": "Lock after inactivity",
+  "setLockOffLabel": "Stop",
+  "setLockOffExplain": "Remove PIN and stop auto-lock",
   "lockDurationSecs": "{n} s",
   "@lockDurationSecs": {
     "placeholders": {
@@ -51,19 +51,18 @@
       }
     }
   },
-  "chatPageSetLockOldLabel": "Verify current PIN",
-  "chatPageSetLockOldRequired": "Enter current PIN to verify",
-  "chatPageSetLockSameAsOld": "New PIN must be different than the current one.",
-  "chatPageSetLockPinRequired": "Enter a new PIN",
-  "@chatPageSetLockPinRequired": {
+  "setLockOldLabel": "Verify current PIN",
+  "setLockOldRequired": "Enter current PIN to verify",
+  "setLockPinRequired": "Enter a new PIN",
+  "@setLockPinRequired": {
     "description": "Inline error when submit is tapped with both PIN fields empty and no PIN set"
   },
-  "chatPageSetLockNothingChanged": "You haven't changed PIN settings",
-  "@chatPageSetLockNothingChanged": {
+  "setLockNothingChanged": "You haven't changed PIN settings",
+  "@setLockNothingChanged": {
     "description": "Inline error when the change-PIN dialog is submitted with neither the PIN nor the auto-lock delay modified"
   },
-  "chatPageSetLockDone": "PIN set. The app will lock itself everytime after inactivity of {duration}.",
-  "@chatPageSetLockDone": {
+  "setLockDone": "PIN set. The app will lock itself everytime after inactivity of {duration}.",
+  "@setLockDone": {
     "description": "Top notice after PIN is set (duration = auto-lock delay, e.g. \"5 minutes\")",
     "placeholders": {
       "duration": {
@@ -71,8 +70,7 @@
       }
     }
   },
-  "chatPageSetLockCleared": "PIN cleared. Anyone who has access to this device can visit your space.",
-  "chatPageLockClearConfirm": "Clear",
+  "setLockCleared": "PIN cleared. Anyone who has access to this device can visit your space.",
   "chatPageMenuExit": "Exit",
   "chatPageEdit": "Edit",
   "chatPageExitTitle": "Exit DAWN Wallet?",
@@ -80,8 +78,6 @@
   "chatPagePassphraseRevealTip": "Show plain text (auto-hides after 3s)",
   "chatPageMenuLocaleLabel": "Language",
   "chatPagePinLabel": "Lock-screen PIN",
-  "chatPageBurnHeading": "Burn-after-read",
-  "chatPageBurnNote": "Delete new messages automatically once read on a countdown",
   "burnOptionOff": "Do not auto-burn",
   "burnSubmit": "Apply",
   "burnPreviewDelay": "{duration}",

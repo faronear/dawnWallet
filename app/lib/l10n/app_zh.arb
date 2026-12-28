@@ -27,14 +27,14 @@
       }
     }
   },
-  "chatPageSetLockHintNoPin": "每次离开一定时间就自动锁屏",
-  "chatPageSetLockHintHasPin": "更改或停用当前锁屏码",
-  "chatPageSetLockNewPinLabel": "设置新锁屏码（可选）",
-  "chatPageSetLockNewPinLabelNoPin": "锁屏码（至少 6 位数字）",
-  "chatPageSetLockSubmitChange": "更改",
-  "chatPageSetLockDurationLabel": "自动锁屏每当离开",
-  "chatPageSetLockOffLabel": "停用",
-  "chatPageSetLockOffExplain": "清除锁屏码，停用自动锁屏",
+  "setLockHintNoPin": "每次离开一定时间就自动锁屏",
+  "setLockHintHasPin": "更改或停用当前锁屏码",
+  "setLockNewPinLabel": "设置新锁屏码（可选）",
+  "setLockNewPinLabelNoPin": "锁屏码（至少 6 位数字）",
+  "setLockSubmitChange": "更改",
+  "setLockDurationLabel": "自动锁屏每当离开",
+  "setLockOffLabel": "停用",
+  "setLockOffExplain": "清除锁屏码，停用自动锁屏",
   "lockDurationSecs": "{n} 秒",
   "@lockDurationSecs": {
     "placeholders": {
@@ -51,19 +51,18 @@
       }
     }
   },
-  "chatPageSetLockOldLabel": "验证当前锁屏码",
-  "chatPageSetLockOldRequired": "请先输入当前锁屏码",
-  "chatPageSetLockSameAsOld": "新锁屏码不能与当前锁屏码相同",
-  "chatPageSetLockPinRequired": "请输入新 PIN",
-  "@chatPageSetLockPinRequired": {
+  "setLockOldLabel": "验证当前锁屏码",
+  "setLockOldRequired": "请先输入当前锁屏码",
+  "setLockPinRequired": "请输入新 PIN",
+  "@setLockPinRequired": {
     "description": "未设锁屏码时两框全空点「启用」的红字提示"
   },
-  "chatPageSetLockNothingChanged": "你没有修改锁屏码设置",
-  "@chatPageSetLockNothingChanged": {
+  "setLockNothingChanged": "你没有修改锁屏码设置",
+  "@setLockNothingChanged": {
     "description": "已设锁屏码的更改弹窗里，PIN 和自动锁屏时长都没动就点「更改」的红字提示"
   },
-  "chatPageSetLockDone": "锁屏码已设置，每次离开 {duration} 后自动锁屏。",
-  "@chatPageSetLockDone": {
+  "setLockDone": "锁屏码已设置，每次离开 {duration} 后自动锁屏。",
+  "@setLockDone": {
     "description": "初设/更改锁屏码成功后的顶部提示（duration=自动锁屏时长，如「5 分钟」）",
     "placeholders": {
       "duration": {
@@ -71,8 +70,7 @@
       }
     }
   },
-  "chatPageSetLockCleared": "已清除锁屏码，其他人拿到这台设备就能进入秘境。",
-  "chatPageLockClearConfirm": "清除",
+  "setLockCleared": "已清除锁屏码，其他人拿到这台设备就能进入秘境。",
   "chatPageMenuExit": "退出",
   "chatPageEdit": "编辑",
   "chatPageExitTitle": "退出钱包？",
@@ -80,8 +78,6 @@
   "chatPagePassphraseRevealTip": "查看明文（3 秒后自动变回暗码）",
   "chatPageMenuLocaleLabel": "界面语言",
   "chatPagePinLabel": "锁屏码",
-  "chatPageBurnHeading": "阅后即焚",
-  "chatPageBurnNote": "倒计时自动删除已阅读的新消息",
   "burnOptionOff": "不再自动焚毁",
   "burnSubmit": "启用",
   "burnPreviewDelay": "{duration}",

@@ -1,0 +1,8 @@
+{ "utc": "20261228T002421.403Z", "time": "2026-12-28 08:24+08:00", "host": "MacBook-Pro", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "chatPageSetLock* 系列改名 setLock*", "detail": [
+      "锁屏码弹窗文案与 chat 页无关（einz 复制遗留前缀），13 个 key 统一改名：chatPageSetLockXxx → setLockXxx（zh/en arb 各 14 �含 @元数据）",
+      "引用更新：set_lock_dialog.dart 18 处 l10n.chatPageSetLockXxx → l10n.setLockXxx",
+      "flutter gen-l10n 重新生成（旧 key 0 残留）；flutter analyze lib/ 0 问题"
+    ] }
+  ] }

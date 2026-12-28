@@ -198,7 +198,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
   Future<VaultPayload?> _verifyOldPin() async {
     final l10n = AppLocalizations.of(context)!;
     if (_oldCtrl.text.isEmpty) {
-      setState(() => _error = l10n.chatPageSetLockOldRequired);
+      setState(() => _error = l10n.setLockOldRequired);
       return null;
     }
     setState(() {
@@ -289,8 +289,8 @@ class _SetLockDialogState extends State<SetLockDialog> {
         showTopNoticeOn(
           overlay,
           unchanged
-              ? l10n.chatPageSetLockNothingChanged
-              : l10n.chatPageSetLockDone(_formatLockSeconds(_axisSeconds, l10n)),
+              ? l10n.setLockNothingChanged
+              : l10n.setLockDone(_formatLockSeconds(_axisSeconds, l10n)),
         );
       } catch (e) {
         if (!mounted) return; // 弹窗可能已被关闭（barrier/返回），避免 setState on disposed
@@ -308,7 +308,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
     // 后台忽略这次无变化的提交（不验码、不写盘），直接走到下方给提示并关闭弹窗。
     if (!_hasPin) {
       // 未设锁屏码时两框全空就点「启用」＝什么都没设：留在弹窗内红字要求输入
-      setState(() => _error = l10n.chatPageSetLockPinRequired);
+      setState(() => _error = l10n.setLockPinRequired);
       return;
     }
     // 只有时长真的动过才验老 PIN 并写盘；无变化跳过，按成功提交处理。
@@ -324,8 +324,8 @@ class _SetLockDialogState extends State<SetLockDialog> {
     showTopNoticeOn(
       overlay,
       unchanged
-          ? l10n.chatPageSetLockNothingChanged
-          : l10n.chatPageSetLockDone(_formatLockSeconds(_axisSeconds, l10n)),
+          ? l10n.setLockNothingChanged
+          : l10n.setLockDone(_formatLockSeconds(_axisSeconds, l10n)),
     );
     Navigator.of(context).pop(true);
   }
@@ -346,7 +346,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
       await AppLockService(widget.db).clearPackage();
       if (!mounted) return;
       Navigator.of(context).pop(true); // 菜单刷新「PIN: 未设置」
-      showTopNoticeOn(overlay, l10n.chatPageSetLockCleared);
+      showTopNoticeOn(overlay, l10n.setLockCleared);
     } catch (e) {
       if (!mounted) return;
       setState(() => _error = l10n.setPinDialogSetupFailed('$e'));
@@ -382,7 +382,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
       (t: _lockTFromSeconds(600), label: l10n.lockDurationMin(10), rightAligned: false, isOff: false),
       // 已设 PIN：最右端不再标 60 分钟，而是「停用」顶点——这是清除 PIN 的入口。
       if (_hasPin)
-        (t: 1.0, label: l10n.chatPageSetLockOffLabel, rightAligned: true, isOff: true)
+        (t: 1.0, label: l10n.setLockOffLabel, rightAligned: true, isOff: true)
       else
         (t: _kDurationTMax, label: l10n.lockDurationMin(kLockMaxSeconds ~/ 60), rightAligned: true, isOff: false),
     ];
@@ -587,8 +587,8 @@ class _SetLockDialogState extends State<SetLockDialog> {
                   Center(
                     child: Text(
                       _hasPin
-                          ? l10n.chatPageSetLockHintHasPin
-                          : l10n.chatPageSetLockHintNoPin,
+                          ? l10n.setLockHintHasPin
+                          : l10n.setLockHintNoPin,
                       textAlign: TextAlign.center,
                       style: TextStyle(fontSize: 12, color: colors.outline),
                     ),
@@ -602,7 +602,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
                       if (_hasPin) ...[
                         _setLockPinRow(
                           controller: _oldCtrl,
-                          fieldLabel: l10n.chatPageSetLockOldLabel,
+                          fieldLabel: l10n.setLockOldLabel,
                           autofocus: true, // 已设锁屏码时这是第一个框
                           revealable: true,
                         ),
@@ -622,8 +622,8 @@ class _SetLockDialogState extends State<SetLockDialog> {
                           // 首设（未设 PIN）与更换两个场景的文案不同：首设要讲清
                           // 位数要求，更换要讲清"留空=只调时长"
                           fieldLabel: _hasPin
-                              ? l10n.chatPageSetLockNewPinLabel
-                              : l10n.chatPageSetLockNewPinLabelNoPin,
+                              ? l10n.setLockNewPinLabel
+                              : l10n.setLockNewPinLabelNoPin,
                           // 点按解锁（初始只读+编辑图标示意可略过）仅限更换场景；
                           // 首设 autofocus 直接取焦 + 小眼睛常驻
                           unlockable: _hasPin,
@@ -638,7 +638,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
                       // 替换「自动锁屏每当离开 xxx」行
                       _off
                           ? Text(
-                              l10n.chatPageSetLockOffExplain,
+                              l10n.setLockOffExplain,
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
@@ -648,7 +648,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
                           : Row(
                             children: [
                               Text(
-                                l10n.chatPageSetLockDurationLabel,
+                                l10n.setLockDurationLabel,
                                 style: TextStyle(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
@@ -690,7 +690,7 @@ class _SetLockDialogState extends State<SetLockDialog> {
                         // 未设 PIN 时没有停用顶点，轴只到时长段末尾（60 分钟档）
                         max: _hasPin ? 1.0 : _kDurationTMax,
                         label: _off
-                            ? l10n.chatPageSetLockOffLabel
+                            ? l10n.setLockOffLabel
                             : _formatLockSeconds(_axisSeconds, l10n),
                         onChanged: (value) => setState(() => _axisT = value),
                       ),
@@ -730,9 +730,9 @@ class _SetLockDialogState extends State<SetLockDialog> {
               ? FilledButton.styleFrom(backgroundColor: colors.error)
               : null,
           label: _off
-              ? l10n.chatPageSetLockOffLabel
+              ? l10n.setLockOffLabel
               : (_hasPin
-                  ? l10n.chatPageSetLockSubmitChange
+                  ? l10n.setLockSubmitChange
                   : l10n.setPinDialogSetPin),
         ),
       ],

@@ -1,0 +1,8 @@
+{ "utc": "20261228T001950.107Z", "time": "2026-12-28 08:19+08:00", "host": "MacBook-Pro", "os": "macOS", "user": "luk", "agent": "atomcode",
+  "notes": [
+    { "brief": "清理 chatPage 开头的死 l10n key", "detail": [
+      "枚举 arb 里 26 个 chatPage 开头 key，逐一 grep lib/ test/ 引用：21 个在用，4 个死 key",
+      "删除：chatPageBurnHeading / chatPageBurnNote（einz 阅后即焚遗留）、chatPageLockClearConfirm、chatPageSetLockSameAsOld（zh/en arb 同步删）",
+      "flutter gen-l10n 重新生成（0 残留）；flutter analyze lib/ 0 问题"
+    ] }
+  ] }

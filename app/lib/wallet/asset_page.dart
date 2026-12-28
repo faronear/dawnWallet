@@ -459,24 +459,34 @@ class _AssetPageState extends State<AssetPage>
   /// 资产页「添加新币种」入口：弹添加弹窗，成功后刷新币种列表与余额。
   /// 与币种设置弹层里的同名按钮共用 [AddCoinDialog]（老板 2026-12-09）。
   Future<void> _showAddCoin() async {
+    // TON 原生账户只列 TON 系宿主链；私钥账户只列 EVM 宿主链
+    //（2026-12-13 / 2026-12-15 评审 P2：别让用户加一条永远不显示的代币）
+    final chains = _isWatchOnly
+        ? addCoinChains
+            .where((c) => isWatchChainVisible(c, _current!.watchChain))
+            .toList()
+        : _isTonNative
+        ? addCoinChains.where((c) => c.startsWith('ton')).toList()
+        : _isPrivateKey
+        ? addCoinChains.where(isEvmChain).toList()
+        : addCoinChains;
+    // BTC 观察地址等过滤后无宿主链：此前把空列表交给 AddCoinDialog，
+    // chains.first 在 build 期抛 StateError，release 下表现为全灰无法继续
+    //（老板 2026-12-28 正式版实测）。改为直接给顶部提示，不弹空表单。
+    if (chains.isEmpty) {
+      if (!mounted) return;
+      showTopNotice(
+        context,
+        AppLocalizations.of(context)!.assetPageMoreChainsSoon,
+      );
+      return;
+    }
     final ok = await showEscDialog<bool>(
       context: context,
       // 含文字输入：禁误触关闭，必须点取消/保存（老板 2026-12-09，
       // 与改名弹窗/pin_prompt 同一体验口径）；showEscDialog 让 Esc = 取消
       barrierDismissible: false,
-      // TON 原生账户只列 TON 系宿主链；私钥账户只列 EVM 宿主链
-      //（2026-12-13 / 2026-12-15 评审 P2：别让用户加一条永远不显示的代币）
-      builder: (ctx) => AddCoinDialog(
-        chains: _isWatchOnly
-            ? addCoinChains
-                .where((c) => isWatchChainVisible(c, _current!.watchChain))
-                .toList()
-            : _isTonNative
-            ? addCoinChains.where((c) => c.startsWith('ton')).toList()
-            : _isPrivateKey
-            ? addCoinChains.where(isEvmChain).toList()
-            : addCoinChains,
-      ),
+      builder: (ctx) => AddCoinDialog(chains: chains),
     );
     if (ok != true || !mounted) return;
     await _loadCoins();

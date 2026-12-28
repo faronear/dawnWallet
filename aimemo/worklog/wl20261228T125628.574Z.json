@@ -1,0 +1,27 @@
+{
+  "utc": "20261228T125628.574Z",
+  "time": "2026-12-28 20:56+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "Delete wallet 弹窗标题居中、说明文字改淡色小字",
+      "detail": "wallet_delete_flow.dart 名称确认弹窗标题改 Center(child: Text(...))；contentPadding 改 fromLTRB(24,4,24,24)，walletDeleteConfirmHint 用 12px + colorScheme.outline，与 Verify PIN 弹窗一致。wallet_delete_flow_test.dart 补标题居中与说明样式的断言。"
+    },
+    {
+      "brief": "正式版 Add token 全灰：定位到空宿主链崩溃并修复",
+      "detail": [
+        "老板 2026-12-28 反馈本机正式版点 Add token 界面全灰无法继续、开发版正常；随后确认正式版当前账户是 BTC 测试网 watch-only（watchChain=bitcoin-testnet）。",
+        "机制：Flutter release 的 ErrorWidget.builder 默认只画灰底，AddCoinDialog 走 barrierDismissible:false 的弹窗，build 抛异常后只剩灰色遮罩且 Esc/点外面关不掉。",
+        "根因：asset_page.dart _showAddCoin 按 isWatchChainVisible 过滤 addCoinChains，BTC 观察地址得到空列表；add_coin_dialog.dart:50 的 widget.chains.first 抛 StateError: Bad state: No element（widget test 实证复现）。开发版 devDataDir=dev 数据隔离，故未触发。",
+        "修复：_showAddCoin 先算 chains，为空则 showTopNotice(assetPageMoreChainsSoon) 直接返回；AddCoinDialog 空 chains 兜底、保存按钮禁用、_submit 早退。新增 add_coin_dialog_empty_chains_test.dart 回归覆盖 bitcoin/bitcoin-testnet 过滤为空与空链弹窗不抛异常。"
+      ]
+    },
+    {
+      "brief": "验证与后续",
+      "detail": "flutter analyze 0 issues；add_coin_dialog_empty_chains_test.dart + wallet_delete_flow_test.dart 共 6 项通过。本机已下载的旧正式包需重新构建才生效。仅提交本人文件，未触碰他人未提交的 app_zh.arb / app_localizations_zh.dart。"
+    }
+  ]
+}

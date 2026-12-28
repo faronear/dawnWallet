@@ -133,6 +133,21 @@ void main() {
     await _pumpRealAsync(tester);
 
     expect(find.text(l10n.walletDeleteConfirmTitle), findsOneWidget);
+    expect(
+      find.ancestor(
+        of: find.text(l10n.walletDeleteConfirmTitle),
+        matching: find.byType(Center),
+      ),
+      findsOneWidget,
+    );
+    // 说明文字沿用 Verify PIN 弹窗的淡色小字样式
+    final confirmHintStyle =
+        tester.widget<Text>(find.text(l10n.walletDeleteConfirmHint)).style!;
+    expect(
+      confirmHintStyle.color,
+      Theme.of(tester.element(find.byType(Scaffold))).colorScheme.outline,
+    );
+    expect(confirmHintStyle.fontSize, 12);
     await tester.tap(find.byType(CancelButton));
     await _pumpRealAsync(tester);
     expect(result, isFalse);

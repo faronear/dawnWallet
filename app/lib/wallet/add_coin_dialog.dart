@@ -47,7 +47,9 @@ class AddCoinDialog extends StatefulWidget {
 class _AddCoinDialogState extends State<AddCoinDialog> {
   final _contractCtrl = TextEditingController();
   final _symbolCtrl = TextEditingController();
-  late String _chain = widget.chains.first;
+  // 空宿主链兜底：BTC 观察地址等场景过滤后可能为空，不能让 chains.first
+  // 在 build 期抛 StateError（release 下会退化成不可关闭的灰屏）。
+  late String _chain = widget.chains.isEmpty ? '' : widget.chains.first;
   bool _busy = false;
   String? _error;
 
@@ -118,6 +120,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
 
   Future<void> _submit() async {
     final l10n = AppLocalizations.of(context)!;
+    if (widget.chains.isEmpty) return;
     final addr = _contractCtrl.text.trim();
     if (addr.isEmpty) {
       setState(() => _error = l10n.addCoinInvalidAddress);
@@ -414,7 +417,7 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
         BusyFilledButton(
           busy: _busy,
           label: l10n.assetPageSave,
-          onPressed: _submit,
+          onPressed: widget.chains.isEmpty ? null : _submit,
           style: dialogKeyboardFocusStyle(FilledButton.styleFrom()),
         ),
       ],

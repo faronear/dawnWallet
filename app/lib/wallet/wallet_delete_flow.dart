@@ -143,13 +143,21 @@ Future<bool> confirmWalletDelete(
       var matches = false;
       return StatefulBuilder(
         builder: (ctx, setState) => AlertDialog(
-          title: Text(l10n.walletDeleteConfirmTitle),
+          title: Center(child: Text(l10n.walletDeleteConfirmTitle)),
+          // 与 Verify PIN 等弹窗同款节奏：标题→说明 4，说明→内容 14
+          contentPadding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(l10n.walletDeleteConfirmHint),
-              const SizedBox(height: 12),
+              Text(
+                l10n.walletDeleteConfirmHint,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Theme.of(ctx).colorScheme.outline,
+                ),
+              ),
+              const SizedBox(height: 14),
               // 输入框上方的 label 只放钱包名称（提示语已并入 walletDeleteConfirmHint）
               Text(account.name, softWrap: true),
               const SizedBox(height: 8),

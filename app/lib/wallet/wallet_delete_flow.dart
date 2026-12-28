@@ -19,6 +19,10 @@ import '../widgets/sheet_close_button.dart';
 import '../widgets/sheet_metrics.dart';
 import 'wallet_store.dart';
 
+/// 无安全码时知情选择弹窗的选项：null（Esc / 点弹层外 / 关闭钮）= 静默取消，
+/// 与复现/转账的 no PIN 警告弹层同口径（老板 2026-12-28）。
+enum _DeleteNoPinChoice { setup, delete }
+
 /// 跑完整删除确认流程。返回 true = 用户通过全部确认（调用方执行删除）；
 /// false = 中途取消或验证不通过。
 ///
@@ -37,7 +41,7 @@ Future<bool> confirmWalletDelete(
   final hasPin = await lock.hasConfig && await lock.isSetup;
   if (!hasPin) {
     if (!root.mounted) return false;
-    final goSetup = await showDawnBottomSheet<bool>(
+    final choice = await showDawnBottomSheet<_DeleteNoPinChoice>(
       context: root,
       backgroundColor: Colors.white,
       builder: (context) => SheetFrame(
@@ -68,7 +72,8 @@ Future<bool> confirmWalletDelete(
                   children: [
                     Expanded(
                       child: FilledButton(
-                        onPressed: () => Navigator.pop(context, true),
+                        onPressed: () =>
+                            Navigator.pop(context, _DeleteNoPinChoice.setup),
                         child: Text(
                           l10n.walletDeleteNoPinSetup,
                           textAlign: TextAlign.center,
@@ -83,7 +88,8 @@ Future<bool> confirmWalletDelete(
                           backgroundColor: Theme.of(context).colorScheme.error,
                           foregroundColor: Colors.white,
                         ),
-                        onPressed: () => Navigator.pop(context, false),
+                        onPressed: () =>
+                            Navigator.pop(context, _DeleteNoPinChoice.delete),
                         child: Text(
                           l10n.walletDeleteNoPinContinue,
                           textAlign: TextAlign.center,
@@ -98,7 +104,10 @@ Future<bool> confirmWalletDelete(
         ),
       ),
     );
-    if (goSetup ?? false) {
+    // null = Esc / 点弹层外 / 关闭钮：静默取消，绝不进入名称确认弹窗
+    // （与复现/转账 no PIN 警告弹层同款，老板 2026-12-28）
+    if (choice == null) return false;
+    if (choice == _DeleteNoPinChoice.setup) {
       // 顺势弹设置安全码；设完继续走删除流程，取消则中止
       if (!root.mounted) return false;
       await showWalletSetLockDialog(

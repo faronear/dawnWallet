@@ -371,7 +371,7 @@ class EthRpcClient {
   /// （老板 2026-12-19）；合约调用由调用方传实际估算值。
   Future<String> sendTransfer({
     required EthWallet wallet,
-    required String toHex, // with0x 形式
+    required String toHex, // 带 0x 或裸 40 位 hex（EthereumAddress.fromHex 均接受）
     required BigInt amountWei,
     BigInt? gasLimit,
     /// 调用方选定的 gas price（wei）；null = 由节点当前 eth_gasPrice 决定

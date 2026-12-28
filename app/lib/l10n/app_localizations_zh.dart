@@ -335,23 +335,22 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardImportCardSubtitle => '用助记词恢复账户';
 
   @override
-  String get wizardWatchCardTitle => '仅观察特定地址';
+  String get wizardWatchCardTitle => '观察特定地址';
 
   @override
   String get wizardWatchCardSubtitle => '只跟踪余额与交易历史，不能转账';
 
   @override
-  String get wizardWatchTitle => '添加观察地址';
+  String get wizardWatchTitle => '观察特定地址';
 
   @override
-  String get wizardWatchAddressLabel => '公开地址';
+  String get wizardWatchAddressLabel => '区块链地址';
 
   @override
-  String get wizardWatchHint => '支持 EVM（0x）、BTC、TON 地址；只查询余额与历史，无需助记词或私钥';
+  String get wizardWatchHint => '输入一个区块链地址';
 
   @override
-  String get wizardInvalidWatchAddress =>
-      '无法识别该地址，请检查是否为有效的 EVM / BTC / TON 地址';
+  String get wizardInvalidWatchAddress => '无法识别该地址，请输入一个有效的且受支持的区块链地址';
 
   @override
   String get wizardDuplicateWatchAddress => '该地址已在观察列表中';
@@ -669,7 +668,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walletDeleteConfirmHint =>
-      '将从本设备移除此钱包。这是不可逆的操作——请确认您已备份助记词/私钥，否则资产将无法找回。请输入钱包名称';
+      '将从本设备移除此钱包。这是危险的不可逆操作——请确认您已备份助记词/私钥，否则资产将无法找回。请输入您要删除的钱包名称';
 
   @override
   String get walletDeleteConfirmHintPlaceholder => '钱包名称';

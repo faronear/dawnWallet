@@ -45,12 +45,22 @@ void main() {
         isTrue,
       );
     });
-    test('空/缺 0x/长度不对/非 hex 均非法', () {
+    test('省略 0x 的 40 hex 同样合法（老板 2026-12-28）', () {
+      expect(
+        isValidRecipientAddress(
+          '1234567890abcdef1234567890ABCDEF12345678',
+          _eth,
+        ),
+        isTrue,
+      );
+    });
+    test('空/长度不对/非 hex 均非法', () {
       for (final raw in [
         '',
         '0xabc',
-        '1234567890abcdef1234567890abcdef12345678',
+        'abc',
         '0x1234567890abcdef1234567890abcdef1234567g',
+        '1234567890abcdef1234567890abcdef1234567g',
       ]) {
         expect(isValidRecipientAddress(raw, _eth), isFalse, reason: raw);
       }

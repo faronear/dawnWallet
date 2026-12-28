@@ -18,17 +18,19 @@ typedef WatchAddressInfo = ({String address, String chain, int btcType});
 
 /// 自动识别观察地址；无法识别返回 null。
 ///
-/// - EVM：`0x` + 40 位 hex，归一化为 EIP-55，可见全部 EVM 链；
+/// - EVM：40 位 hex（`0x` 前缀可选，老板 2026-12-28），归一化为带 `0x`
+///   的 EIP-55，可见全部 EVM 链；
 /// - BTC：按主网/测试网分别校验，确定网络与地址格式（0=SegWit 1=Legacy
 ///   2=P2SH 3=Taproot），只跟踪所属那条链；
 /// - TON：friendly（UQ/EQ/0Q/kQ）或 raw（`0:<hex>`），由 `isTestOnly` 判主测网。
 WatchAddressInfo? detectWatchAddress(String raw) {
   final address = raw.trim();
   if (address.isEmpty) return null;
-  if (RegExp(r'^0x[0-9a-fA-F]{40}$').hasMatch(address)) {
+  if (RegExp(r'^(?:0x)?[0-9a-fA-F]{40}$').hasMatch(address)) {
     try {
       // wallet 包 toString() 返回 EIP-55 但不带 0x（与 wallet_core.dart 同口径）
-      final hex = EthereumAddress.fromHex(address).toString();
+      final prefixed = address.startsWith('0x') ? address : '0x$address';
+      final hex = EthereumAddress.fromHex(prefixed).toString();
       return (
         address: hex.startsWith('0x') ? hex : '0x$hex',
         chain: 'ethereum',

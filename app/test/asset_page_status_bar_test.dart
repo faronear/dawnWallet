@@ -20,6 +20,7 @@ import 'package:dawn_wallet/wallet/asset_page.dart';
 import 'package:dawn_wallet/wallet/ton_api_gate.dart';
 import 'package:dawn_wallet/wallet/wallet_core.dart';
 import 'package:dawn_wallet/wallet/wallet_store.dart';
+import 'package:dawn_wallet/walletconnect/wc_service.dart';
 
 const _mnemonic =
     'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
@@ -149,7 +150,7 @@ void _expectStatusIconsVisible(WidgetTester tester, double width) {
 double _nameTextWidth(WidgetTester tester, String name) =>
     tester.getSize(find.text(name).first).width;
 
-/// 胶囊宽度必须 = 文字宽度 + 内边距 24 + 间距 6 + 箭头 20。
+/// 胶囊宽度必须 = 文字宽度 + 内边距 24 + 类型角标 18 + 两处间距 6+6 + 箭头 20。
 /// 胶囊被拉伸时（Container 带 alignment 会铺满可用宽度）就会大出很多
 /// ——老板 2026-12-12 实测到的 bug，这条断言盯着它。
 void _expectCapsuleHugsName(WidgetTester tester, String name) {
@@ -158,8 +159,8 @@ void _expectCapsuleHugsName(WidgetTester tester, String name) {
       .first;
   expect(
     tester.getSize(capsule).width,
-    closeTo(_nameTextWidth(tester, name) + 50, 0.5),
-    reason: '胶囊应贴合名字（内边距 24 + 间距 6 + 箭头 20），不该被拉伸',
+    closeTo(_nameTextWidth(tester, name) + 74, 0.5),
+    reason: '胶囊应贴合名字（内边距 24 + 角标 18 + 间距 12 + 箭头 20），不该被拉伸',
   );
 }
 
@@ -220,7 +221,8 @@ void main() {
       lessThan(_naturalNameWidth(tester, name)),
       reason: '放不下应截断',
     );
-    expect(textWidth, greaterThan(150), reason: '截断也要尽量占满可用宽度');
+    // 类型角标（18）+ 间距（6）占去 24px，截断后留给名字的下限同比下调
+    expect(textWidth, greaterThan(125), reason: '截断也要尽量占满可用宽度');
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -301,8 +303,32 @@ void main() {
     for (var round = 0; round < 6; round++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
+    // 顶栏与钱包卡各有一个「助记词钱包」角标，最后一个是卡片上的
+    final badge = find
+        .byWidgetPredicate(
+          (widget) =>
+              widget is Semantics && widget.properties.label == '助记词钱包',
+        )
+        .last;
+    expect(badge, findsOneWidget);
+    expect(
+      find.descendant(
+        of: badge,
+        matching: find.image(const AssetImage('assets/key_chain.png')),
+      ),
+      findsOneWidget,
+      reason: '助记词钱包卡应显示 MDI key-chain 钥匙串角标',
+    );
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('助记词钱包：顶栏名称前也放钥匙串图标', (tester) async {
+    await _pumpAssetPage(tester, width: 900, name: 'mnem');
+    final l10n = AppLocalizations.of(tester.element(find.byType(AssetPage)))!;
     final badge = find.byWidgetPredicate(
-      (widget) => widget is Semantics && widget.properties.label == '助记词钱包',
+      (widget) =>
+          widget is Semantics &&
+          widget.properties.label == l10n.accountBadgeMnemonic,
     );
     expect(badge, findsOneWidget);
     expect(
@@ -311,8 +337,19 @@ void main() {
         matching: find.image(const AssetImage('assets/key_chain.png')),
       ),
       findsOneWidget,
-      reason: '助记词钱包应显示 MDI key-chain 钥匙串角标',
+      reason: '顶栏助记词钱包应显示钥匙串图标',
     );
+    // 角标应在名称左侧、且在胶囊范围内
+    final capsuleRect = tester.getRect(
+      find
+          .ancestor(of: find.text('mnem').first, matching: find.byType(Container))
+          .first,
+    );
+    final iconRect = tester.getRect(
+      find.image(const AssetImage('assets/key_chain.png')).first,
+    );
+    expect(iconRect.right, lessThan(tester.getRect(find.text('mnem').first).left));
+    expect(iconRect.left, greaterThanOrEqualTo(capsuleRect.left));
     await tester.pumpWidget(const SizedBox());
   });
 
@@ -332,6 +369,51 @@ void main() {
       reason: '私钥钱包应显示单把钥匙角标',
     );
     expect(find.image(const AssetImage('assets/key_chain.png')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('钱包切换弹层底部有删除钱包圆按钮，点击进删除流程', (tester) async {
+    await _pumpAssetPage(tester, width: 900, name: 'mnem');
+    final l10n = AppLocalizations.of(tester.element(find.byType(AssetPage)))!;
+    await tester.tap(find.byIcon(Icons.expand_more).first);
+    for (var round = 0; round < 6; round++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    expect(find.text(l10n.walletDeleteAction), findsOneWidget);
+    expect(find.byIcon(Icons.delete_outline), findsOneWidget);
+
+    // 底部圆按钮顺序（老板 2026-12-28：Delete wallet 先与 Add token 互换，
+    // 再与 Reveal secret 互换）
+    final expectedOrder = <String>[
+      l10n.assetPageMenuAddWallet,
+      l10n.assetPageRenameTitle,
+      l10n.walletBackupRevealAction,
+      l10n.walletDeleteAction,
+      if (WcService.instance.isAvailable) l10n.wcTitle,
+      l10n.assetPageAddCoin,
+    ];
+    final ordered = <MapEntry<String, Offset>>[
+      for (final label in expectedOrder)
+        MapEntry(label, tester.getCenter(find.text(label).first)),
+    ]..sort((a, b) {
+        final rowDelta = a.value.dy - b.value.dy;
+        if (rowDelta.abs() > 20) return rowDelta.compareTo(0);
+        return a.value.dx.compareTo(b.value.dx);
+      });
+    expect(
+      ordered.map((entry) => entry.key).toList(),
+      expectedOrder,
+      reason: '底部按钮应按指定顺序排布',
+    );
+
+    await tester.tap(find.text(l10n.walletDeleteAction));
+    for (var round = 0; round < 8; round++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    // 无安全码先弹知情警告；走完整删除确认流程（不直接删钱包）
+    expect(find.text(l10n.walletDeleteNoPinTitle), findsOneWidget);
+    expect((await WalletStore.loadAccounts()).containsKey('acc-1'), isTrue);
     await tester.pumpWidget(const SizedBox());
   });
 }

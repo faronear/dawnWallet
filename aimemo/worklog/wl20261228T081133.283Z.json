@@ -1,0 +1,46 @@
+{
+  "utc": "20261228T081133.283Z",
+  "time": "2026-12-28 16:11+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "钱包切换弹层底部新增删除钱包并调整顺序",
+      "detail": [
+        "底部圆按钮区新增 Delete wallet（Icons.delete_outline + walletDeleteAction，红色 #E53935），点击 pop 后走完整删除确认流程；主菜单入口仍保留",
+        "与「添加币种」互换、再与「复现密钥」互换，最终顺序：添加钱包 / 改名 / 复现密钥 / Delete wallet / WalletConnect / Add token",
+        "asset_page_status_bar_test.dart 加按钮顺序与点击进删除流程断言"
+      ]
+    },
+    {
+      "brief": "顶栏助记词钱包加钥匙串角标",
+      "detail": "顶栏名称前的账户类型角标统一复用钱包卡的 _accountTypeBadge + 语义标签，助记词钱包（BIP39）显示 MDI key_chain.png；TON 原生 / 私钥单钥匙 / 观察眼睛保持原样。同步更新胶囊宽度与截断下限、新增顶栏钥匙串回归用例。"
+    },
+    {
+      "brief": "EVM 地址 0x 前缀在观察地址与普通转账均可选",
+      "detail": [
+        "watch_address.dart: detectWatchAddress 正则改 ^(?:0x)?[0-9a-fA-F]{40}$，内部补 0x 后照常做 EIP-55 归一化，落库/重复检测口径一致",
+        "recipient_address.dart: isValidRecipientAddress 同步放宽；rpc_client.dart 注释更新（底层 EthereumAddress.fromHex 本来就接受两种形式，发送链路无需补前缀）",
+        "新增 watch_address_test.dart、recipient_address_test.dart 相应用例"
+      ]
+    },
+    {
+      "brief": "删除钱包 no PIN 警告弹层取消语义修正",
+      "detail": "此前 Esc / 点弹层外 / 点关闭钮返回 null 被当成「不设置安全码」而继续进入名称确认弹窗；改用三态枚举 _DeleteNoPinChoice { setup, delete }，null 一律 return false 静默取消，与复现/转账 no PIN 弹层一致。新增 wallet_delete_flow_test.dart 4 个用例覆盖三种取消与继续路径。"
+    },
+    {
+      "brief": "放行 Solana 主网入口",
+      "detail": "asset_page.dart 已上线主网白名单补 'solana'（此前只有 isTestnet=true 的 solana-devnet 能绕过，主网被误判 Coming soon；主网余额/行情/历史/转账/RPC 早已接好）。新增 solana_mainnet_entry_test.dart 覆盖主网与 devnet 打开币种弹层。"
+    },
+    {
+      "brief": "观察地址与删除确认文案调整（含并行改动）",
+      "detail": "wizardWatch* 文案改为通用「区块链地址」口径，walletDeleteConfirmHint 加强风险措辞，英文若干 PIN 弹窗标题精简为 Verify PIN 等；重生成 l10n。"
+    },
+    {
+      "brief": "验证",
+      "detail": "npm run l10n、flutter analyze 0 issues、npm run testAll 全通过（app 462 + shared 92），LEVEL=1 npm run app-mac-reload 热重载。"
+    }
+  ]
+}

@@ -352,18 +352,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardWatchCardSubtitle => 'Track balances & transactions only';
 
   @override
-  String get wizardWatchTitle => 'Add a watch address';
+  String get wizardWatchTitle => 'Watch only address';
 
   @override
-  String get wizardWatchAddressLabel => 'Public address';
+  String get wizardWatchAddressLabel => 'Blockchain address';
 
   @override
-  String get wizardWatchHint =>
-      'EVM (0x), BTC or TON address; balances and history only, no mnemonic or private key';
+  String get wizardWatchHint => 'Enter a blockchain address to track';
 
   @override
   String get wizardInvalidWatchAddress =>
-      'Unrecognized address. Enter a valid EVM / BTC / TON address.';
+      'Unrecognized address. Enter a valid address of supported blockchains.';
 
   @override
   String get wizardDuplicateWatchAddress =>
@@ -677,14 +676,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletBackupContinueView => 'Reveal anyway';
 
   @override
-  String get walletBackupGateTitle => 'Verify your PIN';
+  String get walletBackupGateTitle => 'Verify PIN';
 
   @override
   String get walletBackupGateHint =>
-      'Only the owner of this wallet can reveal the mnemonic. Enter your PIN to continue.';
+      'Only the owner of this wallet can reveal the mnemonic. Enter your PIN to reveal.';
 
   @override
-  String get walletBackupRiskTitle => 'Reveal your mnemonic';
+  String get walletBackupRiskTitle => 'Reveal mnemonic';
 
   @override
   String get walletBackupMnemonicHint =>
@@ -701,7 +700,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get walletDeleteConfirmHint =>
-      'This wallet will be removed from this device. This cannot be undone — make sure you have backed up the mnemonic/private key, otherwise the assets are unrecoverable. Enter the wallet name:';
+      'This wallet will be removed from this device. This is high-risk operation and cannot be undone — make sure you have backed up the mnemonic/private key, otherwise the assets are unrecoverable. Enter the wallet name:';
 
   @override
   String get walletDeleteConfirmHintPlaceholder => 'Wallet name';
@@ -723,11 +722,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletDeleteNoPinContinue => 'Delete anyway';
 
   @override
-  String get walletDeleteGateTitle => 'Verify your PIN';
+  String get walletDeleteGateTitle => 'Verify PIN';
 
   @override
   String get walletDeleteGateHint =>
-      'Only the wallet owner is allowed to delete the wallet. Enter your PIN to continue.';
+      'Only the wallet owner is allowed to delete this wallet. Enter your PIN to delete.';
 
   @override
   String get walletDeleteDone => 'Wallet deleted';
@@ -757,11 +756,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get transferContinueSend => 'Send anyway';
 
   @override
-  String get sendConfirmPinTitle => 'Verify your PIN';
+  String get sendConfirmPinTitle => 'Verify PIN';
 
   @override
   String get sendConfirmPinHint =>
-      'To protect your assets, please enter your PIN to continue sending.';
+      'To protect your assets, please enter your PIN to send.';
 
   @override
   String get setLockDialogTitleNoPin => 'Create security PIN';
@@ -778,7 +777,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'A wallet with this private key already exists in the app.';
 
   @override
-  String get walletBackupPrivateKeyTitle => 'Reveal your private key';
+  String get walletBackupPrivateKeyTitle => 'Reveal private key';
 
   @override
   String get accountBadgePrivateKey => 'Private key';

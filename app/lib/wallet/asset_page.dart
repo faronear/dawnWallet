@@ -1311,7 +1311,7 @@ class _AssetPageState extends State<AssetPage>
 
   /// 账户切换 + 钱包设置弹层（老板 2026-12-21 把设置弹层并进来）：
   /// 标题＝当前钱包名 + 编辑钮，中间是账户卡片网格，底部是圆按钮区
-  ///（添加钱包 / 改名 / 添加币种 / 备份 / WalletConnect），原来的大「＋ 添加账户」
+  ///（添加钱包 / 改名 / 添加币种 / 备份 / WalletConnect / 删除钱包），原来的大「＋ 添加账户」
   /// 按钮被底部的「添加钱包」条目取代，已删除。
   ///
   /// 弹层是独立 route，页面 setState 不会重建它——改名后用 **StatefulBuilder
@@ -1439,8 +1439,10 @@ class _AssetPageState extends State<AssetPage>
                     // 底部功能按钮（老板 2026-12-23：圆形淡底图标 + 下方文字，
                     // 用「圆=动作 / 方=对象」的形状差异区别于上方金色钱包方卡；
                     // 原先包在外面的淡灰圆角面板一并去掉，避免又多一个大方块）。
-                    // 改名 / 添加钱包 / 添加币种 / 复现助记词（或私钥）/
-                    // WalletConnect（老板 2026-12-25 移入）共 5 个按钮，
+                    // 改名 / 添加钱包 / 复现助记词（或私钥）/
+                    // 删除钱包（老板 2026-12-28 移入；主菜单入口仍保留）/
+                    // WalletConnect（老板 2026-12-25 移入）/ 添加币种
+                    // 共 6 个按钮，
                     // 按钮定宽不随弹层拉伸，列数交给 Wrap 按可用宽度自适应、
                     // 间距 12；将来加按钮直接往这个列表里塞，放不下自动换行。
                     LayoutBuilder(
@@ -1479,16 +1481,6 @@ class _AssetPageState extends State<AssetPage>
                               ),
                               _SheetActionCard(
                                 width: cardWidth,
-                                icon: Icons.add_circle_outline,
-                                label: l10n.assetPageAddCoin,
-                                accent: _sheetActionAddCoinColor,
-                                onTap: () {
-                                  Navigator.pop(context);
-                                  _showAddCoin();
-                                },
-                              ),
-                              _SheetActionCard(
-                                width: cardWidth,
                                 // 三个点+钥匙 = 复现助记词/私钥（与主菜单备份行
                                 // 同款；Icons.key 与私钥导入标记冲突，老板
                                 // 2026-12-27 改用它）
@@ -1500,6 +1492,21 @@ class _AssetPageState extends State<AssetPage>
                                   final target = current;
                                   if (target == null) return;
                                   backupFromSheet(context, target);
+                                },
+                              ),
+                              // 删除钱包（老板 2026-12-28 从主菜单加一份快捷入口
+                              // 到这里，主菜单里仍保留；同款圆按钮，放不下自动换行；
+                              // 2026-12-28 先与「添加币种」互换、再与「复现密钥」互换）
+                              _SheetActionCard(
+                                width: cardWidth,
+                                icon: Icons.delete_outline,
+                                label: l10n.walletDeleteAction,
+                                accent: _sheetActionDeleteColor,
+                                onTap: () {
+                                  final target = current;
+                                  if (target == null) return;
+                                  Navigator.pop(context);
+                                  _deleteAccount(target);
                                 },
                               ),
                               // WalletConnect 会话管理（老板 2026-12-25 从主菜单
@@ -1520,6 +1527,16 @@ class _AssetPageState extends State<AssetPage>
                                     showWcSessionsSheet(rootCtx);
                                   },
                                 ),
+                              _SheetActionCard(
+                                width: cardWidth,
+                                icon: Icons.add_circle_outline,
+                                label: l10n.assetPageAddCoin,
+                                accent: _sheetActionAddCoinColor,
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  _showAddCoin();
+                                },
+                              ),
                             ];
                             // 列数取「可用宽能放下的」与「按钮总数」的较小值：限宽到
                             // 实际按钮占的整行宽度，整块 Center 居中；每行从同一左缘
@@ -1639,34 +1656,26 @@ class _AssetPageState extends State<AssetPage>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // TON 原生助记词账户：名称左侧挂 TON 图标
-                  if (account.credentialType ==
-                      credentialTypeTonNative) ...[
-                    Image.asset(
-                      'assets/coins/ton.png',
-                      width: 18,
-                      height: 18,
+                  // 名称左侧的账户类型角标：与钱包卡同款（TON 原生 / 私钥一把
+                  // 钥匙 / 助记词钥匙串 / 观察眼睛），老板 2026-12-28 给助记词
+                  // 钱包也补上钥匙串图标
+                  Semantics(
+                    label: switch (account.credentialType) {
+                      credentialTypeTonNative =>
+                        AppLocalizations.of(context)!.accountBadgeTonNative,
+                      credentialTypePrivateKey =>
+                        AppLocalizations.of(context)!.accountBadgePrivateKey,
+                      credentialTypeWatchOnly =>
+                        AppLocalizations.of(context)!.accountBadgeWatchOnly,
+                      _ => AppLocalizations.of(context)!.accountBadgeMnemonic,
+                    },
+                    child: _accountTypeBadge(
+                      account,
+                      size: 18,
+                      color: const Color(0xFF1E2A44),
                     ),
-                    const SizedBox(width: 6),
-                  ],
-                  // 私钥账户：钥匙图标标识（EVM + BTC）
-                  if (isPrivateKeyAccount(account)) ...[
-                    Semantics(
-                      label: AppLocalizations.of(context)!
-                          .accountBadgePrivateKey,
-                      child: const Icon(Icons.key, size: 18),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                  // 观察地址账户：眼睛图标标识（只读，无签名凭据）
-                  if (isWatchOnlyAccount(account)) ...[
-                    Semantics(
-                      label:
-                          AppLocalizations.of(context)!.accountBadgeWatchOnly,
-                      child: const Icon(Icons.visibility_outlined, size: 18),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
+                  ),
+                  const SizedBox(width: 6),
                   // 名称文字可伸缩：宽窗口按名字自身宽度铺开，窗口收窄时先省
                   // 名字（省略号），不挤图标。
                   Flexible(
@@ -2035,12 +2044,16 @@ class _AssetPageState extends State<AssetPage>
                                                   _visibleCoins[i].iconAsset,
                                               onTap: () async {
                                                 final coin = _visibleCoins[i];
+                                                // 已上线主网白名单（老板 2026-12-28
+                                                // 补 solana：主网余额/历史/转账均已通，
+                                                // 此前漏加导致只剩 devnet 能打开）
                                                 if (coin.chain != 'ethereum' &&
                                                     !coin.isTestnet &&
                                                     coin.chain != 'bitcoin' &&
                                                     coin.chain != 'polygon' &&
                                                     coin.chain != 'bsc' &&
-                                                    coin.chain != 'ton') {
+                                                    coin.chain != 'ton' &&
+                                                    coin.chain != 'solana') {
                                                   // 与全局口径统一：顶部通知条（非底部 SnackBar，
                                                   // 老板 2026-12-09）
                                                   showTopNotice(
@@ -3558,6 +3571,7 @@ const Color _sheetActionAddWalletColor = BrandTokens.walletCardActiveBorderColor
 const Color _sheetActionRenameColor = Color(0xFF26A69A); // 改名：青
 const Color _sheetActionAddCoinColor = Color(0xFF8E24AA); // 添加币种：紫
 const Color _sheetActionBackupColor = Color(0xFF1E88E5); // 备份：蓝
+const Color _sheetActionDeleteColor = Color(0xFFE53935); // 删除钱包：红
 
 // 按钮基准宽 + 间距（老板 2026-12-23 定）：360 最小窗口下弹层内宽 328，
 // 4×72 + 3×12 = 324 ≤ 328，保证 4 个按钮一行不换行；圆形图案直径 56 在 72 宽里

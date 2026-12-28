@@ -24,8 +24,10 @@ bool isValidRecipientAddress(String raw, WalletCoin coin) {
     }
   }
   if (coin.chain.startsWith('solana')) return isValidSolanaAddress(address);
-  // EVM 系（ethereum / sepolia / 其余自定义 EVM 链）
-  if (!RegExp(r'^0x[0-9a-fA-F]{40}$').hasMatch(address)) return false;
+  // EVM 系（ethereum / sepolia / 其余自定义 EVM 链）：`0x` 可选（老板
+  // 2026-12-28，与观察地址识别口径一致）；底层 EthereumAddress.fromHex
+  // 本身接受带或不带 0x，发送链路无需补前缀
+  if (!RegExp(r'^(?:0x)?[0-9a-fA-F]{40}$').hasMatch(address)) return false;
   try {
     EthereumAddress.fromHex(address);
     return true;

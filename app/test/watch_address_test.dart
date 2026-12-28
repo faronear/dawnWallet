@@ -23,6 +23,21 @@ void main() {
       expect(derived.displayAddress('ton'), isNull);
     });
 
+    test('EVM 地址省略 0x 也识别，归一化结果与带 0x 一致', () {
+      const bare = '1234567890abcdef1234567890abcdef12345678';
+      final info = detectWatchAddress(bare);
+      expect(info, isNotNull);
+      expect(info!.chain, 'ethereum');
+      expect(info.address, '0x1234567890AbcdEF1234567890aBcdef12345678');
+      expect(
+        info.address,
+        detectWatchAddress('0x$bare')!.address,
+      );
+      final derived = derivedForWatchAddress(info);
+      expect(derived.displayAddress('ethereum'), info.address);
+      expect(derived.displayAddress('polygon'), info.address);
+    });
+
     test('BTC 主网/测试网与四种格式识别', () {
       final cases = <String, (String chain, int type)>{
         '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa': ('bitcoin', 1),

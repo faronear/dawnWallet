@@ -707,25 +707,25 @@ abstract class AppLocalizations {
   /// No description provided for @wizardWatchTitle.
   ///
   /// In en, this message translates to:
-  /// **'Add a watch address'**
+  /// **'Watch only address'**
   String get wizardWatchTitle;
 
   /// No description provided for @wizardWatchAddressLabel.
   ///
   /// In en, this message translates to:
-  /// **'Public address'**
+  /// **'Blockchain address'**
   String get wizardWatchAddressLabel;
 
   /// No description provided for @wizardWatchHint.
   ///
   /// In en, this message translates to:
-  /// **'EVM (0x), BTC or TON address; balances and history only, no mnemonic or private key'**
+  /// **'Enter a blockchain address to track'**
   String get wizardWatchHint;
 
   /// No description provided for @wizardInvalidWatchAddress.
   ///
   /// In en, this message translates to:
-  /// **'Unrecognized address. Enter a valid EVM / BTC / TON address.'**
+  /// **'Unrecognized address. Enter a valid address of supported blockchains.'**
   String get wizardInvalidWatchAddress;
 
   /// No description provided for @wizardDuplicateWatchAddress.
@@ -1301,19 +1301,19 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupGateTitle.
   ///
   /// In en, this message translates to:
-  /// **'Verify your PIN'**
+  /// **'Verify PIN'**
   String get walletBackupGateTitle;
 
   /// No description provided for @walletBackupGateHint.
   ///
   /// In en, this message translates to:
-  /// **'Only the owner of this wallet can reveal the mnemonic. Enter your PIN to continue.'**
+  /// **'Only the owner of this wallet can reveal the mnemonic. Enter your PIN to reveal.'**
   String get walletBackupGateHint;
 
   /// No description provided for @walletBackupRiskTitle.
   ///
   /// In en, this message translates to:
-  /// **'Reveal your mnemonic'**
+  /// **'Reveal mnemonic'**
   String get walletBackupRiskTitle;
 
   /// No description provided for @walletBackupMnemonicHint.
@@ -1343,7 +1343,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletDeleteConfirmHint.
   ///
   /// In en, this message translates to:
-  /// **'This wallet will be removed from this device. This cannot be undone — make sure you have backed up the mnemonic/private key, otherwise the assets are unrecoverable. Enter the wallet name:'**
+  /// **'This wallet will be removed from this device. This is high-risk operation and cannot be undone — make sure you have backed up the mnemonic/private key, otherwise the assets are unrecoverable. Enter the wallet name:'**
   String get walletDeleteConfirmHint;
 
   /// No description provided for @walletDeleteConfirmHintPlaceholder.
@@ -1385,13 +1385,13 @@ abstract class AppLocalizations {
   /// No description provided for @walletDeleteGateTitle.
   ///
   /// In en, this message translates to:
-  /// **'Verify your PIN'**
+  /// **'Verify PIN'**
   String get walletDeleteGateTitle;
 
   /// No description provided for @walletDeleteGateHint.
   ///
   /// In en, this message translates to:
-  /// **'Only the wallet owner is allowed to delete the wallet. Enter your PIN to continue.'**
+  /// **'Only the wallet owner is allowed to delete this wallet. Enter your PIN to delete.'**
   String get walletDeleteGateHint;
 
   /// No description provided for @walletDeleteDone.
@@ -1451,13 +1451,13 @@ abstract class AppLocalizations {
   /// No description provided for @sendConfirmPinTitle.
   ///
   /// In en, this message translates to:
-  /// **'Verify your PIN'**
+  /// **'Verify PIN'**
   String get sendConfirmPinTitle;
 
   /// No description provided for @sendConfirmPinHint.
   ///
   /// In en, this message translates to:
-  /// **'To protect your assets, please enter your PIN to continue sending.'**
+  /// **'To protect your assets, please enter your PIN to send.'**
   String get sendConfirmPinHint;
 
   /// No description provided for @setLockDialogTitleNoPin.
@@ -1487,7 +1487,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupPrivateKeyTitle.
   ///
   /// In en, this message translates to:
-  /// **'Reveal your private key'**
+  /// **'Reveal private key'**
   String get walletBackupPrivateKeyTitle;
 
   /// No description provided for @accountBadgePrivateKey.

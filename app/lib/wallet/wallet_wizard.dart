@@ -223,10 +223,7 @@ class _WalletWizardState extends State<WalletWizard> {
                 Text(
                   l10n.wizardMnemonicFormatHint,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
-                  ),
+                  style: const TextStyle(fontSize: 14, height: 1.5),
                 ),
                 const SizedBox(height: 20),
                 // 两个格式左右并列（老板 2026-12-15）：等宽同款，平等不暗示。

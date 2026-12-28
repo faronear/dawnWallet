@@ -1,0 +1,14 @@
+{
+  "utc": "20261228T134610.080Z",
+  "time": "2026-12-28 21:46+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "选择钱包类型弹层说明文字样式统一",
+      "detail": "wallet_wizard.dart _askImportFormat 里 wizardMnemonicFormatHint 原为 fontSize 13 + onSurfaceVariant 淡色，改成与「Reveal/Send without PIN?」等弹层一致的 TextStyle(fontSize: 14, height: 1.5) 默认正文色（对照 wallet_backup_sheet.dart / send_confirm_dialog.dart）。"
+    }
+  ]
+}

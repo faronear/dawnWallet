@@ -664,11 +664,11 @@ class AppLocalizationsZh extends AppLocalizations {
   String get walletDeleteAction => '删除钱包';
 
   @override
-  String get walletDeleteConfirmTitle => '删除钱包？';
+  String get walletDeleteConfirmTitle => '删除钱包';
 
   @override
   String get walletDeleteConfirmHint =>
-      '将从本设备移除此钱包。这是危险的不可逆操作——请确认您已备份助记词/私钥，否则资产将无法找回。请输入您要删除的钱包名称';
+      '将从本设备移除此钱包。这是危险的不可逆操作——请确认您已备份助记词/私钥，否则资产将无法找回。请输入您要删除的钱包名称：';
 
   @override
   String get walletDeleteConfirmHintPlaceholder => '钱包名称';

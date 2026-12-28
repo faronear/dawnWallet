@@ -50,7 +50,7 @@ dependencies:
   drift: ^2.34.3
   drift_flutter: ^0.3.1
   sqlite3_flutter_libs: ^0.6.0+eol
-  flutter_secure_storage: ^11.1.1 # 密钥安全存储（iOS Keychain / Android Keystore，DATABASE.md §4）；11.x 兼容 win32 ^6（device_info_plus 13 约束）
+  flutter_secure_storage: ^11.1.1 # 密钥安全存储（iOS Keychain / Android Keystore）；11.x 兼容 win32 ^6（device_info_plus 13 约束）
   url_launcher: ^6.3.0 # 文本消息里的 URL 自动扫描 + 点击唤起系统浏览器（方案1，老板 2026-09-28）
   # 语音消息本地转写（aimemo/20261009_voiceTranscript.zhcn.md）：sherpa-onnx FFI 离线 ASR，
   # SenseVoice-Small 模型（不进 git，build 脚本/首次使用时拉取）
@@ -58,7 +58,7 @@ dependencies:
   qr_flutter: ^4.1.0
   # 扫码识别收款地址（老板 2026-12-13：转账 tab 地址框扫码图标）
   mobile_scanner: ^7.0.1
-  device_info_plus: ^13.2.0 # 13.x iOS 源码用了 @available(iOS 26.1, *) 的 isiOSAppOnVision → 需 iOS 26.1+ SDK（Xcode 26+，本机 26.3 直接编过）。早期在 Xcode 16.1 下靠删 pub cache 该段绕过，已复原（见 docs/IOS.md §0.1）
+  device_info_plus: ^13.2.0 # 13.x iOS 源码用了 @available(iOS 26.1, *) 的 isiOSAppOnVision → 需 iOS 26.1+ SDK（Xcode 26+，本机 26.3 直接编过）
   package_info_plus: ^10.2.1
   web3dart: ^3.0.3
   bip32_plus: ^1.0.0

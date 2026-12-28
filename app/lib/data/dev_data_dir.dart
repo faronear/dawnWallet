@@ -17,7 +17,7 @@ import 'package:flutter/foundation.dart';
 ///
 /// 用法见 `package.json` 的 `app-mac-run`。
 ///
-/// ⚠ 发布脚本与 CI 绝不传这个 define（同 `docs/SERVER_SETTINGS.md` §6 的红线）。
+/// ⚠ 发布脚本与 CI 绝不传这个 define（正式版与测试版数据必须隔离）。
 /// 开关**只在非 release 构建生效**（[devDataDirIsolated] 内含 `!kReleaseMode`），
 /// 万一被烘进发布包也只是被忽略，不会让正式版"看起来没数据"。
 const String kDevDataDir = String.fromEnvironment('devDataDir');

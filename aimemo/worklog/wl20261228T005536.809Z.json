@@ -1,0 +1,19 @@
+{
+  "utc": "20261228T005536.809Z",
+  "time": "2026-12-28 08:55+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "清理未推送 13 个提交的审查问题（P2 worklog 时间、P3 悬空文档引用与冗余赋值）",
+      "detail": [
+        "P2：aimemo/worklog/wl20261228T004522.823Z.json 的 time 由错误的 08:30+08:00 改为 08:45+08:00（与 utc 00:45:22.823Z 及 commit 3172e21 08:46:09 一致）；brief 中「修 ec43a40 评审」更正为「修 809d90a 免租预检评审」。",
+        "P3：522f932 删光 docs/ 后，清理 app/lib/data/app_lock.dart、dev_data_dir.dart、local_database.dart、secure_store.dart 与 app/pubspec.yaml 中对 SECURITY.md / DATABASE.md / SERVER_SETTINGS.md / IOS.md 的悬空引用（local_database.dart 头部「Einz 客户端本地库」同步改为 Dawn）。",
+        "P3：删除 coin_sheet.dart _sendTransfer 中 5390 行冗余的 _sendConfirming = true（5336 行预检前已置位）。核查确认 P3 的「asset_page.dart 陈旧 backupIsPrivateKey 注释/传参」已在 be9c046 清理，仅测试残留由 2f00abb 修复，无需再动。",
+        "验证：worklog 元数据 13 条全部自洽；app 代码无悬空 docs/DATABASE.md 引用；npm run testAll（含 flutter analyze）全部通过。"
+      ]
+    }
+  ]
+}

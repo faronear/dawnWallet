@@ -6,12 +6,12 @@ import 'package:path_provider/path_provider.dart';
 
 import 'dev_data_dir.dart';
 
-/// Einz 客户端本地库（Local-First 主存储，DATABASE.md §3）。
+/// Dawn 客户端本地库（Local-First 主存储，仅存 UI 元数据与本地同步状态）。
 ///
 /// - 消息密文与本地状态（pending/sent/...）
 /// - 附件元数据（解密所需 nonce/sha256）
 /// - 同步锚点（per-space last_server_sequence）
-/// - 密钥不进 SQLite（Keychain/Keystore，见 DATABASE.md §4）
+/// - 密钥不进 SQLite（Keychain/Keystore，见 `secure_store.dart`）
 
 part 'local_database.g.dart';
 

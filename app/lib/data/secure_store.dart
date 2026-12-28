@@ -4,7 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 /// 密钥安全存储封装（iOS Keychain / Android Keystore / 桌面等价物）。
 ///
-/// - 承载不落 SQLite 的敏感材料：Space Key 包、token、通道密钥对等（DATABASE.md §4）
+/// - 承载不落 SQLite 的敏感材料：Space Key 包、token、通道密钥对等
 /// - 所有 key 的前缀直接取 **bundle id**（`<packageName>.`），与 app 身份
   ///   单一来源——各平台 debug 用 `.dev` bundle id（iOS/Android/macOS 均如此），
   ///   正式版用正式 bundle id，天然做到测试/正式 Keychain 隔离，不再需要 dart-define

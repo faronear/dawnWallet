@@ -5387,7 +5387,6 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     // 取消就什么都不启动（进度轮次/Overlay/历史失效都在它之后）。
     // _sendConfirming 挡住确认框出现前的双击重入（_sendBusy 要到确认后才置位）。
     if (!mounted) return;
-    _sendConfirming = true;
     bool confirmed;
     try {
       confirmed = await confirmBeforeSend(context);

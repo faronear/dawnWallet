@@ -1,6 +1,6 @@
-{ "utc": "20261228T004522.823Z", "time": "2026-12-28 08:30+08:00", "host": "MacBook-Pro", "os": "macOS", "user": "luk", "agent": "atomcode",
+{ "utc": "20261228T004522.823Z", "time": "2026-12-28 08:45+08:00", "host": "MacBook-Pro", "os": "macOS", "user": "luk", "agent": "atomcode",
   "notes": [
-    { "brief": "修 ec43a40 评审 P2 重入窗口 + P3 预检 RPC 并行", "detail": [
+    { "brief": "修 809d90a 免租预检评审 P2 重入窗口 + P3 预检 RPC 并行", "detail": [
       "P2（correctness/security 双维度同报）：coin_sheet.dart _sendTransfer 的 _sendConfirming = true 提前到免租预检 await 之前——原两趟 RPC 期间守卫未置位，双击发送可重入出第二个确认框、双双确认即双重转账；SolanaRentBelowMinimumException 早退路径手动复位 _sendConfirming = false",
       "P3（performance）：solana_client.dart ensureSolanaRentExemptRecipient 两路独立 RPC（getMinimumBalanceForRentExemption + getBalanceLamports）改 record + .wait 并行，省一趟往返",
       "验证：flutter analyze 2 文件 0 问题；solana_wallet_test 20/20 全过（含免租预检用例）"

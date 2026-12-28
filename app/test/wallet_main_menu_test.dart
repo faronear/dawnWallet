@@ -25,7 +25,6 @@ Future<void> _pumpMenu(
   WidgetTester tester, {
   required LocalDatabase db,
   VoidCallback? onBackup,
-  bool backupIsPrivateKey = false,
   bool showWalletConnect = false,
 }) async {
   await tester.pumpWidget(MaterialApp(
@@ -39,7 +38,6 @@ Future<void> _pumpMenu(
           showPin: true,
           db: db,
           onBackup: onBackup,
-          backupIsPrivateKey: backupIsPrivateKey,
           showWalletConnect: showWalletConnect,
         ),
       ]),
@@ -112,20 +110,23 @@ void main() {
         reason: 'PIN 行常驻，只是不再显示时长');
   });
 
-  testWidgets('备份菜单项文案随钱包类型切换：私钥账户显示「复现私钥」', (tester) async {
+  testWidgets('备份菜单项统一「复现密钥」+ password 图标，不随钱包类型变文案',
+      (tester) async {
     final db = LocalDatabase.forTesting(NativeDatabase.memory());
     addTearDown(db.close);
 
-    await _pumpMenu(tester, db: db, onBackup: () {}, backupIsPrivateKey: false);
+    await _pumpMenu(tester, db: db, onBackup: () {});
     await _openMenu(tester);
-    expect(find.text('复现助记词'), findsOneWidget);
+    expect(find.text('复现密钥'), findsOneWidget);
+    expect(find.byIcon(Icons.password), findsOneWidget);
+    expect(find.text('复现助记词'), findsNothing);
     expect(find.text('复现私钥'), findsNothing);
     await _closeMenu(tester);
 
-    await _pumpMenu(tester, db: db, onBackup: () {}, backupIsPrivateKey: true);
+    await _pumpMenu(tester, db: db);
     await _openMenu(tester);
-    expect(find.text('复现私钥'), findsOneWidget);
-    expect(find.text('复现助记词'), findsNothing);
+    expect(find.text('复现密钥'), findsNothing,
+        reason: '无 onBackup 回调（向导/锁屏页）不显示复现入口');
   });
 
   testWidgets('清 PIN 的集中回报只产生两次广播：监听方自查不回报（无回环）',

@@ -1,0 +1,18 @@
+{
+  "utc": "20261228T004215.031Z",
+  "time": "2026-12-28 08:42+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复 wallet_main_menu_test.dart:42 编译失败（同步 be9c046 菜单口径）",
+      "detail": [
+        "be9c046 删除了 WalletMainMenuButton 的 backupIsPrivateKey 参数、把备份文案统一为「复现密钥」+ Icons.password，但测试未同步，导致 flutter analyze 与全量 flutter test 失败。",
+        "删除 _pumpMenu 的 backupIsPrivateKey 形参及传参；把用例改为「备份菜单项统一『复现密钥』+ password 图标，不随钱包类型变文案」，断言复现密钥/password 存在、旧「复现助记词」「复现私钥」文案消失，且无 onBackup 回调时不显示入口。",
+        "flutter analyze 0 issues，npm run testAll 全部通过。"
+      ]
+    }
+  ]
+}

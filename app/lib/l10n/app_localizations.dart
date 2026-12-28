@@ -1220,6 +1220,12 @@ abstract class AppLocalizations {
   /// **'This token (chain+contract) already exists'**
   String get addCoinDuplicate;
 
+  /// No description provided for @addCoinWatchOnlyUnsupported.
+  ///
+  /// In en, this message translates to:
+  /// **'This watch-only address is incompatible with contract tokens.'**
+  String get addCoinWatchOnlyUnsupported;
+
   /// No description provided for @loadingOpeningWallet.
   ///
   /// In en, this message translates to:

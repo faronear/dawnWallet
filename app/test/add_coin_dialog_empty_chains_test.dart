@@ -4,10 +4,23 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:dawn_wallet/l10n/app_localizations.dart';
+import 'package:dawn_wallet/l10n/app_localizations_en.dart';
+import 'package:dawn_wallet/l10n/app_localizations_zh.dart';
 import 'package:dawn_wallet/wallet/add_coin_dialog.dart';
 import 'package:dawn_wallet/wallet/wallet_core.dart';
 
 void main() {
+  test('无宿主链的观察地址提示明确不兼容，而非「即将支持」', () {
+    expect(
+      AppLocalizationsEn().addCoinWatchOnlyUnsupported,
+      'This watch-only address is incompatible with contract tokens.',
+    );
+    expect(
+      AppLocalizationsZh().addCoinWatchOnlyUnsupported,
+      '该观察地址不支持合约代币',
+    );
+  });
+
   test('BTC 观察地址过滤后没有任何可添加合约代币的宿主链', () {
     for (final watchChain in ['bitcoin', 'bitcoin-testnet']) {
       expect(

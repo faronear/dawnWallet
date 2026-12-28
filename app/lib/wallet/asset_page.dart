@@ -470,14 +470,15 @@ class _AssetPageState extends State<AssetPage>
         : _isPrivateKey
         ? addCoinChains.where(isEvmChain).toList()
         : addCoinChains;
-    // BTC 观察地址等过滤后无宿主链：此前把空列表交给 AddCoinDialog，
+    // BTC 观察地址等无合约代币的链过滤后为空：不是"即将支持"，而是与
+    // 合约代币不兼容（将来也不会支持）。此前把空列表交给 AddCoinDialog，
     // chains.first 在 build 期抛 StateError，release 下表现为全灰无法继续
     //（老板 2026-12-28 正式版实测）。改为直接给顶部提示，不弹空表单。
     if (chains.isEmpty) {
       if (!mounted) return;
       showTopNotice(
         context,
-        AppLocalizations.of(context)!.assetPageMoreChainsSoon,
+        AppLocalizations.of(context)!.addCoinWatchOnlyUnsupported,
       );
       return;
     }

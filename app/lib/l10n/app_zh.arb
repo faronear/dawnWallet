@@ -295,6 +295,7 @@
   "addCoinTokenSymbolRequired": "请填写代币符号",
   "addCoinInvalidAddress": "合约地址格式不正确",
   "addCoinDuplicate": "该币种（链+合约）已存在",
+  "addCoinWatchOnlyUnsupported": "该观察地址不支持合约代币",
   "loadingOpeningWallet": "正在打开钱包…",
   "loadingAccounts": "正在加载钱包…",
   "startupFailed": "启动初始化失败，本地数据可能已损坏。你可以试试手气重新加载数据，或者一次性清空数据全新重启。",

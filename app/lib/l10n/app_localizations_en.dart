@@ -634,6 +634,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get addCoinDuplicate => 'This token (chain+contract) already exists';
 
   @override
+  String get addCoinWatchOnlyUnsupported =>
+      'This watch-only address is incompatible with contract tokens.';
+
+  @override
   String get loadingOpeningWallet => 'Opening wallets…';
 
   @override

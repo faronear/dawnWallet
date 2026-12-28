@@ -606,6 +606,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get addCoinDuplicate => '该币种（链+合约）已存在';
 
   @override
+  String get addCoinWatchOnlyUnsupported => '该观察地址不支持合约代币';
+
+  @override
   String get loadingOpeningWallet => '正在打开钱包…';
 
   @override

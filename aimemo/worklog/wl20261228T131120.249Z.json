@@ -1,0 +1,22 @@
+{
+  "utc": "20261228T131120.249Z",
+  "time": "2026-12-28 21:11+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "BTC 观察地址 Add token 提示改为「不兼容」而非「即将支持」",
+      "detail": "老板 2026-12-28 确认正式版当前为 BTC 测试网 watch-only 账户，坐实空宿主链灰屏根因；并同意不给无合约币链观察地址强行开放 Add token。新增 l10n 键 addCoinWatchOnlyUnsupported：'This watch-only address is incompatible with contract tokens.' / '该观察地址不支持合约代币'；asset_page.dart _showAddCoin 空 chains 分支改用它，注释同步说明将来也不会支持。"
+    },
+    {
+      "brief": "讨论结论与普通 BTC 私钥钱包排查",
+      "detail": "普通 BTC 私钥钱包走 _isPrivateKey 分支（5 条 EVM 宿主链），不会触发空列表灰屏，且 ERC-20 余额可正常查询显示。观察地址的 Add token 只在 EVM/TON/Solana 有意义（只读 RPC 即可查代币余额）；BTC 无合约代币标准，强行放行会造成「保存成功却永远看不到」的语义错位，故维持不兼容提示。"
+    },
+    {
+      "brief": "验证与提交边界",
+      "detail": "npm run l10n 生成、flutter analyze 0 issues、add_coin_dialog_empty_chains_test.dart 3 项通过（含新文案断言）。提交时仅暂存本人新增的 addCoinWatchOnlyUnsupported hunk，工作区里他人未提交的 walletDeleteConfirmTitle/Hint 文案改动保持原样、未纳入本次提交。"
+    }
+  ]
+}

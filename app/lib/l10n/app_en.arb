@@ -295,6 +295,7 @@
   "addCoinTokenSymbolRequired": "Token symbol is required",
   "addCoinInvalidAddress": "Invalid contract address",
   "addCoinDuplicate": "This token (chain+contract) already exists",
+  "addCoinWatchOnlyUnsupported": "This watch-only address is incompatible with contract tokens.",
   "loadingOpeningWallet": "Opening wallets…",
   "loadingAccounts": "Loading wallets…",
   "startupFailed": "Startup failed — the local data may be damaged. Try your luck to reload the data, or clear the data for a fresh restart.",

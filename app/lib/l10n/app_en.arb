@@ -161,7 +161,6 @@
   "aboutVersionLabel": "Version",
   "aboutDownloadLabel": "Download",
   "assetPageRenameTitle": "Rename wallet",
-  "assetPageMyAccounts": "My wallets",
   "assetPageAccountsMnemonicHint": "Tap to switch wallet, long-press to drag & sort",
   "assetPageNoAccounts": "No wallet",
   "assetPageMoreChainsSoon": "Coming soon",

@@ -500,12 +500,6 @@ abstract class AppLocalizations {
   /// **'Rename wallet'**
   String get assetPageRenameTitle;
 
-  /// No description provided for @assetPageMyAccounts.
-  ///
-  /// In en, this message translates to:
-  /// **'My wallets'**
-  String get assetPageMyAccounts;
-
   /// No description provided for @assetPageAccountsMnemonicHint.
   ///
   /// In en, this message translates to:

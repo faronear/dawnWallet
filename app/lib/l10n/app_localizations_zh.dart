@@ -232,10 +232,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get aboutDownloadLabel => '下载地址';
 
   @override
-  String get assetPageRenameTitle => '修改钱包名称';
-
-  @override
-  String get assetPageMyAccounts => '我的钱包';
+  String get assetPageRenameTitle => '改名钱包';
 
   @override
   String get assetPageAccountsMnemonicHint => '点击切换钱包，长按拖拽排序';

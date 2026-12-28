@@ -240,9 +240,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageRenameTitle => 'Rename wallet';
 
   @override
-  String get assetPageMyAccounts => 'My wallets';
-
-  @override
   String get assetPageAccountsMnemonicHint =>
       'Tap to switch wallet, long-press to drag & sort';
 

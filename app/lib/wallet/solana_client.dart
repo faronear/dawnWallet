@@ -340,8 +340,11 @@ Future<void> ensureSolanaRentExemptRecipient({
   required String toAddress,
   required int amountLamports,
 }) async {
-  final minimum = await client.getMinimumBalanceForRentExemption(0);
-  final recipientBalance = await client.getBalanceLamports(toAddress);
+  // 两路 RPC 相互独立，并行拉取省一趟往返（2026-12-28 评审 P3）
+  final (minimum, recipientBalance) = await (
+    client.getMinimumBalanceForRentExemption(0),
+    client.getBalanceLamports(toAddress),
+  ).wait;
   if (recipientBalance + amountLamports < minimum) {
     throw SolanaRentBelowMinimumException(minimum);
   }

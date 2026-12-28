@@ -5330,6 +5330,10 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
     if (toText.isEmpty || amountText.isEmpty) {
       return;
     }
+    // _sendConfirming 提前到预检 await 之前（2026-12-28 评审 P2）：免租预检
+    // 要跑两趟 RPC（慢端点可达数秒），守卫若还停在确认框前，预检期间双击
+    // 发送会重入出第二个确认框、双双确认即双重转账。早退路径手动复位。
+    _sendConfirming = true;
     // Solana 原生 SOL 预检免租下限（2026-12-27）：给未激活地址转少量 SOL
     // 会在 preflight 报 -32002「account (1) with insufficient funds for
     // rent」。先验收款余额与 RPC 现查下限，不足就明确提示，不弹 PIN、
@@ -5343,6 +5347,7 @@ class _CoinSheetBodyState extends State<_CoinSheetBody>
           amountLamports: parseSolAmountToLamports(amountText).toInt(),
         );
       } on SolanaRentBelowMinimumException catch (e) {
+        _sendConfirming = false;
         // 与转账失败反馈同位置（老板 2026-12-27）：写入 Send 按钮下方的
         // 进度行，新起一轮只显示这条失败提示；弹层已关掉才走顶部通知兜底。
         final targetKey = _feedbackKey;

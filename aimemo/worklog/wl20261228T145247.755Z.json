@@ -1,0 +1,22 @@
+{
+  "utc": "20261228T145247.755Z",
+  "time": "2026-12-28 22:52+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "统一弹层标题上方间距与标题字体",
+      "detail": [
+        "老板 2026-12-28 指出 Choose wallet type 弹层标题上方间距明显偏大、WalletConnect 弹层标题字号偏大。",
+        "wallet_wizard.dart _askImportFormat：内容 Padding 顶部 24→14，与 WC/删除钱包等 SheetFrame 弹层同口径。",
+        "wc_ui.dart _sheetTitle：22/w700/#1E2A44 → 16/w600/主题主色，与全项目弹层标题一致；连接请求、会话列表、签名/交易请求三处一并统一。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "flutter analyze 0 issues；wc_sessions_sheet_layout_test、wc_request_sheet_hint_test、wallet_wizard_test 全部通过；LEVEL=1 npm run app-mac-reload 热重载成功。"
+    }
+  ]
+}

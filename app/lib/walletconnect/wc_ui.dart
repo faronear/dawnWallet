@@ -44,14 +44,13 @@ void _showError(BuildContext context, String message) {
   );
 }
 
-/// 弹层标题：与钱包其它弹层同款 22px 品牌深蓝居中。
+/// 弹层标题：与钱包其它弹层同款 16/w600 居中主色（老板 2026-12-28）。
 Widget _sheetTitle(String text) => Text(
       text,
       textAlign: TextAlign.center,
       style: const TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w700,
-        color: Color(0xFF1E2A44),
+        fontSize: 16,
+        fontWeight: FontWeight.w600,
       ),
     );
 

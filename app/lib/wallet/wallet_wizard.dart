@@ -206,7 +206,8 @@ class _WalletWizardState extends State<WalletWizard> {
       builder: (dialogContext) => SheetFrame(
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
+            // 顶部 14（与其他 SheetFrame 弹层同口径，老板 2026-12-28）
+            padding: const EdgeInsets.fromLTRB(24, 14, 24, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,

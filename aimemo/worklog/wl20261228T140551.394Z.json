@@ -1,0 +1,26 @@
+{
+  "utc": "20261228T140551.394Z",
+  "time": "2026-12-28 22:05+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "删掉最后一个钱包直接进入向导页，不再停在 No wallet",
+      "detail": "老板 2026-12-28 反馈删光钱包后停在 'No wallet' 空态，且主菜单部分入口仍能打开/静默无反应。asset_page.dart _deleteAccount 删除后读 WalletStore.loadAccounts()：为空则调 widget.onAllAccountsDeleted（main.dart StartupGate 传 _check，重置缓存账户表并走既有 accounts.isEmpty → WalletWizard 分支）；有锁解锁进来的 AssetPage 是 push 路由则 pushReplacement 到 WalletWizard，完成后再替换回 AssetPage（同 lock_page.dart 口径）。"
+    },
+    {
+      "brief": "No wallet 兜底门控：请先添加钱包",
+      "detail": [
+        "新增 l10n 键 walletRequiredNotice：'Please add a wallet first' / '请先添加钱包'。",
+        "main_menu.dart WalletMainMenuButton 新增 hasWallet 默认 true；asset_page.dart 传 hasWallet: account != null。无钱包时对 addCoin / rename / backup / delete / walletConnect 统一弹顶部通知，WalletConnect 不再绕过页面打开会话弹层；主菜单仍按全集原则保留所有入口，Add wallet 照常打开向导。",
+        "asset_page.dart _showAddCoin 开头加 _current == null 守卫，兜底也提示请先添加钱包。"
+      ]
+    },
+    {
+      "brief": "验证",
+      "detail": "新增 last_wallet_delete_wizard_test.dart（端到端删光钱包 → DAWN 向导）与 no_wallet_menu_test.dart（rename/reveal/Add token/WalletConnect 统一提示、Add wallet 仍可用；带 WALLETCONNECT_PROJECTID define 覆盖 WC 项）。npm run testAll 全通过：app 467 + shared 92，flutter analyze 0 issues。"
+    }
+  ]
+}

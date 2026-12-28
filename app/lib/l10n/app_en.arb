@@ -163,6 +163,7 @@
   "assetPageRenameTitle": "Rename wallet",
   "assetPageAccountsMnemonicHint": "Tap to switch wallet, long-press to drag & sort",
   "assetPageNoAccounts": "No wallet",
+  "walletRequiredNotice": "Please add a wallet first",
   "assetPageMoreChainsSoon": "Coming soon",
   "assetPageTestnetBadge": "Test",
   "coinSheetFaucetTitle": "Request test coins",

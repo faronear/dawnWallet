@@ -512,6 +512,12 @@ abstract class AppLocalizations {
   /// **'No wallet'**
   String get assetPageNoAccounts;
 
+  /// No description provided for @walletRequiredNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Please add a wallet first'**
+  String get walletRequiredNotice;
+
   /// No description provided for @assetPageMoreChainsSoon.
   ///
   /// In en, this message translates to:

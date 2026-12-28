@@ -28,6 +28,7 @@ import 'option_picker_sheet.dart';
 import 'set_lock_dialog.dart';
 import 'sheet_close_button.dart';
 import 'sheet_metrics.dart';
+import 'top_notice.dart';
 import '../walletconnect/wc_service.dart' show WcService;
 import '../walletconnect/wc_ui.dart' show showWcSessionsSheet;
 
@@ -83,6 +84,7 @@ class WalletMainMenuButton extends StatefulWidget {
     this.onBackup,
     this.onDelete,
     this.showWalletConnect = false,
+    this.hasWallet = true,
   });
 
   /// 菜单展开/收起回调：页面用它开合背景蒙版（einz 1e09358b 同步）。
@@ -114,6 +116,11 @@ class WalletMainMenuButton extends StatefulWidget {
   /// WalletConnect 会话管理入口：仅资产页传入 true——向导页还没有钱包/连接，
   /// 不显示该菜单项（老板 2026-12-26）。
   final bool showWalletConnect;
+
+  /// 当前是否存在可操作的钱包：false（如误入 No wallet 空态）时，
+  /// 需要钱包的功能项不再静默失效或打开空弹层，统一弹「请先添加钱包」
+  ///（老板 2026-12-28；主菜单仍保留全部入口）。
+  final bool hasWallet;
 
   /// 测试注入用；默认 `LocalDatabase.shared`。
   final LocalDatabase? db;
@@ -194,6 +201,22 @@ class _WalletMainMenuButtonState extends State<WalletMainMenuButton> {
           // 等菜单 Route 完全关闭再动作（避免 MenuRoute/DialogRoute 交叉卸载断言崩溃）
           Future<void>.delayed(const Duration(milliseconds: 300), () {
             if (!context.mounted) return;
+            // 无钱包时：依赖钱包的功能项统一反馈，绝不静默无反应，也不
+            // 绕过页面直接打开 WalletConnect 会话弹层（老板 2026-12-28）
+            if (!widget.hasWallet &&
+                const {
+                  'addCoin',
+                  'rename',
+                  'backup',
+                  'delete',
+                  'walletConnect',
+                }.contains(value)) {
+              showTopNotice(
+                context,
+                AppLocalizations.of(context)!.walletRequiredNotice,
+              );
+              return;
+            }
             if (value == 'setLock') {
               // 弹窗落盘后集中回报执法器并广播；本组件自行监听重读 DB
               _showSetLock(context, db: widget.db);

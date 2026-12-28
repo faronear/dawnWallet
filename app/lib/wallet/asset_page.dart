@@ -93,10 +93,17 @@ class _BalanceSnapshot {
 }
 
 class AssetPage extends StatefulWidget {
-  const AssetPage({super.key, required this.initialAccountId});
+  const AssetPage({
+    super.key,
+    required this.initialAccountId,
+    this.onAllAccountsDeleted,
+  });
 
   /// 启动门选定的账户（ cold 启动 = 上次用的账户；向导完成 = 新账户）。
   final String initialAccountId;
+
+  /// 删掉最后一个钱包后通知启动门重置缓存账户表并切到向导页。
+  final VoidCallback? onAllAccountsDeleted;
 
   @override
   State<AssetPage> createState() => _AssetPageState();
@@ -459,6 +466,14 @@ class _AssetPageState extends State<AssetPage>
   /// 资产页「添加新币种」入口：弹添加弹窗，成功后刷新币种列表与余额。
   /// 与币种设置弹层里的同名按钮共用 [AddCoinDialog]（老板 2026-12-09）。
   Future<void> _showAddCoin() async {
+    if (_current == null) {
+      if (!mounted) return;
+      showTopNotice(
+        context,
+        AppLocalizations.of(context)!.walletRequiredNotice,
+      );
+      return;
+    }
     // TON 原生账户只列 TON 系宿主链；私钥账户只列 EVM 宿主链
     //（2026-12-13 / 2026-12-15 评审 P2：别让用户加一条永远不显示的代币）
     final chains = _isWatchOnly
@@ -1297,7 +1312,35 @@ class _AssetPageState extends State<AssetPage>
     if (last == account.id) {
       await WalletCoinStore.saveLastAccountId('');
     }
+    final remaining = await WalletStore.loadAccounts();
     if (!mounted) return;
+    if (remaining.isEmpty) {
+      // 删掉最后一个钱包：绝不停在 "No wallet" 空态，直接进入向导页
+      //（老板 2026-12-28）。通知启动门重置缓存账户表，避免后续重建又落回空态。
+      widget.onAllAccountsDeleted?.call();
+      final route = ModalRoute.of(context);
+      if (widget.onAllAccountsDeleted == null ||
+          (route != null && !route.isFirst)) {
+        // 有锁解锁后进来的 AssetPage 是 push 出的路由（或无启动门回调）：
+        // 直接替换为向导，完成后再替换回资产页（与 lock_page.dart 同款口径）
+        final navigator = Navigator.of(context);
+        navigator.pushReplacement(MaterialPageRoute<void>(
+          builder: (_) => WalletWizard(
+            db: LocalDatabase.shared,
+            onDone: (id) async {
+              final fresh = await WalletStore.loadAccounts();
+              navigator.pushReplacement(MaterialPageRoute<void>(
+                builder: (_) => AssetPage(
+                  initialAccountId: id.isNotEmpty ? id : fresh.keys.first,
+                  onAllAccountsDeleted: widget.onAllAccountsDeleted,
+                ),
+              ));
+            },
+          ),
+        ));
+      }
+      return;
+    }
     setState(() {
       if (_currentId == account.id) _currentId = null;
     });
@@ -1881,6 +1924,7 @@ class _AssetPageState extends State<AssetPage>
                               : () => _deleteAccount(account),
                           // WalletConnect 会话管理只在资产页菜单出现
                           showWalletConnect: true,
+                          hasWallet: account != null,
                           onOpened: () => setState(() => _menuOpen = true),
                           onCanceled: () => setState(() => _menuOpen = false),
                         ),

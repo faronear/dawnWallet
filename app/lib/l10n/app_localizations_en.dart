@@ -247,6 +247,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assetPageNoAccounts => 'No wallet';
 
   @override
+  String get walletRequiredNotice => 'Please add a wallet first';
+
+  @override
   String get assetPageMoreChainsSoon => 'Coming soon';
 
   @override

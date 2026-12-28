@@ -241,6 +241,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get assetPageNoAccounts => '没有钱包';
 
   @override
+  String get walletRequiredNotice => '请先添加钱包';
+
+  @override
   String get assetPageMoreChainsSoon => '即将支持';
 
   @override

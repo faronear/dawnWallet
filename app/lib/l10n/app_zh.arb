@@ -163,6 +163,7 @@
   "assetPageRenameTitle": "改名钱包",
   "assetPageAccountsMnemonicHint": "点击切换钱包，长按拖拽排序",
   "assetPageNoAccounts": "没有钱包",
+  "walletRequiredNotice": "请先添加钱包",
   "assetPageMoreChainsSoon": "即将支持",
   "assetPageTestnetBadge": "测试",
   "coinSheetFaucetTitle": "申领测试币",

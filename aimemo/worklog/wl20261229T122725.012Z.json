@@ -1,0 +1,4 @@
+{ "utc": "20261229T122725.012Z", "time": "2026-12-29 20:27+08:00", "host": "macbook", "os": "Darwin", "user": "boss", "agent": "atomcode",
+  "notes": [
+    { "brief": "HoverCapsuleAction 收编 Clickable", "detail": "老板全权委托优化其未提交改动：add_coin_dialog._PasteAction 与 coin_sheet._LabeledIconAction 改用 Clickable（排版/显式 onSurfaceVariant 防染红色保留），删 hover_capsule_action.dart。至此 paste/scan 动作钮只剩 Clickable 一套反馈实现。analyzer 通过，全量测试 467/467 绿" }
+  ] }

@@ -12,6 +12,7 @@ import '../theme/type_tokens.dart';
 import '../widgets/busy_button.dart';
 import '../widgets/cancel_button.dart';
 import '../widgets/dialog_keyboard.dart';
+import '../widgets/clickable.dart';
 import '../widgets/sheet_metrics.dart';
 import 'jetton_client.dart';
 import 'rpc_client.dart';
@@ -435,9 +436,9 @@ class _PasteAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    // 反馈走全 app 统一的 Clickable（2026-12-29 收编 HoverCapsuleAction）
+    return Clickable(
       onTap: onPressed,
-      mouseCursor: SystemMouseCursors.click,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
@@ -445,7 +446,10 @@ class _PasteAction extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.content_paste, size: 20),
+            // 显式颜色：InputDecorator 报错时会把 IconTheme 染成 error，
+            // 不写死颜色会让粘贴图标跟着变红（老板 2026-12-25）
+            Icon(Icons.content_paste, size: 20,
+                color: Theme.of(context).colorScheme.onSurfaceVariant),
             Text(
               label,
               style: TextStyle(

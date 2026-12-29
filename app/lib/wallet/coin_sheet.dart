@@ -6231,9 +6231,9 @@ class _LabeledIconAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
+    // 反馈走全 app 统一的 Clickable（2026-12-29 收编 HoverCapsuleAction）
+    return Clickable(
       onTap: onPressed,
-      mouseCursor: SystemMouseCursors.click,
       borderRadius: BorderRadius.circular(8),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

@@ -942,12 +942,18 @@ class _WalletWizardState extends State<WalletWizard> {
   /// 私钥 hex/WIF 约 52–66 字符；512 留足余量又能挡住误贴整篇文章。
   static const int _maxImportChars = 512;
 
-  /// 程序化写入导入框（粘贴/扫码）：超过最大字符数拒绝写入并返回 false
+  /// [append] 为 true 时拼在现有文字后面（粘贴追加，中间以空格分隔），
+  /// 否则覆盖（扫码）。超过最大字符数拒绝写入并返回 false
   /// （手动输入由 TextField.maxLength 的格式化器即时截断，直接赋 text 会
   /// 绕过去；粘贴/扫码超限不静默截断，由调用方提示用户）。
-  bool _setImportText(String value) {
-    if (value.length > _maxImportChars) return false;
-    _importController.text = value;
+  bool _setImportText(String value, {bool append = false}) {
+    final current = _importController.text;
+    final merged =
+        append && current.isNotEmpty ? '$current $value' : value;
+    if (merged.length > _maxImportChars) return false;
+    _importController.text = merged;
+    _importController.selection =
+        TextSelection.collapsed(offset: merged.length); // 光标移到末尾
     return true;
   }
 
@@ -1039,12 +1045,13 @@ class _WalletWizardState extends State<WalletWizard> {
     );
   }
 
-  /// 从剪贴板读助记词写入输入框（覆盖已有内容）；剪贴板为空静默返回。
+  /// 从剪贴板读助记词**追加**到输入框当前文字之后（老板 2026-12-28：
+  /// 不覆盖已有内容）；剪贴板为空静默返回。
   Future<void> _pasteMnemonic() async {
     final text = await Clipboard.getData(Clipboard.kTextPlain);
     final value = text?.text?.trim();
     if (value == null || value.isEmpty || !mounted) return;
-    if (!_setImportText(value)) {
+    if (!_setImportText(value, append: true)) {
       setState(() => _error = l10n.wizardInputTooLong);
       return;
     }
@@ -1181,7 +1188,7 @@ class _EntryCard extends StatelessWidget {
 
 /// 图标 + 图标下小字标注的动作钮（老板 2026-12-15）：向导导入流的
 /// 粘贴/扫码入口，与转账弹层的动作钮同款样式。
-class _WizardAction extends StatelessWidget {
+class _WizardAction extends StatefulWidget {
   const _WizardAction({
     required this.icon,
     required this.label,
@@ -1193,24 +1200,55 @@ class _WizardAction extends StatelessWidget {
   final VoidCallback? onTap;
 
   @override
+  State<_WizardAction> createState() => _WizardActionState();
+}
+
+class _WizardActionState extends State<_WizardAction> {
+  bool _hovering = false;
+  bool _pressing = false;
+
+  @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      mouseCursor: SystemMouseCursors.click,
-      borderRadius: BorderRadius.circular(8),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 22, color: colors.primary),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(fontSize: 11, color: colors.primary),
+    // 悬停胶囊（老板 2026-12-28）：桌面端鼠标悬停时整组淡色高亮；
+    // 点按时再深一档，给按下反馈
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovering = true),
+      onExit: (_) => setState(() => _hovering = false),
+      child: GestureDetector(
+        onTapDown: (_) => setState(() => _pressing = true),
+        onTapUp: (_) => setState(() => _pressing = false),
+        onTapCancel: () => setState(() => _pressing = false),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 120),
+          decoration: BoxDecoration(
+            color: _pressing
+                ? colors.primary.withValues(alpha: 0.18)
+                : _hovering
+                    ? colors.primary.withValues(alpha: 0.08)
+                    : null,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: InkWell(
+            onTap: widget.onTap,
+            mouseCursor: SystemMouseCursors.click,
+            borderRadius: BorderRadius.circular(12),
+            child: Padding(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(widget.icon, size: 22, color: colors.primary),
+                  const SizedBox(height: 2),
+                  Text(
+                    widget.label,
+                    style: TextStyle(fontSize: 11, color: colors.primary),
+                  ),
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       ),
     );

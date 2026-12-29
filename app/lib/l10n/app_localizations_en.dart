@@ -386,11 +386,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardConfirmMnemonicHint =>
-      'Enter the words on the previous page, in the original order, separated by space or newline';
+      'Enter the words on the previous page, in the original order, separated by space or newline.';
 
   @override
   String get wizardImportHint =>
-      'Enter your 12 or 24-word mnemonic, or your hex or compressed WIF private key';
+      'Enter your 12 or 24-word mnemonic, or your private key in hex or compressed WIF.';
 
   @override
   String get wizardAccountNameLabel => 'Wallet name';

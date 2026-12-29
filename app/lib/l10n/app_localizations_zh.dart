@@ -371,10 +371,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardConfirmMnemonicLabel => '输入上一页的助记词';
 
   @override
-  String get wizardConfirmMnemonicHint => '输入上一页创建的词，按照原始词序，用空格或换行分隔';
+  String get wizardConfirmMnemonicHint => '输入上一页创建的词，按照原始词序，用空格或换行分隔.';
 
   @override
-  String get wizardImportHint => '输入你的 12 或 24 词的助记词，或者 hex 字符串、或压缩型的 WIF 私钥';
+  String get wizardImportHint => '输入你的 12 或 24 词的助记词，或者 hex 字符串、或压缩型的 WIF 私钥.';
 
   @override
   String get wizardAccountNameLabel => '钱包名';

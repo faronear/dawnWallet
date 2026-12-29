@@ -1,0 +1,17 @@
+{
+  "utc": "20261229T113508.836Z",
+  "time": "2026-12-29 19:35+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "AtomCode (glm5.3-flash)",
+  "notes": [
+    {
+      "brief": "向导导入页 paste/scan 按钮交互增强",
+      "detail": [
+        "_WizardAction 改 StatefulWidget：MouseRegion 悬停 + GestureDetector 点按，AnimatedContainer 胶囊底色（悬停主题色 8%、点按 18%，圆角 12，覆盖图标+文字整组）。",
+        "粘贴改为追加：_setImportText 新增 append 参数，粘贴内容以空格拼在现有文字后、光标移到末尾；扫码保持整串覆盖。"
+      ]
+    }
+  ]
+}

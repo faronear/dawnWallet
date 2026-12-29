@@ -767,13 +767,13 @@ abstract class AppLocalizations {
   /// No description provided for @wizardConfirmMnemonicHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter the words on the previous page, in the original order, separated by space or newline'**
+  /// **'Enter the words on the previous page, in the original order, separated by space or newline.'**
   String get wizardConfirmMnemonicHint;
 
   /// No description provided for @wizardImportHint.
   ///
   /// In en, this message translates to:
-  /// **'Enter your 12 or 24-word mnemonic, or your hex or compressed WIF private key'**
+  /// **'Enter your 12 or 24-word mnemonic, or your private key in hex or compressed WIF.'**
   String get wizardImportHint;
 
   /// No description provided for @wizardAccountNameLabel.

@@ -1,0 +1,4 @@
+{ "utc": "20261229T122011.562Z", "time": "2026-12-29 20:20+08:00", "host": "macbook", "os": "Darwin", "user": "boss", "agent": "atomcode",
+  "notes": [
+    { "brief": "_WizardAction 收编 Clickable", "detail": "老板拍板：向导导入页 paste/scan 钮不再自维护 hover/press 状态机，删 _WizardAction/_WizardActionState（~80 行），换 _wizardAction() 小函数（排版保留，图标文字保持 primary 色，反馈走 Clickable 黑遮罩统一档）。项目里现存两套动作钮：wallet_wizard 的 _wizardAction（Clickable 版）与老板未提交的 HoverCapsuleAction（add_coin_dialog/coin_sheet 在用，仍是无守卫状态机）——待老板提交后可进一步合并" }
+  ] }

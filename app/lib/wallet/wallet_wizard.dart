@@ -1024,13 +1024,15 @@ class _WalletWizardState extends State<WalletWizard> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    _WizardAction(
+                    _wizardAction(
+                      context,
                       icon: Icons.content_paste,
                       label: l10n.assetPagePasteAction,
                       onTap: _pasteMnemonic,
                     ),
                     const SizedBox(width: 24),
-                    _WizardAction(
+                    _wizardAction(
+                      context,
                       icon: Icons.qr_code_scanner,
                       label: l10n.assetPageScanAction,
                       onTap: _scanMnemonicQr,
@@ -1187,80 +1189,32 @@ class _EntryCard extends StatelessWidget {
 }
 
 /// 图标 + 图标下小字标注的动作钮（老板 2026-12-15）：向导导入流的
-/// 粘贴/扫码入口，与转账弹层的动作钮同款样式。
-class _WizardAction extends StatefulWidget {
-  const _WizardAction({
-    required this.icon,
-    required this.label,
-    this.onTap,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  State<_WizardAction> createState() => _WizardActionState();
-}
-
-class _WizardActionState extends State<_WizardAction> {
-  bool _hovering = false;
-  bool _pressing = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    // 悬停胶囊（老板 2026-12-28）：桌面端鼠标悬停时整组淡色高亮；
-    // 点按时再深一档，给按下反馈
-    return MouseRegion(
-      // 守卫：组件树重建/按钮位移时 MouseRegion 会重放 exit/enter，
-      // 无条件 setState 会让 120ms AnimatedContainer 重播渐变（点击粘贴
-      // 时快速闪烁，einz 2026-12-29 同款问题，值不变不重画）
-      onEnter: (_) => setState(() {
-        if (!_hovering) _hovering = true;
-      }),
-      onExit: (_) => setState(() {
-        if (_hovering || _pressing) {
-          _hovering = false;
-          _pressing = false;
-        }
-      }),
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => _pressing = true),
-        onTapUp: (_) => setState(() => _pressing = false),
-        onTapCancel: () => setState(() => _pressing = false),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 120),
-          decoration: BoxDecoration(
-            color: _pressing
-                ? colors.primary.withValues(alpha: 0.18)
-                : _hovering
-                    ? colors.primary.withValues(alpha: 0.08)
-                    : null,
-            borderRadius: BorderRadius.circular(12),
+/// 粘贴/扫码入口，与转账弹层的动作钮同款样式。反馈收编 [Clickable]
+/// （老板 2026-12-29：不再自维护 hover/press 状态机），图标文字保持
+/// primary 色；反馈遮罩在白卡上用黑系统一档。
+Widget _wizardAction(
+  BuildContext context, {
+  required IconData icon,
+  required String label,
+  required VoidCallback? onTap,
+}) {
+  final colors = Theme.of(context).colorScheme;
+  return Clickable(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(12),
+    child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 22, color: colors.primary),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: TextStyle(fontSize: 11, color: colors.primary),
           ),
-          child: InkWell(
-            onTap: widget.onTap,
-            mouseCursor: SystemMouseCursors.click,
-            borderRadius: BorderRadius.circular(12),
-            child: Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(widget.icon, size: 22, color: colors.primary),
-                  const SizedBox(height: 2),
-                  Text(
-                    widget.label,
-                    style: TextStyle(fontSize: 11, color: colors.primary),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
+        ],
       ),
-    );
-  }
+    ),
+  );
 }

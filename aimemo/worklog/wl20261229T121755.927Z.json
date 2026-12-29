@@ -1,0 +1,4 @@
+{ "utc": "20261229T121755.927Z", "time": "2026-12-29 20:17+08:00", "host": "macbook", "os": "Darwin", "user": "boss", "agent": "atomcode",
+  "notes": [
+    { "brief": "Paste/Scan 钮闪烁守卫同步到 dawnWallet", "detail": "einz 排查出点击粘贴按钮后快速闪烁的根因（MouseRegion exit/enter 无条件 setState + 120ms 动画，粘贴平台通道延迟返回后 setState 重建触发事件重放）在 dawnWallet 同样存在：_WizardAction 是同款结构（einz 当初照它抄的），clickable.dart 也是同源未加守卫版。修法一致：wallet_wizard.dart 的 _WizardAction 与 widgets/clickable.dart 的 onEnter/onExit 都加值变化守卫（值不变不 setState）。analyzer 通过。工作区另有老板未提交的 add_coin_dialog/coin_sheet/hover_capsule_action 改动，未动未提交" }
+  ] }

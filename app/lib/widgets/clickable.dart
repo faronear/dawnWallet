@@ -161,10 +161,14 @@ class _ClickableState extends State<Clickable> {
     // focusable 时挂焦点：Tab 可达，Enter/空格触发 onTap，聚焦显示遮罩
     return MouseRegion(
       cursor: widget.cursor ?? SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hovered = true),
+      onEnter: (_) => setState(() {
+        if (!_hovered) _hovered = true;
+      }),
       onExit: (_) => setState(() {
-        _hovered = false;
-        _pressed = false;
+        if (_hovered || _pressed || _focused) {
+          _hovered = false;
+          _pressed = false;
+        }
       }),
       child: widget.focusable
           ? Focus(

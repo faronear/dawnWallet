@@ -1213,8 +1213,18 @@ class _WizardActionState extends State<_WizardAction> {
     // 悬停胶囊（老板 2026-12-28）：桌面端鼠标悬停时整组淡色高亮；
     // 点按时再深一档，给按下反馈
     return MouseRegion(
-      onEnter: (_) => setState(() => _hovering = true),
-      onExit: (_) => setState(() => _hovering = false),
+      // 守卫：组件树重建/按钮位移时 MouseRegion 会重放 exit/enter，
+      // 无条件 setState 会让 120ms AnimatedContainer 重播渐变（点击粘贴
+      // 时快速闪烁，einz 2026-12-29 同款问题，值不变不重画）
+      onEnter: (_) => setState(() {
+        if (!_hovering) _hovering = true;
+      }),
+      onExit: (_) => setState(() {
+        if (_hovering || _pressing) {
+          _hovering = false;
+          _pressing = false;
+        }
+      }),
       child: GestureDetector(
         onTapDown: (_) => setState(() => _pressing = true),
         onTapUp: (_) => setState(() => _pressing = false),

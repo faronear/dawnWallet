@@ -1,0 +1,22 @@
+{
+  "utc": "20261230T091229.524Z",
+  "time": "2026-12-30 17:12+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "atomcode",
+  "notes": [
+    {
+      "brief": "Add token 宿主链标签改用 Clickable",
+      "detail": "add_coin_dialog.dart _chainChips 的裸 InkWell 没有手型光标也没有悬停变色（老板 2026-12-30），换成全 app 统一的 Clickable：手型 + hover black@5%/按压 10% 遮罩（120ms 过渡），圆角 10 跟随标签轮廓。选中蓝底白字样式不变。analyze 0，热重载待验收"
+    },
+    {
+      "brief": "向导导入粘贴改回全覆盖（撤回追加）",
+      "detail": [
+        "2026-12-29 的粘贴追加方案（wl20261229T113508：_setImportText 加 append 参数，空格拼在现有文字后）老板体验后觉得不好，拍板改回整串覆盖。_setImportText 删掉 append 参数，粘贴/扫码同一行为：覆盖 + 光标到末尾，注释同步标注撤回原因。",
+        "排查过全项目粘贴入口：只有向导这一处当时改成了追加；add_coin_dialog 合约地址框与 coin_sheet 对方地址框一直是覆盖，无需回改。",
+        "另一问已答（纯读代码）：watch-only 钱包点 Add token——BTC/TON/Solana 观察地址过滤后宿主链为空，只弹 addCoinWatchOnlyUnsupported 顶部通知不弹窗；EVM 观察地址正常打开弹窗（asset_page.dart _showAddCoin，2026-12-28 灰屏修复后的行为）。"
+      ]
+    }
+  ]
+}

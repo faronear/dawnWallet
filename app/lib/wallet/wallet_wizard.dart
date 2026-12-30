@@ -942,18 +942,15 @@ class _WalletWizardState extends State<WalletWizard> {
   /// 私钥 hex/WIF 约 52–66 字符；512 留足余量又能挡住误贴整篇文章。
   static const int _maxImportChars = 512;
 
-  /// [append] 为 true 时拼在现有文字后面（粘贴追加，中间以空格分隔），
-  /// 否则覆盖（扫码）。超过最大字符数拒绝写入并返回 false
-  /// （手动输入由 TextField.maxLength 的格式化器即时截断，直接赋 text 会
-  /// 绕过去；粘贴/扫码超限不静默截断，由调用方提示用户）。
-  bool _setImportText(String value, {bool append = false}) {
-    final current = _importController.text;
-    final merged =
-        append && current.isNotEmpty ? '$current $value' : value;
-    if (merged.length > _maxImportChars) return false;
-    _importController.text = merged;
+  /// 整串覆盖写入导入输入框（粘贴/扫码共用）。超过最大字符数拒绝写入并
+  /// 返回 false（手动输入由 TextField.maxLength 的格式化器即时截断，直接赋
+  /// text 会绕过去；粘贴/扫码超限不静默截断，由调用方提示用户）。
+  /// 2026-12-30：撤回 2026-12-29 的粘贴追加——体验后老板拍板改回全覆盖。
+  bool _setImportText(String value) {
+    if (value.length > _maxImportChars) return false;
+    _importController.text = value;
     _importController.selection =
-        TextSelection.collapsed(offset: merged.length); // 光标移到末尾
+        TextSelection.collapsed(offset: value.length); // 光标移到末尾
     return true;
   }
 
@@ -1047,13 +1044,13 @@ class _WalletWizardState extends State<WalletWizard> {
     );
   }
 
-  /// 从剪贴板读助记词**追加**到输入框当前文字之后（老板 2026-12-28：
-  /// 不覆盖已有内容）；剪贴板为空静默返回。
+  /// 从剪贴板读助记词整串**覆盖**写入输入框（2026-12-30 撤回追加方案，
+  /// 老板体验后拍板改回全覆盖）；剪贴板为空静默返回。
   Future<void> _pasteMnemonic() async {
     final text = await Clipboard.getData(Clipboard.kTextPlain);
     final value = text?.text?.trim();
     if (value == null || value.isEmpty || !mounted) return;
-    if (!_setImportText(value, append: true)) {
+    if (!_setImportText(value)) {
       setState(() => _error = l10n.wizardInputTooLong);
       return;
     }

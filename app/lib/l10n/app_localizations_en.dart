@@ -90,7 +90,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setLockSubmitChange => 'Update';
 
   @override
-  String get setLockDurationLabel => 'Auto-lock after inactivity';
+  String get setLockAutoLockLabel => 'Auto-lock';
+
+  @override
+  String setLockAfterInactivityDuration(String duration) {
+    return 'After inactivity of $duration';
+  }
 
   @override
   String get setLockOffLabel => 'Stop';

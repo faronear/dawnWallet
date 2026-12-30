@@ -1,0 +1,26 @@
+{
+  "utc": "20261230T052506.861Z",
+  "time": "2026-12-30 13:25+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "自动锁屏计时器对齐 einz 2026-12-30 改版",
+      "detail": [
+        "app/lib/widgets/set_lock_dialog.dart：时间轴套 InputDecorator（标题「自动锁屏/Auto-lock」），轴上方居中显示选中时长「每当离开 xx/After inactivity of xx」，停用顶点改红字 setLockOffExplain",
+        "提示语与时间轴间距：去掉 8px 留白，Slider 波纹半径 24→16（高度 48→32），Slider 与轴下标注共用同一 SliderTheme 保证刻度对齐",
+        "_setLockAxisWidth 同步扣除 InputDecorator 左右内缩（16 + gapPadding 4），段间距 20px 与上方两个 PIN 框一致",
+        "l10n 新增 setLockAutoLockLabel、setLockAfterInactivityDuration（{duration}），删除旧 setLockDurationLabel 并重新生成"
+      ]
+    },
+    {
+      "brief": "提交隔离与验证",
+      "detail": [
+        "flutter analyze 无问题；pubspec.lock 未被镜像污染",
+        "并发他人未提交改动（setLockHintHasPin 置空、setLockOffExplain 文案）已按 hunk 隔离，未纳入本提交"
+      ]
+    }
+  ]
+}

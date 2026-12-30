@@ -33,7 +33,15 @@
   "setLockNewPinLabelNoPin": "安全码（至少 6 位数字）",
   "setLockNewPinHint": "至少 6 位数字",
   "setLockSubmitChange": "更改",
-  "setLockDurationLabel": "自动锁屏每当离开",
+  "setLockAutoLockLabel": "自动锁屏",
+  "setLockAfterInactivityDuration": "每当离开 {duration}",
+  "@setLockAfterInactivityDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "setLockOffLabel": "停用",
   "setLockOffExplain": "清除安全码，停用自动锁屏",
   "lockDurationSecs": "{n} 秒",

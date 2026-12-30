@@ -33,7 +33,15 @@
   "setLockNewPinLabelNoPin": "Set PIN",
   "setLockNewPinHint": "At least 6 digits",
   "setLockSubmitChange": "Update",
-  "setLockDurationLabel": "Auto-lock after inactivity",
+  "setLockAutoLockLabel": "Auto-lock",
+  "setLockAfterInactivityDuration": "After inactivity of {duration}",
+  "@setLockAfterInactivityDuration": {
+    "placeholders": {
+      "duration": {
+        "type": "String"
+      }
+    }
+  },
   "setLockOffLabel": "Stop",
   "setLockOffExplain": "Remove the security PIN and stop auto-lock",
   "lockDurationSecs": "{n} s",

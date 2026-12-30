@@ -154,6 +154,10 @@ class _SetLockDialogState extends State<SetLockDialog> {
   // 480 封顶（与最大弹层同宽），全程单调连续。
   static const double _kDialogContentPadH = 24;
   static const double _kCardPadH = 14;
+  // 自动锁屏轴套在 InputDecorator 里（einz 2026-12-30 同款）：子元素内缩 =
+  // main.dart InputDecorationTheme.contentPadding.horizontal (16) +
+  // OutlineInputBorder.gapPadding (4)，两侧共 40。
+  static const double _kInputDecorInsetH = 16 + 4;
 
   /// 弹窗实际宽度（与 AlertDialog 的 constraints 同一套 clamp 逻辑）：
   /// 可用宽（屏宽 - 两侧 inset）夹在 [minWidth, 480] 区间。轴下标注定位
@@ -161,10 +165,13 @@ class _SetLockDialogState extends State<SetLockDialog> {
   double _dialogWidthFor(double screenWidth) =>
       (screenWidth - 2 * kSheetInsetH).clamp(kSheetMinWidth, kSheetMaxWidth);
 
-  /// 分组卡片内宽（轴下标注定位用）。
+  /// InputDecorator 内容区宽 = Slider 与轴下标注 [_lockAxisLabels] 的宽。
   double _setLockAxisWidth(double screenWidth) {
     final dialogWidth = _dialogWidthFor(screenWidth);
-    return dialogWidth - 2 * _kDialogContentPadH - 2 * _kCardPadH;
+    return dialogWidth -
+        2 * _kDialogContentPadH -
+        2 * _kCardPadH -
+        2 * _kInputDecorInsetH;
   }
 
   // （老板 2026-12-09 复刻 einz 1622f324：更换/清除双标签已删——「停用」走
@@ -636,72 +643,72 @@ class _SetLockDialogState extends State<SetLockDialog> {
                           revealable: !_hasPin,
                         ),
                       ),
-                      // 第三段：自动锁屏时长（对数轴，档位吸附 + 轴下可点标注）。
-                      // 改它不需要验当前安全码，与前两段互不干扰。
+                      // 第三段：自动锁屏时长（einz 2026-12-30 改版同步）：套
+                      // InputDecorator 与上方两个 PIN 输入框同款描边/标题；标题
+                      //「自动锁屏/Auto-lock」，轴上方居中显示当前选中时长，停在
+                      //「停用」顶点时改红字停用说明。间距 20px 与上方两 PIN 框一致。
                       _setLockGroupDivider(),
-                      // 停在「停用」顶点：整行换成红字说明（老板 2026-12-09）
-                      // 替换「自动锁屏每当离开 xxx」行
-                      Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(
-                            child: Text(
-                              // 停在「停用」顶点：整行换成红色说明；文案较长，
-                              // 窄弹窗放不下时靠 Expanded 自动换行（跟随 einz）
-                              _off
-                                  ? l10n.setLockOffExplain
-                                  : l10n.setLockDurationLabel,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: _off ? colors.error : colors.onSurface,
-                              ),
-                            ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: InputDecorator(
+                          decoration: InputDecoration(
+                            labelText: l10n.setLockAutoLockLabel,
                           ),
-                          const SizedBox(width: 12),
-                          // 停在「停用」顶点时不显示时长值——左侧红色说明
-                          // 已表达清楚，右侧再跟一个「停用」是重复（移植
-                          // einz 42d4734d，老板 2026-12-10）
-                          if (!_off)
-                            Text(
-                              _formatLockSeconds(_axisSeconds, l10n),
-                              style: TextStyle(
-                                // 字号明显大于左侧描述（13），拖轴时数值
-                                // 在标签旁变化，与时长轴滑块同走主题派生色
-                                fontSize: 18,
-                                fontWeight: FontWeight.w700,
-                                color: colors.primary,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Center(
+                                child: Text(
+                                  // 停在「停用」顶点：居中换成红字说明
+                                  _off
+                                      ? l10n.setLockOffExplain
+                                      : l10n.setLockAfterInactivityDuration(
+                                          _formatLockSeconds(_axisSeconds, l10n),
+                                        ),
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: _off ? colors.error : colors.primary,
+                                  ),
+                                ),
                               ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      // 时长轴滑块保持 Material 默认蓝（派生色比 electricBlue 略沉，
-                      // 与提交按钮的电光蓝形成控件/动作的层次差异——老板 2026-12-06
-                      // 确认"层级差异是特性"，控件强调色不并入主蓝统一）
-                      SliderTheme(
-                        // 轴线两端向外伸展（老板 2026-12-20）：默认
-                        // RoundSliderTrackShape 两端各留半个 thumb 的内缩，
-                        // 轴比两端正下方的标注更靠里——改为无内缩的矩形
-                        // 轨道，轴线与标注两端对齐。
-                        data: SliderTheme.of(context).copyWith(
-                          trackShape: const _FullWidthTrackShape(),
+                              // 轴线两端向外伸展（老板 2026-12-20）：与标注同源的
+                              // _FullWidthTrackShape；波纹半径 24→16 让 Slider
+                              // 高度 48→32，上方居中提示语紧贴轨道。标注与 Slider
+                              // 共用本主题，刻度仍对齐。
+                              SliderTheme(
+                                data: SliderTheme.of(context).copyWith(
+                                  trackShape: const _FullWidthTrackShape(),
+                                  overlayShape: const RoundSliderOverlayShape(
+                                      overlayRadius: 16),
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Slider(
+                                      value: _axisT,
+                                      min: 0,
+                                      // 未设 PIN 时没有停用顶点，轴只到时长段末尾
+                                      max: _hasPin ? 1.0 : _kDurationTMax,
+                                      label: _off
+                                          ? l10n.setLockOffLabel
+                                          : _formatLockSeconds(_axisSeconds, l10n),
+                                      onChanged: (value) =>
+                                          setState(() => _axisT = value),
+                                    ),
+                                    _lockAxisLabels(
+                                      l10n,
+                                      colors,
+                                      _setLockAxisWidth(screenWidth),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                        child: Slider(
-                        value: _axisT,
-                        min: 0,
-                        // 未设 PIN 时没有停用顶点，轴只到时长段末尾（60 分钟档）
-                        max: _hasPin ? 1.0 : _kDurationTMax,
-                        label: _off
-                            ? l10n.setLockOffLabel
-                            : _formatLockSeconds(_axisSeconds, l10n),
-                        onChanged: (value) => setState(() => _axisT = value),
-                      ),
-                      ),
-                      _lockAxisLabels(
-                        l10n,
-                        colors,
-                        _setLockAxisWidth(screenWidth),
                       ),
                     ],
                   ),

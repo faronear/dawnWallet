@@ -254,11 +254,17 @@ abstract class AppLocalizations {
   /// **'Update'**
   String get setLockSubmitChange;
 
-  /// No description provided for @setLockDurationLabel.
+  /// No description provided for @setLockAutoLockLabel.
   ///
   /// In en, this message translates to:
-  /// **'Auto-lock after inactivity'**
-  String get setLockDurationLabel;
+  /// **'Auto-lock'**
+  String get setLockAutoLockLabel;
+
+  /// No description provided for @setLockAfterInactivityDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'After inactivity of {duration}'**
+  String setLockAfterInactivityDuration(String duration);
 
   /// No description provided for @setLockOffLabel.
   ///

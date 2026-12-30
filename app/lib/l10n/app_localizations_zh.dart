@@ -90,7 +90,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setLockSubmitChange => '更改';
 
   @override
-  String get setLockDurationLabel => '自动锁屏每当离开';
+  String get setLockAutoLockLabel => '自动锁屏';
+
+  @override
+  String setLockAfterInactivityDuration(String duration) {
+    return '每当离开 $duration';
+  }
 
   @override
   String get setLockOffLabel => '停用';

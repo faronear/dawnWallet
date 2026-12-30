@@ -1,0 +1,19 @@
+{
+  "utc": "20261230T134252.992Z",
+  "time": "2026-12-30 21:42+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "全局关闭输入框悬停泛灰",
+      "detail": [
+        "老板 2026-12-30 反馈：转账目标地址、金额、Add token 合约地址、转账 comment 输入框鼠标悬停时底色变灰，暗示不可编辑。",
+        "根因：Flutter M3 的 InputDecorator._getHoverColor 在 filled:true 时把 decoration.hoverColor ?? ThemeData.hoverColor 混进 fillColor；项目未设 hoverColor，于是默认主题 hover 色把白底染灰。",
+        "先在三个字段单点加 hoverColor: Colors.transparent，随后按老板理由（灰底＝不可编辑）改为全局方案：main.dart inputDecorationTheme 加 hoverColor: Colors.transparent，并撤掉单点覆盖。全 app filled 输入框悬停均保持自身 fillColor，粘贴/扫码等点击按钮的 hover 反馈不受影响。",
+        "flutter analyze 0 issues；LEVEL=1 npm run app-mac-reload 已热重载；老板要求 commit and push。"
+      ]
+    }
+  ]
+}

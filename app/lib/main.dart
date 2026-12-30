@@ -272,6 +272,10 @@ class _DawnAppState extends State<DawnApp> {
               fontSize: 20, fontWeight: FontWeight.w700, color: Color(0xFF1E2A44)),
         ),
         inputDecorationTheme: InputDecorationTheme(
+          // 悬停不泛灰（老板 2026-12-30）：M3 默认把 ThemeData.hoverColor
+          // 混进 filled 输入框底色，看起来像禁用不可编辑；全局关掉，
+          // 输入框一律保持自身 fillColor
+          hoverColor: Colors.transparent,
           labelStyle: const TextStyle(fontSize: 16, color: Color(0xFF5A6580)),
           hintStyle: const TextStyle(color: Color(0xFFA6AEC4)),
           contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),

@@ -89,12 +89,14 @@ class _AddCoinDialogState extends State<AddCoinDialog> {
       runSpacing: 10,
       children: [
         for (final chain in widget.chains)
-          InkWell(
-            borderRadius: BorderRadius.circular(10),
+          // 反馈走全 app 统一的 Clickable（老板 2026-12-30：桌面端要
+          // 手型光标 + 悬停变色，裸 InkWell 两样都没有）
+          Clickable(
             onTap: () => setState(() {
               _chain = chain;
               _error = null;
             }),
+            borderRadius: BorderRadius.circular(10),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
               decoration: BoxDecoration(

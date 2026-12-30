@@ -221,13 +221,13 @@ abstract class AppLocalizations {
   /// No description provided for @setLockHintNoPin.
   ///
   /// In en, this message translates to:
-  /// **'Auto-lock after being inactive for a while.'**
+  /// **'Auto-lock after inactivity. Protects sensitive operations.'**
   String get setLockHintNoPin;
 
   /// No description provided for @setLockHintHasPin.
   ///
   /// In en, this message translates to:
-  /// **'Update or stop the current security PIN.'**
+  /// **'Auto-lock after inactivity. Protects sensitive operations.'**
   String get setLockHintHasPin;
 
   /// No description provided for @setLockNewPinLabel.
@@ -275,7 +275,7 @@ abstract class AppLocalizations {
   /// No description provided for @setLockOffExplain.
   ///
   /// In en, this message translates to:
-  /// **'Remove the security PIN and stop auto-lock'**
+  /// **'Delete the PIN and stop auto-lock'**
   String get setLockOffExplain;
 
   /// No description provided for @lockDurationSecs.
@@ -509,7 +509,7 @@ abstract class AppLocalizations {
   /// No description provided for @assetPageAccountsMnemonicHint.
   ///
   /// In en, this message translates to:
-  /// **'Tap to switch wallet, long-press to drag & sort'**
+  /// **'Tap to switch wallet, hold to drag & sort'**
   String get assetPageAccountsMnemonicHint;
 
   /// No description provided for @assetPageNoAccounts.
@@ -1337,7 +1337,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupShowHint.
   ///
   /// In en, this message translates to:
-  /// **'Long-press to show'**
+  /// **'Hold to show'**
   String get walletBackupShowHint;
 
   /// No description provided for @walletDeleteAction.
@@ -1427,7 +1427,7 @@ abstract class AppLocalizations {
   /// No description provided for @walletBackupQrShowHint.
   ///
   /// In en, this message translates to:
-  /// **'Long-press to show'**
+  /// **'Hold to show'**
   String get walletBackupQrShowHint;
 
   /// No description provided for @coinSheetHistoryEmpty.
@@ -1481,7 +1481,7 @@ abstract class AppLocalizations {
   /// No description provided for @setLockDialogTitleHasPin.
   ///
   /// In en, this message translates to:
-  /// **'Update security PIN'**
+  /// **'Change security PIN'**
   String get setLockDialogTitleHasPin;
 
   /// No description provided for @wizardInvalidPrivateKey.

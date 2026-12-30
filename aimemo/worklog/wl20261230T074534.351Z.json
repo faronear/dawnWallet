@@ -1,0 +1,14 @@
+{
+  "utc": "20261230T074534.351Z",
+  "time": "2026-12-30 15:45+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "英文手势文案改 Hold to show / Hold to drag & sort",
+      "detail": "按 Hold to …（按住持续保持状态、松开结束）与 Long-press to …（按住到阈值触发一次性动作）的区分：walletBackupShowHint、walletBackupQrShowHint 由 Long-press to show 改 Hold to show；assetPageAccountsMnemonicHint 由 long-press to drag & sort 改 hold to drag & sort。中文「长按显示 / 长按拖拽排序」不变。与 einz 同步调整，flutter gen-l10n 已重生成，flutter analyze 通过，LEVEL=1 npm run app-mac-reload 已发。"
+    }
+  ]
+}

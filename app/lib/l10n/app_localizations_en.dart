@@ -72,10 +72,12 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get setLockHintNoPin => 'Auto-lock after being inactive for a while.';
+  String get setLockHintNoPin =>
+      'Auto-lock after inactivity. Protects sensitive operations.';
 
   @override
-  String get setLockHintHasPin => 'Update or stop the current security PIN.';
+  String get setLockHintHasPin =>
+      'Auto-lock after inactivity. Protects sensitive operations.';
 
   @override
   String get setLockNewPinLabel => 'Set new PIN (optional)';
@@ -101,7 +103,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setLockOffLabel => 'Stop';
 
   @override
-  String get setLockOffExplain => 'Remove the security PIN and stop auto-lock';
+  String get setLockOffExplain => 'Delete the PIN and stop auto-lock';
 
   @override
   String lockDurationSecs(int n) {
@@ -246,7 +248,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assetPageAccountsMnemonicHint =>
-      'Tap to switch wallet, long-press to drag & sort';
+      'Tap to switch wallet, hold to drag & sort';
 
   @override
   String get assetPageNoAccounts => 'No wallet';
@@ -699,7 +701,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Keep it safe and secret! Never lose or leak it.';
 
   @override
-  String get walletBackupShowHint => 'Long-press to show';
+  String get walletBackupShowHint => 'Hold to show';
 
   @override
   String get walletDeleteAction => 'Delete wallet';
@@ -747,7 +749,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get walletBackupSwitchToWords => 'Switch to words';
 
   @override
-  String get walletBackupQrShowHint => 'Long-press to show';
+  String get walletBackupQrShowHint => 'Hold to show';
 
   @override
   String get coinSheetHistoryEmpty => 'No transactions yet';
@@ -775,7 +777,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get setLockDialogTitleNoPin => 'Create security PIN';
 
   @override
-  String get setLockDialogTitleHasPin => 'Update security PIN';
+  String get setLockDialogTitleHasPin => 'Change security PIN';
 
   @override
   String get wizardInvalidPrivateKey =>

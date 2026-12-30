@@ -27,8 +27,8 @@
       }
     }
   },
-  "setLockHintNoPin": "每次离开一定时间就自动锁屏",
-  "setLockHintHasPin": "更改或停用当前安全码",
+  "setLockHintNoPin": "超时自动锁屏；保护重要操作",
+  "setLockHintHasPin": "超时自动锁屏；保护重要操作",
   "setLockNewPinLabel": "设置新安全码（可选）",
   "setLockNewPinLabelNoPin": "安全码（至少 6 位数字）",
   "setLockNewPinHint": "至少 6 位数字",
@@ -43,7 +43,7 @@
     }
   },
   "setLockOffLabel": "停用",
-  "setLockOffExplain": "清除安全码，停用自动锁屏",
+  "setLockOffExplain": "删除安全码，不再自动锁屏",
   "lockDurationSecs": "{n} 秒",
   "@lockDurationSecs": {
     "placeholders": {
@@ -314,7 +314,7 @@
   "startupFailedClearDataMessage": "清空本应用的全部数据全新重启，但你将无法找回从前的内容。",
   "walletBackupNoPinTitle": "尚未设置安全码",
   "walletSendNoPinTitle": "尚未设置安全码",
-  "walletBackupNoPinWarning": "这很危险！强烈建议您首先设置本机安全码，否则任何人拿到您的设备就能偷走您的资产。如不设置，请确保只有您能使用本设备。",
+  "walletBackupNoPinWarning": "这很危险！强烈建议您首先设置本机安全码，否则任何人拿到这台设备就能偷走您的资产。如不设置，请确保只有您能使用本机。",
   "walletBackupSetupPin": "设置安全码",
   "walletBackupContinueView": "仍要复现",
   "walletBackupGateTitle": "验证安全码",
@@ -331,7 +331,7 @@
   "walletDeleteConfirmHintPlaceholder": "钱包名称",
   "walletDeleteConfirmButton": "删除",
   "walletDeleteNoPinTitle": "尚未设置安全码",
-  "walletDeleteNoPinWarning": "这很危险！强烈建议您首先设置本机安全码，否则任何人拿到您的设备就可能导致您的资产永久损失。如不设置，请确保只有您能使用本设备。",
+  "walletDeleteNoPinWarning": "这很危险！强烈建议您首先设置本机安全码，否则任何人拿到这台设备就可能导致您的资产永久损失。如不设置，请确保只有您能使用本机。",
   "walletDeleteNoPinSetup": "设置安全码",
   "walletDeleteNoPinContinue": "仍然删除",
   "walletDeleteGateTitle": "验证安全码",

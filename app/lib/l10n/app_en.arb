@@ -27,8 +27,8 @@
       }
     }
   },
-  "setLockHintNoPin": "Auto-lock after being inactive for a while.",
-  "setLockHintHasPin": "Update or stop the current security PIN.",
+  "setLockHintNoPin": "Auto-lock after inactivity. Protects sensitive operations.",
+  "setLockHintHasPin": "Auto-lock after inactivity. Protects sensitive operations.",
   "setLockNewPinLabel": "Set new PIN (optional)",
   "setLockNewPinLabelNoPin": "Set PIN",
   "setLockNewPinHint": "At least 6 digits",
@@ -43,7 +43,7 @@
     }
   },
   "setLockOffLabel": "Stop",
-  "setLockOffExplain": "Remove the security PIN and stop auto-lock",
+  "setLockOffExplain": "Delete the PIN and stop auto-lock",
   "lockDurationSecs": "{n} s",
   "@lockDurationSecs": {
     "placeholders": {
@@ -169,7 +169,7 @@
   "aboutVersionLabel": "Version",
   "aboutDownloadLabel": "Download",
   "assetPageRenameTitle": "Rename wallet",
-  "assetPageAccountsMnemonicHint": "Tap to switch wallet, long-press to drag & sort",
+  "assetPageAccountsMnemonicHint": "Tap to switch wallet, hold to drag & sort",
   "assetPageNoAccounts": "No wallet",
   "walletRequiredNotice": "Please add a wallet first",
   "assetPageMoreChainsSoon": "Coming soon",
@@ -321,7 +321,7 @@
   "walletBackupGateHint": "Only the owner of this wallet can reveal the mnemonic. Enter your PIN to reveal.",
   "walletBackupRiskTitle": "Reveal mnemonic",
   "walletBackupMnemonicHint": "Keep it safe and secret! Never lose or leak it.",
-  "walletBackupShowHint": "Long-press to show",
+  "walletBackupShowHint": "Hold to show",
   "walletDeleteAction": "Delete wallet",
   "walletDeleteConfirmTitle": "Delete wallet",
   "walletDeleteConfirmHint": "This wallet will be removed from this device. This is high-risk operation and cannot be undone — make sure you have backed up the mnemonic/private key, otherwise the assets are unrecoverable. Enter the wallet name:",
@@ -336,7 +336,7 @@
   "walletDeleteDone": "Wallet deleted",
   "walletBackupSwitchToQr": "Switch to QR code",
   "walletBackupSwitchToWords": "Switch to words",
-  "walletBackupQrShowHint": "Long-press to show",
+  "walletBackupQrShowHint": "Hold to show",
   "coinSheetHistoryEmpty": "No transactions yet",
   "coinSheetHistoryLoadMore": "Load more",
   "coinSheetHistorySelf": "This address",
@@ -345,7 +345,7 @@
   "sendConfirmPinTitle": "Verify PIN",
   "sendConfirmPinHint": "To protect your assets, please enter your PIN to send.",
   "setLockDialogTitleNoPin": "Create security PIN",
-  "setLockDialogTitleHasPin": "Update security PIN",
+  "setLockDialogTitleHasPin": "Change security PIN",
   "wizardInvalidPrivateKey": "Invalid private key. A valid key must be 64 hex digits or a compressed WIF, no space, non-zero and below the secp256k1 order.",
   "wizardDuplicatePrivateKey": "A wallet with this private key already exists in the app.",
   "walletBackupPrivateKeyTitle": "Reveal private key",

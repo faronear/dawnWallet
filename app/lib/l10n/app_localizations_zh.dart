@@ -72,10 +72,10 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get setLockHintNoPin => '每次离开一定时间就自动锁屏';
+  String get setLockHintNoPin => '超时自动锁屏；保护重要操作';
 
   @override
-  String get setLockHintHasPin => '更改或停用当前安全码';
+  String get setLockHintHasPin => '超时自动锁屏；保护重要操作';
 
   @override
   String get setLockNewPinLabel => '设置新安全码（可选）';
@@ -101,7 +101,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get setLockOffLabel => '停用';
 
   @override
-  String get setLockOffExplain => '清除安全码，停用自动锁屏';
+  String get setLockOffExplain => '删除安全码，不再自动锁屏';
 
   @override
   String lockDurationSecs(int n) {
@@ -645,7 +645,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walletBackupNoPinWarning =>
-      '这很危险！强烈建议您首先设置本机安全码，否则任何人拿到您的设备就能偷走您的资产。如不设置，请确保只有您能使用本设备。';
+      '这很危险！强烈建议您首先设置本机安全码，否则任何人拿到这台设备就能偷走您的资产。如不设置，请确保只有您能使用本机。';
 
   @override
   String get walletBackupSetupPin => '设置安全码';
@@ -689,7 +689,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get walletDeleteNoPinWarning =>
-      '这很危险！强烈建议您首先设置本机安全码，否则任何人拿到您的设备就可能导致您的资产永久损失。如不设置，请确保只有您能使用本设备。';
+      '这很危险！强烈建议您首先设置本机安全码，否则任何人拿到这台设备就可能导致您的资产永久损失。如不设置，请确保只有您能使用本机。';
 
   @override
   String get walletDeleteNoPinSetup => '设置安全码';

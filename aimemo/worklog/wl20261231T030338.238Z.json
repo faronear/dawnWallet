@@ -1,0 +1,18 @@
+{
+  "utc": "20261231T030338.238Z",
+  "time": "2026-12-31 11:03+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "dawnWallet 密码小眼睛同步 einz 设计（点按 3 秒 + 长按持续 + 恒睁眼蓝高亮）",
+      "detail": [
+        "新增共用组件 RevealEyeButton 并接入 PassphraseField 与 set_lock_dialog 新 PIN 解锁行：点按亮出 3 秒后自动回暗码、长按持续到松开；图标恒为 Icons.visibility，查看中高亮为 InputDecorationTheme.focusedBorder（BrandTokens.activeColor）同色蓝，恢复暗码回灰；保留 skipTraversal 焦点节点与 revealPassword 语义标签",
+        "币种详情弹层 coin_sheet.dart 的 _visibilityEyeButton 是币种显示/隐藏开关，不是密码显隐，按老板要求保留『睁眼/闭眼』状态切换",
+        "新增 reveal_eye_button_test.dart 覆盖点按计时、长按持续与蓝高亮；scripts/testAll.sh 全量通过"
+      ]
+    }
+  ]
+}

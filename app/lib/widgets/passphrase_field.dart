@@ -1,12 +1,11 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../l10n/app_localizations.dart';
 import 'editable_field.dart';
+import 'reveal_eye_button.dart';
 
-/// 口令输入框：默认暗码，右侧眼睛点一下看明文、**3 秒后自动回到暗码**。
+/// 口令输入框：默认暗码，右侧眼睛点按看明文 3 秒后自动回暗码、长按持续显示。
 ///
 /// 为什么抽成共用组件（2026-09-15）：ChatPage 的"改口令"弹窗与 SetupPage 的
 /// "设置/验证共享口令"步骤都要这个行为——两份实现必然漂移（此前只有弹窗有眼睛，
@@ -62,7 +61,6 @@ class PassphraseField extends StatefulWidget {
 
 class _PassphraseFieldState extends State<PassphraseField> {
   bool _revealed = false;
-  Timer? _timer;
 
   /// 眼睛的焦点节点：`skipTraversal` → 桌面版按 TAB 时**跳过**这个小眼睛，
   /// 焦点从本输入框直接去下一个输入框（老板 2026-09-22）。
@@ -76,20 +74,8 @@ class _PassphraseFieldState extends State<PassphraseField> {
 
   @override
   void dispose() {
-    _timer?.cancel();
     _revealFocusNode.dispose();
     super.dispose();
-  }
-
-  void _toggle() {
-    setState(() => _revealed = !_revealed);
-    _timer?.cancel();
-    if (_revealed) {
-      // 明文只停留 3 秒：防止"点开忘关"把口令晾在屏幕上
-      _timer = Timer(const Duration(seconds: 3), () {
-        if (mounted) setState(() => _revealed = false);
-      });
-    }
   }
 
   @override
@@ -111,15 +97,11 @@ class _PassphraseFieldState extends State<PassphraseField> {
       // 眼睛在**编辑与暗码两个维度都成立**：EditableField 的 suffix 随编辑态
       // 恒展示（本组件不开只读态，所以等于常驻）；明/暗由 _revealed 决定。
       editableSuffix: widget.showReveal
-          ? IconButton(
+          ? RevealEyeButton(
+              revealed: _revealed,
+              onRevealChanged: (value) => setState(() => _revealed = value),
               focusNode: _revealFocusNode, // TAB 跳过（见字段注释）
-              icon: Icon(
-                _revealed ? Icons.visibility : Icons.visibility_off,
-                semanticLabel: _revealed
-                    ? AppLocalizations.of(context)?.hidePassword
-                    : AppLocalizations.of(context)?.revealPassword,
-              ),
-              onPressed: _toggle,
+              semanticLabel: AppLocalizations.of(context)?.revealPassword,
             )
           : null,
     );

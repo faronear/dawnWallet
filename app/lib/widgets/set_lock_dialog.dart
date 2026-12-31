@@ -27,6 +27,7 @@ import 'dialog_keyboard.dart';
 import 'sheet_metrics.dart';
 import 'editable_field.dart';
 import 'passphrase_field.dart';
+import 'reveal_eye_button.dart';
 import 'top_notice.dart';
 
 /// 弹出安全码设置弹窗。[payload] 由调用方构造（钱包占位包）；[db] 测试注入用。
@@ -99,7 +100,6 @@ class _SetLockDialogState extends State<SetLockDialog> {
   // 尾标换成小眼睛（明文 3 秒自动回暗码）。
   final _newPinFocus = FocusNode();
   bool _newPinRevealed = false;
-  Timer? _newPinRevealTimer;
   late final _newPinRevealFocus = FocusNode(
       skipTraversal: true, debugLabel: 'set-lock-pin-reveal');
   bool get _hasPin => widget.hasPin;
@@ -196,7 +196,6 @@ class _SetLockDialogState extends State<SetLockDialog> {
     _pinCtrl.dispose();
     _newPinFocus.dispose();
     _newPinRevealFocus.dispose();
-    _newPinRevealTimer?.cancel();
     super.dispose();
   }
 
@@ -516,28 +515,12 @@ class _SetLockDialogState extends State<SetLockDialog> {
                   inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                   obscureText: !_newPinRevealed,
                   editIconTooltip: l10n.chatPageEdit,
-                  editableSuffix: IconButton(
+                  editableSuffix: RevealEyeButton(
+                    revealed: _newPinRevealed,
+                    onRevealChanged: (value) =>
+                        setState(() => _newPinRevealed = value),
                     focusNode: _newPinRevealFocus, // TAB 跳过（State 持有，见上）
-                    icon: Icon(
-                      _newPinRevealed
-                          ? Icons.visibility
-                          : Icons.visibility_off,
-                      semanticLabel: _newPinRevealed
-                          ? l10n.hidePassword
-                          : l10n.revealPassword,
-                    ),
-                    onPressed: () {
-                      setState(() => _newPinRevealed = !_newPinRevealed);
-                      _newPinRevealTimer?.cancel();
-                      if (_newPinRevealed) {
-                        // 明文只停留 3 秒（与 PassphraseField 同策略）
-                        _newPinRevealTimer = Timer(
-                            const Duration(seconds: 3),
-                            () => mounted
-                                ? setState(() => _newPinRevealed = false)
-                                : null);
-                      }
-                    },
+                    semanticLabel: l10n.revealPassword,
                   ),
               )
               // 常规模式：小眼睛统一走共用组件 PassphraseField（3 秒后自动变回

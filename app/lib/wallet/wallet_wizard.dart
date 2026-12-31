@@ -1278,6 +1278,17 @@ class _MaskedTextController extends TextEditingController {
   @override
   String get text => _realText;
 
+  /// 渲染必须走 [value.text]（显示串）而不是 [text]（真实串）：
+  /// TextEditingController.buildTextSpan 默认用 `text` getter 构造 TextSpan，
+  /// 不覆盖这里会导致界面直接回显明文、小眼睛失去效果。
+  @override
+  TextSpan buildTextSpan({
+    required BuildContext context,
+    TextStyle? style,
+    required bool withComposing,
+  }) =>
+      TextSpan(style: style, text: value.text);
+
   @override
   set text(String newText) {
     _realText = newText;

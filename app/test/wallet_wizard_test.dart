@@ -20,6 +20,18 @@ import 'package:dawn_wallet/widgets/lock_app_bar_button.dart';
 
 LocalDatabase _testDb() => LocalDatabase.forTesting(NativeDatabase.memory());
 
+/// 取 EditableText 实际渲染的文本（走 controller.buildTextSpan），
+/// 用来验证屏幕所见而不是只看 controller.value.text。
+String _renderedText(WidgetTester tester) {
+  final finder = find.byType(EditableText);
+  final element = tester.element(finder);
+  return tester.widget<EditableText>(finder).controller.buildTextSpan(
+        context: element,
+        style: const TextStyle(),
+        withComposing: false,
+      ).toPlainText();
+}
+
 void main() {
   setUp(() {
     PackageInfo.setMockInitialValues(
@@ -344,23 +356,25 @@ void main() {
     expect(controller.value.text, contains('•'));
     expect(controller.value.text.length, mnemonic.length,
         reason: '等长打码：空格与光标位置对齐');
+    expect(_renderedText(tester), controller.value.text,
+        reason: '屏幕所见必须是打码串，不能回显明文');
 
     await tester.tap(find.byIcon(Icons.visibility));
     await tester.pump();
-    expect(controller.value.text, mnemonic, reason: '点按显示明文');
+    expect(_renderedText(tester), mnemonic, reason: '点按显示明文');
     await tester.pump(const Duration(seconds: 3));
-    expect(controller.value.text, isNot(mnemonic), reason: '3 秒后自动回打码');
+    expect(_renderedText(tester), isNot(mnemonic), reason: '3 秒后自动回打码');
 
     final gesture = await tester.startGesture(
       tester.getCenter(find.byIcon(Icons.visibility)),
     );
     await tester.pump(const Duration(milliseconds: 600));
-    expect(controller.value.text, mnemonic, reason: '长按显示明文');
+    expect(_renderedText(tester), mnemonic, reason: '长按显示明文');
     await tester.pump(const Duration(seconds: 4));
-    expect(controller.value.text, mnemonic, reason: '长按期间不自动回打码');
+    expect(_renderedText(tester), mnemonic, reason: '长按期间不自动回打码');
     await gesture.up();
     await tester.pump();
-    expect(controller.value.text, isNot(mnemonic), reason: '松手立即回打码');
+    expect(_renderedText(tester), isNot(mnemonic), reason: '松手立即回打码');
   });
 
   testWidgets('观察地址页：公开地址不打码也不给小眼睛', (tester) async {
@@ -482,8 +496,16 @@ void main() {
     final controller =
         tester.widget<TextField>(find.byType(TextField)).controller!;
     expect(controller.text, 'abandon about');
-    expect(controller.value.text, isNot('abandon about'));
-    expect(controller.value.text, contains('•'));
+    expect(_renderedText(tester), isNot('abandon about'),
+        reason: '确认页屏幕所见也必须打码');
+    expect(_renderedText(tester), contains('•'));
+
+    await tester.tap(find.byIcon(Icons.visibility));
+    await tester.pump();
+    expect(_renderedText(tester), 'abandon about', reason: '点按眼睛显示明文');
+    await tester.pump(const Duration(seconds: 3));
+    expect(_renderedText(tester), isNot('abandon about'),
+        reason: '3 秒后自动回打码');
   });
 
   testWidgets('向导页顶栏不显示锁屏按钮（老板 2026-12-19 改判）', (tester) async {

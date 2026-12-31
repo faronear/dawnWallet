@@ -1,0 +1,19 @@
+{
+  "utc": "20261231T064028.153Z",
+  "time": "2026-12-31 14:40+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "修复向导多行打码界面回显明文（覆盖 buildTextSpan）",
+      "detail": [
+        "老板 2026-12-31 实测：Confirm your mnemonic 与 Import existing wallet 页键盘输入即刻回显明文，小眼睛点亮但无效果。",
+        "根因：_MaskedTextController 覆写了 text getter 返回真实文本，而 Flutter TextEditingController.buildTextSpan 默认用 `text` getter 构造渲染 TextSpan（不是 value.text）；此前测试只断言 controller.value.text 是打码串，漏检屏幕实际渲染。",
+        "修复：_MaskedTextController 覆写 buildTextSpan 用 value.text（显示串）渲染；测试新增 _renderedText helper 读 EditableText.controller.buildTextSpan 的 toPlainText()，导入页与确认页均验证默认打码、点按 3 秒/长按显示明文。",
+        "flutter analyze 0，wallet_wizard_test 16 项全过；LEVEL=1 热重载（PID 文件 35394 + 另一个在跑的 macOS session 18538 各发一次）。教训：验证渲染类改动要断言最终 TextSpan/屏幕文本，不能只查 controller.value。"
+      ]
+    }
+  ]
+}

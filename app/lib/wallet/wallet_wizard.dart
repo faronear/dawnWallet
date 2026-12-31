@@ -977,11 +977,22 @@ class _WalletWizardState extends State<WalletWizard> {
   /// 私钥 hex/WIF 约 52–66 字符；512 留足余量又能挡住误贴整篇文章。
   static const int _maxImportChars = 512;
 
+  /// 观察地址允许的字符集（老板 2026-12-31）：禁止空格与回车，只保留
+  /// detectWatchAddress 目前支持的所有链地址字符——
+  /// EVM / BTC(base58, bech32) / Solana 为 [0-9A-Za-z]，
+  /// TON friendly 为 base64url（额外 - _），TON raw 为 `0:<hex>`（额外 :）。
+  static final RegExp _watchAddressAllowed = RegExp(r'[0-9A-Za-z_:-]');
+  static final RegExp _watchAddressDisallowed = RegExp(r'[^0-9A-Za-z_:-]');
+
   /// 整串覆盖写入导入输入框（粘贴/扫码共用）。超过最大字符数拒绝写入并
   /// 返回 false（手动输入由 TextField.maxLength 的格式化器即时截断，直接赋
   /// text 会绕过去；粘贴/扫码超限不静默截断，由调用方提示用户）。
   /// 2026-12-30：撤回 2026-12-29 的粘贴追加——体验后老板拍板改回全覆盖。
   bool _setImportText(String value) {
+    // 粘贴/扫码绕过 inputFormatters，观察地址需同口径剔除空白与非法字符
+    if (_flow?.isWatchOnly ?? false) {
+      value = value.replaceAll(_watchAddressDisallowed, '');
+    }
     if (value.length > _maxImportChars) return false;
     _importController.text = value;
     _importController.selection =
@@ -1018,12 +1029,16 @@ class _WalletWizardState extends State<WalletWizard> {
                 TextField(
                   controller: _importController,
                   // 打码由 _MaskedTextController 接管（观察地址不打码）
-                  // minLines 起步 2 行（老板 2026-12-20），maxLines null =
-                  // 随内容生长；滚动视图给无界高度，输入框永不被压缩
-                  minLines: 2,
-                  maxLines: null,
+                  // 观察地址禁空格/回车，固定单行；助记词/私钥仍 2 行起步
+                  // 随内容生长（老板 2026-12-20）
+                  minLines: watchOnly ? 1 : 2,
+                  maxLines: watchOnly ? 1 : null,
                   maxLength: _maxImportChars,
                   maxLengthEnforcement: MaxLengthEnforcement.enforced,
+                  // 输入层过滤：粘贴/扫码在 _setImportText 里同口径清洗
+                  inputFormatters: watchOnly
+                      ? [FilteringTextInputFormatter.allow(_watchAddressAllowed)]
+                      : null,
                   autofocus: true,
                   decoration: InputDecoration(
                     labelText: watchOnly

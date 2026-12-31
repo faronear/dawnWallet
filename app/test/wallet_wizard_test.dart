@@ -386,6 +386,71 @@ void main() {
     );
   });
 
+  testWidgets('观察地址页：空格/回车被过滤，TON 的 - _ : 仍可输入', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WalletWizard)),
+    )!;
+    await tester.tap(find.text(l10n.wizardWatchCardTitle));
+    await tester.pumpAndSettle();
+
+    final field = find.byType(TextField);
+    expect(tester.widget<TextField>(field).maxLines, 1);
+    await tester.enterText(field, ' 0x1111 2222\n3333 ');
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(field).controller!.value.text,
+      '0x111122223333',
+      reason: '空格与回车不得进入观察地址框',
+    );
+
+    // TON friendly（base64url 含 - _）与 raw（0:<hex> 含 :）不受影响
+    await tester.enterText(field, 'EQ-ab_CD:0123');
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(field).controller!.value.text,
+      'EQ-ab_CD:0123',
+    );
+  });
+
+  testWidgets('观察地址页：粘贴带空格/换行的地址自动清洗', (tester) async {
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.getData') {
+        return <String, dynamic>{
+          'text': ' 0x1234 5678\n90ab ',
+        };
+      }
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(
+          SystemChannels.platform,
+          null,
+        ));
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WalletWizard)),
+    )!;
+    await tester.tap(find.text(l10n.wizardWatchCardTitle));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(Icons.content_paste));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.value.text,
+      '0x1234567890ab',
+    );
+  });
+
   testWidgets('创建流确认页：助记词输入默认打码并带小眼睛', (tester) async {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('zh'),

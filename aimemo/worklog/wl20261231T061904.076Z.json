@@ -1,0 +1,19 @@
+{
+  "utc": "20261231T061904.076Z",
+  "time": "2026-12-31 14:19+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "观察地址输入禁空格/回车，字符集覆盖全部已支持链",
+      "detail": [
+        "老板 2026-12-31 要求：Watch only address 不允许输入空格、回车，只允许数字和字母，并确认是否覆盖所有区块链。",
+        "核查 detectWatchAddress 支持 EVM(hex)、BTC(base58/bech32)、TON(friendly base64url 含 - _、raw 0:<hex> 含 :)、Solana(base58)。纯 [0-9A-Za-z] 会挡掉合法 TON 地址，故字符集定为 [0-9A-Za-z_:-]（实测 2000 个 TON friendly 地址中 - 与 _ 均高频出现）。",
+        "实现：wallet_wizard.dart 观察地址框固定单行（minLines/maxLines = 1）+ FilteringTextInputFormatter 过滤；粘贴/扫码走 _setImportText 绕过 inputFormatters，故同口径 replaceAll 清洗空白与非法字符后再做 512 长度校验。助记词/私钥的多行与打码不受影响。",
+        "新增 2 个 widget 测试：键入空格/回车过滤且 TON 的 - _ : 保留、粘贴带空格换行自动清洗；flutter analyze 0，wallet_wizard_test + watch_address_test 24 项全过，LEVEL=1 热重载待验收。"
+      ]
+    }
+  ]
+}

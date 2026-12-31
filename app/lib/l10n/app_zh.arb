@@ -194,7 +194,6 @@
   "wizardBackupHint": "安全并机密保管这些词！绝不要丢失或泄漏！",
   "wizardBackupAck": "我已安全并机密保管这些词",
   "wizardConfirmTitle": "确认助记词",
-  "wizardConfirmHint": "输入上一页创建的助记词",
   "wizardImportTitle": "导入已有钱包",
   "wizardNameTitle": "命名你的钱包",
   "wizardCreateCardTitle": "创建全新钱包",

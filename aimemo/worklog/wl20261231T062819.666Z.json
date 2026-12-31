@@ -1,0 +1,18 @@
+{
+  "utc": "20261231T062819.666Z",
+  "time": "2026-12-31 14:28+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "删除未使用的 l10n key wizardConfirmHint",
+      "detail": [
+        "老板 2026-12-31 确认删除：wizardConfirmHint 自 2026-12-20 确认页去掉小标题后已无任何 UI 引用，仅留在 arb 与生成文件里。",
+        "从 app_en.arb / app_zh.arb 删除该条目，npm run l10n 重新生成 app_localizations*.dart；同步更新 wallet_wizard.dart:923 注释，不再提及已删除的 key。flutter analyze 0，全项目无 wizardConfirmHint 引用，LEVEL=1 热重载。",
+        "工作区里另一处未提交的文案改动（wizardConfirmMnemonicLabel / wizardMnemonicMismatch 等）与本次无关，按 hunk 只 stage 本任务的删除，未一并提交他人改动。"
+      ]
+    }
+  ]
+}

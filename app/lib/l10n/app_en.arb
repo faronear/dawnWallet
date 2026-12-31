@@ -194,7 +194,6 @@
   "wizardBackupHint": "Keep it safe and secret! Never lose or leak it!",
   "wizardBackupAck": "I have kept it safe and secret",
   "wizardConfirmTitle": "Confirm your mnemonic",
-  "wizardConfirmHint": "Enter the mnemonic created on the previous page",
   "wizardImportTitle": "Import existing wallet",
   "wizardNameTitle": "Name your wallet",
   "wizardCreateCardTitle": "Create",

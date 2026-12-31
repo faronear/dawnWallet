@@ -319,9 +319,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardConfirmTitle => '确认助记词';
 
   @override
-  String get wizardConfirmHint => '输入上一页创建的助记词';
-
-  @override
   String get wizardImportTitle => '导入已有钱包';
 
   @override

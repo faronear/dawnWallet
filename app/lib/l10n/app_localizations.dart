@@ -656,12 +656,6 @@ abstract class AppLocalizations {
   /// **'Confirm your mnemonic'**
   String get wizardConfirmTitle;
 
-  /// No description provided for @wizardConfirmHint.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the mnemonic created on the previous page'**
-  String get wizardConfirmHint;
-
   /// No description provided for @wizardImportTitle.
   ///
   /// In en, this message translates to:

@@ -331,10 +331,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardConfirmTitle => 'Confirm your mnemonic';
 
   @override
-  String get wizardConfirmHint =>
-      'Enter the mnemonic created on the previous page';
-
-  @override
   String get wizardImportTitle => 'Import existing wallet';
 
   @override

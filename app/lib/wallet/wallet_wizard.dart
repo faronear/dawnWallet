@@ -920,7 +920,7 @@ class _WalletWizardState extends State<WalletWizard> {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // 不显示小标题 wizardConfirmHint（老板 2026-12-20）：腾空间给输入框
+        // 不显示小标题（老板 2026-12-20）：腾空间给输入框
         _stepHeader(l10n.wizardConfirmTitle),
         Flexible(
           child: SingleChildScrollView(

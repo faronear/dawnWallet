@@ -81,6 +81,37 @@ void main() {
     // 落盘在测试环境不可用（Keychain 缺失），不要求 doneId 被设置
   });
 
+  testWidgets('创建流确认页：换行/多空格/大小写抄写也匹配（与导入页同归一化）', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    await tester.tap(find.text('创建全新钱包'));
+    await tester.pumpAndSettle();
+    final allText = tester.widgetList<Text>(find.byType(Text)).map((t) => t.data).toList();
+    final words = allText
+        .where((d) => d != null && RegExp(r'^[a-z]{2,8}$').hasMatch(d.trim()))
+        .map((d) => d!.trim())
+        .toList();
+    final mnemonic = words.take(12).join(' ');
+    await tester.tap(find.text('我已安全并机密保管这些词'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('下一步'));
+    await tester.pumpAndSettle();
+
+    // 按 hint「用空格或换行分隔」把前 6 词与后 6 词分行，并插入多空格、大写
+    final parts = mnemonic.toUpperCase().split(' ');
+    final messy = '  ${parts.take(6).join('   ')}\n\n${parts.skip(6).join(' \t ')}  ';
+    await tester.enterText(find.byType(TextField), messy);
+    await tester.tap(find.text('下一步'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('命名你的钱包'), findsOneWidget);
+    expect(find.text('与生成的助记词不一致，请重新核对'), findsNothing);
+  });
+
   testWidgets('导入流：32 字节 hex 私钥自动识别，直接进入命名页', (tester) async {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('zh'),

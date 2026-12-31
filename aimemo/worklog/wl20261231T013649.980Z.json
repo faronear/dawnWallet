@@ -1,0 +1,18 @@
+{
+  "utc": "20261231T013649.980Z",
+  "time": "2026-12-31 09:36+08:00",
+  "host": "doomship.local",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "创建流确认页助记词归一化对齐导入页",
+      "detail": [
+        "背景：导入页早已做 trim + 空白折叠 + 小写（wallet_wizard.dart），但创建流确认页只 trim + 小写，hint 写着『用空格或换行分隔』却按换行/多空格抄写会误报不一致",
+        "修法：wallet_core.dart 新增 normalizeMnemonic 并用于 validateMnemonic / mnemonicToSeed；导入页与确认页都改用该函数，私钥 hex/WIF 保持严格形状不折叠空白",
+        "回归：wallet_core_test 加归一化单测、wallet_wizard_test 加确认页换行+多空格+大写用例；scripts/testAll.sh 全量通过"
+      ]
+    }
+  ]
+}

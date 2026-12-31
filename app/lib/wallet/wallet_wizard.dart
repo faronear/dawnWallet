@@ -373,11 +373,7 @@ class _WalletWizardState extends State<WalletWizard> {
         });
         return;
       }
-      final text = _importController.text
-          .split(RegExp(r'\s+'))
-          .join(' ')
-          .trim()
-          .toLowerCase();
+      final text = normalizeMnemonic(_importController.text);
       final bip39Valid = validateMnemonic(text);
       final tonValid = isTonNativeMnemonic(text);
       // 重复助记词在输入页就弹框拦截，不再等命名页（老板 2026-12-20）
@@ -420,8 +416,8 @@ class _WalletWizardState extends State<WalletWizard> {
         if (_ackedBackup) setState(() => _page = 2);
       case 2 when flow.isCreate:
         // 创建流确认页：须与生成的助记词一致
-        if (_importController.text.trim().toLowerCase() ==
-            flow.generated.trim().toLowerCase()) {
+        if (normalizeMnemonic(_importController.text) ==
+            normalizeMnemonic(flow.generated)) {
           setState(() => _page = 3);
         } else {
           setState(() => _error = l10n.wizardMnemonicMismatch);

@@ -15,6 +15,13 @@ import 'package:dawn_wallet/wallet/watch_address.dart'
 
 void main() {
   group('BIP39 助记词', () {
+    test('normalizeMnemonic：首尾/连续空白折成单空格并转小写', () {
+      expect(
+        normalizeMnemonic('  Abandon   abandon\nABANDON\tabout  '),
+        'abandon abandon abandon about',
+      );
+    });
+
     test('validateMnemonic：官方合法向量通过', () {
       expect(
         validateMnemonic(

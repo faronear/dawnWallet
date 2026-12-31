@@ -42,15 +42,20 @@ String generateMnemonic({int entropyBits = 128}) {
   return bip39.generateMnemonic(strength: entropyBits);
 }
 
+/// 助记词归一化：去首尾空白、连续空白（空格/换行/Tab）折成单空格、转小写。
+/// 粘贴常带多行/多空格；导入页与创建流确认页共用同一判据（2026-12-31）。
+String normalizeMnemonic(String raw) =>
+    raw.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+
 /// 校验助记词（词表 + 校验和）。不合法返回 false——导入入口用它给用户即时反馈。
 bool validateMnemonic(String mnemonic) {
-  return bip39.validateMnemonic(mnemonic.trim().toLowerCase());
+  return bip39.validateMnemonic(normalizeMnemonic(mnemonic));
 }
 
 /// 助记词（+ 可选 passphrase，BIP39 第 25 词）→ 64 字节 BIP39 种子。
 Uint8List mnemonicToSeed(String mnemonic, {String passphrase = ''}) {
   return bip39.mnemonicToSeed(
-    mnemonic.trim().toLowerCase(),
+    normalizeMnemonic(mnemonic),
     passphrase: passphrase,
   );
 }

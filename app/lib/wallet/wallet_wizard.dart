@@ -26,6 +26,7 @@ import '../widgets/main_menu.dart';
 import '../widgets/sheet_close_button.dart';
 import '../widgets/sheet_metrics.dart';
 import '../widgets/menu_scrim.dart';
+import '../widgets/reveal_eye_button.dart';
 import 'wallet_core.dart';
 import 'private_key.dart';
 import 'ton_native.dart';
@@ -58,7 +59,8 @@ class _WalletWizardState extends State<WalletWizard> {
   /// 创建 = 先展示助记词再校验；导入 = 直接输入。null = 停在入口页。
   _Flow? _flow;
 
-  final _importController = TextEditingController();
+  /// 导入/确认页共用输入：等长打码控制器（多行暗码，见 [_MaskedTextController]）。
+  final _importController = _MaskedTextController();
 
   /// 导入的助记词是否 TON 原生格式（2026-12-13 并列账户方案）：
   /// 导入页校验时识别，_finish 建账户时写进 credentialType。
@@ -74,6 +76,15 @@ class _WalletWizardState extends State<WalletWizard> {
 
   /// 备份步骤页：助记词网格当前是否处于「长按显示」状态。
   bool _showMnemonicRevealed = false;
+
+  /// 导入/确认页输入框的明文查看态（共用 _importController，合并一处）：
+  /// 助记词/私钥默认暗码，右侧小眼睛点按看 3 秒、长按持续显示（老板 2026-12-31）。
+  bool _importRevealed = false;
+
+  /// 小眼睛焦点节点：skipTraversal → 桌面 TAB 不打断输入框切换（同 PassphraseField）。
+  late final FocusNode _importRevealFocusNode =
+      FocusNode(skipTraversal: true, debugLabel: 'wizard-mnemonic-reveal');
+
   // 主菜单展开时给原页面盖蒙版（菜单是上层 route，不受影响）。
   bool _menuOpen = false;
 
@@ -81,6 +92,7 @@ class _WalletWizardState extends State<WalletWizard> {
   void dispose() {
     _importController.dispose();
     _nameController.dispose();
+    _importRevealFocusNode.dispose();
     super.dispose();
   }
 
@@ -95,8 +107,23 @@ class _WalletWizardState extends State<WalletWizard> {
       // 命名页（2026-12-13 评审 P1）。
       _importedTonNative = false;
       _importedPrivateKey = false;
+      _importRevealed = false;
       _importController.clear();
+      _updateImportMask();
       if (flow.isCreate) flow.generated = generateMnemonic();
+    });
+  }
+
+  /// 同步输入框打码态：观察地址是公开地址不遮，其余凭据默认打码，
+  /// 仅在 [_importRevealed] 为真时显明文。
+  void _updateImportMask() {
+    _importController.masked = !(_flow?.isWatchOnly ?? false) && !_importRevealed;
+  }
+
+  void _setImportRevealed(bool value) {
+    setState(() {
+      _importRevealed = value;
+      _updateImportMask();
     });
   }
 
@@ -108,8 +135,12 @@ class _WalletWizardState extends State<WalletWizard> {
         _page = 0;
       });
     } else {
-      setState(() => _page -= 1);
+      setState(() {
+        _page -= 1;
+        _importRevealed = false;
+      });
     }
+    _updateImportMask();
     _error = null;
   }
 
@@ -900,6 +931,8 @@ class _WalletWizardState extends State<WalletWizard> {
               children: [
                 TextField(
                   controller: _importController,
+                  // 打码由 _MaskedTextController 等长替换实现（Flutter 原生
+                  // obscureText 强制单行，不能用于多行助记词框）
                   // minLines 起步 3 行，maxLines null = 随内容生长；
                   // 滚动视图给无界高度，输入框永不被压缩
                   minLines: 3,
@@ -910,6 +943,12 @@ class _WalletWizardState extends State<WalletWizard> {
                     labelText: l10n.wizardConfirmMnemonicLabel,
                     // 背景 hint（老板 2026-12-20）：提示 12 词、空格或换行分隔
                     hintText: l10n.wizardConfirmMnemonicHint,
+                    suffixIcon: RevealEyeButton(
+                      revealed: _importRevealed,
+                      onRevealChanged: _setImportRevealed,
+                      focusNode: _importRevealFocusNode,
+                      semanticLabel: l10n.revealPassword,
+                    ),
                   ),
                   onChanged: (_) => setState(() => _error = null),
                 ),
@@ -978,6 +1017,7 @@ class _WalletWizardState extends State<WalletWizard> {
               children: [
                 TextField(
                   controller: _importController,
+                  // 打码由 _MaskedTextController 接管（观察地址不打码）
                   // minLines 起步 2 行（老板 2026-12-20），maxLines null =
                   // 随内容生长；滚动视图给无界高度，输入框永不被压缩
                   minLines: 2,
@@ -994,6 +1034,15 @@ class _WalletWizardState extends State<WalletWizard> {
                         ? l10n.wizardWatchHint
                         : l10n.wizardImportHint,
                     counterText: '', // 不显示字数计数器
+                    // 仅凭据输入给小眼睛（点按 3 秒 / 长按持续显示）
+                    suffixIcon: watchOnly
+                        ? null
+                        : RevealEyeButton(
+                            revealed: _importRevealed,
+                            onRevealChanged: _setImportRevealed,
+                            focusNode: _importRevealFocusNode,
+                            semanticLabel: l10n.revealPassword,
+                          ),
                   ),
                   onChanged: (_) => setState(() => _error = null),
                 ),
@@ -1177,6 +1226,96 @@ class _EntryCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// 多行「暗码」输入框控制器（老板 2026-12-31）：Flutter 原生 `obscureText`
+/// 断言 `maxLines == 1`，与向导助记词/私钥框的多行自适应长高（2026-12-20）
+/// 冲突。这里用**等长打码**：内部保留真实文本，暴露给 EditableText 的
+/// `value.text` 把每个非空白 UTF-16 码元替换成一个 •（空格/换行原样保留），
+/// 长度、光标 offset、换行位置与真实文本 1:1 对齐；输入/粘贴/删除按同一最小
+/// 替换区间映射回真实文本。明文态由 [masked] 切换，配合 RevealEyeButton
+/// 点按 3 秒 / 长按显示。
+class _MaskedTextController extends TextEditingController {
+  static const String _obscuringCharacter = '•';
+  static const int _space = 0x20;
+  static const int _tab = 0x09;
+  static const int _lf = 0x0A;
+  static const int _cr = 0x0D;
+
+  String _realText = '';
+  bool _masked = false;
+
+  bool get masked => _masked;
+
+  set masked(bool value) {
+    if (_masked == value) return;
+    _masked = value;
+    super.value = TextEditingValue(
+      text: _displayText,
+      selection: super.value.selection,
+      composing: TextRange.empty,
+    );
+  }
+
+  /// 业务侧（校验/识别）永远读到真实文本。
+  @override
+  String get text => _realText;
+
+  @override
+  set text(String newText) {
+    _realText = newText;
+    super.value = TextEditingValue(
+      text: _displayText,
+      selection: TextSelection.collapsed(offset: newText.length),
+      composing: TextRange.empty,
+    );
+  }
+
+  String get _displayText => _masked ? _mask(_realText) : _realText;
+
+  String _mask(String source) {
+    final dot = _obscuringCharacter.codeUnitAt(0);
+    return String.fromCharCodes(source.codeUnits.map((unit) =>
+        unit == _space || unit == _tab || unit == _lf || unit == _cr
+            ? unit
+            : dot));
+  }
+
+  @override
+  set value(TextEditingValue newValue) {
+    if (!_masked) {
+      _realText = newValue.text;
+      super.value = newValue;
+      return;
+    }
+    // 显示串与真实串等长：求旧显示串 → 新显示串的最小替换区间，
+    // 把同一区间套到真实串上（新敲入的字符原样写入，已有 • 不动）。
+    final oldDisplay = super.value.text;
+    final newDisplay = newValue.text;
+    final minLen = oldDisplay.length < newDisplay.length
+        ? oldDisplay.length
+        : newDisplay.length;
+    var prefix = 0;
+    while (prefix < minLen &&
+        oldDisplay.codeUnitAt(prefix) == newDisplay.codeUnitAt(prefix)) {
+      prefix++;
+    }
+    var suffix = 0;
+    while (suffix < minLen - prefix &&
+        oldDisplay.codeUnitAt(oldDisplay.length - 1 - suffix) ==
+            newDisplay.codeUnitAt(newDisplay.length - 1 - suffix)) {
+      suffix++;
+    }
+    final inserted = newDisplay.substring(prefix, newDisplay.length - suffix);
+    _realText = _realText.substring(0, prefix) +
+        inserted +
+        _realText.substring(oldDisplay.length - suffix);
+    super.value = TextEditingValue(
+      text: _displayText,
+      selection: newValue.selection,
+      composing: newValue.composing,
     );
   }
 }

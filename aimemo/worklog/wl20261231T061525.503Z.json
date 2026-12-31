@@ -1,0 +1,20 @@
+{
+  "utc": "20261231T061525.503Z",
+  "time": "2026-12-31 14:15+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "向导助记词/私钥输入框加小眼睛（多行等长打码）",
+      "detail": [
+        "老板 2026-12-31 要求：向导输入框右侧也放小眼睛，点击/长按才显示，复用共用 RevealEyeButton（点按 3 秒后自动回暗码、长按持续到松开、查看中蓝高亮、skipTraversal TAB 不打断）。",
+        "冲突与取舍：Flutter 原生 TextField/EditableText 的 obscureText 断言 maxLines == 1，与向导助记词/私钥框 2026-12-20 定的多行随输入长高冲突。向老板确认后选「保持多行 + 自定义打码」。",
+        "实现：wallet_wizard.dart 新增 _MaskedTextController——内部保留真实文本，暴露给 EditableText 的 value.text 将每个非空白 UTF-16 码元替换为 •（空格/换行保留），长度与光标/换行位置 1:1 对齐；输入/粘贴/删除按旧显示串→新显示串的最小替换区间映射回真实文本；masked 开关切换显示串。业务侧 controller.text 恒为真实文本，校验/识别不受影响。",
+        "接入范围：导入页（非 watchOnly）与创建流确认页的 _importController 共用 _importRevealed 态；观察地址（公开）与账户名不打码、无眼睛；_startFlow / _back 归零明文态并重算 mask。",
+        "新增 3 个向导 widget 测试覆盖打码/点按 3 秒/长按/观察地址无眼睛/确认页打码；flutter analyze 0，scripts/testAll.sh 全量通过，LEVEL=1 app-mac-reload 已热重载待验收。"
+      ]
+    }
+  ]
+}

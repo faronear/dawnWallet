@@ -319,6 +319,97 @@ void main() {
         reason: '重复时不能进入命名页');
   });
 
+  testWidgets('导入页：助记词默认逐字打码，小眼睛点按 3 秒 / 长按显示明文', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WalletWizard)),
+    )!;
+    await tester.tap(find.text(l10n.wizardImportCardTitle));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.visibility), findsOneWidget);
+    const mnemonic =
+        'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
+    await tester.enterText(find.byType(TextField), mnemonic);
+    await tester.pump();
+    final controller =
+        tester.widget<TextField>(find.byType(TextField)).controller!;
+    expect(controller.text, mnemonic, reason: '业务侧保留真实文本供校验');
+    expect(controller.value.text, isNot(mnemonic), reason: '显示层应打码');
+    expect(controller.value.text, contains('•'));
+    expect(controller.value.text.length, mnemonic.length,
+        reason: '等长打码：空格与光标位置对齐');
+
+    await tester.tap(find.byIcon(Icons.visibility));
+    await tester.pump();
+    expect(controller.value.text, mnemonic, reason: '点按显示明文');
+    await tester.pump(const Duration(seconds: 3));
+    expect(controller.value.text, isNot(mnemonic), reason: '3 秒后自动回打码');
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(find.byIcon(Icons.visibility)),
+    );
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(controller.value.text, mnemonic, reason: '长按显示明文');
+    await tester.pump(const Duration(seconds: 4));
+    expect(controller.value.text, mnemonic, reason: '长按期间不自动回打码');
+    await gesture.up();
+    await tester.pump();
+    expect(controller.value.text, isNot(mnemonic), reason: '松手立即回打码');
+  });
+
+  testWidgets('观察地址页：公开地址不打码也不给小眼睛', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    final l10n = AppLocalizations.of(
+      tester.element(find.byType(WalletWizard)),
+    )!;
+    await tester.tap(find.text(l10n.wizardWatchCardTitle));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.visibility), findsNothing);
+    const address = '0x1111111111111111111111111111111111111111';
+    await tester.enterText(find.byType(TextField), address);
+    await tester.pump();
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).controller!.value.text,
+      address,
+    );
+  });
+
+  testWidgets('创建流确认页：助记词输入默认打码并带小眼睛', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      locale: const Locale('zh'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      home: WalletWizard(onDone: (_) {}, db: _testDb()),
+    ));
+    await tester.tap(find.text('创建全新钱包'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('我已安全并机密保管这些词'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('下一步'));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.visibility), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'abandon about');
+    await tester.pump();
+    final controller =
+        tester.widget<TextField>(find.byType(TextField)).controller!;
+    expect(controller.text, 'abandon about');
+    expect(controller.value.text, isNot('abandon about'));
+    expect(controller.value.text, contains('•'));
+  });
+
   testWidgets('向导页顶栏不显示锁屏按钮（老板 2026-12-19 改判）', (tester) async {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('zh'),

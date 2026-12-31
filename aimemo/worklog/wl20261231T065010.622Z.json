@@ -1,0 +1,19 @@
+{
+  "utc": "20261231T065010.622Z",
+  "time": "2026-12-31 14:50+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "向导输入框统一等宽字体（含观察地址）",
+      "detail": [
+        "老板 2026-12-31：保留打码空格，改用等宽字体让明暗切换不变宽；随后追加要求 watch only address 也等宽。",
+        "wallet_wizard.dart 导入页（含观察地址）与创建流确认页统一 style: monospaceStyle(Theme.of(context).textTheme.bodyLarge)，平台等宽家族来自 theme/type_tokens.dart（macOS Menlo / Windows Consolas / 其他 monospace）。• 与字母数字等宽，切换明文/打码不会换行跳动；观察地址也逐字符对齐。",
+        "测试补充断言三个入口的 fontFamily == monospaceFontFamily；flutter analyze 0，wallet_wizard_test 16 项全过，LEVEL=1 热重载（PID 35394 + 另一 macOS session 18538）。",
+        "工作区里另一处未提交的 l10n 文案改动仍未一并提交。"
+      ]
+    }
+  ]
+}

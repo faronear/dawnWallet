@@ -13,6 +13,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'package:dawn_wallet/data/local_database.dart';
 import 'package:dawn_wallet/l10n/app_localizations.dart';
+import 'package:dawn_wallet/theme/type_tokens.dart';
 import 'package:dawn_wallet/wallet/wallet_core.dart';
 import 'package:dawn_wallet/wallet/wallet_store.dart';
 import 'package:dawn_wallet/wallet/wallet_wizard.dart';
@@ -345,6 +346,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.visibility), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).style?.fontFamily,
+      monospaceFontFamily,
+      reason: '等宽字体保证明暗切换不换行跳动',
+    );
     const mnemonic =
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
     await tester.enterText(find.byType(TextField), mnemonic);
@@ -391,6 +397,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.visibility), findsNothing);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).style?.fontFamily,
+      monospaceFontFamily,
+      reason: '观察地址也用等宽字体',
+    );
     const address = '0x1111111111111111111111111111111111111111';
     await tester.enterText(find.byType(TextField), address);
     await tester.pump();
@@ -491,6 +502,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byIcon(Icons.visibility), findsOneWidget);
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).style?.fontFamily,
+      monospaceFontFamily,
+      reason: '确认页同样用等宽字体',
+    );
     await tester.enterText(find.byType(TextField), 'abandon about');
     await tester.pump();
     final controller =

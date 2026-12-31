@@ -1029,10 +1029,10 @@ class _WalletWizardState extends State<WalletWizard> {
                 TextField(
                   controller: _importController,
                   // 打码由 _MaskedTextController 接管（观察地址不打码）
-                  // 观察地址禁空格/回车，固定单行；助记词/私钥仍 2 行起步
-                  // 随内容生长（老板 2026-12-20）
-                  minLines: watchOnly ? 1 : 2,
-                  maxLines: watchOnly ? 1 : null,
+                  // 2 行起步、随内容生长（老板 2026-12-20；2026-12-31：观察
+                  // 地址虽禁空格/回车，超长地址仍靠自动换行让输入框长高）
+                  minLines: 2,
+                  maxLines: null,
                   maxLength: _maxImportChars,
                   maxLengthEnforcement: MaxLengthEnforcement.enforced,
                   // 输入层过滤：粘贴/扫码在 _setImportText 里同口径清洗

@@ -400,7 +400,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final field = find.byType(TextField);
-    expect(tester.widget<TextField>(field).maxLines, 1);
+    expect(tester.widget<TextField>(field).maxLines, isNull,
+        reason: '超长地址应自动换行长高');
     await tester.enterText(field, ' 0x1111 2222\n3333 ');
     await tester.pump();
     expect(
@@ -415,6 +416,16 @@ void main() {
     expect(
       tester.widget<TextField>(field).controller!.value.text,
       'EQ-ab_CD:0123',
+    );
+
+    final shortHeight = tester.getSize(field).height;
+    await tester.enterText(field, '0x${'a' * 300}');
+    await tester.pump();
+    expect(tester.getSize(field).height, greaterThan(shortHeight),
+        reason: '超长地址应换行让输入框自适应长高');
+    expect(
+      tester.widget<TextField>(field).controller!.value.text.contains('\n'),
+      isFalse,
     );
   });
 

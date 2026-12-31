@@ -1,0 +1,19 @@
+{
+  "utc": "20261231T062336.736Z",
+  "time": "2026-12-31 14:23+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "观察地址恢复多行自适应长高（仍禁空格/回车）",
+      "detail": [
+        "老板 2026-12-31：虽然不允许输入空格/换行，但地址超长时希望输入框也自适应长高。",
+        "wallet_wizard.dart 导入页撤销上一轮给观察地址设置的固定单行（minLines/maxLines = 1），统一回到 minLines: 2、maxLines: null；字符白名单 [0-9A-Za-z_:-] 与粘贴/扫码清洗保留，超长地址靠自动换行撑高输入框与白卡，正文仍不会有空格或换行符。",
+        "更新 widget 测试：断言 maxLines == null、300 字符超长地址使输入框变高且文本不含换行；flutter analyze 0，wallet_wizard_test 16 项全过，LEVEL=1 热重载待验收。",
+        "注意：本轮工作区还有另一 agent 正在改的 l10n 文件（未提交），未一并 stage，只提交本任务的两个文件 + 本 worklog。"
+      ]
+    }
+  ]
+}

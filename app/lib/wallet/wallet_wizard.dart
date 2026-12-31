@@ -934,7 +934,7 @@ class _WalletWizardState extends State<WalletWizard> {
                   controller: _importController,
                   // 等宽字体（老板 2026-12-31）：• 与字母/数字同宽，
                   // 明暗切换不换行跳动、宽度不变
-                  style: monospaceStyle(Theme.of(context).textTheme.bodyLarge),
+                  style: monospaceStyle(Theme.of(context).textTheme.bodyMedium),
                   // 打码由 _MaskedTextController 等长替换实现（Flutter 原生
                   // obscureText 强制单行，不能用于多行助记词框）
                   // minLines 起步 3 行，maxLines null = 随内容生长；
@@ -1033,7 +1033,7 @@ class _WalletWizardState extends State<WalletWizard> {
                 TextField(
                   controller: _importController,
                   // 等宽字体（老板 2026-12-31）：明暗切换宽度不变，地址也逐字符对齐
-                  style: monospaceStyle(Theme.of(context).textTheme.bodyLarge),
+                  style: monospaceStyle(Theme.of(context).textTheme.bodyMedium),
                   // 打码由 _MaskedTextController 接管（观察地址不打码）
                   // 2 行起步、随内容生长（老板 2026-12-20；2026-12-31：观察
                   // 地址虽禁空格/回车，超长地址仍靠自动换行让输入框长高）

@@ -351,6 +351,11 @@ void main() {
       monospaceFontFamily,
       reason: '等宽字体保证明暗切换不换行跳动',
     );
+    expect(
+      tester.widget<TextField>(find.byType(TextField)).style?.fontSize,
+      14,
+      reason: 'bodyMedium 14px，比 bodyLarge 16px 收一档',
+    );
     const mnemonic =
         'abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about';
     await tester.enterText(find.byType(TextField), mnemonic);

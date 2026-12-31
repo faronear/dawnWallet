@@ -1,0 +1,18 @@
+{
+  "utc": "20261231T065410.528Z",
+  "time": "2026-12-31 14:54+08:00",
+  "host": "DoomBase",
+  "os": "Darwin",
+  "user": "luk",
+  "agent": "codebuddy",
+  "notes": [
+    {
+      "brief": "向导等宽输入框字号从 bodyLarge 16px 收到 bodyMedium 14px",
+      "detail": [
+        "老板 2026-12-31 问等宽字体字号并觉得偏大：原为 bodyLarge（M3 默认 16px，macOS Menlo 视觉上更大），改为 bodyMedium 14px。",
+        "导入页（含观察地址）与创建流确认页同步调整，等宽家族与打码空格保留；测试补断言 fontSize == 14。flutter analyze 0，wallet_wizard_test 16 项全过，LEVEL=1 热重载两个 macOS 会话，老板确认后提交。",
+        "工作区里另一处未提交的 l10n 文案改动仍未一并提交。"
+      ]
+    }
+  ]
+}

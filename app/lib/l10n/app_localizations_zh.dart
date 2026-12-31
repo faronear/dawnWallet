@@ -370,10 +370,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardMnemonicLabel => '助记词或私钥';
 
   @override
-  String get wizardConfirmMnemonicLabel => '输入上一页的助记词';
+  String get wizardConfirmMnemonicLabel => '助记词';
 
   @override
-  String get wizardConfirmMnemonicHint => '输入上一页创建的词，按照原始词序，用空格或换行分隔.';
+  String get wizardConfirmMnemonicHint => '输入上一页生成的所有单词，按照原始词序，用空格或换行分隔.';
 
   @override
   String get wizardImportHint => '输入你的 12 或 24 词的助记词，或者 hex 字符串、或压缩型的 WIF 私钥.';
@@ -392,7 +392,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get wizardDuplicateMnemonic => '该助记词对应的钱包已存在，请返回在钱包列表中切换';
 
   @override
-  String get wizardMnemonicMismatch => '与生成的助记词不一致，请重新核对';
+  String get wizardMnemonicMismatch => '与上一页生成的助记词不一致。';
 
   @override
   String get wizardMnemonicFormatTitle => '选择钱包类型';

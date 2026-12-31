@@ -384,8 +384,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wizardMnemonicLabel => 'Mnemonic or private key';
 
   @override
-  String get wizardConfirmMnemonicLabel =>
-      'Enter the mnemonic on the previous page';
+  String get wizardConfirmMnemonicLabel => 'Mnemonic';
 
   @override
   String get wizardConfirmMnemonicHint =>
@@ -411,7 +410,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wizardMnemonicMismatch =>
-      'Doesn\'t match the generated mnemonic. Please re-check.';
+      'Doesn\'t match the mnemonic generated on the previous page.';
 
   @override
   String get wizardMnemonicFormatTitle => 'Choose wallet type';

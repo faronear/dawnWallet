@@ -761,7 +761,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardConfirmMnemonicLabel.
   ///
   /// In en, this message translates to:
-  /// **'Enter the mnemonic on the previous page'**
+  /// **'Mnemonic'**
   String get wizardConfirmMnemonicLabel;
 
   /// No description provided for @wizardConfirmMnemonicHint.
@@ -803,7 +803,7 @@ abstract class AppLocalizations {
   /// No description provided for @wizardMnemonicMismatch.
   ///
   /// In en, this message translates to:
-  /// **'Doesn\'t match the generated mnemonic. Please re-check.'**
+  /// **'Doesn\'t match the mnemonic generated on the previous page.'**
   String get wizardMnemonicMismatch;
 
   /// No description provided for @wizardMnemonicFormatTitle.
